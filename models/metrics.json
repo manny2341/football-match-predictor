@@ -1,0 +1,26 @@
+{
+  "bookmaker_baseline": {
+    "n": 379,
+    "accuracy": 0.5963060686015831,
+    "log_loss": 0.9107433453448703,
+    "f1_macro": 0.43957298832247577
+  },
+  "logistic_regression": {
+    "accuracy": 0.5092348284960422,
+    "log_loss": 0.9597721486992346,
+    "f1_macro": 0.43613784217260454
+  },
+  "xgboost": {
+    "accuracy": 0.5778364116094987,
+    "log_loss": 0.9553570573405679,
+    "f1_macro": 0.4215646303653206
+  },
+  "calibrated_xgboost": {
+    "accuracy": 0.5620052770448549,
+    "log_loss": 1.1405707276191097,
+    "f1_macro": 0.4316653948675538
+  },
+  "best_model": "xgboost",
+  "test_season": "2023-2024",
+  "test_n": 379
+}
