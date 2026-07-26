@@ -1,0 +1,89 @@
+/**
+ * Client-side personalization — identical logic to web/lib/personalize.ts.
+ */
+import type { Pick } from "@/lib/api";
+import { RISK_BANDS, type UserPreferences, type Market } from "@/lib/preferences";
+
+export interface PersonalizedPick extends Pick {
+  personal_score: number;
+  personal_reasons: string[];
+}
+
+function normaliseMarket(m: string | undefined): Market | null {
+  if (!m) return "1x2";
+  const s = m.toLowerCase();
+  if (s.includes("1x2") || s === "double chance") return "1x2";
+  if (s.includes("btts")) return "btts";
+  if (s.includes("over/under") || s.includes("over") || s.includes("under")) return "over_under";
+  if (s.includes("correct score")) return "correct_score";
+  if (s.includes("clean sheet")) return "1x2";
+  return null;
+}
+
+export function personalizePicks(
+  picks: Pick[], prefs: UserPreferences, limit = 10,
+): PersonalizedPick[] {
+  const band = RISK_BANDS[prefs.risk_tolerance];
+
+  const filtered = picks.filter((p) => {
+    if (p.pick_prob < band.min || p.pick_prob > band.max) return false;
+    if (prefs.favourite_leagues.length > 0 &&
+        !prefs.favourite_leagues.includes(p.league)) return false;
+    if (prefs.preferred_markets.length > 0) {
+      const marketKey = normaliseMarket(p.market);
+      if (marketKey && !prefs.preferred_markets.includes(marketKey)) return false;
+    }
+    return true;
+  });
+
+  const scored = filtered.map<PersonalizedPick>((p) => {
+    let score = p.confidence;
+    const reasons: string[] = [];
+
+    const teams = new Set([p.home, p.away]);
+    const favInMatch = prefs.favourite_teams.filter((t) => teams.has(t));
+    if (favInMatch.length > 0) {
+      score *= 1.20;
+      reasons.push(`Features your team ${favInMatch.join(" & ")}`);
+    }
+    if (prefs.favourite_teams.includes(p.pick_team)) {
+      score *= 1.10;
+      reasons.push(`Model backs ${p.pick_team} — your favourite`);
+    }
+    if (prefs.favourite_leagues.includes(p.league)) {
+      score *= 1.05;
+      reasons.push(`From your league (${p.flag} ${p.league_name})`);
+    }
+    if (reasons.length === 0) {
+      reasons.push(`Matches your ${band.label} profile (${Math.round(p.pick_prob * 100)}%)`);
+    }
+
+    return { ...p, personal_score: score, personal_reasons: reasons };
+  });
+
+  scored.sort((a, b) => b.personal_score - a.personal_score);
+
+  const kept: PersonalizedPick[] = [];
+  const favTeamCount: Record<string, number> = {};
+  const cap = Math.max(2, Math.ceil(limit * 0.4));
+  for (const p of scored) {
+    const favInMatch = prefs.favourite_teams.filter((t) =>
+      p.home === t || p.away === t
+    );
+    let skip = false;
+    for (const t of favInMatch) {
+      if ((favTeamCount[t] || 0) >= cap) { skip = true; break; }
+    }
+    if (skip) continue;
+    kept.push(p);
+    for (const t of favInMatch) favTeamCount[t] = (favTeamCount[t] || 0) + 1;
+    if (kept.length >= limit) break;
+  }
+  if (kept.length < limit) {
+    for (const p of scored) {
+      if (!kept.includes(p)) kept.push(p);
+      if (kept.length >= limit) break;
+    }
+  }
+  return kept;
+}

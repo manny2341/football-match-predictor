@@ -1,0 +1,31 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "buildCommand": "next build",
+  "outputDirectory": ".next",
+  "regions": ["fra1"],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" }
+      ]
+    }
+  ],
+  "redirects": [],
+  "crons": [
+    {
+      "path": "/api/cron/refresh",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/sweep-subs",
+      "schedule": "30 3 * * *"
+    },
+    {
+      "path": "/api/cron/renewal-reminders",
+      "schedule": "0 8 * * *"
+    }
+  ]
+}

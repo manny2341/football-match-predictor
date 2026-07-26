@@ -1,0 +1,219 @@
+"""
+Transactional email via Brevo's HTTPS REST API.
+
+We use the REST API (not SMTP) because Railway/Fly/most managed cloud hosts
+block outbound SMTP ports (25/465/587) as a spam-prevention policy. HTTPS on
+443 is always open, faster, and Brevo's REST endpoint has the same delivery
+guarantees as their SMTP relay.
+
+Env vars:
+  BREVO_API_KEY      required; starts with "xkeysib-…" (NOT the xsmtpsib SMTP key)
+                     Get from https://app.brevo.com → SMTP & API → API Keys tab
+  EMAIL_SENDER       default "noreply@bankerai.ng"
+  EMAIL_SENDER_NAME  default "BankerAI"
+
+Send failures are logged but never raise — email should never break a
+payment or signup flow.
+"""
+from __future__ import annotations
+
+import os
+
+import requests
+
+
+BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
+
+
+def _cfg() -> dict | None:
+    key = os.environ.get("BREVO_API_KEY", "").strip()
+    if not key:
+        return None
+    return {
+        "key":    key,
+        "sender": os.environ.get("EMAIL_SENDER", "noreply@bankerai.ng"),
+        "name":   os.environ.get("EMAIL_SENDER_NAME", "BankerAI"),
+    }
+
+
+def is_configured() -> bool:
+    return _cfg() is not None
+
+
+def _send(to_email: str, subject: str, html: str, text: str) -> bool:
+    """Fire-and-forget send. Returns True on success, False on any failure
+    (with a printed reason). Never raises so callers can chain."""
+    cfg = _cfg()
+    if not cfg:
+        print(f"[email] not configured — skipped send to {to_email!r} ({subject!r})")
+        return False
+
+    payload = {
+        "sender":      {"name": cfg["name"], "email": cfg["sender"]},
+        "to":          [{"email": to_email}],
+        "subject":     subject,
+        "htmlContent": html,
+        "textContent": text,
+    }
+    try:
+        r = requests.post(
+            BREVO_API_URL,
+            json=payload,
+            headers={"api-key": cfg["key"], "content-type": "application/json"},
+            timeout=15,
+        )
+        if 200 <= r.status_code < 300:
+            return True
+        print(f"[email] Brevo API {r.status_code} for {to_email!r}: {r.text[:200]}")
+        return False
+    except Exception as e:
+        print(f"[email] Brevo API send to {to_email!r} failed: {e}")
+        return False
+
+
+# ---------------------------------------------------------------------------
+# Templates — keep short, mobile-first, Naija-friendly.
+# ---------------------------------------------------------------------------
+BRAND_TAG = "BankerAI · AI football tips for Nigeria"
+SITE_URL = os.environ.get("SITE_URL", "https://bankerai.ng").rstrip("/")
+
+
+def _shell(inner_html: str) -> str:
+    """Minimal HTML shell shared by every template. Inline CSS only —
+    every Nigerian ISP + Gmail app renders inline reliably."""
+    return f"""<!doctype html>
+<html><body style="margin:0;padding:0;background:#0b1310;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif;color:#e8f0ee;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0b1310;padding:32px 12px;">
+<tr><td align="center">
+  <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="background:#0f1a17;border:1px solid #1e2b26;border-radius:12px;padding:32px;max-width:480px;">
+    <tr><td>
+      <div style="font-size:18px;font-weight:700;letter-spacing:-0.01em;margin-bottom:24px;">
+        <span style="color:#22c55e;">Banker</span><span style="color:#e8f0ee;">AI</span>
+      </div>
+      {inner_html}
+      <div style="margin-top:32px;padding-top:16px;border-top:1px solid #1e2b26;color:#7a8e88;font-size:12px;line-height:1.6;">
+        {BRAND_TAG}<br>
+        Not financial advice · 18+ · Play responsibly.<br>
+        <a href="{SITE_URL}" style="color:#7a8e88;text-decoration:underline;">{SITE_URL.replace('https://','')}</a>
+      </div>
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body></html>"""
+
+
+def send_welcome(*, to_email: str, name: str = "", referral_code: str | None = None) -> bool:
+    subject = "Welcome to BankerAI — you're on the list"
+    ref_line_html = ""
+    ref_line_text = ""
+    if referral_code:
+        link = f"{SITE_URL}/?ref={referral_code}"
+        ref_line_html = (
+            f'<p style="margin:16px 0 0;color:#c8d5d0;">Your referral code: '
+            f'<b style="color:#22c55e;font-family:ui-monospace,monospace;">{referral_code}</b>. '
+            f'Every 3 friends who join with your link = <b>1 free week of Silver</b>.<br>'
+            f'<a href="{link}" style="color:#22c55e;">{link}</a></p>'
+        )
+        ref_line_text = (
+            f"\nYour referral code: {referral_code}\n"
+            f"Every 3 friends who join with your link = 1 free week of Silver.\n"
+            f"{link}\n"
+        )
+    inner = f"""
+<h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">Welcome{f", {name}" if name else ""}. 🚀</h1>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  You're on the BankerAI waitlist. As a Free-tier member you get <b style="color:#22c55e;">3 picks per day</b>
+  across our 24 tracked leagues + 1 prediction per day with the match predictor.
+</p>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  When you're ready for more picks, the accumulator builder, and the AI Coach, upgrade to
+  <b>Silver (₦1,500/mo)</b>, <b>Gold (₦3,500/mo)</b>, or <b>Diamond (₦10,000/mo)</b>. Pay with Naira
+  (Paystack) or USDT-TRC20.
+</p>
+{ref_line_html}
+<p style="margin:20px 0 0;">
+  <a href="{SITE_URL}/picks" style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px;">
+    Open today's picks →
+  </a>
+</p>
+"""
+    text = (
+        f"Welcome to BankerAI{f', {name}' if name else ''}!\n\n"
+        f"You're on the waitlist. Free tier = 3 picks/day + 1 prediction/day.\n\n"
+        f"Upgrade options: Silver ₦1,500/mo · Gold ₦3,500/mo · Diamond ₦10,000/mo.\n"
+        f"Pay with Naira (Paystack) or USDT-TRC20.\n"
+        f"{ref_line_text}\n"
+        f"Open today's picks: {SITE_URL}/picks\n\n"
+        f"— BankerAI · Not financial advice · 18+"
+    )
+    return _send(to_email, subject, _shell(inner), text)
+
+
+def send_payment_confirmed(*, to_email: str, tier: str, method: str,
+                           amount_display: str, expires_at: str) -> bool:
+    tier_label = tier.capitalize()
+    subject = f"You're now {tier_label} tier · BankerAI"
+    method_label = "USDT-TRC20" if method.lower() == "crypto" else "Paystack"
+    inner = f"""
+<h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">Payment confirmed ✅</h1>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  You're now on the <b style="color:#22c55e;">{tier_label}</b> tier. Access is active immediately.
+</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:16px 0;border-collapse:collapse;">
+  <tr><td style="padding:6px 0;color:#7a8e88;font-size:13px;">Amount</td><td style="padding:6px 0;color:#e8f0ee;text-align:right;font-weight:600;">{amount_display}</td></tr>
+  <tr><td style="padding:6px 0;color:#7a8e88;font-size:13px;">Paid via</td><td style="padding:6px 0;color:#e8f0ee;text-align:right;">{method_label}</td></tr>
+  <tr><td style="padding:6px 0;color:#7a8e88;font-size:13px;">Renews / expires</td><td style="padding:6px 0;color:#e8f0ee;text-align:right;">{expires_at[:10]}</td></tr>
+</table>
+<p style="margin:12px 0;color:#c8d5d0;font-size:14px;line-height:1.5;">
+  {"Paystack will auto-renew your subscription monthly. Cancel any time from your account page." if method.lower() != "crypto" else "USDT payments are one-off. We'll email you 7 days before your tier expires so you can top up."}
+</p>
+<p style="margin:20px 0 0;">
+  <a href="{SITE_URL}/picks" style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px;">
+    Open your picks →
+  </a>
+</p>
+"""
+    text = (
+        f"Payment confirmed. You're now on the {tier_label} tier.\n\n"
+        f"Amount:  {amount_display}\n"
+        f"Paid via: {method_label}\n"
+        f"Expires:  {expires_at[:10]}\n\n"
+        f"{'Paystack auto-renews monthly. Cancel any time.' if method.lower() != 'crypto' else 'USDT payments are one-off. We will email 7 days before expiry.'}\n\n"
+        f"Open your picks: {SITE_URL}/picks\n\n"
+        f"— BankerAI"
+    )
+    return _send(to_email, subject, _shell(inner), text)
+
+
+def send_renewal_reminder(*, to_email: str, tier: str, days_remaining: int,
+                          expires_at: str) -> bool:
+    tier_label = tier.capitalize()
+    subject = f"Your {tier_label} tier expires in {days_remaining} days"
+    inner = f"""
+<h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">Top up to keep {tier_label} 🔁</h1>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  Your USDT payment for the <b style="color:#22c55e;">{tier_label}</b> tier expires on
+  <b style="color:#e8f0ee;">{expires_at[:10]}</b> — {days_remaining} days from now.
+</p>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  USDT payments don't auto-renew (Paystack does). Send another payment now to avoid losing access mid-week.
+  It takes ~90 seconds.
+</p>
+<p style="margin:20px 0 0;">
+  <a href="{SITE_URL}/subscribe/{tier}" style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px;">
+    Renew {tier_label} →
+  </a>
+</p>
+<p style="margin:20px 0 0;color:#7a8e88;font-size:13px;">
+  Prefer to switch to Naira auto-renewal? <a href="{SITE_URL}/subscribe/{tier}" style="color:#22c55e;">Pay with Paystack instead</a>.
+</p>
+"""
+    text = (
+        f"Your {tier_label} tier expires in {days_remaining} days ({expires_at[:10]}).\n\n"
+        f"USDT payments don't auto-renew. Top up now to avoid losing access:\n"
+        f"{SITE_URL}/subscribe/{tier}\n\n"
+        f"Or switch to Paystack auto-renewal from the same page.\n\n"
+        f"— BankerAI"
+    )
+    return _send(to_email, subject, _shell(inner), text)

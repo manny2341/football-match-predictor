@@ -1,0 +1,58 @@
+{
+  "league_code": "E0",
+  "league_name": "Premier League",
+  "bookmaker_baseline": {
+    "accuracy": 0.5138339920948617,
+    "log_loss": 0.9955213326613096,
+    "f1_macro": 0.38455702930588775,
+    "n": 759
+  },
+  "xgb": {
+    "accuracy": 0.4993412384716733,
+    "log_loss": 1.0130451510462375,
+    "f1_macro": 0.3738218293645043
+  },
+  "lgb": {
+    "accuracy": 0.5032938076416338,
+    "log_loss": 1.0237691041038606,
+    "f1_macro": 0.3865069165123171
+  },
+  "blend": {
+    "accuracy": 0.4993412384716733,
+    "log_loss": 1.0130451510462375,
+    "f1_macro": 0.3738218293645043
+  },
+  "poisson": {
+    "mae_home_goals": 0.9441696849893362,
+    "mae_away_goals": 0.8509773678773319
+  },
+  "aux_poisson": {
+    "poisson_ht_home": {
+      "mae": 0.6596097046207533
+    },
+    "poisson_ht_away": {
+      "mae": 0.6232941887281315
+    },
+    "poisson_corners_h": {
+      "mae": 2.2232512523063086
+    },
+    "poisson_corners_a": {
+      "mae": 2.1392015782583687
+    },
+    "poisson_cards_h": {
+      "mae": 1.0507618352986765
+    },
+    "poisson_cards_a": {
+      "mae": 1.0952927141164446
+    }
+  },
+  "blend_weight_xgb": 1.0,
+  "optimal_draw_boost": 1.65,
+  "dixon_coles_rho": -0.03,
+  "calibrated": true,
+  "test_seasons": [
+    "2024-2025",
+    "2025-2026"
+  ],
+  "test_n": 759
+}

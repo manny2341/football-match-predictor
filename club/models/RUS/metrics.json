@@ -1,0 +1,36 @@
+{
+  "league_code": "RUS",
+  "league_name": "Russian Premier League",
+  "bookmaker_baseline": {
+    "note": "no B365 in test"
+  },
+  "xgb": {
+    "accuracy": 0.5469728601252609,
+    "log_loss": 0.9857562961731801,
+    "f1_macro": 0.41492545354664473
+  },
+  "lgb": {
+    "accuracy": 0.5427974947807933,
+    "log_loss": 0.9990024229933664,
+    "f1_macro": 0.43646968898044936
+  },
+  "blend": {
+    "accuracy": 0.5469728601252609,
+    "log_loss": 0.9861987144932588,
+    "f1_macro": 0.41492545354664473
+  },
+  "poisson": {
+    "mae_home_goals": 0.9546307325363159,
+    "mae_away_goals": 0.8192742466926575
+  },
+  "aux_poisson": {},
+  "blend_weight_xgb": 0.9500000000000001,
+  "optimal_draw_boost": 2.1,
+  "dixon_coles_rho": -0.010000000000000009,
+  "calibrated": true,
+  "test_seasons": [
+    "2024/2025",
+    "2025/2026"
+  ],
+  "test_n": 479
+}

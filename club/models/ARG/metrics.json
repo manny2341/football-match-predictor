@@ -1,0 +1,36 @@
+{
+  "league_code": "ARG",
+  "league_name": "Argentine Primera Divisi\u00f3n",
+  "bookmaker_baseline": {
+    "note": "no B365 in test"
+  },
+  "xgb": {
+    "accuracy": 0.4261437908496732,
+    "log_loss": 1.0724965850897872,
+    "f1_macro": 0.30263322304744117
+  },
+  "lgb": {
+    "accuracy": 0.4130718954248366,
+    "log_loss": 1.0765868340797198,
+    "f1_macro": 0.2706261514234734
+  },
+  "blend": {
+    "accuracy": 0.4261437908496732,
+    "log_loss": 1.0724965850897872,
+    "f1_macro": 0.30263322304744117
+  },
+  "poisson": {
+    "mae_home_goals": 0.8459075093269348,
+    "mae_away_goals": 0.7345000505447388
+  },
+  "aux_poisson": {},
+  "blend_weight_xgb": 1.0,
+  "optimal_draw_boost": 1.4,
+  "dixon_coles_rho": -0.07,
+  "calibrated": true,
+  "test_seasons": [
+    "2025",
+    "2026"
+  ],
+  "test_n": 765
+}

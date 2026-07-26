@@ -5,6 +5,25 @@ venv/
 .DS_Store
 .ipynb_checkpoints/
 
+# Local tester data — signups/analytics live in Railway Postgres in prod;
+# this SQLite file is dev-only and must never be committed.
+nigeria/bankerai.db
+*.db
+
+# Secrets — never commit. Real keys live in Vercel/Railway env vars.
+.env
+.env.local
+**/.env
+!**/.env.example
+
 # Reproducible artifacts (regenerate via the pipeline)
 data/processed.parquet
 models/model.joblib
+
+# ...but the club/ pipeline artefacts MUST ship to Railway (the backend
+# reads them at request time). Unignore them explicitly so `railway up`
+# (which respects .gitignore) actually uploads the files.
+!club/data/**/processed.parquet
+!club/data/global_team_elos.json
+!club/models/**/model.joblib
+!club/models/**/best_params.json

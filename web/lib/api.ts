@@ -1,0 +1,353 @@
+/**
+ * API client with static-JSON fallback.
+ *
+ * Behaviour:
+ *   1. Try the live FastAPI (NEXT_PUBLIC_API_URL, defaults to localhost:8080).
+ *   2. If it fails, fall back to snapshotted JSON in /public/data/.
+ *   3. Expose isPrototypeMode() so the UI can show a "sample data" banner.
+ *
+ * This means the site works standalone on Vercel with zero backend.
+ */
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+
+/** Global confidence band for surfaced picks. Anything below 45% is treated
+ *  as too risky to recommend; anything above 90% is over-confident and gets
+ *  dropped so the product doesn't oversell certainty. Applied centrally in
+ *  api.picks() so every consumer respects the same band. */
+export const CONFIDENCE_MIN = 0.45;
+export const CONFIDENCE_MAX = 0.90;
+
+// Cache the "is API up?" answer for one page-load.
+let apiUpCache: boolean | null = null;
+
+async function isApiUp(): Promise<boolean> {
+  if (apiUpCache !== null) return apiUpCache;
+  try {
+    const r = await fetch(`${API_BASE}/`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(2000),
+    });
+    apiUpCache = r.ok;
+  } catch {
+    apiUpCache = false;
+  }
+  return apiUpCache;
+}
+
+/**
+ * Public helper — components use this to render the "prototype mode" banner.
+ * Undefined during SSR (unknown yet); false once we've confirmed live.
+ */
+export async function isPrototypeMode(): Promise<boolean> {
+  return !(await isApiUp());
+}
+
+async function tryApiThenStatic<T>(
+  apiPath: string,
+  staticPath: string,
+  init?: RequestInit,
+): Promise<T> {
+  if (await isApiUp()) {
+    try {
+      const r = await fetch(`${API_BASE}${apiPath}`, {
+        ...init,
+        headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
+        cache: "no-store",
+      });
+      if (r.ok) return r.json();
+    } catch { /* fall through to static */ }
+  }
+  const r = await fetch(staticPath, { cache: "no-store" });
+  if (!r.ok) throw new Error(`Static fallback missing: ${staticPath}`);
+  return r.json();
+}
+
+// ---- Types -----------------------------------------------------------------
+export interface League {
+  code: string;
+  name: string;
+  country: string;
+  flag: string;
+  /** Placeholder league listed in the UI but not yet predictable. */
+  coming_soon?: boolean;
+}
+export interface PredictionMarkets {
+  btts_yes: number; btts_no: number;
+  btts_2plus?: number;
+  over_0_5?: number; under_0_5?: number;
+  over_1_5: number; under_1_5: number;
+  over_2_5: number; under_2_5: number;
+  over_3_5: number; under_3_5: number;
+  over_4_5?: number; under_4_5?: number;
+  over_5_5?: number; under_5_5?: number;
+  over_1?: number; under_1?: number;
+  over_2?: number; under_2?: number;
+  over_3?: number; under_3?: number;
+  over_4?: number; under_4?: number;
+  over_5?: number; under_5?: number;
+  draw_at_90: number;
+  clean_sheet_home: number; clean_sheet_away: number;
+  home_margin_1: number; home_margin_2: number; home_margin_3plus: number;
+  away_margin_1: number; away_margin_2: number; away_margin_3plus: number;
+  ht_home: number; ht_draw: number; ht_away: number;
+  // European handicap
+  handicap_home_minus_1?: { home: number; draw: number; away: number };
+  handicap_home_minus_2?: { home: number; draw: number; away: number };
+  handicap_home_plus_1?:  { home: number; draw: number; away: number };
+  handicap_home_plus_2?:  { home: number; draw: number; away: number };
+  // Asian handicap
+  asian_home_minus_2_5?: { home: number; away: number };
+  asian_home_minus_1_5?: { home: number; away: number };
+  asian_home_minus_0_5?: { home: number; away: number };
+  asian_home_plus_0_5?:  { home: number; away: number };
+  asian_level?:          { home: number; away: number };
+  // 1st Goal
+  first_home?: number; first_none?: number; first_away?: number;
+  // Team to lead by N at any time
+  home_lead_1?: number; home_lead_2?: number; home_lead_3?: number;
+  away_lead_1?: number; away_lead_2?: number; away_lead_3?: number;
+  any_team_lead_1?: number; any_team_lead_2?: number; any_team_lead_3?: number;
+  // Early goals (first ~20 minutes)
+  early_over_1_5?: number; early_over_2_5?: number; early_over_3_5?: number;
+}
+export interface Prediction {
+  home: string; away: string; league: string;
+  p_home: number; p_draw: number; p_away: number;
+  odds_home: number; odds_draw: number; odds_away: number;
+  lambda_home: number; lambda_away: number;
+  most_likely_score: { home: number; away: number };
+  top_scores: { h: number; a: number; p: number }[];
+  markets?: PredictionMarkets;         // Silver+ only
+  markets_locked?: boolean;             // True when the caller is Free tier
+  tier?: string;                        // Free / Silver / Gold / Diamond
+  tier_label?: string;
+  used_today?: number | null;           // Null for paid tiers (no cap)
+  daily_limit?: number | null;
+  is_sample?: boolean;                  // Static fallback
+}
+
+/** Thrown by api.predict() when the backend returns HTTP 429 (rate limit). */
+export class PredictLimitReachedError extends Error {
+  constructor(
+    public readonly tier: string,
+    public readonly used_today: number,
+    public readonly daily_limit: number,
+    public readonly upgrade_url: string,
+  ) {
+    super("predict_limit_reached");
+  }
+}
+export interface Pick {
+  league: string; league_name: string; flag: string; date: string | null;
+  home: string; away: string;
+  // New multi-market fields — old picks kept `pick_label: "H" | "D" | "A"`
+  // but the new engine may put "BTTS_Y", "O2.5", "1X", etc. here.
+  pick_team: string; pick_label: string;
+  market?: string;                  // e.g. "1X2", "BTTS", "Over/Under 2.5", "Double Chance"
+  selection?: string;               // human-readable ("Both teams to score", "Over 2.5 goals")
+  pick_prob: number; fair_odds: number; book_odds: number | null;
+  edge: number; confidence: number;
+  expected_score: { home: number; away: number };
+  actual_score: { home: number; away: number } | null;
+  correct: boolean | null;
+  reasons: string[];
+}
+export interface PicksEnvelope {
+  tier:        string;   // "free" | "waitlist" | "silver" | "gold" | "diamond"
+  tier_label:  string;
+  tier_limit:  number;   // max picks this tier can see
+  asked:       number;   // what the client requested
+  returned:    number;   // how many picks in .picks
+  picks:       Pick[];
+}
+
+export interface Leaderboard {
+  total: number; correct: number; rate: number;
+  per_league: {
+    league: string; flag: string; name: string;
+    correct: number; n: number; rate: number; avg_conf: number;
+  }[];
+  per_bucket: { label: string; n: number; correct: number; rate: number }[];
+}
+
+// ---- Endpoints -------------------------------------------------------------
+export const api = {
+  leagues:     () => tryApiThenStatic<League[]>("/leagues", "/data/leagues.json"),
+
+  teams:       (league: string) =>
+                 tryApiThenStatic<string[]>(
+                   `/teams?league=${league}`, `/data/teams-${league}.json`,
+                 ),
+
+  predict:     async (payload: { league: string; home: string; away: string; email?: string }) => {
+                 // 1. Try the live API
+                 if (await isApiUp()) {
+                   const r = await fetch(`${API_BASE}/predict`, {
+                     method: "POST",
+                     headers: { "Content-Type": "application/json" },
+                     body: JSON.stringify(payload),
+                     cache: "no-store",
+                   });
+                   if (r.status === 429) {
+                     const body = await r.json().catch(() => ({}));
+                     const d = body.detail || body;
+                     throw new PredictLimitReachedError(
+                       d.tier || "waitlist",
+                       d.used_today ?? 1,
+                       d.daily_limit ?? 1,
+                       d.upgrade_url || "/subscribe/silver",
+                     );
+                   }
+                   if (r.ok) return r.json() as Promise<Prediction>;
+                 }
+                 // 2. Exact matchup snapshot (from the 10 pre-computed pairs)
+                 const key = `${payload.league}_${payload.home}_${payload.away}`.replace(/[ '']/g, "_");
+                 try {
+                   const r = await fetch(`/data/predict-${key}.json`, { cache: "no-store" });
+                   if (r.ok) {
+                     const p = (await r.json()) as Prediction;
+                     return { ...p, is_sample: false };
+                   }
+                 } catch {}
+                 // 3. Client-side compute from cached team ratings — this is
+                 //    the real prediction in prototype mode for any team pair.
+                 try {
+                   const { predictOffline } = await import("@/lib/predictOffline");
+                   const p = await predictOffline(payload.league, payload.home, payload.away);
+                   if (p) return p;
+                 } catch {}
+                 // 4. Last resort — generic sample with substituted team names.
+                 const s = (await (await fetch("/data/sample-predict.json", { cache: "no-store" })).json()) as Prediction;
+                 return {
+                   ...s,
+                   home: payload.home,
+                   away: payload.away,
+                   league: payload.league,
+                   is_sample: true,
+                 };
+               },
+
+  picks:       async (params: { mode?: "backtest" | "upcoming"; n?: number; edge?: number; email?: string } = {}) => {
+                 const q = new URLSearchParams();
+                 if (params.mode)  q.set("mode",  params.mode);
+                 if (params.n)     q.set("n",     String(params.n));
+                 if (params.edge)  q.set("edge",  String(params.edge));
+                 if (params.email) q.set("email", params.email);
+                 const staticFile = params.mode === "upcoming"
+                   ? "/data/picks-upcoming.json"
+                   : "/data/picks-backtest.json";
+                 // Backend returns an envelope { tier, tier_limit, picks: [...] }.
+                 // Static fallback is a plain array — we wrap it into the same
+                 // envelope shape so callers have a consistent contract.
+                 const raw = await tryApiThenStatic<PicksEnvelope | Pick[]>(
+                   `/picks?${q.toString()}`, staticFile,
+                 );
+                 const envelope = Array.isArray(raw)
+                   ? {
+                       tier: "waitlist",
+                       tier_label: "Waitlist / Free",
+                       tier_limit: 3,
+                       asked: params.n ?? 10,
+                       returned: raw.length,
+                       picks: raw,
+                     } as PicksEnvelope
+                   : raw as PicksEnvelope;
+                 // Global confidence band — drop picks that are too risky
+                 // (< 45%) or over-confident (> 90%). Applies once here so
+                 // every downstream consumer (picks list, accumulator, dream
+                 // payout builder, banker surfacing) respects the same rule.
+                 envelope.picks = envelope.picks.filter(
+                   (p) => p.pick_prob >= CONFIDENCE_MIN && p.pick_prob <= CONFIDENCE_MAX,
+                 );
+                 envelope.returned = envelope.picks.length;
+                 return envelope;
+               },
+
+  /** Diverse pool for the accumulator builder — mixes bankers + value picks
+   *  so the "Go big" tier has high-odds candidates to draw from. Silver+ only
+   *  on the server; anonymous callers fall back to /picks. */
+  picksPool:   async (params: { mode?: "backtest" | "upcoming"; email?: string } = {}) => {
+                 const q = new URLSearchParams();
+                 if (params.mode)  q.set("mode",  params.mode);
+                 if (params.email) q.set("email", params.email);
+                 const staticFile = "/data/picks-upcoming.json";
+                 const raw = await tryApiThenStatic<PicksEnvelope | Pick[]>(
+                   `/picks/pool?${q.toString()}`, staticFile,
+                 );
+                 const envelope = Array.isArray(raw)
+                   ? {
+                       tier: "waitlist",
+                       tier_label: "Waitlist / Free",
+                       tier_limit: raw.length,
+                       asked: raw.length,
+                       returned: raw.length,
+                       picks: raw,
+                     } as PicksEnvelope
+                   : raw as PicksEnvelope;
+                 envelope.picks = envelope.picks.filter(
+                   (p) => p.pick_prob >= CONFIDENCE_MIN && p.pick_prob <= CONFIDENCE_MAX,
+                 );
+                 envelope.returned = envelope.picks.length;
+                 return envelope;
+               },
+
+  leaderboard: () =>
+                 tryApiThenStatic<Leaderboard>("/leaderboard", "/data/leaderboard.json"),
+
+  // Signup + feedback + events: no static fallback needed. In prototype mode
+  // we save to localStorage so the UX still feels responsive.
+  signup:      async (payload: {
+                 name: string; email: string; whatsapp: string;
+                 state?: string; favourite_team?: string;
+                 tier_interest?: string; referral_source?: string;
+                 referred_by?: string | null; invite_code?: string | null;
+               }) => {
+                 if (await isApiUp()) {
+                   const r = await fetch(`${API_BASE}/signup`, {
+                     method: "POST",
+                     headers: { "Content-Type": "application/json" },
+                     body: JSON.stringify(payload),
+                     cache: "no-store",
+                   });
+                   if (r.ok) return r.json();
+                 }
+                 // Prototype fallback — persist to localStorage so we can retrieve later.
+                 const bucket = "bankerai_prototype_signups";
+                 const list = JSON.parse(localStorage.getItem(bucket) || "[]");
+                 const code = "PROTO-" + Math.random().toString(36).slice(2, 6).toUpperCase();
+                 list.push({ ...payload, referral_code: code, ts: new Date().toISOString() });
+                 localStorage.setItem(bucket, JSON.stringify(list));
+                 return { referral_code: code, is_new: true, tier: payload.invite_code ? "gold" : "waitlist" };
+               },
+
+  feedback:    async (payload: { email?: string; page: string; rating?: number; comment?: string }) => {
+                 if (await isApiUp()) {
+                   const r = await fetch(`${API_BASE}/feedback`, {
+                     method: "POST",
+                     headers: { "Content-Type": "application/json" },
+                     body: JSON.stringify(payload),
+                     cache: "no-store",
+                   });
+                   if (r.ok) return r.json();
+                 }
+                 const bucket = "bankerai_prototype_feedback";
+                 const list = JSON.parse(localStorage.getItem(bucket) || "[]");
+                 list.push({ ...payload, ts: new Date().toISOString() });
+                 localStorage.setItem(bucket, JSON.stringify(list));
+                 return { ok: true };
+               },
+
+  event:       async (payload: { email?: string; event_type: string; event_data?: string }) => {
+                 if (await isApiUp()) {
+                   try {
+                     await fetch(`${API_BASE}/event`, {
+                       method: "POST",
+                       headers: { "Content-Type": "application/json" },
+                       body: JSON.stringify(payload),
+                     });
+                   } catch {}
+                 }
+                 return { ok: true };
+               },
+};

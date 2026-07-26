@@ -1,0 +1,32 @@
+{
+  "name": "BankerAI",
+  "short_name": "BankerAI",
+  "description": "AI football tips for Nigeria — 12 leagues, hash-committed picks, accumulator builder.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#08090C",
+  "theme_color": "#00A65F",
+  "categories": ["sports", "utilities", "finance"],
+  "lang": "en-NG",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "Top Picks",    "url": "/picks",       "description": "This week's AI picks" },
+    { "name": "Predict",      "url": "/predict",     "description": "Predict any match" },
+    { "name": "Accumulator",  "url": "/accumulator", "description": "Build a slip" },
+    { "name": "My Bets",      "url": "/tracker",     "description": "Track your bets" }
+  ]
+}

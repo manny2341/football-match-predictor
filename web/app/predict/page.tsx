@@ -1,0 +1,557 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { api, PredictLimitReachedError, type League, type Prediction } from "@/lib/api";
+import { teamInjuries, goalscorerProbs, type InjuryEntry } from "@/lib/playerProps";
+import { useSession } from "@/lib/useSession";
+
+interface LimitInfo {
+  tier: string;
+  used_today: number;
+  daily_limit: number;
+  upgrade_url: string;
+}
+
+export default function PredictPage() {
+  const { user } = useSession();
+  const [leagues, setLeagues] = useState<League[]>([]);
+  const [league, setLeague] = useState("E0");
+  const [teams, setTeams] = useState<string[]>([]);
+  const [home, setHome] = useState("");
+  const [away, setAway] = useState("");
+  const [pred, setPred] = useState<Prediction | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [limitInfo, setLimitInfo] = useState<LimitInfo | null>(null);
+  const [injuries, setInjuries] = useState<{ home: InjuryEntry[]; away: InjuryEntry[] } | null>(null);
+  const [scorers, setScorers] = useState<{ home: {name: string; prob: number; per90: number}[]; away: {name: string; prob: number; per90: number}[] } | null>(null);
+
+  useEffect(() => { api.leagues().then(setLeagues).catch(() => {}); }, []);
+  useEffect(() => {
+    if (!league) return;
+    // Don't try to load teams for placeholder leagues — no data exists yet.
+    const meta = leagues.find((l) => l.code === league);
+    if (meta?.coming_soon) {
+      setTeams([]); setHome(""); setAway("");
+      return;
+    }
+    api.teams(league).then((t) => {
+      setTeams(t);
+      setHome(t[0] || "");
+      setAway(t[1] || "");
+    }).catch(() => setTeams([]));
+  }, [league, leagues]);
+
+  const selectedMeta = leagues.find((l) => l.code === league);
+  const isComingSoon = !!selectedMeta?.coming_soon;
+  const availableLeagues = leagues.filter((l) => !l.coming_soon);
+  const upcomingLeagues = leagues.filter((l) => l.coming_soon);
+
+  async function predict() {
+    if (!home || !away || home === away) {
+      setError("Pick two different teams."); return;
+    }
+    setLoading(true); setError(null); setLimitInfo(null); setInjuries(null); setScorers(null);
+    try {
+      const p = await api.predict({ league, home, away, email: user?.email });
+      setPred(p);
+      // Player-props panels only meaningful for EPL (only league we have data for)
+      if (league === "E0") {
+        const [inj, sc] = await Promise.all([
+          teamInjuries(home, away),
+          goalscorerProbs(home, away, p.lambda_home, p.lambda_away),
+        ]);
+        setInjuries(inj);
+        setScorers(sc);
+      }
+    } catch (e) {
+      if (e instanceof PredictLimitReachedError) {
+        setLimitInfo({
+          tier: e.tier,
+          used_today: e.used_today,
+          daily_limit: e.daily_limit,
+          upgrade_url: e.upgrade_url,
+        });
+      } else {
+        setError(e instanceof Error ? e.message : "Prediction failed.");
+      }
+    } finally { setLoading(false); }
+  }
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-8">
+      <h1 className="text-3xl font-bold mb-1">🎯 Match Predictor</h1>
+      <p className="text-neutral-400 text-sm mb-6">
+        {availableLeagues.length} leagues live · {upcomingLeagues.length} more on the roadmap.
+      </p>
+
+      <div className="card p-6 grid md:grid-cols-4 gap-3">
+        <select value={league} onChange={(e) => setLeague(e.target.value)}
+          className="bg-bg-dark border border-bg-border rounded-md px-3 py-2 text-sm">
+          <optgroup label="Available now">
+            {availableLeagues.map((l) => (
+              <option key={l.code} value={l.code}>{l.flag} {l.name}</option>
+            ))}
+          </optgroup>
+          {upcomingLeagues.length > 0 && (
+            <optgroup label="🚧 Coming soon — vote via feedback">
+              {upcomingLeagues.map((l) => (
+                <option key={l.code} value={l.code}>{l.flag} {l.name} · coming soon</option>
+              ))}
+            </optgroup>
+          )}
+        </select>
+        <select value={home} onChange={(e) => setHome(e.target.value)}
+          disabled={isComingSoon}
+          className="bg-bg-dark border border-bg-border rounded-md px-3 py-2 text-sm disabled:opacity-50">
+          {teams.length > 0
+            ? teams.map((t) => (<option key={t} value={t}>{t}</option>))
+            : <option>{isComingSoon ? "Coming soon" : "—"}</option>}
+        </select>
+        <select value={away} onChange={(e) => setAway(e.target.value)}
+          disabled={isComingSoon}
+          className="bg-bg-dark border border-bg-border rounded-md px-3 py-2 text-sm disabled:opacity-50">
+          {teams.length > 0
+            ? teams.map((t) => (<option key={t} value={t}>{t}</option>))
+            : <option>{isComingSoon ? "Coming soon" : "—"}</option>}
+        </select>
+        <button onClick={predict}
+          disabled={isComingSoon || loading}
+          className="bg-ng-green hover:bg-ng-green-light font-semibold rounded-md disabled:bg-surface-hover disabled:text-ink-tertiary disabled:cursor-not-allowed">
+          {loading ? "…" : "Predict"}
+        </button>
+      </div>
+      {isComingSoon && (
+        <div className="mt-4 bg-gold/10 border border-gold/40 text-gold text-sm px-4 py-3 rounded-lg">
+          🚧 <b>{selectedMeta?.name}</b> isn't live yet — vote for it in the feedback form and I'll prioritise it.
+        </div>
+      )}
+      {error && <div className="mt-4 text-red-400 text-sm">{error}</div>}
+
+      {/* Free-tier limit reached — paywall overlay */}
+      {limitInfo && (
+        <div className="mt-6 card p-8 border-2 border-dashed border-ng-green/40 bg-gradient-glow text-center space-y-4 animate-slide-up">
+          <div className="text-5xl">🔒</div>
+          <h2 className="font-display text-h1 font-bold text-ink-primary">
+            You've used your {limitInfo.daily_limit} free prediction today
+          </h2>
+          <p className="text-ink-secondary text-body-sm max-w-md mx-auto">
+            Loved that? <b className="text-ink-primary">Silver</b> unlocks
+            unlimited predictions across all 24 leagues, plus the full 40+
+            market grid (BTTS, Over/Under, handicaps, halftime, correct scores).
+          </p>
+          <div className="pt-2 flex flex-wrap gap-2 justify-center">
+            <Link
+              href={limitInfo.upgrade_url}
+              className="bg-gradient-brand text-white font-semibold px-5 py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
+            >
+              Upgrade to Silver · ₦1,500/mo
+            </Link>
+            <Link
+              href="/#pricing"
+              className="border border-outline-strong text-ink-primary font-semibold px-5 py-3 rounded-lg hover:bg-surface-hover transition-colors"
+            >
+              Compare all tiers
+            </Link>
+          </div>
+          <div className="text-caption text-ink-tertiary">
+            Cancel anytime. Free tier resets daily at midnight WAT.
+          </div>
+        </div>
+      )}
+
+      {pred && (
+        <div className="mt-6 space-y-6">
+          {pred.is_sample && (
+            <div className="bg-gold/10 border border-gold/40 text-gold text-sm px-4 py-3 rounded-lg">
+              ⚠️ <b>Sample prediction</b> — no cached data for{" "}
+              <b>{pred.home}</b> vs <b>{pred.away}</b> right now. These numbers
+              are illustrative. Try a different matchup for a real prediction.
+            </div>
+          )}
+
+          {/* Free-tier tier badge + usage counter */}
+          {pred.markets_locked && pred.daily_limit != null && (
+            <div className="card p-3 flex flex-wrap items-center justify-between gap-2 border-info/30">
+              <div className="text-body-sm">
+                <span className="text-ink-tertiary">Plan:</span>{" "}
+                <b className="text-ink-primary">{pred.tier_label || "Free"}</b>
+                <span className="text-ink-tertiary"> · {pred.used_today ?? 0}/{pred.daily_limit} free predictions used today</span>
+              </div>
+              <Link
+                href="/subscribe/silver"
+                className="text-caption bg-gradient-brand text-white px-3 py-1.5 rounded-lg font-semibold shadow-glow-brand hover:brightness-110 transition-all"
+              >
+                Unlock unlimited · Silver
+              </Link>
+            </div>
+          )}
+          <div className="grid md:grid-cols-3 gap-3">
+            <MetricCard label={`${pred.home} win`} value={pct(pred.p_home)} sub={`@ ${pred.odds_home}`} />
+            <MetricCard label="Draw" value={pct(pred.p_draw)} sub={`@ ${pred.odds_draw}`} />
+            <MetricCard label={`${pred.away} win`} value={pct(pred.p_away)} sub={`@ ${pred.odds_away}`} />
+          </div>
+
+          <div className="card p-4 text-center">
+            Most likely score: <span className="font-bold text-lg">
+              {pred.home} {pred.most_likely_score.home}–{pred.most_likely_score.away} {pred.away}
+            </span>
+          </div>
+
+          <section>
+            <h3 className="text-lg font-semibold mb-2">🎯 Top 5 correct scores</h3>
+            <div className="grid grid-cols-5 gap-2 text-sm">
+              {pred.top_scores.map((s) => (
+                <div key={`${s.h}-${s.a}`} className="card p-3 text-center">
+                  <div className="font-mono text-lg">{s.h}–{s.a}</div>
+                  <div className="text-neutral-500 text-xs">{pct(s.p)}</div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* --- EPL-only: injuries + goalscorers ------------------------ */}
+          {injuries && (injuries.home.length > 0 || injuries.away.length > 0) && (
+            <section>
+              <h3 className="text-lg font-semibold mb-2">🏥 Injury &amp; suspension watch</h3>
+              <div className="grid md:grid-cols-2 gap-3">
+                <InjuryList title={pred.home} list={injuries.home} />
+                <InjuryList title={pred.away} list={injuries.away} />
+              </div>
+              <div className="text-neutral-500 text-xs mt-2">
+                Live from the FPL API · Not-100% availability adjusts model
+                confidence at kickoff automatically once we integrate it.
+              </div>
+            </section>
+          )}
+
+          {scorers && (scorers.home.length > 0 || scorers.away.length > 0) && (
+            <section>
+              <h3 className="text-lg font-semibold mb-2">⚽ Anytime goalscorer probability</h3>
+              <div className="grid md:grid-cols-2 gap-3">
+                <ScorerList title={pred.home} list={scorers.home} />
+                <ScorerList title={pred.away} list={scorers.away} />
+              </div>
+              <div className="text-neutral-500 text-xs mt-2">
+                Poisson goalscorer model — per-90 rate × expected minutes ×
+                team-xG factor. Excludes injured/suspended players.
+              </div>
+            </section>
+          )}
+
+          {/* Full market list — Silver+ only. Free tier gets a locked teaser. */}
+          {pred.markets_locked ? (
+            <section className="card p-8 border-2 border-dashed border-ng-green/40 bg-gradient-glow text-center space-y-3 animate-slide-up">
+              <div className="text-4xl">🔒</div>
+              <div className="font-display text-h2 font-bold text-ink-primary">
+                40+ markets unlocked with Silver
+              </div>
+              <p className="text-ink-secondary text-body-sm max-w-md mx-auto">
+                Free tier shows the 1X2 (match result) probabilities above.
+                Upgrade to Silver for the full grid: BTTS, Over/Under 0.5–5.5,
+                European + Asian handicaps, halftime markets, correct scores,
+                first-goal + lead-by-N markets.
+              </p>
+              <Link
+                href="/subscribe/silver"
+                className="inline-flex bg-gradient-brand text-white font-semibold px-5 py-2.5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
+              >
+                Unlock all markets · ₦1,500/mo
+              </Link>
+            </section>
+          ) : (
+            <MarketGrid pred={pred} />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Bookmaker-style market panel. Each section shows selection · confidence % · fair odds.
+function MarketGrid({ pred }: { pred: Prediction }) {
+  const m = pred.markets;
+  if (!m) return null;   // Free tier: markets stripped server-side, teaser shown by caller
+  const H = pred.home, A = pred.away;
+
+  return (
+    <div className="space-y-3">
+      <h3 className="text-lg font-semibold">📊 All markets · confidence &amp; fair odds</h3>
+
+      <MarketSection title="1X2 · Full time"
+        options={[
+          { name: `${H}`, p: pred.p_home },
+          { name: "Draw", p: pred.p_draw },
+          { name: `${A}`, p: pred.p_away },
+        ]} highlight />
+
+      <MarketSection title="Double Chance"
+        options={[
+          { name: `${H} or Draw`, p: pred.p_home + pred.p_draw },
+          { name: `${H} or ${A}`, p: pred.p_home + pred.p_away },
+          { name: `Draw or ${A}`, p: pred.p_draw + pred.p_away },
+        ]} />
+
+      <MarketSection title="Both teams to score (GG/NG)"
+        options={[
+          { name: "Yes", p: m.btts_yes },
+          { name: "No",  p: m.btts_no },
+        ]} />
+
+      {m.btts_2plus !== undefined && (
+        <MarketSection title="Both teams to score 2+ goals"
+          options={[
+            { name: "Yes", p: m.btts_2plus },
+            { name: "No",  p: 1 - m.btts_2plus },
+          ]} />
+      )}
+
+      <MarketSection title="Half-time result (1X2 HT)"
+        options={[
+          { name: `${H}`, p: m.ht_home },
+          { name: "Draw", p: m.ht_draw },
+          { name: `${A}`, p: m.ht_away },
+        ]} />
+
+      {m.first_home !== undefined && (
+        <MarketSection title="1st goal"
+          options={[
+            { name: H,      p: m.first_home! },
+            { name: "None", p: m.first_none! },
+            { name: A,      p: m.first_away! },
+          ]} />
+      )}
+
+      <MarketSection title="Over / Under 0.5" options={ouRow(m.over_0_5)} />
+      <MarketSection title="Over / Under 1.5" options={[{name: "Over 1.5", p: m.over_1_5}, {name: "Under 1.5", p: m.under_1_5}]} />
+      <MarketSection title="Over / Under 2.5" options={[{name: "Over 2.5", p: m.over_2_5}, {name: "Under 2.5", p: m.under_2_5}]} highlight />
+      <MarketSection title="Over / Under 3.5" options={[{name: "Over 3.5", p: m.over_3_5}, {name: "Under 3.5", p: m.under_3_5}]} />
+      <MarketSection title="Over / Under 4.5" options={ouRow(m.over_4_5)} />
+      <MarketSection title="Over / Under 5.5" options={ouRow(m.over_5_5)} />
+
+      {m.early_over_1_5 !== undefined && (
+        <>
+          <MarketSection title="Early goals (first ~20 min) · Over 1.5"
+            options={ouRow(m.early_over_1_5)} />
+          <MarketSection title="Early goals · Over 2.5"
+            options={ouRow(m.early_over_2_5)} />
+        </>
+      )}
+
+      <MarketSection title="Clean sheet"
+        options={[
+          { name: `${H} keep CS`, p: m.clean_sheet_home },
+          { name: `${A} keep CS`, p: m.clean_sheet_away },
+        ]} />
+
+      <MarketSection title={`${H} winning margin`}
+        options={[
+          { name: "by 1",  p: m.home_margin_1 },
+          { name: "by 2",  p: m.home_margin_2 },
+          { name: "by 3+", p: m.home_margin_3plus },
+        ]} />
+      <MarketSection title={`${A} winning margin`}
+        options={[
+          { name: "by 1",  p: m.away_margin_1 },
+          { name: "by 2",  p: m.away_margin_2 },
+          { name: "by 3+", p: m.away_margin_3plus },
+        ]} />
+
+      {m.handicap_home_minus_1 && (
+        <MarketSection title={`Handicap ${H} −1 (Away start 1-0)`}
+          options={[
+            { name: H, p: m.handicap_home_minus_1.home },
+            { name: "Draw", p: m.handicap_home_minus_1.draw },
+            { name: A, p: m.handicap_home_minus_1.away },
+          ]} />
+      )}
+      {m.handicap_home_plus_1 && (
+        <MarketSection title={`Handicap ${H} +1 (Home start 1-0)`}
+          options={[
+            { name: H, p: m.handicap_home_plus_1.home },
+            { name: "Draw", p: m.handicap_home_plus_1.draw },
+            { name: A, p: m.handicap_home_plus_1.away },
+          ]} />
+      )}
+
+      {m.asian_home_minus_1_5 && (
+        <MarketSection title={`Asian Handicap −1.5 (${H})`}
+          options={[
+            { name: `${H} −1.5`, p: m.asian_home_minus_1_5.home },
+            { name: `${A} +1.5`, p: m.asian_home_minus_1_5.away },
+          ]} />
+      )}
+      {m.asian_home_minus_0_5 && (
+        <MarketSection title={`Asian Handicap −0.5 (${H})`}
+          options={[
+            { name: `${H} −0.5`, p: m.asian_home_minus_0_5.home },
+            { name: `${A} +0.5`, p: m.asian_home_minus_0_5.away },
+          ]} />
+      )}
+      {m.asian_home_plus_0_5 && (
+        <MarketSection title={`Asian Handicap +0.5 (${H})`}
+          options={[
+            { name: `${H} +0.5`, p: m.asian_home_plus_0_5.home },
+            { name: `${A} −0.5`, p: m.asian_home_plus_0_5.away },
+          ]} />
+      )}
+
+      {m.home_lead_1 !== undefined && (
+        <>
+          <MarketSection title={`${H} to lead by 1+ at any time`}
+            options={[
+              { name: "Yes", p: m.home_lead_1! },
+              { name: "No",  p: 1 - m.home_lead_1! },
+            ]} />
+          <MarketSection title={`${H} to lead by 2+ at any time`}
+            options={[
+              { name: "Yes", p: m.home_lead_2! },
+              { name: "No",  p: 1 - m.home_lead_2! },
+            ]} />
+          <MarketSection title={`${A} to lead by 1+ at any time`}
+            options={[
+              { name: "Yes", p: m.away_lead_1! },
+              { name: "No",  p: 1 - m.away_lead_1! },
+            ]} />
+          <MarketSection title={`Any team to lead by 2+ at any time`}
+            options={[
+              { name: "Yes", p: m.any_team_lead_2! },
+              { name: "No",  p: 1 - m.any_team_lead_2! },
+            ]} />
+        </>
+      )}
+
+      <MarketSection title="Draw at 90'"
+        options={[
+          { name: "Yes → ET/pens", p: m.draw_at_90 },
+          { name: "Decided",       p: 1 - m.draw_at_90 },
+        ]} />
+    </div>
+  );
+}
+
+function ouRow(overP?: number): { name: string; p: number }[] {
+  if (overP === undefined) return [];
+  return [{ name: "Over", p: overP }, { name: "Under", p: 1 - overP }];
+}
+
+interface MarketOption { name: string; p: number; }
+function MarketSection({ title, options, highlight }:
+  { title: string; options: MarketOption[]; highlight?: boolean }) {
+  if (options.length === 0) return null;
+  const best = Math.max(...options.map((o) => o.p));
+  return (
+    <div className={`card p-3 ${highlight ? "border-ng-green/40" : ""}`}>
+      <div className="text-neutral-400 text-xs uppercase tracking-wider mb-2">{title}</div>
+      <div className={`grid gap-2 ${options.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
+        {options.map((o) => {
+          const isBest = o.p === best;
+          return (
+            <div key={o.name}
+              className={`p-3 rounded-md flex items-center justify-between gap-2 ${
+                isBest ? "bg-ng-green/15 border border-ng-green/40" : "bg-bg-dark border border-bg-border"
+              }`}>
+              <div className="min-w-0 truncate text-sm">{o.name}</div>
+              <div className="text-right shrink-0">
+                <div className={`text-sm font-bold ${isBest ? "text-ng-green-light" : ""}`}>
+                  {Math.round(o.p * 100)}%
+                </div>
+                <div className="text-neutral-500 text-xs">
+                  @ {(1 / Math.max(0.001, o.p)).toFixed(2)}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+
+function InjuryList({ title, list }: { title: string; list: InjuryEntry[] }) {
+  const outs   = list.filter((p) => p.severity >= 2).slice(0, 4);
+  const doubts = list.filter((p) => p.severity === 1).slice(0, 3);
+  if (outs.length === 0 && doubts.length === 0) {
+    return (
+      <div className="card p-4">
+        <div className="font-semibold mb-2">{title}</div>
+        <div className="text-neutral-500 text-sm">No news — full squad available.</div>
+      </div>
+    );
+  }
+  return (
+    <div className="card p-4">
+      <div className="font-semibold mb-2">{title}</div>
+      {outs.map((p, i) => (
+        <div key={i} className="text-sm mb-1">
+          <span className="text-red-400 font-semibold">{p.status_label}</span>
+          <span className="text-white ml-1">{p.name}</span>
+          <span className="text-neutral-500 ml-1">({p.position})</span>
+        </div>
+      ))}
+      {doubts.map((p, i) => (
+        <div key={i} className="text-sm mb-1">
+          <span className="text-gold font-semibold">{p.status_label}</span>
+          <span className="text-white ml-1">{p.name}</span>
+          <span className="text-neutral-500 ml-1">({p.position})</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ScorerList({ title, list }:
+  { title: string; list: {name: string; prob: number; per90: number}[] }) {
+  if (list.length === 0) {
+    return (
+      <div className="card p-4">
+        <div className="font-semibold mb-2">{title}</div>
+        <div className="text-neutral-500 text-sm">No player data available.</div>
+      </div>
+    );
+  }
+  return (
+    <div className="card p-4">
+      <div className="font-semibold mb-3">{title}</div>
+      {list.map((p) => (
+        <div key={p.name} className="flex justify-between items-center mb-2 text-sm">
+          <div>
+            <span className="font-semibold">{p.name}</span>
+            <span className="text-neutral-500 text-xs ml-2">
+              {p.per90.toFixed(2)} G/90
+            </span>
+          </div>
+          <div className="text-ng-green-light font-bold">
+            {Math.round(p.prob * 100)}%
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function pct(v: number) { return `${Math.round(v * 100)}%`; }
+
+function MetricCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="card p-4 text-center">
+      <div className="text-neutral-500 text-xs">{label}</div>
+      <div className="text-3xl font-bold my-1">{value}</div>
+      {sub && <div className="text-ng-green-light text-xs">{sub}</div>}
+    </div>
+  );
+}
+
+function Bar({ label, v }: { label: string; v: number }) {
+  return (
+    <div className="card p-3">
+      <div className="text-neutral-500 text-xs">{label}</div>
+      <div className="font-semibold">{Math.round(v * 100)}%</div>
+      <div className="mt-1 h-1 bg-bg-border rounded-full overflow-hidden">
+        <div className="h-full bg-ng-green-light" style={{ width: `${v * 100}%` }} />
+      </div>
+    </div>
+  );
+}

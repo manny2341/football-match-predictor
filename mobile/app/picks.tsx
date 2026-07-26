@@ -1,0 +1,173 @@
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { router } from "expo-router";
+import { api, type Pick } from "@/lib/api";
+import { loadPreferences, hasPreferences, RISK_BANDS, DEFAULT_PREFS, type UserPreferences } from "@/lib/preferences";
+import { personalizePicks, type PersonalizedPick } from "@/lib/personalize";
+
+export default function Picks() {
+  const [rawPicks, setRawPicks] = useState<Pick[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [prefs, setPrefs] = useState<UserPreferences>(DEFAULT_PREFS);
+  const [hasPrefs, setHasPrefs] = useState(false);
+
+  useEffect(() => {
+    loadPreferences().then(setPrefs);
+    hasPreferences().then(setHasPrefs);
+    api.picks({ mode: "backtest", n: 30 })
+      .then(setRawPicks)
+      .catch(() => setRawPicks([]))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const picks: PersonalizedPick[] = personalizePicks(rawPicks, prefs, 10);
+  const correct = picks.filter((p) => p.correct).length;
+  const scored  = picks.filter((p) => p.correct !== null).length;
+  const band = RISK_BANDS[prefs.risk_tolerance];
+
+  if (loading) return (
+    <View style={s.center}><ActivityIndicator color="#00b871" /></View>
+  );
+
+  return (
+    <ScrollView contentContainerStyle={s.container}>
+      {!hasPrefs && (
+        <Pressable onPress={() => router.push("/settings")} style={s.setupCard}>
+          <Text style={s.setupTitle}>Set your preferences to unlock personalized picks</Text>
+          <Text style={s.setupSub}>
+            Right now you're seeing our default Balanced feed across all leagues.
+          </Text>
+          <View style={s.setupCta}>
+            <Text style={s.setupCtaText}>⚙️ Set preferences →</Text>
+          </View>
+        </Pressable>
+      )}
+
+      <View style={s.feedRow}>
+        <Text style={s.feedLabel}>Your feed:</Text>
+        <Text style={s.feedValue}>
+          {band.label}
+          {prefs.favourite_leagues.length > 0
+            ? ` · ${prefs.favourite_leagues.length} league${prefs.favourite_leagues.length > 1 ? "s" : ""}`
+            : " · all leagues"}
+          {prefs.favourite_teams.length > 0 && ` · ${prefs.favourite_teams.length} fav`}
+        </Text>
+        <Pressable onPress={() => router.push("/settings")} style={{ marginLeft: "auto" }}>
+          <Text style={s.change}>⚙️</Text>
+        </Pressable>
+      </View>
+
+      {scored > 0 && (
+        <View style={s.hitPill}>
+          <Text style={s.hitText}>📊 {correct}/{scored} correct on last matchday</Text>
+        </View>
+      )}
+      {picks.map((p, i) => (
+        <View key={`${p.home}-${p.away}-${i}`} style={s.card}>
+          <View style={s.row}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.rank}>#{i + 1} · {p.flag} {p.league_name}</Text>
+              <Text style={s.match}>{p.home} vs {p.away}</Text>
+            </View>
+            <View style={{ alignItems: "flex-end" }}>
+              <Text style={s.pickLabel}>Pick</Text>
+              <Text style={s.pickTeam}>{p.selection || p.pick_team}</Text>
+              <Text style={s.odds}>@ {p.fair_odds} · {Math.round(p.pick_prob * 100)}%</Text>
+            </View>
+          </View>
+          {p.market && (
+            <View style={s.marketChip}>
+              <Text style={s.marketText}>{p.market}</Text>
+            </View>
+          )}
+
+          {p.personal_reasons.length > 0 && (
+            <View style={s.chipRow}>
+              {p.personal_reasons.map((r, ri) => (
+                <View key={ri} style={s.chip}>
+                  <Text style={s.chipText}>⭐ {r}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+
+          {p.actual_score && (
+            <Text style={s.actual}>
+              Actual: {p.home} {p.actual_score.home}–{p.actual_score.away} {p.away}{" "}
+              {p.correct ? "✅" : "❌"}
+            </Text>
+          )}
+          <Text style={s.whyHeader}>Why:</Text>
+          {p.reasons.map((r, ri) => (
+            <Text key={ri} style={s.reason}>• {r}</Text>
+          ))}
+        </View>
+      ))}
+      {picks.length === 0 && (
+        <Text style={s.empty}>
+          No picks match your filters — broaden your risk tolerance or pick more leagues.
+        </Text>
+      )}
+    </ScrollView>
+  );
+}
+
+const s = StyleSheet.create({
+  center: { flex: 1, justifyContent: "center", alignItems: "center" },
+  container: { padding: 16, gap: 10, paddingBottom: 40 },
+  setupCard: {
+    backgroundColor: "rgba(0, 135, 81, 0.1)",
+    borderColor: "rgba(0, 135, 81, 0.4)",
+    borderWidth: 1, borderRadius: 10, padding: 14, marginBottom: 8,
+  },
+  setupTitle: { color: "#fff", fontWeight: "600" },
+  setupSub: { color: "#8b949e", fontSize: 12, marginTop: 4 },
+  setupCta: {
+    backgroundColor: "#008751", alignSelf: "flex-start",
+    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6, marginTop: 10,
+  },
+  setupCtaText: { color: "#fff", fontWeight: "600", fontSize: 13 },
+  feedRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 4 },
+  feedLabel: { color: "#8b949e", fontSize: 12 },
+  feedValue: { color: "#c9d1d9", fontSize: 12 },
+  change: { color: "#8b949e", fontSize: 16 },
+  hitPill: {
+    backgroundColor: "#f0c34a" + "22",
+    borderColor: "#f0c34a",
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingVertical: 6, paddingHorizontal: 12,
+    alignSelf: "flex-start", marginBottom: 6,
+  },
+  hitText: { color: "#f0c34a", fontSize: 12, fontWeight: "700" },
+  card: { backgroundColor: "#161b22", borderColor: "#30363d",
+          borderWidth: 1, borderRadius: 12, padding: 14 },
+  row: { flexDirection: "row" },
+  rank: { color: "#8b949e", fontSize: 11 },
+  match: { color: "#fff", fontSize: 16, fontWeight: "600", marginTop: 2 },
+  pickLabel: { color: "#8b949e", fontSize: 11 },
+  pickTeam: { color: "#fff", fontSize: 14, fontWeight: "600" },
+  odds: { color: "#00b871", fontSize: 11 },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 },
+  chip: {
+    backgroundColor: "rgba(0, 135, 81, 0.15)",
+    borderColor: "rgba(0, 135, 81, 0.35)",
+    borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4,
+  },
+  chipText: { color: "#00b871", fontSize: 11, fontWeight: "500" },
+  actual: { color: "#8b949e", fontSize: 12, marginTop: 6 },
+  whyHeader: { color: "#8b949e", fontSize: 11, marginTop: 8 },
+  reason: { color: "#c9d1d9", fontSize: 13, marginTop: 2, lineHeight: 18 },
+  empty: { color: "#8b949e", textAlign: "center" },
+  marketChip: {
+    marginTop: 8,
+    alignSelf: "flex-start",
+    backgroundColor: "#0d1117",
+    borderColor: "#30363d",
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  marketText: { color: "#8b949e", fontSize: 10, letterSpacing: 1, textTransform: "uppercase" },
+});

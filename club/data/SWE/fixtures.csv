@@ -1,0 +1,37 @@
+Date,HomeTeam,AwayTeam
+2026-07-24 17:00:00+00:00,Vasteras SK,Orgryte
+2026-07-25 13:00:00+00:00,Degerfors,Djurgarden
+2026-07-25 15:30:00+00:00,Kalmar,Mjallby
+2026-07-26 12:00:00+00:00,Brommapojkarna,Hammarby
+2026-07-26 12:00:00+00:00,Sirius,Goteborg
+2026-07-26 14:30:00+00:00,GAIS,Halmstad
+2026-07-26 14:30:00+00:00,Malmo FF,Elfsborg
+2026-07-27 17:00:00+00:00,Hacken,AIK
+2026-08-01 13:00:00+00:00,Hacken,Kalmar
+2026-08-02 12:00:00+00:00,Brommapojkarna,Malmo FF
+2026-08-02 12:00:00+00:00,Goteborg,Degerfors
+2026-08-02 14:30:00+00:00,AIK,Orgryte
+2026-08-03 17:00:00+00:00,Djurgarden,Vasteras SK
+2026-08-03 17:00:00+00:00,Halmstad,Sirius
+2026-08-08 13:00:00+00:00,Orgryte,AIK
+2026-08-08 15:30:00+00:00,Mjallby,Elfsborg
+2026-08-09 12:00:00+00:00,Malmo FF,Degerfors
+2026-08-09 12:00:00+00:00,Hammarby,Hacken
+2026-08-09 14:30:00+00:00,Halmstad,GAIS
+2026-08-09 14:30:00+00:00,Goteborg,Kalmar
+2026-08-10 17:00:00+00:00,Sirius,Brommapojkarna
+2026-08-10 17:00:00+00:00,Vasteras SK,Djurgarden
+2026-08-14 17:00:00+00:00,Elfsborg,Vasteras SK
+2026-08-15 13:00:00+00:00,Mjallby,Sirius
+2026-08-16 12:00:00+00:00,Brommapojkarna,Orgryte
+2026-08-16 12:00:00+00:00,Djurgarden,AIK
+2026-08-16 12:00:00+00:00,Degerfors,Goteborg
+2026-08-16 14:30:00+00:00,GAIS,Malmo FF
+2026-08-16 14:30:00+00:00,Kalmar,Hammarby
+2026-08-17 17:00:00+00:00,Hacken,Halmstad
+2026-08-21 17:00:00+00:00,Sirius,Hacken
+2026-08-22 13:00:00+00:00,Orgryte,Halmstad
+2026-08-23 12:00:00+00:00,Goteborg,Elfsborg
+2026-08-23 12:00:00+00:00,Vasteras SK,Kalmar
+2026-08-23 14:30:00+00:00,Hammarby,GAIS
+2026-08-23 14:30:00+00:00,Brommapojkarna,Degerfors

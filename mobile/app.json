@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "BankerAI",
+    "slug": "bankerai",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "scheme": "bankerai",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "splash": {
+      "backgroundColor": "#08090C"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ng.bankerai.app"
+    },
+    "android": {
+      "package": "ng.bankerai.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#00A65F"
+      }
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "extra": {
+      "apiUrl": "http://localhost:8080",
+      "router": {},
+      "eas": {
+        "projectId": "2405e1f4-5a86-426d-902a-f86aee0ea6e7"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-asset",
+      "expo-font",
+      "expo-updates"
+    ],
+    "owner": "manny234",
+    "updates": {
+      "url": "https://u.expo.dev/2405e1f4-5a86-426d-902a-f86aee0ea6e7"
+    }
+  }
+}

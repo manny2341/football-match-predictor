@@ -1,0 +1,357 @@
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { api, type League } from "@/lib/api";
+
+export default function Predict() {
+  const [leagues, setLeagues] = useState<League[]>([]);
+  const [league, setLeague] = useState("E0");
+  const [teams, setTeams] = useState<string[]>([]);
+  const [home, setHome] = useState("");
+  const [away, setAway] = useState("");
+  const [pred, setPred] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => { api.leagues().then(setLeagues).catch(() => {}); }, []);
+  useEffect(() => {
+    const meta = leagues.find((l) => l.code === league);
+    if (meta?.coming_soon) {
+      setTeams([]); setHome(""); setAway("");
+      return;
+    }
+    api.teams(league).then((t) => {
+      setTeams(t);
+      setHome(t[0] || "");
+      setAway(t[1] || "");
+    }).catch(() => setTeams([]));
+  }, [league, leagues]);
+
+  const selectedMeta = leagues.find((l) => l.code === league);
+  const isComingSoon = !!selectedMeta?.coming_soon;
+
+  async function predict() {
+    if (home === away || isComingSoon) return;
+    setLoading(true); setPred(null);
+    try {
+      const r = await api.predict({ league, home, away });
+      setPred(r);
+    } finally { setLoading(false); }
+  }
+
+  return (
+    <ScrollView contentContainerStyle={s.container}>
+      <Text style={s.label}>League</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.pillRow}>
+        {leagues.map((l) => (
+          <Pressable key={l.code}
+            onPress={() => setLeague(l.code)}
+            style={[s.pill, league === l.code && s.pillActive, l.coming_soon && s.pillMuted]}>
+            <Text style={[
+              league === l.code ? s.pillTextActive : s.pillText,
+              l.coming_soon && s.pillTextMuted,
+            ]}>{l.flag} {l.name}{l.coming_soon ? " 🚧" : ""}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+
+      {isComingSoon ? (
+        <View style={s.comingSoonBanner}>
+          <Text style={s.comingSoonText}>
+            🚧 {selectedMeta?.name} isn't live yet. Vote for it via the feedback form and it'll be prioritised.
+          </Text>
+        </View>
+      ) : (
+        <>
+          <Text style={s.label}>Home team</Text>
+          <TeamPicker teams={teams} value={home} onChange={setHome} />
+          <Text style={s.label}>Away team</Text>
+          <TeamPicker teams={teams} value={away} onChange={setAway} />
+
+          <Pressable style={s.cta} onPress={predict}>
+            <Text style={s.ctaText}>{loading ? "…" : "Predict"}</Text>
+          </Pressable>
+        </>
+      )}
+
+      {loading && <ActivityIndicator style={{ marginTop: 20 }} color="#00b871" />}
+
+      {pred && (
+        <View style={{ marginTop: 20, gap: 10 }}>
+          {pred.is_sample && (
+            <View style={s.sampleBanner}>
+              <Text style={s.sampleText}>
+                🧪 Sample prediction — no cached snapshot for {home} vs {away} in prototype mode.
+                Numbers are illustrative.
+              </Text>
+            </View>
+          )}
+          <Row3 title={home} value={`${Math.round(pred.p_home * 100)}%`}   sub={`@ ${pred.odds_home}`} />
+          <Row3 title="Draw"          value={`${Math.round(pred.p_draw * 100)}%`}   sub={`@ ${pred.odds_draw}`} />
+          <Row3 title={away}          value={`${Math.round(pred.p_away * 100)}%`}   sub={`@ ${pred.odds_away}`} />
+          <View style={s.scoreCard}>
+            <Text style={s.scoreLabel}>Most likely score</Text>
+            <Text style={s.scoreValue}>
+              {home} {pred.most_likely_score.home}–{pred.most_likely_score.away} {away}
+            </Text>
+          </View>
+
+          <FullMarkets pred={pred} home={home} away={away} />
+        </View>
+      )}
+    </ScrollView>
+  );
+}
+
+/* Full bookmaker-style market grid — mirrors web/app/predict/page.tsx */
+function FullMarkets({ pred, home, away }: { pred: any; home: string; away: string }) {
+  const m = pred.markets;
+  const H = home, A = away;
+
+  const sections: { title: string; options: { name: string; p: number }[]; highlight?: boolean }[] = [
+    { title: "1X2 · Full time", highlight: true, options: [
+      { name: H, p: pred.p_home }, { name: "Draw", p: pred.p_draw }, { name: A, p: pred.p_away },
+    ]},
+    { title: "Double Chance", options: [
+      { name: `${H} or Draw`, p: pred.p_home + pred.p_draw },
+      { name: `${H} or ${A}`, p: pred.p_home + pred.p_away },
+      { name: `Draw or ${A}`, p: pred.p_draw + pred.p_away },
+    ]},
+    { title: "Both teams to score (GG/NG)", options: [
+      { name: "Yes", p: m.btts_yes }, { name: "No", p: m.btts_no },
+    ]},
+  ];
+  if (m.btts_2plus !== undefined) sections.push({
+    title: "Both teams to score 2+ goals",
+    options: [{ name: "Yes", p: m.btts_2plus }, { name: "No", p: 1 - m.btts_2plus }],
+  });
+  sections.push({
+    title: "Half-time result (HT 1X2)",
+    options: [{ name: H, p: m.ht_home }, { name: "Draw", p: m.ht_draw }, { name: A, p: m.ht_away }],
+  });
+  if (m.first_home !== undefined) sections.push({
+    title: "1st goal",
+    options: [{ name: H, p: m.first_home }, { name: "None", p: m.first_none }, { name: A, p: m.first_away }],
+  });
+
+  const ouRow = (over?: number) => over === undefined
+    ? [] : [{ name: "Over", p: over }, { name: "Under", p: 1 - over }];
+
+  if (m.over_0_5 !== undefined) sections.push({ title: "Over / Under 0.5", options: ouRow(m.over_0_5) });
+  sections.push({ title: "Over / Under 1.5", options: [{ name: "Over 1.5", p: m.over_1_5 }, { name: "Under 1.5", p: m.under_1_5 }]});
+  sections.push({ title: "Over / Under 2.5", highlight: true, options: [{ name: "Over 2.5", p: m.over_2_5 }, { name: "Under 2.5", p: m.under_2_5 }]});
+  sections.push({ title: "Over / Under 3.5", options: [{ name: "Over 3.5", p: m.over_3_5 }, { name: "Under 3.5", p: m.under_3_5 }]});
+  if (m.over_4_5 !== undefined) sections.push({ title: "Over / Under 4.5", options: ouRow(m.over_4_5) });
+  if (m.over_5_5 !== undefined) sections.push({ title: "Over / Under 5.5", options: ouRow(m.over_5_5) });
+
+  if (m.early_over_1_5 !== undefined) sections.push({
+    title: "Early goals · Over 1.5 (first ~20 min)", options: ouRow(m.early_over_1_5),
+  });
+  if (m.early_over_2_5 !== undefined) sections.push({
+    title: "Early goals · Over 2.5", options: ouRow(m.early_over_2_5),
+  });
+
+  sections.push({ title: "Clean sheet", options: [
+    { name: `${H} keep CS`, p: m.clean_sheet_home },
+    { name: `${A} keep CS`, p: m.clean_sheet_away },
+  ]});
+  sections.push({ title: `${H} winning margin`, options: [
+    { name: "by 1", p: m.home_margin_1 }, { name: "by 2", p: m.home_margin_2 },
+    { name: "by 3+", p: m.home_margin_3plus },
+  ]});
+  sections.push({ title: `${A} winning margin`, options: [
+    { name: "by 1", p: m.away_margin_1 }, { name: "by 2", p: m.away_margin_2 },
+    { name: "by 3+", p: m.away_margin_3plus },
+  ]});
+
+  if (m.handicap_home_minus_1) sections.push({
+    title: `Handicap ${H} −1 (Away start 1-0)`,
+    options: [
+      { name: H, p: m.handicap_home_minus_1.home },
+      { name: "Draw", p: m.handicap_home_minus_1.draw },
+      { name: A, p: m.handicap_home_minus_1.away },
+    ],
+  });
+  if (m.handicap_home_plus_1) sections.push({
+    title: `Handicap ${H} +1`,
+    options: [
+      { name: H, p: m.handicap_home_plus_1.home },
+      { name: "Draw", p: m.handicap_home_plus_1.draw },
+      { name: A, p: m.handicap_home_plus_1.away },
+    ],
+  });
+
+  if (m.asian_home_minus_1_5) sections.push({
+    title: `Asian Handicap −1.5 (${H})`,
+    options: [
+      { name: `${H} −1.5`, p: m.asian_home_minus_1_5.home },
+      { name: `${A} +1.5`, p: m.asian_home_minus_1_5.away },
+    ],
+  });
+  if (m.asian_home_minus_0_5) sections.push({
+    title: `Asian Handicap −0.5 (${H})`,
+    options: [
+      { name: `${H} −0.5`, p: m.asian_home_minus_0_5.home },
+      { name: `${A} +0.5`, p: m.asian_home_minus_0_5.away },
+    ],
+  });
+  if (m.asian_home_plus_0_5) sections.push({
+    title: `Asian Handicap +0.5 (${H})`,
+    options: [
+      { name: `${H} +0.5`, p: m.asian_home_plus_0_5.home },
+      { name: `${A} −0.5`, p: m.asian_home_plus_0_5.away },
+    ],
+  });
+
+  if (m.home_lead_1 !== undefined) {
+    sections.push({ title: `${H} to lead by 1+ at any time`,
+      options: [{ name: "Yes", p: m.home_lead_1 }, { name: "No", p: 1 - m.home_lead_1 }]});
+    sections.push({ title: `${H} to lead by 2+ at any time`,
+      options: [{ name: "Yes", p: m.home_lead_2 }, { name: "No", p: 1 - m.home_lead_2 }]});
+    sections.push({ title: `${A} to lead by 1+ at any time`,
+      options: [{ name: "Yes", p: m.away_lead_1 }, { name: "No", p: 1 - m.away_lead_1 }]});
+    sections.push({ title: `Any team to lead by 2+ at any time`,
+      options: [{ name: "Yes", p: m.any_team_lead_2 }, { name: "No", p: 1 - m.any_team_lead_2 }]});
+  }
+
+  sections.push({ title: "Draw at 90'", options: [
+    { name: "Yes → ET/pens", p: m.draw_at_90 },
+    { name: "Decided",       p: 1 - m.draw_at_90 },
+  ]});
+
+  return (
+    <View style={{ gap: 10, marginTop: 10 }}>
+      <Text style={s.section}>📊 All markets · confidence &amp; fair odds</Text>
+      {sections.filter((sec) => sec.options.length > 0).map((sec, idx) => (
+        <MarketSection key={idx} title={sec.title} options={sec.options} highlight={sec.highlight} />
+      ))}
+    </View>
+  );
+}
+
+function MarketSection({ title, options, highlight }:
+  { title: string; options: { name: string; p: number }[]; highlight?: boolean }) {
+  const best = Math.max(...options.map((o) => o.p));
+  return (
+    <View style={[s.marketCard, highlight && s.marketCardHighlight]}>
+      <Text style={s.marketTitle}>{title}</Text>
+      <View style={s.marketRow}>
+        {options.map((o) => {
+          const isBest = o.p === best;
+          return (
+            <View key={o.name} style={[s.marketCell, isBest && s.marketCellBest]}>
+              <Text style={s.marketCellName} numberOfLines={1}>{o.name}</Text>
+              <View>
+                <Text style={[s.marketCellPct, isBest && s.marketCellPctBest]}>
+                  {Math.round(o.p * 100)}%
+                </Text>
+                <Text style={s.marketCellOdds}>
+                  @ {(1 / Math.max(0.001, o.p)).toFixed(2)}
+                </Text>
+              </View>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function TeamPicker({ teams, value, onChange }:
+  { teams: string[]; value: string; onChange: (v: string) => void }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.pillRow}>
+      {teams.map((t) => (
+        <Pressable key={t} onPress={() => onChange(t)}
+          style={[s.pill, value === t && s.pillActive]}>
+          <Text style={value === t ? s.pillTextActive : s.pillText}>{t}</Text>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+}
+
+function Row3({ title, value, sub }: { title: string; value: string; sub: string }) {
+  return (
+    <View style={s.metricCard}>
+      <Text style={s.metricLabel}>{title}</Text>
+      <Text style={s.metricValue}>{value}</Text>
+      <Text style={s.metricSub}>{sub}</Text>
+    </View>
+  );
+}
+
+
+const s = StyleSheet.create({
+  container: { padding: 16, paddingBottom: 40 },
+  label: { color: "#8b949e", fontSize: 12, marginTop: 12, marginBottom: 6 },
+  pillRow: { gap: 6, paddingRight: 20 },
+  pill: {
+    paddingHorizontal: 12, paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: "#161b22",
+    borderColor: "#30363d", borderWidth: 1,
+  },
+  pillActive: { backgroundColor: "#008751", borderColor: "#008751" },
+  pillMuted:  { opacity: 0.55, borderStyle: "dashed" },
+  pillText: { color: "#8b949e", fontSize: 13 },
+  pillTextActive: { color: "#fff", fontSize: 13, fontWeight: "600" },
+  pillTextMuted:  { color: "#8b949e", fontSize: 13, fontStyle: "italic" },
+  comingSoonBanner: {
+    backgroundColor: "rgba(240, 195, 74, 0.10)",
+    borderColor: "rgba(240, 195, 74, 0.40)",
+    borderWidth: 1, borderRadius: 10, padding: 14, marginTop: 16,
+  },
+  comingSoonText: { color: "#F0C34A", fontSize: 13, lineHeight: 18 },
+  cta: {
+    backgroundColor: "#008751",
+    padding: 14, borderRadius: 10, alignItems: "center", marginTop: 16,
+  },
+  ctaText: { color: "#fff", fontWeight: "700" },
+  metricCard: {
+    backgroundColor: "#161b22", borderColor: "#30363d",
+    borderWidth: 1, borderRadius: 10, padding: 14,
+    flexDirection: "row", justifyContent: "space-between", alignItems: "center",
+  },
+  metricLabel: { color: "#c9d1d9", fontSize: 14 },
+  metricValue: { color: "#fff", fontSize: 22, fontWeight: "800" },
+  metricSub:   { color: "#00b871", fontSize: 12 },
+  scoreCard: {
+    backgroundColor: "#161b22", borderColor: "#30363d", borderWidth: 1,
+    borderRadius: 10, padding: 16, alignItems: "center",
+  },
+  scoreLabel: { color: "#8b949e", fontSize: 12 },
+  scoreValue: { color: "#fff", fontSize: 16, fontWeight: "600", marginTop: 4 },
+  section: { color: "#fff", fontSize: 16, fontWeight: "700", marginTop: 8 },
+  marketCard: {
+    backgroundColor: "#161b22", borderColor: "#30363d", borderWidth: 1,
+    borderRadius: 8, padding: 12,
+  },
+  marketCardHighlight: {
+    borderColor: "rgba(0, 135, 81, 0.5)",
+  },
+  marketTitle: {
+    color: "#8b949e", fontSize: 10, letterSpacing: 1, textTransform: "uppercase",
+    marginBottom: 8,
+  },
+  marketRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
+  marketCell: {
+    flex: 1, minWidth: 100,
+    backgroundColor: "#0d1117", borderColor: "#30363d", borderWidth: 1,
+    borderRadius: 6, padding: 8,
+    flexDirection: "row", justifyContent: "space-between", alignItems: "center",
+  },
+  marketCellBest: {
+    backgroundColor: "rgba(0, 135, 81, 0.15)",
+    borderColor: "rgba(0, 135, 81, 0.5)",
+  },
+  marketCellName: { color: "#c9d1d9", fontSize: 12, flex: 1, marginRight: 4 },
+  marketCellPct: { color: "#fff", fontSize: 13, fontWeight: "700", textAlign: "right" },
+  marketCellPctBest: { color: "#00b871" },
+  marketCellOdds: { color: "#8b949e", fontSize: 10, textAlign: "right" },
+  sampleBanner: {
+    backgroundColor: "rgba(240, 195, 74, 0.1)",
+    borderColor: "rgba(240, 195, 74, 0.4)",
+    borderWidth: 1, borderRadius: 8, padding: 10,
+  },
+  sampleText: { color: "#f0c34a", fontSize: 12, lineHeight: 18 },
+});
+

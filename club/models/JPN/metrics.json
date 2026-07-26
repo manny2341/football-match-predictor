@@ -1,0 +1,36 @@
+{
+  "league_code": "JPN",
+  "league_name": "J1 League",
+  "bookmaker_baseline": {
+    "note": "no B365 in test"
+  },
+  "xgb": {
+    "accuracy": 0.45322793148880103,
+    "log_loss": 1.0693837223640301,
+    "f1_macro": 0.3448833304229694
+  },
+  "lgb": {
+    "accuracy": 0.4400527009222661,
+    "log_loss": 1.07314611641298,
+    "f1_macro": 0.36027627021692393
+  },
+  "blend": {
+    "accuracy": 0.4492753623188406,
+    "log_loss": 1.069068073607712,
+    "f1_macro": 0.3581802588606183
+  },
+  "poisson": {
+    "mae_home_goals": 0.9612085223197937,
+    "mae_away_goals": 0.8495644927024841
+  },
+  "aux_poisson": {},
+  "blend_weight_xgb": 0.45,
+  "optimal_draw_boost": 1.6,
+  "dixon_coles_rho": 0.03999999999999998,
+  "calibrated": true,
+  "test_seasons": [
+    "2024",
+    "2025"
+  ],
+  "test_n": 759
+}

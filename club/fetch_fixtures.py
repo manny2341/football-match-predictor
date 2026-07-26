@@ -1,0 +1,369 @@
+"""
+Try to fetch real upcoming-season fixtures from football-data.co.uk.
+
+The site publishes future fixtures at:
+    https://www.football-data.co.uk/fixtures.csv
+
+That file bundles ALL leagues (E0, SP1, D1, I1, F1, ...) into one CSV,
+identified by the `Div` column. We split it out per league and write to
+club/data/{CODE}/fixtures.csv.
+
+Also merges with completed matches from the current season (the {CODE}_2627.csv
+if it exists) so already-played games contribute to the starting table.
+
+Run once ahead of a season, and again mid-season to refresh played results.
+"""
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+import pandas as pd
+import requests
+
+from club.leagues import all_codes, league_data_dir, league_info
+
+ROOT = Path(__file__).resolve().parent
+FIXTURES_URL = "https://www.football-data.co.uk/fixtures.csv"
+
+# ESPN unofficial scoreboard API. Free, no key required, well-maintained.
+# Used for leagues that football-data.co.uk's bundle doesn't cover (MLS).
+# Path segment maps to competition: "usa.1" = MLS, "mex.1" = Liga MX, etc.
+ESPN_SCOREBOARD_URL = (
+    "http://site.api.espn.com/apis/site/v2/sports/soccer/{path}/scoreboard?dates={date_range}"
+)
+ESPN_LEAGUE_PATHS = {
+    "MLS": "usa.1",
+    "BRA": "bra.1",         # Brasileirão Série A
+    "MEX": "mex.1",         # Liga MX
+    "ARG": "arg.1",         # Argentine Primera División
+    "JPN": "jpn.1",         # J1 League
+    "SWE": "swe.1",         # Allsvenskan
+    "NOR": "nor.1",         # Eliteserien
+}
+
+# ESPN uses full official team names ("Inter Miami CF", "Chicago Fire FC")
+# but our model uses shorter historical names ("Inter Miami", "Chicago Fire")
+# because the training data came from football-data.co.uk's older schema.
+# Map ESPN → model. Missing team = skip that fixture (better than crashing).
+ESPN_TEAM_ALIASES: dict[str, dict[str, str]] = {
+    "MLS": {
+        "Atlanta United FC":     "Atlanta Utd",
+        "CF Montréal":           "CF Montreal",
+        "Charlotte FC":          "Charlotte",
+        "Chicago Fire FC":       "Chicago Fire",
+        "D.C. United":           "DC United",
+        "Houston Dynamo FC":     "Houston Dynamo",
+        "Inter Miami CF":        "Inter Miami",
+        "LAFC":                  "Los Angeles FC",
+        "LA Galaxy":             "Los Angeles Galaxy",
+        "Minnesota United FC":   "Minnesota United",
+        "New York City FC":      "New York City",
+        "Red Bull New York":     "New York Red Bulls",
+        "Orlando City SC":       "Orlando City",
+        "Seattle Sounders FC":   "Seattle Sounders",
+        "St. Louis CITY SC":     "St. Louis City",
+    },
+    "BRA": {
+        "Atlético-MG":           "Atletico-MG",
+        "Botafogo":              "Botafogo RJ",
+        "Chapecoense":           "Chapecoense-SC",
+        "Flamengo":              "Flamengo RJ",
+        "Grêmio":                "Gremio",
+        "Red Bull Bragantino":   "Bragantino",
+        "São Paulo":             "Sao Paulo",
+        "Vasco da Gama":         "Vasco",
+        "Vitória":               "Vitoria",
+    },
+    "MEX": {
+        "América":               "Club America",
+        "Atlético de San Luis":  "Atl. San Luis",
+        "FC Juarez":             "Juarez",
+        "Guadalajara":           "Guadalajara Chivas",
+        "León":                  "Club Leon",
+        "Pumas UNAM":            "UNAM Pumas",
+        "Querétaro":             "Queretaro",
+        "Santos":                "Santos Laguna",
+        "Tijuana":               "Club Tijuana",
+    },
+    "ARG": {
+        "Argentinos Juniors":                        "Argentinos Jrs",
+        "Atlético Tucumán":                          "Atl. Tucuman",
+        "Belgrano (Córdoba)":                        "Belgrano",
+        "Central Córdoba (Santiago del Estero)":     "Central Cordoba",
+        "Deportivo Riestra":                         "Dep. Riestra",
+        "Estudiantes de La Plata":                   "Estudiantes L.P.",
+        "Estudiantes de Río Cuarto":                 "Estudiantes Rio Cuarto",
+        "Gimnasia (Mendoza)":                        "Gimnasia Mendoza",
+        "Gimnasia La Plata":                         "Gimnasia L.P.",
+        "Huracán":                                   "Huracan",
+        # NOTE: "Independiente Rivadavia" is a distinct club from Independiente
+        # (of Avellaneda). Intentionally NOT aliased — will be skipped by the
+        # team-name cross-check until we get their historical data.
+        "Instituto (Córdoba)":                       "Instituto",
+        "Lanús":                                     "Lanus",
+        "Newell's Old Boys":                         "Newells Old Boys",
+        "Sarmiento (Junín)":                         "Sarmiento Junin",
+        "Talleres (Córdoba)":                        "Talleres Cordoba",
+        "Unión (Santa Fe)":                          "Union de Santa Fe",
+        "Vélez Sarsfield":                           "Velez Sarsfield",
+    },
+    "JPN": {
+        "Fagiano Okayama":       "Okayama",
+        "Kyoto Sanga":           "Kyoto",
+        "Machida Zelvia":        "Machida",
+        "Urawa Red Diamonds":    "Urawa Reds",
+        # Not aliased (no historical data in our snapshot):
+        # "JEF United Ichihara-Chiba", "Mito Hollyhock", "Tokyo Verdy 1969"
+    },
+    "SWE": {
+        "BK Häcken":             "Hacken",
+        "Degerfors IF":          "Degerfors",
+        "Djurgården":            "Djurgarden",
+        "Halmstads BK":          "Halmstad",
+        "Hammarby IF":           "Hammarby",
+        "IF Brommapojkarna":     "Brommapojkarna",
+        "IF Elfsborg":           "Elfsborg",
+        "IFK Göteborg":          "Goteborg",
+        "IK Sirius":             "Sirius",
+        "Kalmar FF":             "Kalmar",
+        "Malmö FF":              "Malmo FF",
+        "Mjällby AIF":           "Mjallby",
+        "Västerås SK":           "Vasteras SK",
+        "Örgryte IS":            "Orgryte",
+    },
+    "NOR": {
+        "Hamarkameratene":       "HamKam",
+        "IK Start":              "Start",
+        "Kristiansund BK":       "Kristiansund",
+        "SK Brann":              "Brann",
+        "Sarpsborg FK":          "Sarpsborg 08",
+        "Viking FK":             "Viking",
+        "Vålerenga":             "Valerenga",
+    },
+}
+
+
+def download_bundle() -> pd.DataFrame | None:
+    print(f"→ Downloading {FIXTURES_URL}…")
+    try:
+        r = requests.get(FIXTURES_URL, timeout=45)
+        r.raise_for_status()
+    except Exception as e:
+        print(f"  ! {e}")
+        return None
+    if len(r.content) < 512:
+        print("  ! response empty — season may not have released fixtures yet.")
+        return None
+    tmp = ROOT / "data" / "_fixtures_bundle.csv"
+    tmp.parent.mkdir(exist_ok=True, parents=True)
+    tmp.write_bytes(r.content)
+    df = pd.read_csv(tmp, encoding="utf-8-sig")  # utf-8-sig strips the BOM
+    if "Div" not in df.columns:
+        print(f"  ! response missing 'Div' column; got: {list(df.columns)[:8]}…")
+        return None
+    divs = sorted(df["Div"].dropna().unique().tolist())
+    print(f"  ↓ {len(df)} rows spanning divs: {divs}")
+    if not any(d in divs for d in ("E0", "SP1", "D1", "I1", "F1")):
+        print("  ! bundle has no top-5 leagues right now (mid-summer off-season).")
+    return df
+
+
+def split_and_save(bundle: pd.DataFrame, code: str) -> Path | None:
+    sub = bundle[bundle["Div"] == code].copy()
+    if sub.empty:
+        print(f"  ! {code}: no rows in fixtures bundle.")
+        return None
+    sub["Date"] = pd.to_datetime(sub["Date"], dayfirst=True, errors="coerce")
+    sub = sub.dropna(subset=["Date", "HomeTeam", "AwayTeam"])
+    sub = sub.sort_values("Date")
+
+    # Optionally union with already-played matches from the current season CSV.
+    # Convention: 2026/27 → file suffix "2627".
+    current_season = "2627"
+    played_path = league_data_dir(code, ROOT) / f"{code}_{current_season}.csv"
+    played_frames = []
+    if played_path.exists():
+        played = pd.read_csv(played_path, encoding="latin-1")
+        played["Date"] = pd.to_datetime(played["Date"], dayfirst=True, errors="coerce")
+        played = played.dropna(subset=["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG"])
+        played_frames.append(played[["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR"]])
+        print(f"  · merging {len(played)} already-played matches from {played_path.name}")
+
+    fixtures_only_cols = ["Date", "HomeTeam", "AwayTeam"]
+    unplayed_frames = [sub[fixtures_only_cols]]
+
+    out_df = pd.concat(unplayed_frames + played_frames, ignore_index=True).sort_values("Date")
+    out_df = out_df.drop_duplicates(subset=["Date", "HomeTeam", "AwayTeam"], keep="first")
+
+    out_path = league_data_dir(code, ROOT) / "fixtures.csv"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_df.to_csv(out_path, index=False)
+    info = league_info(code)
+
+    n_played = int(out_df["FTHG"].notna().sum()) if "FTHG" in out_df.columns else 0
+    print(f"  → {info['flag']} {info['name']}: saved {out_path.relative_to(ROOT)} "
+          f"({len(out_df)} matches, {n_played} played)")
+    return out_path
+
+
+def fetch_espn_fixtures(code: str, days_ahead: int = 14) -> Path | None:
+    """Pull next `days_ahead` days of fixtures for a league from ESPN's free
+    scoreboard API. Used for non-European leagues (MLS today; easy to extend
+    with more `ESPN_LEAGUE_PATHS` entries later — Liga MX, Copa Libertadores,
+    Saudi Pro League etc. all follow the same URL scheme).
+    """
+    path = ESPN_LEAGUE_PATHS.get(code)
+    if not path:
+        return None
+    today = pd.Timestamp.utcnow().normalize()
+    end = today + pd.Timedelta(days=days_ahead)
+    date_range = f"{today.strftime('%Y%m%d')}-{end.strftime('%Y%m%d')}"
+    url = ESPN_SCOREBOARD_URL.format(path=path, date_range=date_range)
+    print(f"→ Fetching {code} fixtures from ESPN ({days_ahead}-day window)…")
+    try:
+        r = requests.get(url, timeout=20)
+        r.raise_for_status()
+        payload = r.json() or {}
+    except Exception as e:
+        print(f"  ! {code}: {e}")
+        return None
+
+    events = payload.get("events") or []
+    if not events:
+        print(f"  ! {code}: ESPN returned no events for the window")
+        return None
+
+    aliases = ESPN_TEAM_ALIASES.get(code, {})
+    rows: list[dict] = []
+    skipped_unknown: list[str] = []
+    for ev in events:
+        # Preserve the FULL timezone-aware kickoff timestamp. Truncating to
+        # YYYY-MM-DD caused a subtle bug: a Saturday 23:30 UTC MLS kickoff is
+        # already Sunday 00:30 WAT for Nigerian users, so labeling it "Tomorrow"
+        # on a Friday viewing session felt wrong. Full ISO lets the browser's
+        # Date() convert to the viewer's actual local weekday.
+        date_iso = ev.get("date") or ""
+        comps = ev.get("competitions") or []
+        if not comps:
+            continue
+        competitors = comps[0].get("competitors") or []
+        home_espn = away_espn = None
+        for c in competitors:
+            name = ((c.get("team") or {}).get("displayName")) or ""
+            if c.get("homeAway") == "home":
+                home_espn = name
+            elif c.get("homeAway") == "away":
+                away_espn = name
+        if not (home_espn and away_espn and date_iso):
+            continue
+        home = aliases.get(home_espn, home_espn)
+        away = aliases.get(away_espn, away_espn)
+        rows.append({
+            "Date":         pd.to_datetime(date_iso, errors="coerce", utc=True),
+            "HomeTeam":     home,
+            "AwayTeam":     away,
+            "_espn_home":   home_espn,
+            "_espn_away":   away_espn,
+        })
+
+    if not rows:
+        print(f"  ! {code}: all events dropped after cleaning")
+        return None
+
+    df = pd.DataFrame(rows).dropna(subset=["Date"]).sort_values("Date")
+
+    # Cross-check names against the trained model so we don't publish a
+    # prediction for a team the model doesn't know (would crash predict).
+    try:
+        from club.predict import load_artifacts
+        known_teams = set((load_artifacts(code) or {}).get("elo_latest", {}).keys())
+        if known_teams:
+            unknown_mask = ~(df["HomeTeam"].isin(known_teams) & df["AwayTeam"].isin(known_teams))
+            for _, row in df[unknown_mask].iterrows():
+                skipped_unknown.append(
+                    f"{row['_espn_home']} vs {row['_espn_away']} (mapped: {row['HomeTeam']} vs {row['AwayTeam']})"
+                )
+            df = df[~unknown_mask]
+    except Exception:
+        pass   # if model isn't trained yet, publish everything
+
+    df = df[["Date", "HomeTeam", "AwayTeam"]].drop_duplicates(
+        subset=["Date", "HomeTeam", "AwayTeam"]
+    )
+
+    if skipped_unknown:
+        print(f"  ⚠ skipped {len(skipped_unknown)} fixture(s) with unknown team names:")
+        for s in skipped_unknown[:5]:
+            print(f"      {s}")
+        if len(skipped_unknown) > 5:
+            print(f"      … and {len(skipped_unknown) - 5} more")
+
+    if df.empty:
+        print(f"  ! {code}: no fixtures survived team-name cross-check")
+        return None
+
+    out_path = league_data_dir(code, ROOT) / "fixtures.csv"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(out_path, index=False)
+    info = league_info(code)
+    print(f"  → {info['flag']} {info['name']}: saved {out_path.relative_to(ROOT)} "
+          f"({len(df)} upcoming matches, {df['Date'].min().date()} → {df['Date'].max().date()})")
+    return out_path
+
+
+def fetch_all_fixtures() -> dict:
+    """Refresh every league's fixtures.csv. Runs the football-data.co.uk
+    bundle for European leagues + ESPN's scoreboard per-league for others
+    (MLS today, more later). Returns a summary dict so the cron log shows
+    how many leagues got fresh fixtures.
+    """
+    result: dict = {"european": 0, "espn": 0, "failed": []}
+    bundle = download_bundle()
+    if bundle is not None:
+        for code in all_codes():
+            info = league_info(code)
+            # Non-European leagues have their own fetcher below.
+            if info.get("source") == "new_leagues_single_file":
+                continue
+            if code in ESPN_LEAGUE_PATHS:
+                continue
+            try:
+                if split_and_save(bundle, code) is not None:
+                    result["european"] += 1
+            except Exception as e:
+                print(f"  ! {code} (european): {e}")
+                result["failed"].append(code)
+
+    for code in ESPN_LEAGUE_PATHS:
+        try:
+            if fetch_espn_fixtures(code) is not None:
+                result["espn"] += 1
+        except Exception as e:
+            print(f"  ! {code} (espn): {e}")
+            result["failed"].append(code)
+
+    print(f"\n→ fetch_all_fixtures: {result['european']} european + "
+          f"{result['espn']} espn leagues refreshed")
+    return result
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--league", default=None,
+                   help="Filter to one league (E0/SP1/D1/I1/F1)")
+    args = p.parse_args()
+
+    bundle = download_bundle()
+    if bundle is None:
+        return
+
+    codes = [args.league] if args.league else all_codes()
+    for c in codes:
+        split_and_save(bundle, c)
+
+    print("\n→ Next: python -m club.simulate_season --league <code>")
+
+
+if __name__ == "__main__":
+    main()

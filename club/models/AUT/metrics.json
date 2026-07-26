@@ -1,0 +1,36 @@
+{
+  "league_code": "AUT",
+  "league_name": "Austrian Bundesliga",
+  "bookmaker_baseline": {
+    "note": "no B365 in test"
+  },
+  "xgb": {
+    "accuracy": 0.4595300261096606,
+    "log_loss": 1.0636451600550212,
+    "f1_macro": 0.35273913874463475
+  },
+  "lgb": {
+    "accuracy": 0.4490861618798956,
+    "log_loss": 1.0759060132910674,
+    "f1_macro": 0.34930992982770076
+  },
+  "blend": {
+    "accuracy": 0.4595300261096606,
+    "log_loss": 1.0636451600550212,
+    "f1_macro": 0.35273913874463475
+  },
+  "poisson": {
+    "mae_home_goals": 0.9462389945983887,
+    "mae_away_goals": 0.908722460269928
+  },
+  "aux_poisson": {},
+  "blend_weight_xgb": 1.0,
+  "optimal_draw_boost": 2.05,
+  "dixon_coles_rho": -0.07,
+  "calibrated": true,
+  "test_seasons": [
+    "2024/2025",
+    "2025/2026"
+  ],
+  "test_n": 383
+}

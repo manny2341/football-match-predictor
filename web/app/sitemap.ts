@@ -1,0 +1,31 @@
+import type { MetadataRoute } from "next";
+import { SITE_URL as BASE } from "@/lib/site";
+
+/**
+ * Discoverable routes. Kept lean — every URL here should be indexable and
+ * user-facing. Utility routes (API endpoints, error pages) are intentionally
+ * left out so we don't feed crawlers dead links.
+ */
+const ROUTES: { path: string; priority: number; changeFreq: MetadataRoute.Sitemap[number]["changeFrequency"] }[] = [
+  { path: "/",             priority: 1.0, changeFreq: "daily"  },
+  { path: "/picks",        priority: 0.9, changeFreq: "daily"  },
+  { path: "/predict",      priority: 0.9, changeFreq: "weekly" },
+  { path: "/accumulator",  priority: 0.9, changeFreq: "daily"  },
+  { path: "/track-record", priority: 0.8, changeFreq: "weekly" },
+  { path: "/leaderboard",  priority: 0.7, changeFreq: "weekly" },
+  { path: "/tracker",      priority: 0.6, changeFreq: "weekly" },
+  { path: "/injuries",     priority: 0.6, changeFreq: "daily"  },
+  { path: "/settings",     priority: 0.3, changeFreq: "monthly" },
+  { path: "/terms",        priority: 0.3, changeFreq: "yearly" },
+  { path: "/privacy",      priority: 0.3, changeFreq: "yearly" },
+];
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  const now = new Date();
+  return ROUTES.map((r) => ({
+    url: `${BASE}${r.path}`,
+    lastModified: now,
+    changeFrequency: r.changeFreq,
+    priority: r.priority,
+  }));
+}

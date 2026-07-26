@@ -1,0 +1,58 @@
+{
+  "league_code": "SP1",
+  "league_name": "La Liga",
+  "bookmaker_baseline": {
+    "accuracy": 0.546772068511199,
+    "log_loss": 0.9592924942289104,
+    "f1_macro": 0.39822011476480085,
+    "n": 759
+  },
+  "xgb": {
+    "accuracy": 0.5296442687747036,
+    "log_loss": 0.9903842317262452,
+    "f1_macro": 0.4286810624030118
+  },
+  "lgb": {
+    "accuracy": 0.5349143610013175,
+    "log_loss": 0.9852040281057094,
+    "f1_macro": 0.42144526339086524
+  },
+  "blend": {
+    "accuracy": 0.5322793148880105,
+    "log_loss": 0.9874495921373649,
+    "f1_macro": 0.425579805826195
+  },
+  "poisson": {
+    "mae_home_goals": 0.8763139843940735,
+    "mae_away_goals": 0.762196958065033
+  },
+  "aux_poisson": {
+    "poisson_ht_home": {
+      "mae": 0.661446071071587
+    },
+    "poisson_ht_away": {
+      "mae": 0.5630331786057381
+    },
+    "poisson_corners_h": {
+      "mae": 2.306358700527347
+    },
+    "poisson_corners_a": {
+      "mae": 1.8513071408227812
+    },
+    "poisson_cards_h": {
+      "mae": 1.1731019675024885
+    },
+    "poisson_cards_a": {
+      "mae": 1.3040263483175647
+    }
+  },
+  "blend_weight_xgb": 0.75,
+  "optimal_draw_boost": 2.1500000000000004,
+  "dixon_coles_rho": -0.03,
+  "calibrated": true,
+  "test_seasons": [
+    "2024-2025",
+    "2025-2026"
+  ],
+  "test_n": 759
+}

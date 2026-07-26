@@ -1,0 +1,59 @@
+# Frontend workspaces — not needed on the backend server
+web/
+mobile/
+
+# Dev artefacts
+.next/
+node_modules/
+.expo/
+dist/
+build/
+.turbo/
+
+# Version control
+.git/
+.github/
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# IDE
+.vscode/
+.idea/
+.claude/
+
+# Local run artefacts
+plots/
+logs/
+*.log
+.DS_Store
+
+# Large local-only data snapshots we don't need on Railway
+# (the API reads processed parquets already committed under club/data/)
+data/*.csv
+epl/data/*.csv
+worldcup/data/*.csv
+
+# The API imports only club.* and nigeria.* — the standalone EPL and World Cup
+# sub-projects never load on the server. Raw per-season CSVs are training
+# inputs; serving needs processed.parquet + fixtures.csv only. Keeping these
+# out holds `railway up`'s compressed payload under the ~40 MB upload limit.
+epl/
+worldcup/
+club/data/*/*.csv
+
+# ...but fixtures.csv is small AND critical — the picks pool prefers it
+# over synthetic top-team pairings, so real dated fixtures show up in /picks.
+!club/data/**/fixtures.csv
+
+# Local QR + demo images
+*.png
+!api/**/*.png
+
+# Docs / marketing
+DEPLOYMENT.md
+README.md

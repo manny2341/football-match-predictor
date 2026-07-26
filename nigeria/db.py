@@ -1,0 +1,833 @@
+"""
+Dual-backend persistence — SQLite for local dev, Postgres in production.
+
+Which backend is used depends entirely on the DATABASE_URL environment
+variable:
+  - DATABASE_URL unset OR startswith "sqlite:" → SQLite at ROOT/bankerai.db
+  - DATABASE_URL startswith "postgres://" or "postgresql://" → Postgres via psycopg
+
+All callers keep using the same `?` placeholder SQL — we transparently rewrite
+to `%s` for Postgres. Schema differences (AUTOINCREMENT vs SERIAL) are handled
+by two ensure_schema() branches with equivalent DDL.
+
+Schema:
+  users          — waitlist signups + paid subscribers, referral codes
+  picks_history  — every pick the model has ever emitted + outcome
+  referrals      — who invited whom
+  invites        — prototype invite codes
+  feedback       — in-app feedback submissions
+  analytics_events — event log
+"""
+from __future__ import annotations
+
+import os
+import re
+import secrets
+import sqlite3
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+DB_PATH = ROOT / "bankerai.db"
+
+# ---- Backend detection -----------------------------------------------------
+_url = (os.getenv("DATABASE_URL") or "").strip()
+# Railway ships "postgres://"; psycopg wants "postgresql://".
+_url = _url.replace("postgres://", "postgresql://", 1) if _url.startswith("postgres://") else _url
+IS_POSTGRES = _url.startswith("postgresql://")
+
+if IS_POSTGRES:
+    import psycopg  # type: ignore[import]
+    from psycopg.rows import dict_row  # type: ignore[import]
+
+
+# ---- SQL dialects ----------------------------------------------------------
+SCHEMA_SQLITE = """
+CREATE TABLE IF NOT EXISTS users (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    name            TEXT NOT NULL,
+    email           TEXT UNIQUE NOT NULL,
+    whatsapp        TEXT NOT NULL,
+    country         TEXT DEFAULT 'NG',
+    state           TEXT,
+    favourite_team  TEXT,
+    tier            TEXT DEFAULT 'waitlist',
+    tier_interest   TEXT,
+    referral_code   TEXT UNIQUE NOT NULL,
+    referred_by     TEXT,
+    signup_source   TEXT,
+    created_at      TEXT NOT NULL,
+    active          INTEGER DEFAULT 1,
+    risk_tolerance  TEXT DEFAULT 'balanced',
+    favourite_leagues TEXT DEFAULT '[]',
+    favourite_teams TEXT DEFAULT '[]',
+    preferred_markets TEXT DEFAULT '["1x2","btts","over_under"]'
+);
+CREATE INDEX IF NOT EXISTS idx_users_referral_code ON users (referral_code);
+CREATE INDEX IF NOT EXISTS idx_users_referred_by ON users (referred_by);
+CREATE INDEX IF NOT EXISTS idx_users_tier ON users (tier);
+
+CREATE TABLE IF NOT EXISTS picks_history (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    match_date      TEXT NOT NULL,
+    league          TEXT NOT NULL,
+    home            TEXT NOT NULL,
+    away            TEXT NOT NULL,
+    pick_label      TEXT NOT NULL,
+    pick_team       TEXT NOT NULL,
+    pick_prob       REAL NOT NULL,
+    confidence      REAL NOT NULL,
+    fair_odds       REAL,
+    edge_vs_book    REAL,
+    expected_h      INTEGER,
+    expected_a      INTEGER,
+    actual_h        INTEGER,
+    actual_a        INTEGER,
+    correct         INTEGER,
+    created_at      TEXT NOT NULL,
+    UNIQUE(match_date, league, home, away)
+);
+CREATE INDEX IF NOT EXISTS idx_picks_league ON picks_history (league);
+CREATE INDEX IF NOT EXISTS idx_picks_correct ON picks_history (correct);
+CREATE INDEX IF NOT EXISTS idx_picks_date ON picks_history (match_date);
+
+CREATE TABLE IF NOT EXISTS referrals (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    referrer_code       TEXT NOT NULL,
+    referred_email      TEXT NOT NULL,
+    rewarded            INTEGER DEFAULT 0,
+    reward_type         TEXT,
+    created_at          TEXT NOT NULL,
+    UNIQUE(referrer_code, referred_email)
+);
+
+CREATE TABLE IF NOT EXISTS invites (
+    code            TEXT PRIMARY KEY,
+    label           TEXT,
+    max_uses        INTEGER DEFAULT 1,
+    used            INTEGER DEFAULT 0,
+    granted_tier    TEXT DEFAULT 'gold',
+    created_at      TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS feedback (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_email      TEXT,
+    page            TEXT,
+    rating          INTEGER,
+    comment         TEXT,
+    created_at      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_feedback_email ON feedback (user_email);
+CREATE INDEX IF NOT EXISTS idx_feedback_page ON feedback (page);
+
+CREATE TABLE IF NOT EXISTS analytics_events (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_email      TEXT,
+    event_type      TEXT NOT NULL,
+    event_data      TEXT,
+    created_at      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_events_email ON analytics_events (user_email);
+CREATE INDEX IF NOT EXISTS idx_events_type ON analytics_events (event_type);
+
+CREATE TABLE IF NOT EXISTS crypto_payments (
+    id                  TEXT PRIMARY KEY,
+    email               TEXT NOT NULL,
+    tier                TEXT NOT NULL,
+    coin                TEXT NOT NULL DEFAULT 'trc20/usdt',
+    deposit_address     TEXT NOT NULL,
+    expected_amount     REAL NOT NULL,
+    nonce               TEXT NOT NULL,
+    status              TEXT NOT NULL DEFAULT 'pending',
+    value_received      REAL,
+    txid                TEXT,
+    confirmations       INTEGER DEFAULT 0,
+    created_at          TEXT NOT NULL,
+    updated_at          TEXT NOT NULL,
+    UNIQUE(deposit_address)
+);
+CREATE INDEX IF NOT EXISTS idx_crypto_email ON crypto_payments (email);
+CREATE INDEX IF NOT EXISTS idx_crypto_status ON crypto_payments (status);
+"""
+
+SCHEMA_POSTGRES = """
+CREATE TABLE IF NOT EXISTS users (
+    id              SERIAL PRIMARY KEY,
+    name            TEXT NOT NULL,
+    email           TEXT UNIQUE NOT NULL,
+    whatsapp        TEXT NOT NULL,
+    country         TEXT DEFAULT 'NG',
+    state           TEXT,
+    favourite_team  TEXT,
+    tier            TEXT DEFAULT 'waitlist',
+    tier_interest   TEXT,
+    referral_code   TEXT UNIQUE NOT NULL,
+    referred_by     TEXT,
+    signup_source   TEXT,
+    created_at      TEXT NOT NULL,
+    active          INTEGER DEFAULT 1,
+    risk_tolerance  TEXT DEFAULT 'balanced',
+    favourite_leagues TEXT DEFAULT '[]',
+    favourite_teams TEXT DEFAULT '[]',
+    preferred_markets TEXT DEFAULT '["1x2","btts","over_under"]'
+);
+CREATE INDEX IF NOT EXISTS idx_users_referral_code ON users (referral_code);
+CREATE INDEX IF NOT EXISTS idx_users_referred_by ON users (referred_by);
+CREATE INDEX IF NOT EXISTS idx_users_tier ON users (tier);
+
+CREATE TABLE IF NOT EXISTS picks_history (
+    id              SERIAL PRIMARY KEY,
+    match_date      TEXT NOT NULL,
+    league          TEXT NOT NULL,
+    home            TEXT NOT NULL,
+    away            TEXT NOT NULL,
+    pick_label      TEXT NOT NULL,
+    pick_team       TEXT NOT NULL,
+    pick_prob       DOUBLE PRECISION NOT NULL,
+    confidence      DOUBLE PRECISION NOT NULL,
+    fair_odds       DOUBLE PRECISION,
+    edge_vs_book    DOUBLE PRECISION,
+    expected_h      INTEGER,
+    expected_a      INTEGER,
+    actual_h        INTEGER,
+    actual_a        INTEGER,
+    correct         INTEGER,
+    created_at      TEXT NOT NULL,
+    UNIQUE(match_date, league, home, away)
+);
+CREATE INDEX IF NOT EXISTS idx_picks_league ON picks_history (league);
+CREATE INDEX IF NOT EXISTS idx_picks_correct ON picks_history (correct);
+CREATE INDEX IF NOT EXISTS idx_picks_date ON picks_history (match_date);
+
+CREATE TABLE IF NOT EXISTS referrals (
+    id                  SERIAL PRIMARY KEY,
+    referrer_code       TEXT NOT NULL,
+    referred_email      TEXT NOT NULL,
+    rewarded            INTEGER DEFAULT 0,
+    reward_type         TEXT,
+    created_at          TEXT NOT NULL,
+    UNIQUE(referrer_code, referred_email)
+);
+
+CREATE TABLE IF NOT EXISTS invites (
+    code            TEXT PRIMARY KEY,
+    label           TEXT,
+    max_uses        INTEGER DEFAULT 1,
+    used            INTEGER DEFAULT 0,
+    granted_tier    TEXT DEFAULT 'gold',
+    created_at      TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS feedback (
+    id              SERIAL PRIMARY KEY,
+    user_email      TEXT,
+    page            TEXT,
+    rating          INTEGER,
+    comment         TEXT,
+    created_at      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_feedback_email ON feedback (user_email);
+CREATE INDEX IF NOT EXISTS idx_feedback_page ON feedback (page);
+
+CREATE TABLE IF NOT EXISTS analytics_events (
+    id              SERIAL PRIMARY KEY,
+    user_email      TEXT,
+    event_type      TEXT NOT NULL,
+    event_data      TEXT,
+    created_at      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_events_email ON analytics_events (user_email);
+CREATE INDEX IF NOT EXISTS idx_events_type ON analytics_events (event_type);
+
+CREATE TABLE IF NOT EXISTS crypto_payments (
+    id                  TEXT PRIMARY KEY,
+    email               TEXT NOT NULL,
+    tier                TEXT NOT NULL,
+    coin                TEXT NOT NULL DEFAULT 'trc20/usdt',
+    deposit_address     TEXT NOT NULL,
+    expected_amount     DOUBLE PRECISION NOT NULL,
+    nonce               TEXT NOT NULL,
+    status              TEXT NOT NULL DEFAULT 'pending',
+    value_received      DOUBLE PRECISION,
+    txid                TEXT,
+    confirmations       INTEGER DEFAULT 0,
+    created_at          TEXT NOT NULL,
+    updated_at          TEXT NOT NULL,
+    UNIQUE(deposit_address)
+);
+CREATE INDEX IF NOT EXISTS idx_crypto_email ON crypto_payments (email);
+CREATE INDEX IF NOT EXISTS idx_crypto_status ON crypto_payments (status);
+"""
+
+
+# ---- Postgres wrapper ------------------------------------------------------
+class _PgCursorRow:
+    """Wrap a psycopg row (dict) so callers can do row["name"] and row[0]."""
+    __slots__ = ("_d", "_vals")
+
+    def __init__(self, d: dict):
+        self._d = d
+        self._vals = list(d.values())
+
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return self._vals[key]
+        return self._d[key]
+
+    def __iter__(self):
+        return iter(self._vals)
+
+    def keys(self):
+        return self._d.keys()
+
+
+class _PgConn:
+    """Wraps a psycopg connection so it quacks like sqlite3.Connection for our uses.
+
+    Rewrites `?` placeholders to `%s` and returns a fetch-cursor for callers
+    that chain `.execute(...).fetchone()` or `.fetchall()`.
+    """
+    def __init__(self, conn):
+        self._conn = conn
+
+    def _tr(self, sql: str) -> str:
+        # Replace ? with %s ONLY outside of quoted strings — quick and safe
+        # enough for our SQL, which never uses ? inside literals.
+        return sql.replace("?", "%s")
+
+    def execute(self, sql: str, args=()):
+        cur = self._conn.cursor()
+        cur.execute(self._tr(sql), tuple(args) if args else None)
+        return _PgFetchCursor(cur)
+
+    def executescript(self, script: str):
+        # psycopg can execute multiple statements per execute() when
+        # semicolon-separated, but only when the driver is in simple mode.
+        # Split and execute one-by-one for safety.
+        stmts = [s.strip() for s in script.split(";") if s.strip()]
+        cur = self._conn.cursor()
+        for s in stmts:
+            cur.execute(s)
+
+    def commit(self):
+        self._conn.commit()
+
+    def close(self):
+        self._conn.close()
+
+
+class _PgFetchCursor:
+    """A psycopg cursor wrapper that returns _PgCursorRow objects."""
+    def __init__(self, cur):
+        self._cur = cur
+
+    def fetchone(self):
+        row = self._cur.fetchone()
+        return _PgCursorRow(row) if row else None
+
+    def fetchall(self):
+        return [_PgCursorRow(r) for r in self._cur.fetchall()]
+
+    def __iter__(self):
+        for r in self._cur:
+            yield _PgCursorRow(r)
+
+
+# ---- Connection factory ----------------------------------------------------
+@contextmanager
+def get_conn():
+    if IS_POSTGRES:
+        raw = psycopg.connect(_url, row_factory=dict_row)
+        try:
+            yield _PgConn(raw)
+            raw.commit()
+        finally:
+            raw.close()
+    else:
+        conn = sqlite3.connect(DB_PATH)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
+        try:
+            yield conn
+            conn.commit()
+        finally:
+            conn.close()
+
+
+# ---- Schema management -----------------------------------------------------
+def ensure_schema() -> None:
+    """Idempotent — safe to call at every app start. Handles both backends.
+
+    On Postgres we use ADD COLUMN IF NOT EXISTS so the migration is a no-op
+    when the columns are already in the base schema. On SQLite we still
+    detect columns first because SQLite's ALTER TABLE IF NOT EXISTS support
+    only landed in 3.35 and older Python builds may ship earlier versions.
+    """
+    schema = SCHEMA_POSTGRES if IS_POSTGRES else SCHEMA_SQLITE
+    with get_conn() as c:
+        c.executescript(schema)
+        migrations = [
+            ("risk_tolerance",    "TEXT DEFAULT 'balanced'"),
+            ("favourite_leagues", "TEXT DEFAULT '[]'"),
+            ("favourite_teams",   "TEXT DEFAULT '[]'"),
+            ("preferred_markets", "TEXT DEFAULT '[\"1x2\",\"btts\",\"over_under\"]'"),
+            # Subscription tracking (Paystack)
+            ("paystack_customer_code",     "TEXT"),
+            ("paystack_subscription_code", "TEXT"),
+            ("paystack_last_reference",    "TEXT"),
+            ("tier_expires_at",            "TEXT"),
+        ]
+        if IS_POSTGRES:
+            for col, ddl in migrations:
+                c.execute(f"ALTER TABLE users ADD COLUMN IF NOT EXISTS {col} {ddl}")
+        else:
+            existing = {r["name"] for r in c.execute("PRAGMA table_info(users)").fetchall()}
+            for col, ddl in migrations:
+                if col not in existing:
+                    c.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
+
+
+# ---- Helpers ---------------------------------------------------------------
+def new_referral_code(prefix: str = "BK") -> str:
+    """6-char alphanumeric code prefixed with 2 brand letters."""
+    alphabet = "ABCDEFGHJKMNPQRSTVWXYZ23456789"
+    return prefix + "".join(secrets.choice(alphabet) for _ in range(4))
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _integrity_error() -> tuple[type[Exception], ...]:
+    """Both SQLite and psycopg raise their own IntegrityError classes."""
+    if IS_POSTGRES:
+        return (psycopg.errors.UniqueViolation, psycopg.errors.IntegrityError)
+    return (sqlite3.IntegrityError,)
+
+
+def _since_days_sql(days: int, col: str = "created_at") -> str:
+    """Portable "created_at within last N days" clause."""
+    if IS_POSTGRES:
+        return f"{col} > (NOW() - INTERVAL '{int(days)} days')::text"
+    return f"{col} > datetime('now', '-{int(days)} days')"
+
+
+# ---- User ops --------------------------------------------------------------
+def create_user(*, name: str, email: str, whatsapp: str,
+                country: str = "NG", state: str = "",
+                favourite_team: str = "", tier_interest: str = "",
+                signup_source: str = "", referred_by: str | None = None,
+                tier: str = "waitlist") -> tuple[str, bool]:
+    """Returns (referral_code, is_new). Silent dedupe by email."""
+    ensure_schema()
+    email_norm = email.strip().lower()
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT referral_code FROM users WHERE email = ?", (email_norm,)
+        ).fetchone()
+        if row:
+            return row["referral_code"], False
+
+        for _ in range(20):
+            code = new_referral_code()
+            exists = c.execute(
+                "SELECT 1 FROM users WHERE referral_code = ?", (code,)
+            ).fetchone()
+            if not exists:
+                break
+
+        c.execute(
+            """INSERT INTO users
+               (name, email, whatsapp, country, state, favourite_team, tier,
+                tier_interest, referral_code, referred_by, signup_source, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (name.strip(), email_norm, whatsapp.strip(), country, state,
+             favourite_team.strip(), tier, tier_interest, code,
+             (referred_by or None), signup_source, now_iso()),
+        )
+
+        if referred_by:
+            try:
+                c.execute(
+                    "INSERT INTO referrals (referrer_code, referred_email, created_at) "
+                    "VALUES (?, ?, ?)",
+                    (referred_by, email_norm, now_iso()),
+                )
+            except _integrity_error():
+                pass
+
+        return code, True
+
+
+def count_users(tier: str | None = None) -> int:
+    ensure_schema()
+    with get_conn() as c:
+        if tier:
+            return c.execute(
+                "SELECT COUNT(*) FROM users WHERE tier = ?", (tier,)
+            ).fetchone()[0]
+        return c.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+
+
+def user_by_referral_code(code: str) -> dict | None:
+    ensure_schema()
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT * FROM users WHERE referral_code = ?", (code,)
+        ).fetchone()
+        return dict(row._d) if row and IS_POSTGRES else (dict(row) if row else None)
+
+
+def get_user_by_email(email: str) -> dict | None:
+    ensure_schema()
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT * FROM users WHERE email = ?", (email.strip().lower(),),
+        ).fetchone()
+        return (row._d if row and IS_POSTGRES else (dict(row) if row else None))
+
+
+def upsert_waitlist_user(*, email: str, name: str = "", whatsapp: str = "") -> str:
+    """Ensure a `users` row exists for this email (creates a placeholder if
+    the email isn't in the waitlist yet). Used by the Paystack checkout flow
+    so a user can pay before joining the waitlist. Returns the referral code."""
+    ensure_schema()
+    email_norm = email.strip().lower()
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT referral_code FROM users WHERE email = ?", (email_norm,),
+        ).fetchone()
+        if row:
+            return row["referral_code"]
+
+    # Fall back to create_user for the placeholder path.
+    code, _ = create_user(
+        name=name or email_norm.split("@")[0],
+        email=email_norm,
+        whatsapp=whatsapp or "",
+        signup_source="paystack_checkout",
+    )
+    return code
+
+
+def update_user_tier(
+    *,
+    email: str,
+    tier: str,
+    tier_expires_at: str | None = None,
+    paystack_customer_code: str | None = None,
+    paystack_subscription_code: str | None = None,
+    paystack_last_reference: str | None = None,
+) -> bool:
+    """Flip a user's tier after a successful Paystack payment or webhook.
+    Only writes the columns that were provided so partial updates are safe."""
+    ensure_schema()
+    email_norm = email.strip().lower()
+    sets: list[str] = ["tier = ?"]
+    args: list = [tier]
+    if tier_expires_at is not None:
+        sets.append("tier_expires_at = ?"); args.append(tier_expires_at)
+    if paystack_customer_code is not None:
+        sets.append("paystack_customer_code = ?"); args.append(paystack_customer_code)
+    if paystack_subscription_code is not None:
+        sets.append("paystack_subscription_code = ?"); args.append(paystack_subscription_code)
+    if paystack_last_reference is not None:
+        sets.append("paystack_last_reference = ?"); args.append(paystack_last_reference)
+    args.append(email_norm)
+
+    with get_conn() as c:
+        c.execute(
+            f"UPDATE users SET {', '.join(sets)} WHERE email = ?",
+            tuple(args),
+        )
+    return True
+
+
+def referral_stats(code: str) -> dict:
+    ensure_schema()
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT COUNT(*) as n FROM users WHERE referred_by = ?", (code,)
+        ).fetchone()
+        return {"referrals": (row["n"] if row else 0)}
+
+
+# ---- Picks ops -------------------------------------------------------------
+def record_pick(*, match_date: str, league: str, home: str, away: str,
+                pick_label: str, pick_team: str, pick_prob: float,
+                confidence: float, fair_odds: float | None = None,
+                edge_vs_book: float | None = None,
+                expected_h: int | None = None, expected_a: int | None = None,
+                actual_h: int | None = None, actual_a: int | None = None,
+                correct: int | None = None) -> None:
+    ensure_schema()
+    with get_conn() as c:
+        if IS_POSTGRES:
+            c.execute(
+                """INSERT INTO picks_history
+                   (match_date, league, home, away, pick_label, pick_team, pick_prob,
+                    confidence, fair_odds, edge_vs_book, expected_h, expected_a,
+                    actual_h, actual_a, correct, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT (match_date, league, home, away) DO UPDATE SET
+                     pick_label = EXCLUDED.pick_label,
+                     pick_team  = EXCLUDED.pick_team,
+                     pick_prob  = EXCLUDED.pick_prob,
+                     confidence = EXCLUDED.confidence,
+                     fair_odds  = EXCLUDED.fair_odds,
+                     edge_vs_book = EXCLUDED.edge_vs_book,
+                     expected_h = EXCLUDED.expected_h,
+                     expected_a = EXCLUDED.expected_a,
+                     actual_h   = EXCLUDED.actual_h,
+                     actual_a   = EXCLUDED.actual_a,
+                     correct    = EXCLUDED.correct""",
+                (match_date, league, home, away, pick_label, pick_team, pick_prob,
+                 confidence, fair_odds, edge_vs_book, expected_h, expected_a,
+                 actual_h, actual_a, correct, now_iso()),
+            )
+        else:
+            c.execute(
+                """INSERT OR REPLACE INTO picks_history
+                   (match_date, league, home, away, pick_label, pick_team, pick_prob,
+                    confidence, fair_odds, edge_vs_book, expected_h, expected_a,
+                    actual_h, actual_a, correct, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (match_date, league, home, away, pick_label, pick_team, pick_prob,
+                 confidence, fair_odds, edge_vs_book, expected_h, expected_a,
+                 actual_h, actual_a, correct, now_iso()),
+            )
+
+
+def all_picks() -> list[dict]:
+    ensure_schema()
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT * FROM picks_history ORDER BY match_date DESC"
+        ).fetchall()
+        return [(r._d if IS_POSTGRES else dict(r)) for r in rows]
+
+
+# ---- Invites ---------------------------------------------------------------
+def create_invite(*, code: str, label: str = "", max_uses: int = 1,
+                  granted_tier: str = "gold") -> None:
+    ensure_schema()
+    with get_conn() as c:
+        try:
+            c.execute(
+                "INSERT INTO invites (code, label, max_uses, granted_tier, created_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (code.upper(), label, max_uses, granted_tier, now_iso()),
+            )
+        except _integrity_error():
+            pass
+
+
+def redeem_invite(code: str) -> dict | None:
+    ensure_schema()
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT * FROM invites WHERE code = ? AND used < max_uses",
+            (code.upper(),),
+        ).fetchone()
+        if not row:
+            return None
+        c.execute("UPDATE invites SET used = used + 1 WHERE code = ?", (code.upper(),))
+        return (row._d if IS_POSTGRES else dict(row))
+
+
+def all_invites() -> list[dict]:
+    ensure_schema()
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT * FROM invites ORDER BY created_at DESC"
+        ).fetchall()
+        return [(r._d if IS_POSTGRES else dict(r)) for r in rows]
+
+
+# ---- Feedback & Analytics --------------------------------------------------
+def save_feedback(*, email: str, page: str, rating: int | None = None,
+                  comment: str = "") -> None:
+    ensure_schema()
+    with get_conn() as c:
+        c.execute(
+            "INSERT INTO feedback (user_email, page, rating, comment, created_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (email or "", page, rating, comment, now_iso()),
+        )
+
+
+def all_feedback(page: str | None = None) -> list[dict]:
+    ensure_schema()
+    with get_conn() as c:
+        if page:
+            rows = c.execute(
+                "SELECT * FROM feedback WHERE page = ? ORDER BY created_at DESC",
+                (page,),
+            ).fetchall()
+        else:
+            rows = c.execute(
+                "SELECT * FROM feedback ORDER BY created_at DESC"
+            ).fetchall()
+        return [(r._d if IS_POSTGRES else dict(r)) for r in rows]
+
+
+def log_event(*, email: str, event_type: str, event_data: str = "") -> None:
+    ensure_schema()
+    with get_conn() as c:
+        c.execute(
+            "INSERT INTO analytics_events (user_email, event_type, event_data, created_at) "
+            "VALUES (?, ?, ?, ?)",
+            (email or "", event_type, event_data, now_iso()),
+        )
+
+
+def count_events_today(*, email: str, event_type: str) -> int:
+    """Count how many events of a given type this email has fired today (UTC).
+    Used for tier-based rate limiting on /predict for free users."""
+    ensure_schema()
+    email_norm = email.strip().lower()
+    if not email_norm:
+        return 0
+    if IS_POSTGRES:
+        clause = "created_at::date = CURRENT_DATE"
+    else:
+        clause = "date(created_at) = date('now')"
+    with get_conn() as c:
+        row = c.execute(
+            f"SELECT COUNT(*) as n FROM analytics_events "
+            f"WHERE user_email = ? AND event_type = ? AND {clause}",
+            (email_norm, event_type),
+        ).fetchone()
+    return int(row["n"]) if row else 0
+
+
+def event_counts(days: int = 14) -> dict[str, int]:
+    ensure_schema()
+    with get_conn() as c:
+        rows = c.execute(
+            f"SELECT event_type, COUNT(*) n FROM analytics_events "
+            f"WHERE {_since_days_sql(days)} "
+            f"GROUP BY event_type ORDER BY n DESC"
+        ).fetchall()
+        return {r["event_type"]: r["n"] for r in rows}
+
+
+def hit_rate(league: str | None = None,
+             min_confidence: float | None = None) -> tuple[int, int, float]:
+    """Return (correct, total_scored, rate)."""
+    ensure_schema()
+    where = ["correct IS NOT NULL"]
+    args: list = []
+    if league:
+        where.append("league = ?")
+        args.append(league)
+    if min_confidence is not None:
+        where.append("pick_prob >= ?")
+        args.append(min_confidence)
+    where_clause = " AND ".join(where)
+
+    with get_conn() as c:
+        row = c.execute(
+            f"SELECT COALESCE(SUM(correct),0) as ok, COUNT(*) as n "
+            f"FROM picks_history WHERE {where_clause}", tuple(args),
+        ).fetchone()
+    ok, n = int(row["ok"]), int(row["n"])
+    rate = ok / n if n else 0.0
+    return ok, n, rate
+
+
+# ---- CSV migration helper --------------------------------------------------
+# ---- Crypto payments (CryptAPI USDT tier) ---------------------------------
+def create_crypto_payment(*, payment_id: str, email: str, tier: str,
+                          deposit_address: str, expected_amount: float,
+                          nonce: str, coin: str = "trc20/usdt") -> None:
+    ensure_schema()
+    ts = now_iso()
+    with get_conn() as c:
+        c.execute(
+            "INSERT INTO crypto_payments "
+            "(id, email, tier, coin, deposit_address, expected_amount, nonce, "
+            " status, created_at, updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)",
+            (payment_id, email.strip().lower(), tier, coin, deposit_address,
+             float(expected_amount), nonce, ts, ts),
+        )
+
+
+def get_crypto_payment(payment_id: str) -> dict | None:
+    ensure_schema()
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT id, email, tier, coin, deposit_address, expected_amount, "
+            "       nonce, status, value_received, txid, confirmations, "
+            "       created_at, updated_at "
+            "FROM crypto_payments WHERE id = ?",
+            (payment_id,),
+        ).fetchone()
+    if not row:
+        return None
+    return {k: row[k] for k in ("id", "email", "tier", "coin", "deposit_address",
+                                "expected_amount", "nonce", "status",
+                                "value_received", "txid", "confirmations",
+                                "created_at", "updated_at")}
+
+
+def update_crypto_payment(*, payment_id: str, status: str | None = None,
+                          value_received: float | None = None,
+                          txid: str | None = None,
+                          confirmations: int | None = None) -> None:
+    """Idempotent partial-update — only fills columns whose args are non-None."""
+    ensure_schema()
+    fields: list[str] = []
+    values: list = []
+    if status is not None:
+        fields.append("status = ?"); values.append(status)
+    if value_received is not None:
+        fields.append("value_received = ?"); values.append(float(value_received))
+    if txid is not None:
+        fields.append("txid = ?"); values.append(txid)
+    if confirmations is not None:
+        fields.append("confirmations = ?"); values.append(int(confirmations))
+    if not fields:
+        return
+    fields.append("updated_at = ?"); values.append(now_iso())
+    values.append(payment_id)
+    with get_conn() as c:
+        c.execute(f"UPDATE crypto_payments SET {', '.join(fields)} WHERE id = ?", values)
+
+
+def migrate_csv_signups() -> int:
+    """Import legacy nigeria/signups.csv into users table. Idempotent."""
+    import csv
+    ensure_schema()
+    csv_path = ROOT / "signups.csv"
+    if not csv_path.exists():
+        return 0
+
+    added = 0
+    with csv_path.open(encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            _, is_new = create_user(
+                name=row.get("name", ""),
+                email=row.get("email", ""),
+                whatsapp=row.get("whatsapp", ""),
+                country=row.get("country", "NG"),
+                state=row.get("state", ""),
+                favourite_team=row.get("favourite_team", ""),
+                tier_interest=row.get("tier_interest", ""),
+                signup_source=row.get("referral_source", ""),
+            )
+            if is_new:
+                added += 1
+    return added
+
+
+if __name__ == "__main__":
+    ensure_schema()
+    n_users = count_users()
+    from_csv = migrate_csv_signups()
+    backend = "Postgres" if IS_POSTGRES else f"SQLite ({DB_PATH})"
+    print(f"✓ Schema ensured on {backend}")
+    print(f"  Users total: {n_users}  (of which {from_csv} freshly imported from CSV)")

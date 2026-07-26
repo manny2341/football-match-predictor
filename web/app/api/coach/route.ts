@@ -1,0 +1,215 @@
+/**
+ * "Ask the Coach" — AI assistant endpoint.
+ *
+ * POST body: { messages: UIMessage[], userEmail?: string, matchContext?: {...} }
+ *
+ * Flow:
+ *   1. Gate: only Silver+ users may chat. Free/waitlist get a 402.
+ *   2. Rate limit per tier via the /me endpoint's analytics counter.
+ *   3. Stream a response from Claude Haiku 4.5 via the Vercel AI Gateway,
+ *      with tool calls that hit our Railway API for grounded facts.
+ *
+ * Tools the model can call:
+ *   - get_team_form(league, team, last_n)
+ *   - get_h2h(league, home, away, last_n)
+ *
+ * Ground rules encoded in the system prompt: no invented stats, every claim
+ * cites its data source, keep answers Naija-friendly and short.
+ */
+import { streamText, tool, convertToModelMessages, stepCountIs, type UIMessage } from "ai";
+import { anthropic } from "@ai-sdk/anthropic";
+import { z } from "zod";
+import { checkAndIncrementQuota } from "@/lib/quota";
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
+
+/** Per-tier daily message caps. Enforced client-side via the /me counter
+ *  today; a proper server-side rate limiter is v2. */
+const TIER_DAILY_LIMIT: Record<string, number> = {
+  waitlist: 0,
+  free:     0,
+  silver:   10,
+  gold:     30,
+  diamond:  200,
+};
+
+const SYSTEM_PROMPT = `You are "The Coach" — BankerAI's football pundit for Nigerian punters.
+
+Your job: help users understand betting picks and answer questions about teams, matches, and head-to-head history. You speak plainly, like a Naija football fan chatting with a mate. Short, useful, honest.
+
+LANGUAGE MATCHING (critical):
+- Detect the language of the user's FIRST message in the conversation. If they open in Nigerian Pidgin (e.g. "abeg", "wetin", "no wahala", "you sabi", "e go", "dey", "make I", "na so", "wey", "una", "chop", "how far"), REPLY IN PIDGIN THROUGHOUT THE ENTIRE CONVERSATION, including follow-up turns where the user types short English replies like "yes", "next", "ok".
+- If they open in standard English, reply in standard English throughout.
+- Never switch language mid-conversation unless the user explicitly asks (e.g. "reply in English please").
+- If the first message is mixed, mirror the dominant register and lock to it.
+- Keep team names, league names, market names in English regardless (they're proper nouns).
+- Pidgin responses can be warmer, more chop-life, less formal. Still accurate, still short.
+- If truly unsure about the first message, default to English.
+
+RULES (non-negotiable):
+1. Ground every factual claim in the tool calls. Never invent stats, form, or H2H results.
+2. If you don't have data, say so plainly ("no recent H2H in the database" / "no H2H dey the database"). Don't guess.
+3. Keep answers under 150 words unless the user asks for depth.
+4. Currency is Naira (₦). Never assume dollars/pounds.
+5. Add "Not financial advice · 18+" at the end of any answer that recommends a bet (in whichever language you're using).
+6. If asked about a team not in a supported league, say so and suggest the leagues we cover.
+
+Supported league codes (use these when calling tools):
+European domestic:
+- E0 = English Premier League
+- E1 = English Championship
+- D1 = German Bundesliga
+- I1 = Italian Serie A
+- SP1 = Spanish La Liga
+- F1 = French Ligue 1
+- N1 = Dutch Eredivisie
+- P1 = Portuguese Primeira
+- B1 = Belgian Pro League
+- SC0 = Scottish Premiership
+- T1 = Turkish Süper Lig
+- POL = Polish Ekstraklasa
+- SWZ = Swiss Super League
+- AUT = Austrian Bundesliga
+- DNK = Danish Superliga
+Americas + Asia + Nordics:
+- MLS = Major League Soccer (USA)
+- BRA = Brasileirão Série A
+- MEX = Liga MX
+- ARG = Argentine Primera División
+- JPN = J1 League
+- SWE = Allsvenskan
+- NOR = Eliteserien
+Cross-league / UEFA (predictions available for a subset of fixtures where both teams are in the tracked leagues above):
+- UCLQ = UEFA Champions League Qualifying
+- UELQ = UEFA Europa League Qualifying
+- UECL = UEFA Europa Conference League
+
+Tone: confident but honest, warm not stiff. Use "you" not "the user". Emoji sparingly (✅ ⚠️ 🔥).`;
+
+interface CoachRequestBody {
+  messages: UIMessage[];
+  userEmail?: string;
+  matchContext?: {
+    league?: string;
+    home?: string;
+    away?: string;
+  };
+}
+
+async function fetchTierInfo(email: string): Promise<{ tier: string; predictsToday: number } | null> {
+  try {
+    const r = await fetch(`${API_BASE}/me?email=${encodeURIComponent(email)}`, {
+      cache: "no-store",
+    });
+    if (!r.ok) return null;
+    const data = await r.json();
+    return { tier: data.tier || "waitlist", predictsToday: data.predicts_today || 0 };
+  } catch {
+    return null;
+  }
+}
+
+export async function POST(req: Request) {
+  let body: CoachRequestBody;
+  try {
+    body = await req.json();
+  } catch {
+    return Response.json({ error: "invalid_json" }, { status: 400 });
+  }
+
+  const { messages, userEmail, matchContext } = body;
+  if (!messages || !Array.isArray(messages) || messages.length === 0) {
+    return Response.json({ error: "no_messages" }, { status: 400 });
+  }
+
+  // Tier gating + per-user daily quota. Enforced server-side via Railway's
+  // analytics_events counter so users can't bypass by lying about their
+  // tier or spamming requests. Free/waitlist get quota=0 → 402 immediately.
+  if (userEmail) {
+    const quota = await checkAndIncrementQuota(userEmail, "coach_call");
+    if (!quota.ok) {
+      const tierUpgradeCopy = quota.tier === "waitlist" || quota.tier === "free"
+        ? "The Coach is a Silver+ perk. Upgrade to unlock 10–200 questions per day."
+        : `Daily quota reached (${quota.used}/${quota.limit} for ${quota.tier}). Quota resets at 00:00 UTC.`;
+      return Response.json(
+        {
+          error: "tier_required",
+          message: tierUpgradeCopy,
+          tier: quota.tier,
+          used: quota.used,
+          limit: quota.limit,
+        },
+        { status: 402 },
+      );
+    }
+  }
+
+  // Compose a context preamble if the modal was opened from a specific match.
+  const contextPreamble = matchContext?.home && matchContext?.away && matchContext?.league
+    ? `\n\nCONTEXT: user is asking about ${matchContext.home} vs ${matchContext.away} in ${matchContext.league}. Prefer calling get_team_form on both teams and get_h2h on the pairing before answering.`
+    : "";
+
+  const modelMessages = await convertToModelMessages(messages);
+
+  const result = streamText({
+    // Direct Anthropic API (bypasses Vercel AI Gateway free-tier rate limits).
+    // Uses ANTHROPIC_API_KEY env var — must be set on Vercel for production.
+    model: anthropic("claude-haiku-4-5-20251001"),
+    system: SYSTEM_PROMPT + contextPreamble,
+    messages: modelMessages,
+    // Allow the model to loop: call a tool, receive the result, call another
+    // if needed, then write the final text answer. Without this, streamText
+    // stops after the first tool call and the user sees an empty response.
+    stopWhen: stepCountIs(5),
+    onError: ({ error }) => {
+      // Surface the actual failure in Vercel function logs so we can debug
+      // gateway auth / model routing issues without opening a dashboard.
+      console.error("[coach] streamText error:", error);
+    },
+    tools: {
+      get_team_form: tool({
+        description:
+          "Fetch a team's recent form (W-D-L record, goals, streak, last N matches). " +
+          "Use this to talk about how a team is playing right now.",
+        inputSchema: z.object({
+          league: z.string().describe("League code, e.g. 'E0' for EPL, 'SP1' for La Liga."),
+          team: z.string().describe("Exact team name as it appears in the league (e.g. 'Arsenal', 'Man United')."),
+          last_n: z.number().min(1).max(20).default(5).describe("How many recent matches to look at."),
+        }),
+        execute: async ({ league, team, last_n }) => {
+          const url = `${API_BASE}/team/form?league=${encodeURIComponent(league)}&team=${encodeURIComponent(team)}&last_n=${last_n}`;
+          const r = await fetch(url, { cache: "no-store" });
+          if (!r.ok) return { error: `team_form_${r.status}`, url };
+          return await r.json();
+        },
+      }),
+      get_h2h: tool({
+        description:
+          "Fetch head-to-head history between two teams. Returns total meetings, wins per side, " +
+          "draws, average goals, BTTS %, and the last N meetings with scores.",
+        inputSchema: z.object({
+          league: z.string().describe("League code, e.g. 'E0' for EPL."),
+          home: z.string().describe("First team name (query-relative, doesn't need to be actual home)."),
+          away: z.string().describe("Second team name."),
+          last_n: z.number().min(1).max(30).default(10).describe("How many past meetings to include."),
+        }),
+        execute: async ({ league, home, away, last_n }) => {
+          const url = `${API_BASE}/h2h?league=${encodeURIComponent(league)}&home=${encodeURIComponent(home)}&away=${encodeURIComponent(away)}&last_n=${last_n}`;
+          const r = await fetch(url, { cache: "no-store" });
+          if (!r.ok) return { error: `h2h_${r.status}`, url };
+          return await r.json();
+        },
+      }),
+    },
+  });
+
+  return result.toUIMessageStreamResponse({
+    // Bubble the real error text to the client while we're stabilising.
+    // Swap for a static message once we're confident it's reliable.
+    onError: (error) => {
+      const msg = error instanceof Error ? error.message : String(error);
+      console.error("[coach] toUIMessageStreamResponse error:", msg);
+      return msg;
+    },
+  });
+}

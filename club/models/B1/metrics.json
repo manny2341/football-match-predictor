@@ -1,0 +1,58 @@
+{
+  "league_code": "B1",
+  "league_name": "Belgian Pro League",
+  "bookmaker_baseline": {
+    "accuracy": 0.4967532467532468,
+    "log_loss": 1.0073889826587692,
+    "f1_macro": 0.37170663859574454,
+    "n": 616
+  },
+  "xgb": {
+    "accuracy": 0.4943639291465378,
+    "log_loss": 1.0275560289715908,
+    "f1_macro": 0.37730995347220286
+  },
+  "lgb": {
+    "accuracy": 0.48792270531400966,
+    "log_loss": 1.0343600970245312,
+    "f1_macro": 0.37777447929837676
+  },
+  "blend": {
+    "accuracy": 0.4895330112721417,
+    "log_loss": 1.0281022004684277,
+    "f1_macro": 0.37688044772753954
+  },
+  "poisson": {
+    "mae_home_goals": 0.9606060981750488,
+    "mae_away_goals": 0.8847945332527161
+  },
+  "aux_poisson": {
+    "poisson_ht_home": {
+      "mae": 0.6657440634023759
+    },
+    "poisson_ht_away": {
+      "mae": 0.6507707874140432
+    },
+    "poisson_corners_h": {
+      "mae": 2.1715346059491556
+    },
+    "poisson_corners_a": {
+      "mae": 1.9544631354270443
+    },
+    "poisson_cards_h": {
+      "mae": 1.053946399208038
+    },
+    "poisson_cards_a": {
+      "mae": 1.138528980555073
+    }
+  },
+  "blend_weight_xgb": 0.6000000000000001,
+  "optimal_draw_boost": 1.65,
+  "dixon_coles_rho": -0.05000000000000002,
+  "calibrated": true,
+  "test_seasons": [
+    "2024-2025",
+    "2025-2026"
+  ],
+  "test_n": 621
+}

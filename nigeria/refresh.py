@@ -1,0 +1,297 @@
+"""
+Weekly refresh pipeline — meant to run as a Railway cron.
+
+Two operations, both idempotent:
+
+  1. `refresh_upcoming_picks()` — regenerate the top-N picks from
+     `club.multi_market_picks.rank_multi_market` and upsert each into the
+     `picks_history` table so the leaderboard, track record, and
+     accumulator have live data to draw from.
+
+  2. `backfill_results()` — for any pick where `correct IS NULL` and the
+     match date has passed, re-scrape the league CSV and try to match by
+     (date, home, away). If found, update actual_h / actual_a / correct.
+
+Usage:
+    python -m nigeria.refresh                     # both
+    python -m nigeria.refresh --only upcoming
+    python -m nigeria.refresh --only backfill --n 30
+
+Runs against whatever DB backend is wired via DATABASE_URL — SQLite locally,
+Postgres on Railway (see nigeria/db.py).
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pandas as pd
+
+from nigeria.db import (
+    ensure_schema, record_pick, get_conn, IS_POSTGRES,
+)
+from club.leagues import LEAGUES, all_codes, league_data_dir
+
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+# ---------------------------------------------------------------------------
+# Upcoming picks
+# ---------------------------------------------------------------------------
+def refresh_upcoming_picks(n: int = 20) -> int:
+    """Regenerate upcoming picks and upsert them into picks_history.
+
+    Before generating picks, we pull the latest real fixtures from
+    football-data.co.uk (European leagues) + theSportsDB (MLS). This means
+    the Thursday cron predicts on ACTUAL scheduled matches for the coming
+    matchweek — not brute-forced hypothetical pairings of top-Elo teams.
+
+    Also busts the in-process picks cache so the very next /picks request
+    computes against the fresh data (rather than serving a 30-min-old
+    snapshot from before the fixture pull).
+    """
+    from club.multi_market_picks import rank_multi_market
+    from club.fetch_fixtures import fetch_all_fixtures
+    from club.top_picks import invalidate_picks_cache
+
+    ensure_schema()
+
+    print("→ fetching latest fixtures…")
+    try:
+        fetch_all_fixtures()
+    except Exception as e:
+        print(f"! fixture fetch failed ({e}) — falling back to whatever fixtures.csv already exists")
+
+    invalidate_picks_cache()
+
+    print(f"→ regenerating top {n} upcoming picks…")
+    picks = rank_multi_market(n=n, mode="upcoming")
+    if not picks:
+        print("! nothing generated — model may not be trained")
+        return 0
+
+    written = 0
+    for p in picks:
+        try:
+            date_str = ""
+            if p.get("date") is not None and not pd.isna(p["date"]):
+                date_str = p["date"].isoformat() if hasattr(p["date"], "isoformat") else str(p["date"])
+
+            # expected_score is a (home, away) tuple from the Poisson output.
+            expected = p.get("expected_score")
+            expected_h = expected_a = None
+            if isinstance(expected, (tuple, list)) and len(expected) == 2:
+                expected_h = int(expected[0])
+                expected_a = int(expected[1])
+            elif isinstance(expected, dict):
+                expected_h = int(expected.get("home", 0)) if expected.get("home") is not None else None
+                expected_a = int(expected.get("away", 0)) if expected.get("away") is not None else None
+
+            record_pick(
+                match_date=date_str,
+                league=p["league"],
+                home=p["home"],
+                away=p["away"],
+                pick_label=p["pick_label"],
+                pick_team=p["pick_team"],
+                pick_prob=float(p["pick_prob"]),
+                confidence=float(p.get("confidence", p["pick_prob"])),
+                fair_odds=float(p["fair_odds"]) if p.get("fair_odds") else None,
+                edge_vs_book=float(p.get("edge", 0)) if p.get("edge") else None,
+                expected_h=expected_h,
+                expected_a=expected_a,
+                actual_h=None,
+                actual_a=None,
+                correct=None,
+            )
+            written += 1
+        except Exception as e:
+            print(f"! skip {p.get('home')} vs {p.get('away')}: {e}")
+
+    print(f"✓ upserted {written} of {len(picks)} picks into picks_history")
+    return written
+
+
+# ---------------------------------------------------------------------------
+# Backfill actual results
+# ---------------------------------------------------------------------------
+def _team_matches(name_a: str, name_b: str) -> bool:
+    """Fuzzy match: strip whitespace + case + common suffix noise."""
+    def norm(s: str) -> str:
+        return (s or "").strip().lower().replace("fc", "").replace(".", "").strip()
+    return norm(name_a) == norm(name_b)
+
+
+def _latest_csv_for_league(code: str) -> Path | None:
+    """Return the highest-season CSV for a league (SC0_2526.csv, etc.)."""
+    data_dir = league_data_dir(code, ROOT / "club")
+    if not data_dir.exists():
+        return None
+    # MLS-style single-file source
+    single = data_dir / f"{code}_all.csv"
+    if single.exists():
+        return single
+    csvs = sorted(data_dir.glob(f"{code}_*.csv"))
+    return csvs[-1] if csvs else None
+
+
+def backfill_results() -> int:
+    """Try to fill in actual scores + correct flag for scored matches."""
+    ensure_schema()
+    today = datetime.now(timezone.utc).date().isoformat()
+
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT id, match_date, league, home, away, pick_label FROM picks_history "
+            "WHERE correct IS NULL AND match_date < ? AND match_date != ''",
+            (today,),
+        ).fetchall()
+    rows = list(rows)
+    if not rows:
+        print("→ nothing pending backfill")
+        return 0
+
+    print(f"→ {len(rows)} picks awaiting results")
+    by_league: dict[str, list] = {}
+    for r in rows:
+        by_league.setdefault(r["league"], []).append(r)
+
+    filled = 0
+    for code, group in by_league.items():
+        csv_path = _latest_csv_for_league(code)
+        if csv_path is None:
+            print(f"! {code}: no CSV cached — cannot backfill ({len(group)} picks)")
+            continue
+        try:
+            df = pd.read_csv(csv_path, encoding="latin-1")
+        except Exception as e:
+            print(f"! {code}: failed to read {csv_path.name}: {e}")
+            continue
+
+        # Normalise column names — MLS single-file source uses different columns.
+        if "HG" in df.columns and "HomeTeam" not in df.columns:
+            df = df.rename(columns={
+                "Home": "HomeTeam", "Away": "AwayTeam",
+                "HG": "FTHG", "AG": "FTAG", "Res": "FTR",
+            })
+        if not {"HomeTeam", "AwayTeam", "FTHG", "FTAG"}.issubset(df.columns):
+            print(f"! {code}: CSV missing expected columns")
+            continue
+
+        df["Date"] = pd.to_datetime(df["Date"], dayfirst=True, errors="coerce")
+
+        league_filled = 0
+        for r in group:
+            match_date = pd.to_datetime(r["match_date"], errors="coerce")
+            if pd.isna(match_date):
+                continue
+            candidates = df[
+                (df["Date"].dt.date == match_date.date()) &
+                (df["HomeTeam"].apply(lambda x: _team_matches(x, r["home"]))) &
+                (df["AwayTeam"].apply(lambda x: _team_matches(x, r["away"])))
+            ]
+            if candidates.empty:
+                continue
+            m = candidates.iloc[0]
+            actual_h = int(m["FTHG"])
+            actual_a = int(m["FTAG"])
+            correct = _decide_correct(r["pick_label"], actual_h, actual_a)
+
+            with get_conn() as c:
+                c.execute(
+                    "UPDATE picks_history SET actual_h = ?, actual_a = ?, correct = ? "
+                    "WHERE id = ?",
+                    (actual_h, actual_a, correct, r["id"]),
+                )
+            league_filled += 1
+            filled += 1
+        print(f"  {code}: filled {league_filled}/{len(group)}")
+
+    print(f"✓ backfilled {filled} match results")
+    return filled
+
+
+def _decide_correct(pick_label: str, home: int, away: int) -> int:
+    """Return 1 if the pick_label hit given the actual score, 0 otherwise.
+
+    pick_label examples: 'H', 'D', 'A' (1X2); '1X', 'X2', '12' (DC);
+    'BTTS_Y', 'BTTS_N'; 'O2.5', 'U2.5'; 'CS_2-1'; and various handicaps.
+    We keep it simple — only the common families are checked. Unknown
+    labels return 0 (safer than falsely awarding a win).
+    """
+    total = home + away
+    lbl = pick_label.upper().strip()
+
+    # 1X2
+    if lbl == "H": return int(home > away)
+    if lbl == "D": return int(home == away)
+    if lbl == "A": return int(away > home)
+
+    # Double chance
+    if lbl == "1X": return int(home >= away)
+    if lbl == "X2": return int(away >= home)
+    if lbl == "12": return int(home != away)
+
+    # BTTS
+    if lbl in ("BTTS_Y", "BTTSY"): return int(home >= 1 and away >= 1)
+    if lbl in ("BTTS_N", "BTTSN"): return int(home == 0 or away == 0)
+
+    # Over / Under with threshold in the label, e.g. "O2.5", "U1.5"
+    if lbl.startswith("O") and any(c.isdigit() for c in lbl):
+        try:
+            threshold = float(lbl[1:])
+            return int(total > threshold)
+        except ValueError:
+            return 0
+    if lbl.startswith("U") and any(c.isdigit() for c in lbl):
+        try:
+            threshold = float(lbl[1:])
+            return int(total < threshold)
+        except ValueError:
+            return 0
+
+    # Correct score "CS_2-1" or "2-1"
+    if lbl.startswith("CS_") or "-" in lbl:
+        try:
+            digits = lbl.replace("CS_", "")
+            h, a = digits.split("-")
+            return int(int(h) == home and int(a) == away)
+        except (ValueError, KeyError):
+            return 0
+
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--only", choices=["upcoming", "backfill"], default=None)
+    p.add_argument("--n", type=int, default=20, help="Number of picks to refresh")
+    args = p.parse_args()
+
+    backend = "Postgres" if IS_POSTGRES else "SQLite"
+    print(f"⏰ Weekly refresh · {datetime.now(timezone.utc).isoformat(timespec='seconds')} · {backend}")
+
+    if args.only in (None, "backfill"):
+        try:
+            backfill_results()
+        except Exception as e:
+            print(f"! backfill error: {e}", file=sys.stderr)
+
+    if args.only in (None, "upcoming"):
+        try:
+            refresh_upcoming_picks(n=args.n)
+        except Exception as e:
+            print(f"! upcoming refresh error: {e}", file=sys.stderr)
+            return 1
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

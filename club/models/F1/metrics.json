@@ -1,0 +1,58 @@
+{
+  "league_code": "F1",
+  "league_name": "Ligue 1",
+  "bookmaker_baseline": {
+    "accuracy": 0.5400981996726678,
+    "log_loss": 0.9664310452590003,
+    "f1_macro": 0.39632965434818607,
+    "n": 611
+  },
+  "xgb": {
+    "accuracy": 0.5319148936170213,
+    "log_loss": 0.9765860049381544,
+    "f1_macro": 0.3944064285249676
+  },
+  "lgb": {
+    "accuracy": 0.5368248772504092,
+    "log_loss": 0.9814747033487017,
+    "f1_macro": 0.395538923250164
+  },
+  "blend": {
+    "accuracy": 0.5319148936170213,
+    "log_loss": 0.9766633210948304,
+    "f1_macro": 0.3944064285249676
+  },
+  "poisson": {
+    "mae_home_goals": 1.0103639071584722,
+    "mae_away_goals": 0.932240021892148
+  },
+  "aux_poisson": {
+    "poisson_ht_home": {
+      "mae": 0.6434512601253835
+    },
+    "poisson_ht_away": {
+      "mae": 0.6563922669708045
+    },
+    "poisson_corners_h": {
+      "mae": 2.2048934836629566
+    },
+    "poisson_corners_a": {
+      "mae": 2.0354463476596214
+    },
+    "poisson_cards_h": {
+      "mae": 0.9668681293774744
+    },
+    "poisson_cards_a": {
+      "mae": 1.0215751053658717
+    }
+  },
+  "blend_weight_xgb": 0.9500000000000001,
+  "optimal_draw_boost": 1.7000000000000002,
+  "dixon_coles_rho": -0.04000000000000001,
+  "calibrated": true,
+  "test_seasons": [
+    "2024-2025",
+    "2025-2026"
+  ],
+  "test_n": 611
+}

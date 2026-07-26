@@ -1,0 +1,133 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { allInjuries, type InjuryEntry } from "@/lib/playerProps";
+
+export default function InjuriesPage() {
+  const [teams, setTeams] = useState<Record<string, InjuryEntry[]>>({});
+  const [filter, setFilter] = useState<"all" | "out" | "doubt">("all");
+  const [teamFilter, setTeamFilter] = useState<string>("all");
+
+  useEffect(() => { allInjuries().then(setTeams); }, []);
+
+  const teamNames = Object.keys(teams).sort();
+
+  const filtered = Object.entries(teams).flatMap(([team, list]) =>
+    list
+      .filter((p) => {
+        if (filter === "out")   return p.severity >= 2;
+        if (filter === "doubt") return p.severity === 1;
+        return true;
+      })
+      .filter((p) => teamFilter === "all" || team === teamFilter)
+      .map((p) => ({ team, ...p })),
+  ).sort((a, b) => {
+    if (a.severity !== b.severity) return b.severity - a.severity;
+    return a.team.localeCompare(b.team) || a.name.localeCompare(b.name);
+  });
+
+  const summary = Object.entries(teams).reduce(
+    (acc, [_team, list]) => {
+      acc.total += list.length;
+      acc.out += list.filter((p) => p.severity >= 2).length;
+      acc.doubt += list.filter((p) => p.severity === 1).length;
+      return acc;
+    },
+    { total: 0, out: 0, doubt: 0 },
+  );
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold">🏥 EPL injuries &amp; suspensions</h1>
+        <p className="text-neutral-400 mt-2 max-w-3xl">
+          Live from the Fantasy Premier League API. Refreshes several times per
+          week. Model confidence on a match drops automatically when a
+          team's top scorer is flagged as unavailable.
+        </p>
+      </div>
+
+      <div className="grid md:grid-cols-3 gap-4">
+        <Stat label="Total news items" value={summary.total} />
+        <Stat label="Out / suspended"   value={summary.out}   color="text-red-400" />
+        <Stat label="Doubtful"           value={summary.doubt} color="text-gold" />
+      </div>
+
+      <div className="flex flex-wrap gap-3 items-center">
+        <select
+          value={teamFilter}
+          onChange={(e) => setTeamFilter(e.target.value)}
+          className="bg-bg-dark border border-bg-border rounded-md px-3 py-2 text-sm"
+        >
+          <option value="all">All teams</option>
+          {teamNames.map((t) => <option key={t} value={t}>{t}</option>)}
+        </select>
+        <div className="flex bg-bg-card border border-bg-border rounded overflow-hidden text-sm">
+          {(["all", "out", "doubt"] as const).map((f) => (
+            <button key={f} onClick={() => setFilter(f)}
+              className={`px-3 py-1 ${filter === f ? "bg-ng-green text-white" : "text-neutral-400"}`}>
+              {f}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {filtered.length === 0 && (
+        <div className="text-center text-neutral-500 py-16">
+          {Object.keys(teams).length === 0
+            ? "Loading injury feed…"
+            : "No injuries match this filter."}
+        </div>
+      )}
+
+      <div className="space-y-2">
+        {filtered.map((p, i) => (
+          <div key={`${p.team}-${p.name}-${i}`}
+            className={`card p-3 flex flex-wrap gap-3 border-l-4 ${
+              p.severity >= 2 ? "border-l-red-500"
+                : p.severity === 1 ? "border-l-gold"
+                : "border-l-neutral-500"
+            }`}>
+            <div className="w-24 shrink-0">
+              <div className="text-neutral-500 text-xs">{p.team}</div>
+              <div className="text-[10px] uppercase tracking-widest text-neutral-500">{p.position}</div>
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="font-semibold">{p.name}</div>
+              <div className="text-neutral-400 text-sm truncate">{p.news}</div>
+            </div>
+            <div className="text-right shrink-0">
+              <div className={`font-bold text-sm ${
+                p.severity >= 2 ? "text-red-400"
+                  : p.severity === 1 ? "text-gold"
+                  : "text-neutral-400"
+              }`}>
+                {p.status_label}
+              </div>
+              {p.chance_of_playing !== null && (
+                <div className="text-neutral-500 text-xs mt-1">
+                  {p.chance_of_playing}% likely
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="text-neutral-500 text-xs text-center pt-8">
+        Data source: Fantasy Premier League API · Non-EPL leagues coming
+        as we add more feeds. Not affiliated with Premier League Ltd.
+      </div>
+    </div>
+  );
+}
+
+function Stat({ label, value, color = "text-white" }:
+  { label: string; value: number; color?: string }) {
+  return (
+    <div className="card p-4">
+      <div className="text-neutral-500 text-xs uppercase tracking-widest">{label}</div>
+      <div className={`text-3xl font-bold mt-1 ${color}`}>{value}</div>
+    </div>
+  );
+}

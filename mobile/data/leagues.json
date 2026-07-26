@@ -1,0 +1,20 @@
+[
+  {"code":"E0","name":"Premier League","country":"England","flag":"🏴󠁧󠁢󠁥󠁮󠁧󠁿"},
+  {"code":"SP1","name":"La Liga","country":"Spain","flag":"🇪🇸"},
+  {"code":"D1","name":"Bundesliga","country":"Germany","flag":"🇩🇪"},
+  {"code":"I1","name":"Serie A","country":"Italy","flag":"🇮🇹"},
+  {"code":"F1","name":"Ligue 1","country":"France","flag":"🇫🇷"},
+  {"code":"N1","name":"Eredivisie","country":"Netherlands","flag":"🇳🇱"},
+  {"code":"P1","name":"Primeira Liga","country":"Portugal","flag":"🇵🇹"},
+  {"code":"E1","name":"EFL Championship","country":"England","flag":"🏴󠁧󠁢󠁥󠁮󠁧󠁿"},
+  {"code":"SC0","name":"Scottish Premiership","country":"Scotland","flag":"🏴󠁧󠁢󠁳󠁣󠁴󠁿"},
+  {"code":"B1","name":"Belgian Pro League","country":"Belgium","flag":"🇧🇪"},
+  {"code":"T1","name":"Turkish Süper Lig","country":"Turkey","flag":"🇹🇷"},
+  {"code":"MLS","name":"MLS","country":"USA","flag":"🇺🇸"},
+  {"code":"NPFL","name":"NPFL (Nigerian Premier League)","country":"Nigeria","flag":"🇳🇬","coming_soon":true},
+  {"code":"UCL","name":"UEFA Champions League","country":"UEFA","flag":"🏆","coming_soon":true},
+  {"code":"UEL","name":"UEFA Europa League","country":"UEFA","flag":"🥈","coming_soon":true},
+  {"code":"SAU","name":"Saudi Pro League","country":"Saudi Arabia","flag":"🇸🇦","coming_soon":true},
+  {"code":"FA","name":"FA Cup","country":"England","flag":"🏴󠁧󠁢󠁥󠁮󠁧󠁿","coming_soon":true},
+  {"code":"CBC","name":"Carabao Cup","country":"England","flag":"🏴󠁧󠁢󠁥󠁮󠁧󠁿","coming_soon":true}
+]

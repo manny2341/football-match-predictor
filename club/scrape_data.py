@@ -1,0 +1,117 @@
+"""
+Pull all available season CSVs for one (or all) football-data.co.uk league(s).
+
+  python -m club.scrape_data                    # all supported leagues
+  python -m club.scrape_data --league SP1       # La Liga only
+
+For E0 (Premier League), reuses cached CSVs already sitting in the parent
+project's data/ folder when available.
+"""
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+import pandas as pd
+import requests
+
+from club.leagues import LEAGUES, all_codes, league_data_dir, league_info
+
+ROOT = Path(__file__).resolve().parent
+PARENT_DATA = ROOT.parent / "data"
+
+URL = "https://www.football-data.co.uk/mmz4281/{season}/{code}.csv"
+
+
+def _fetch(code: str, season: str) -> Path | None:
+    league_dir = league_data_dir(code, ROOT)
+    league_dir.mkdir(parents=True, exist_ok=True)
+    out = league_dir / f"{code}_{season}.csv"
+    if out.exists():
+        print(f"    ✓ {out.name} present ({out.stat().st_size / 1024:.0f} KB)")
+        return out
+
+    # Reuse the parent EPL project's cached E0 files if present.
+    if code == "E0":
+        parent_copy = PARENT_DATA / f"E0_{season}.csv"
+        if parent_copy.exists():
+            out.write_bytes(parent_copy.read_bytes())
+            print(f"    ← copied {out.name} from parent project data/")
+            return out
+
+    url = URL.format(season=season, code=code)
+    print(f"    ↓ {out.name} from football-data.co.uk…")
+    try:
+        r = requests.get(url, timeout=60)
+        r.raise_for_status()
+    except Exception as e:
+        print(f"      ! {e}")
+        return None
+    if len(r.content) < 1024:
+        print(f"      ! empty (season may not have started)")
+        return None
+    out.write_bytes(r.content)
+    print(f"      saved ({out.stat().st_size / 1024:.0f} KB)")
+    return out
+
+
+def _fetch_single_file(code: str, url: str) -> Path | None:
+    """Download a league whose data lives in one all-seasons CSV (e.g. MLS)."""
+    league_dir = league_data_dir(code, ROOT)
+    league_dir.mkdir(parents=True, exist_ok=True)
+    out = league_dir / f"{code}_all.csv"
+    print(f"    ↓ {out.name} from {url}…")
+    try:
+        r = requests.get(url, timeout=60)
+        r.raise_for_status()
+    except Exception as e:
+        print(f"      ! {e}")
+        return None
+    if len(r.content) < 1024:
+        print(f"      ! empty response")
+        return None
+    out.write_bytes(r.content)
+    print(f"      saved ({out.stat().st_size / 1024:.0f} KB)")
+    return out
+
+
+def scrape_league(code: str) -> list[Path]:
+    info = league_info(code)
+    print(f"\n=== {info['flag']} {info['name']} ({code}) ===")
+
+    # Alternate downloader for single-file sources (MLS + friends).
+    if info.get("source") == "new_leagues_single_file":
+        p = _fetch_single_file(code, info["source_url"])
+        if p is None:
+            return []
+        df = pd.read_csv(p, encoding="latin-1")
+        print(f"  → single-file source · {len(df):,} matches across {df['Season'].nunique()} seasons")
+        return [p]
+
+    saved = []
+    for s in info["seasons"]:
+        p = _fetch(code, s)
+        if p is not None and p.exists() and p.stat().st_size > 1024:
+            saved.append(p)
+
+    if saved:
+        latest = pd.read_csv(saved[-1], encoding="latin-1")
+        latest_date = pd.to_datetime(latest["Date"], dayfirst=True).max().date()
+        print(f"  → {len(saved)} seasons · latest={saved[-1].name} · "
+              f"{len(latest)} matches through {latest_date}")
+    return saved
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--league", default=None,
+                   help="League code (E0/SP1/D1/I1/F1). Default: all.")
+    args = p.parse_args()
+    codes = [args.league] if args.league else all_codes()
+    for c in codes:
+        scrape_league(c)
+    print("\n→ Next: python -m club.build_features --league <code>")
+
+
+if __name__ == "__main__":
+    main()

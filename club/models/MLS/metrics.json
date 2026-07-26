@@ -1,0 +1,36 @@
+{
+  "league_code": "MLS",
+  "league_name": "MLS",
+  "bookmaker_baseline": {
+    "note": "no B365 in test"
+  },
+  "xgb": {
+    "accuracy": 0.4594594594594595,
+    "log_loss": 1.05844325088809,
+    "f1_macro": 0.23508384696540618
+  },
+  "lgb": {
+    "accuracy": 0.46074646074646075,
+    "log_loss": 1.0640172607437457,
+    "f1_macro": 0.23820908195614576
+  },
+  "blend": {
+    "accuracy": 0.4594594594594595,
+    "log_loss": 1.059024904942084,
+    "f1_macro": 0.23508384696540618
+  },
+  "poisson": {
+    "mae_home_goals": 1.042923092842102,
+    "mae_away_goals": 0.9450161457061768
+  },
+  "aux_poisson": {},
+  "blend_weight_xgb": 0.8,
+  "optimal_draw_boost": 1.85,
+  "dixon_coles_rho": -0.03,
+  "calibrated": true,
+  "test_seasons": [
+    "2025",
+    "2026"
+  ],
+  "test_n": 777
+}

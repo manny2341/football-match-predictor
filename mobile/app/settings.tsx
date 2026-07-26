@@ -1,0 +1,215 @@
+import { useEffect, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { router } from "expo-router";
+import { api, type League } from "@/lib/api";
+import {
+  loadPreferences, savePreferences,
+  RISK_BANDS, MARKET_LABELS, DEFAULT_PREFS,
+  type UserPreferences, type RiskTolerance, type Market,
+} from "@/lib/preferences";
+
+export default function Settings() {
+  const [prefs, setPrefs] = useState<UserPreferences>(DEFAULT_PREFS);
+  const [leagues, setLeagues] = useState<League[]>([]);
+  const [teamsByLeague, setTeamsByLeague] = useState<Record<string, string[]>>({});
+  const [saved, setSaved] = useState(false);
+  const [teamQuery, setTeamQuery] = useState("");
+
+  useEffect(() => {
+    loadPreferences().then(setPrefs);
+    api.leagues().then(setLeagues).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const codes = prefs.favourite_leagues.length > 0
+      ? prefs.favourite_leagues
+      : leagues.map((l) => l.code);
+    (async () => {
+      const map: Record<string, string[]> = { ...teamsByLeague };
+      for (const c of codes) {
+        if (map[c]) continue;
+        try { map[c] = await api.teams(c); } catch { map[c] = []; }
+      }
+      setTeamsByLeague(map);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leagues, prefs.favourite_leagues.join(",")]);
+
+  function update<K extends keyof UserPreferences>(k: K, v: UserPreferences[K]) {
+    setPrefs((p) => ({ ...p, [k]: v }));
+    setSaved(false);
+  }
+  function toggle<T extends string>(list: T[], val: T): T[] {
+    return list.includes(val) ? list.filter((x) => x !== val) : [...list, val];
+  }
+  async function submit() {
+    await savePreferences(prefs);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 3000);
+  }
+
+  const allTeams = Object.entries(teamsByLeague)
+    .flatMap(([lg, ts]) => ts.map((t) => ({ league: lg, name: t })))
+    .filter((t) => !teamQuery ||
+      t.name.toLowerCase().includes(teamQuery.toLowerCase()))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  return (
+    <ScrollView contentContainerStyle={s.container}>
+      <Text style={s.title}>⚙️ Your preferences</Text>
+      <Text style={s.subtitle}>
+        Personalises your Top Picks feed — no two testers see the same picks.
+      </Text>
+
+      {/* Risk */}
+      <View style={s.card}>
+        <Text style={s.h2}>Risk tolerance</Text>
+        <Text style={s.subtle}>Controls how much variance we surface.</Text>
+        {(Object.keys(RISK_BANDS) as RiskTolerance[]).map((r) => {
+          const info = RISK_BANDS[r];
+          const on = prefs.risk_tolerance === r;
+          return (
+            <Pressable key={r} onPress={() => update("risk_tolerance", r)}
+              style={[s.option, on && s.optionActive]}>
+              <Text style={[s.optionTitle, on && s.optionTitleActive]}>{info.label}</Text>
+              <Text style={s.optionDesc}>{info.desc}</Text>
+              <Text style={s.optionRange}>
+                {Math.round(info.min * 100)}%–{Math.round(info.max * 100)}% confidence
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {/* Leagues */}
+      <View style={s.card}>
+        <Text style={s.h2}>Favourite leagues</Text>
+        <Text style={s.subtle}>Empty = all 12 leagues.</Text>
+        <View style={s.pillRow}>
+          {leagues.map((l) => {
+            const on = prefs.favourite_leagues.includes(l.code);
+            return (
+              <Pressable key={l.code}
+                onPress={() => update("favourite_leagues",
+                                     toggle(prefs.favourite_leagues, l.code))}
+                style={[s.pill, on && s.pillActive]}>
+                <Text style={on ? s.pillTextActive : s.pillText}>
+                  {l.flag} {l.name}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      {/* Teams */}
+      <View style={s.card}>
+        <Text style={s.h2}>Favourite teams</Text>
+        <Text style={s.subtle}>We'll boost picks that feature them.</Text>
+        <TextInput
+          value={teamQuery} onChangeText={setTeamQuery}
+          placeholder="Search Man City, Barcelona, …"
+          placeholderTextColor="#666"
+          style={s.input}
+        />
+        <View style={s.pillRow}>
+          {prefs.favourite_teams.map((t) => (
+            <Pressable key={t}
+              onPress={() => update("favourite_teams",
+                                   prefs.favourite_teams.filter((x) => x !== t))}
+              style={[s.pill, s.pillActive]}>
+              <Text style={s.pillTextActive}>{t} ×</Text>
+            </Pressable>
+          ))}
+        </View>
+        {teamQuery.length > 0 && (
+          <View style={[s.pillRow, { marginTop: 12 }]}>
+            {allTeams
+              .filter((t) => !prefs.favourite_teams.includes(t.name))
+              .slice(0, 30)
+              .map((t) => (
+                <Pressable key={`${t.league}-${t.name}`}
+                  onPress={() => {
+                    update("favourite_teams", [...prefs.favourite_teams, t.name]);
+                    setTeamQuery("");
+                  }}
+                  style={s.pill}>
+                  <Text style={s.pillText}>+ {t.name}</Text>
+                </Pressable>
+              ))}
+          </View>
+        )}
+      </View>
+
+      {/* Markets */}
+      <View style={s.card}>
+        <Text style={s.h2}>Preferred markets</Text>
+        <View style={s.pillRow}>
+          {(Object.keys(MARKET_LABELS) as Market[]).map((m) => {
+            const on = prefs.preferred_markets.includes(m);
+            return (
+              <Pressable key={m}
+                onPress={() => update("preferred_markets",
+                                     toggle(prefs.preferred_markets, m))}
+                style={[s.pill, on && s.pillActive]}>
+                <Text style={on ? s.pillTextActive : s.pillText}>
+                  {MARKET_LABELS[m]}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      <Pressable style={s.cta} onPress={submit}>
+        <Text style={s.ctaText}>Save preferences</Text>
+      </Pressable>
+      {saved && <Text style={s.savedText}>✓ Saved — go to Top Picks to see your feed</Text>}
+
+      <Pressable style={s.secondary} onPress={() => router.push("/picks")}>
+        <Text style={s.secondaryText}>See personalized picks →</Text>
+      </Pressable>
+    </ScrollView>
+  );
+}
+
+const s = StyleSheet.create({
+  container: { padding: 16, paddingBottom: 40 },
+  title: { color: "#fff", fontSize: 22, fontWeight: "700" },
+  subtitle: { color: "#8b949e", marginTop: 4, marginBottom: 20 },
+  card: {
+    backgroundColor: "#161b22", borderColor: "#30363d", borderWidth: 1,
+    borderRadius: 10, padding: 14, marginBottom: 14,
+  },
+  h2: { color: "#fff", fontSize: 16, fontWeight: "700" },
+  subtle: { color: "#8b949e", fontSize: 12, marginTop: 4, marginBottom: 12 },
+  option: {
+    borderColor: "#30363d", borderWidth: 1, borderRadius: 8,
+    padding: 12, marginBottom: 8,
+  },
+  optionActive: { borderColor: "#008751", backgroundColor: "rgba(0, 135, 81, 0.15)" },
+  optionTitle: { color: "#c9d1d9", fontWeight: "700" },
+  optionTitleActive: { color: "#00b871" },
+  optionDesc: { color: "#c9d1d9", fontSize: 13, marginTop: 4 },
+  optionRange: { color: "#8b949e", fontSize: 11, marginTop: 4 },
+  pillRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  pill: {
+    paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999,
+    backgroundColor: "#0d1117", borderColor: "#30363d", borderWidth: 1,
+  },
+  pillActive: { backgroundColor: "#008751", borderColor: "#008751" },
+  pillText: { color: "#8b949e", fontSize: 13 },
+  pillTextActive: { color: "#fff", fontSize: 13, fontWeight: "600" },
+  input: {
+    backgroundColor: "#0d1117", borderColor: "#30363d", borderWidth: 1,
+    borderRadius: 8, padding: 12, color: "#fff", fontSize: 14, marginBottom: 4,
+  },
+  cta: {
+    backgroundColor: "#008751", padding: 14, borderRadius: 10,
+    alignItems: "center", marginTop: 8,
+  },
+  ctaText: { color: "#fff", fontWeight: "700" },
+  savedText: { color: "#00b871", textAlign: "center", marginTop: 10 },
+  secondary: { padding: 14, alignItems: "center", marginTop: 4 },
+  secondaryText: { color: "#8b949e" },
+});

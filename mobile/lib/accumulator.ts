@@ -1,0 +1,127 @@
+/**
+ * Accumulator builder — mobile version.
+ * Same logic as web/lib/accumulator.ts.
+ */
+import type { Pick } from "@/lib/api";
+import type { UserPreferences, RiskTolerance } from "@/lib/preferences";
+
+export interface AccumulatorSlip {
+  legs: Pick[];
+  total_odds: number;
+  combined_prob: number;
+  ev_per_100: number;
+  ev_percent: number;
+  label: string;
+}
+
+export interface AccumulatorInput {
+  num_legs: number;
+  target_odds?: number;
+  risk: RiskTolerance;
+}
+
+function marketFamily(m: string | undefined): string {
+  if (!m) return "1x2";
+  if (m.startsWith("Over/Under")) return "totals";
+  if (m === "Double Chance")     return "dc";
+  if (m === "1X2")               return "1x2";
+  if (m === "BTTS")              return "btts";
+  if (m === "Correct Score")     return "cs";
+  if (m === "Clean sheet")       return "cs2";
+  return m.toLowerCase();
+}
+
+const MAX_PER_MARKET = 2;
+const MAX_PER_LEAGUE = 3;
+
+function combineProbs(legs: Pick[]): { odds: number; prob: number } {
+  let odds = 1, prob = 1;
+  for (const l of legs) { odds *= l.fair_odds; prob *= l.pick_prob; }
+  return { odds, prob };
+}
+
+function pickLegs(pool: Pick[], numLegs: number, min: number, max: number): Pick[] {
+  const legs: Pick[] = [];
+  const usedMatch = new Set<string>();
+  const marketCount: Record<string, number> = {};
+  const leagueCount: Record<string, number> = {};
+  const mid = (min + max) / 2;
+  const sorted = [...pool].sort((a, b) =>
+    Math.abs(a.fair_odds - mid) - Math.abs(b.fair_odds - mid),
+  );
+  for (const p of sorted) {
+    if (legs.length >= numLegs) break;
+    if (p.fair_odds < min || p.fair_odds > max) continue;
+    if (p.pick_prob < 0.30) continue;
+    const key = `${p.league}|${p.home}|${p.away}`;
+    if (usedMatch.has(key)) continue;
+    const fam = marketFamily(p.market);
+    if ((marketCount[fam] || 0) >= MAX_PER_MARKET) continue;
+    if ((leagueCount[p.league] || 0) >= MAX_PER_LEAGUE) continue;
+    legs.push(p);
+    usedMatch.add(key);
+    marketCount[fam] = (marketCount[fam] || 0) + 1;
+    leagueCount[p.league] = (leagueCount[p.league] || 0) + 1;
+  }
+  return legs;
+}
+
+function buildOne(pool: Pick[], numLegs: number, targetTotal: number, label: string): AccumulatorSlip | null {
+  const gm = Math.pow(targetTotal, 1 / numLegs);
+  const min = Math.max(1.05, gm * 0.75);
+  const max = gm * 1.50;
+  const legs = pickLegs(pool, numLegs, min, max);
+  if (legs.length < numLegs) return null;
+  const { odds, prob } = combineProbs(legs);
+  return {
+    legs,
+    total_odds: Math.round(odds * 100) / 100,
+    combined_prob: prob,
+    ev_per_100: Math.round((prob * (odds - 1) - (1 - prob)) * 100 * 100) / 100,
+    ev_percent: Math.round(((prob * odds - 1) * 100) * 10) / 10,
+    label,
+  };
+}
+
+export function buildAccumulators(
+  pool: Pick[], input: AccumulatorInput, prefs?: UserPreferences,
+): AccumulatorSlip[] {
+  let filtered = pool;
+  if (prefs?.favourite_leagues && prefs.favourite_leagues.length > 0) {
+    filtered = filtered.filter((p) => prefs.favourite_leagues.includes(p.league));
+  }
+  filtered = filtered.filter((p) => p.pick_prob >= 0.35 && p.fair_odds >= 1.10);
+  const { num_legs, target_odds } = input;
+  const targets = target_odds
+    ? [
+        { odds: target_odds * 0.7, label: "Safer variant" },
+        { odds: target_odds,       label: "On target" },
+        { odds: target_odds * 1.5, label: "Higher upside" },
+      ]
+    : [
+        { odds: Math.max(2, Math.pow(1.20, num_legs)), label: "Safer bankers" },
+        { odds: Math.max(5, Math.pow(1.55, num_legs)), label: "Balanced value" },
+        { odds: Math.max(10, Math.pow(1.90, num_legs)), label: "Higher upside" },
+      ];
+  const out: AccumulatorSlip[] = [];
+  for (const t of targets) {
+    const s = buildOne(filtered, num_legs, t.odds, t.label);
+    if (s) out.push(s);
+  }
+  return out;
+}
+
+export function formatSlipForShare(slip: AccumulatorSlip, stake = 1000): string {
+  const lines: string[] = [];
+  lines.push(`🎯 BankerAI ${slip.legs.length}-leg accumulator (${slip.label})`);
+  lines.push(`Total odds: ${slip.total_odds}  ·  Hit chance: ${Math.round(slip.combined_prob * 100)}%`);
+  lines.push(`₦${stake} stake → ₦${(slip.total_odds * stake).toLocaleString()}`);
+  lines.push("");
+  slip.legs.forEach((l, i) => {
+    lines.push(`${i + 1}. ${l.flag} ${l.home} vs ${l.away}`);
+    lines.push(`   → ${l.selection || `${l.pick_team} to win`} @ ${l.fair_odds} (${Math.round(l.pick_prob * 100)}%)`);
+  });
+  lines.push("");
+  lines.push("Not financial advice · 18+ · Play responsibly");
+  return lines.join("\n");
+}

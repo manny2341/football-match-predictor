@@ -1,0 +1,36 @@
+{
+  "league_code": "BRA",
+  "league_name": "Brasileir\u00e3o S\u00e9rie A",
+  "bookmaker_baseline": {
+    "note": "no B365 in test"
+  },
+  "xgb": {
+    "accuracy": 0.5132275132275133,
+    "log_loss": 1.0077927240701114,
+    "f1_macro": 0.3126753503089925
+  },
+  "lgb": {
+    "accuracy": 0.5132275132275133,
+    "log_loss": 1.0091252119767613,
+    "f1_macro": 0.37400677903181173
+  },
+  "blend": {
+    "accuracy": 0.5097001763668431,
+    "log_loss": 1.0058484554839096,
+    "f1_macro": 0.3292662376910249
+  },
+  "poisson": {
+    "mae_home_goals": 0.9309809403444724,
+    "mae_away_goals": 0.7720585766082508
+  },
+  "aux_poisson": {},
+  "blend_weight_xgb": 0.5,
+  "optimal_draw_boost": 1.7000000000000002,
+  "dixon_coles_rho": 0.009999999999999981,
+  "calibrated": true,
+  "test_seasons": [
+    "2025",
+    "2026"
+  ],
+  "test_n": 567
+}

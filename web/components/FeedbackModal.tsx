@@ -1,0 +1,379 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { api } from "@/lib/api";
+import { getReferredBy } from "@/lib/referrals";
+import { WA_TEMPLATES, whatsappLink } from "@/lib/whatsapp";
+import { WhatsAppPreview } from "./WhatsAppPreview";
+
+const STORAGE_KEY = "bankerai_feedback_given";
+const DISMISS_KEY = "bankerai_feedback_dismissed_until";
+const FORMSPREE_URL = "https://formspree.io/f/mbdnrbjk";
+
+const PAGE_OPTIONS = [
+  "Home / landing",
+  "Predict a match",
+  "My Picks",
+  "Accumulator",
+  "My Bets tracker",
+  "Injuries",
+  "Track record",
+  "Leaderboard",
+  "Settings / preferences",
+];
+
+const LEAGUE_OPTIONS = [
+  { key: "NPFL",              label: "🇳🇬 NPFL (Nigerian Premier League)" },
+  { key: "UCL",               label: "🏆 UEFA Champions League" },
+  { key: "UEL",               label: "🥈 UEFA Europa League" },
+  { key: "AFCON",             label: "🌍 AFCON (Africa Cup of Nations)" },
+  { key: "CAF_CL",            label: "🌍 CAF Champions League" },
+  { key: "SAUDI",             label: "🇸🇦 Saudi Pro League" },
+  { key: "MLS",               label: "🇺🇸 MLS" },
+  { key: "TURKISH",           label: "🇹🇷 Turkish Süper Lig" },
+  { key: "SCOTTISH",          label: "🏴 Scottish Premiership" },
+  { key: "BELGIAN",           label: "🇧🇪 Belgian Pro League" },
+  { key: "WORLD_QUALIFIERS",  label: "🌐 World Cup qualifiers" },
+];
+
+interface Answers {
+  most_time_page: string;
+  confused_by: string;
+  recommend_score: number | null;
+  wanted_leagues: string[];
+  wanted_leagues_other: string;
+  missing_to_10: string;
+  bugs: string;
+  email: string;
+}
+
+const EMPTY: Answers = {
+  most_time_page: "",
+  confused_by: "",
+  recommend_score: null,
+  wanted_leagues: [],
+  wanted_leagues_other: "",
+  missing_to_10: "",
+  bugs: "",
+  email: "",
+};
+
+export function FeedbackModal() {
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const [fabVisible, setFabVisible] = useState(false);
+  const [answers, setAnswers] = useState<Answers>(EMPTY);
+  const [submitting, setSubmitting] = useState(false);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const given = localStorage.getItem(STORAGE_KEY) === "1";
+    const dismissedUntil = Number(localStorage.getItem(DISMISS_KEY) || 0);
+    const dismissedActive = Date.now() < dismissedUntil;
+    setFabVisible(!given && !dismissedActive);
+
+    // Any component can trigger the modal via window.dispatchEvent(new Event("open-feedback"))
+    const openHandler = () => {
+      setDone(false);
+      setError(null);
+      setOpen(true);
+    };
+    window.addEventListener("open-feedback", openHandler);
+    return () => window.removeEventListener("open-feedback", openHandler);
+  }, []);
+
+  // Lock body scroll while modal is open
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.body.style.overflow = open ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [open]);
+
+  function dismiss24h() {
+    localStorage.setItem(DISMISS_KEY, String(Date.now() + 24 * 3600 * 1000));
+    setFabVisible(false);
+    setOpen(false);
+  }
+
+  async function submit() {
+    setError(null);
+    if (!answers.most_time_page) return setError("Pick which page you spent most time on.");
+    if (answers.recommend_score == null) return setError("Give a recommend score 1–10.");
+    setSubmitting(true);
+
+    const structured = {
+      most_time_page: answers.most_time_page,
+      confused_by: answers.confused_by,
+      wanted_leagues: answers.wanted_leagues,
+      wanted_leagues_other: answers.wanted_leagues_other,
+      missing_to_10: answers.missing_to_10,
+      bugs: answers.bugs,
+      referrer_page: path,
+    };
+
+    // Fire-and-forget both channels in parallel. Formspree emails you the
+    // submission; api.feedback tries the backend and falls back to localStorage.
+    // We only care that at least one succeeds — allSettled never rejects.
+    try {
+      await Promise.allSettled([
+        fetch(FORMSPREE_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            _subject: `BankerAI feedback · ${answers.recommend_score}/10 · ${answers.most_time_page}`,
+            email: answers.email || "anonymous-tester@bankerai.ng",
+            page: path,
+            recommend_score: answers.recommend_score,
+            most_time_page: answers.most_time_page,
+            confused_by: answers.confused_by,
+            wanted_leagues: answers.wanted_leagues.join(", ") || "—",
+            wanted_leagues_other: answers.wanted_leagues_other || "—",
+            missing_to_10: answers.missing_to_10 || "—",
+            bugs: answers.bugs || "—",
+            referred_by: getReferredBy() || "—",
+            submitted_at: new Date().toISOString(),
+            user_agent: typeof navigator !== "undefined" ? navigator.userAgent : "unknown",
+          }),
+        }),
+        api.feedback({
+          email: answers.email || undefined,
+          page: path || "unknown",
+          rating: answers.recommend_score,
+          comment: JSON.stringify(structured),
+        }),
+      ]);
+      localStorage.setItem(STORAGE_KEY, "1");
+      setDone(true);
+      setTimeout(() => {
+        setOpen(false);
+        setFabVisible(false);
+      }, 1800);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to send — try again in a sec.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <>
+      {/* Floating WhatsApp button — instant support in one tap. The structured
+          feedback form is still reachable via the Footer / mobile More sheet. */}
+      {fabVisible && (
+        <a
+          href={whatsappLink(WA_TEMPLATES.general)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="fixed z-30 right-4 bottom-[80px] md:bottom-6 bg-gradient-brand text-white font-semibold rounded-full pl-4 pr-5 py-3 shadow-glow-brand hover:brightness-110 transition-all flex items-center gap-2 animate-slide-up"
+          style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+          aria-label="WhatsApp us"
+        >
+          <span className="text-lg leading-none">💬</span>
+          <span className="text-body-sm">WhatsApp us</span>
+        </a>
+      )}
+
+      {/* Modal */}
+      {open && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm grid place-items-end md:place-items-center overflow-y-auto animate-fade-in"
+          onClick={() => !submitting && setOpen(false)}
+        >
+          <div
+            className="w-full md:max-w-lg bg-surface-raised border border-outline-subtle rounded-t-2xl md:rounded-2xl p-6 space-y-4 animate-slide-up my-0 md:my-8"
+            onClick={(e) => e.stopPropagation()}
+            style={{ maxHeight: "92vh", overflowY: "auto" }}
+          >
+            {done ? (
+              <div className="text-center py-6 space-y-3">
+                <div className="text-5xl">🙏</div>
+                <div className="font-display text-h2 font-bold text-ink-primary">Feedback saved</div>
+                <div className="text-ink-secondary text-body-sm">
+                  You just shaped the product. Thank you.
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <div className="text-caption text-ng-green-light font-bold tracking-widest uppercase">💬 SHARE YOUR FEEDBACK</div>
+                    <h2 className="font-display text-h2 font-bold text-ink-primary mt-1">
+                      Help us make BankerAI better
+                    </h2>
+                    <p className="text-ink-secondary text-body-sm mt-1">
+                      6 quick questions. Honest &gt; polite. Takes ~90 seconds.
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setOpen(false)}
+                    className="text-ink-tertiary hover:text-ink-primary text-2xl leading-none -mt-1"
+                    aria-label="Close"
+                    disabled={submitting}
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <FieldWrapper label="1. Which page did you spend the most time on?">
+                  <select
+                    value={answers.most_time_page}
+                    onChange={(e) => setAnswers({ ...answers, most_time_page: e.target.value })}
+                    className="w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-2.5 text-body-sm text-ink-primary focus:border-ng-green transition-colors"
+                  >
+                    <option value="">— pick one —</option>
+                    {PAGE_OPTIONS.map((p) => <option key={p} value={p}>{p}</option>)}
+                  </select>
+                </FieldWrapper>
+
+                <FieldWrapper label="2. What was the ONE thing that confused you?">
+                  <textarea
+                    value={answers.confused_by}
+                    onChange={(e) => setAnswers({ ...answers, confused_by: e.target.value })}
+                    placeholder="e.g. I couldn't tell if the odds were fair or the bookmaker's..."
+                    rows={2}
+                    className="w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-2.5 text-body-sm text-ink-primary placeholder-ink-tertiary focus:border-ng-green transition-colors resize-none"
+                  />
+                </FieldWrapper>
+
+                <FieldWrapper label="3. Would you recommend this to a friend? (1 = never, 10 = definitely)">
+                  <div className="grid grid-cols-10 gap-1">
+                    {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => {
+                      const selected = answers.recommend_score === n;
+                      return (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => setAnswers({ ...answers, recommend_score: n })}
+                          className={`h-10 rounded-md text-body-sm font-semibold transition-all ${
+                            selected
+                              ? "bg-gradient-brand text-white shadow-glow-brand"
+                              : "bg-surface-base border border-outline-subtle text-ink-secondary hover:border-ng-green"
+                          }`}
+                        >
+                          {n}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </FieldWrapper>
+
+                <FieldWrapper label="4. Which leagues should we add next? (pick any)">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {LEAGUE_OPTIONS.map((l) => {
+                      const checked = answers.wanted_leagues.includes(l.key);
+                      return (
+                        <label
+                          key={l.key}
+                          className={`flex items-center gap-2 px-3 py-2 rounded-lg border cursor-pointer text-body-sm transition-all ${
+                            checked
+                              ? "bg-ng-green/10 border-ng-green/60 text-ink-primary"
+                              : "bg-surface-base border-outline-subtle text-ink-secondary hover:border-outline-strong"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => {
+                              const next = e.target.checked
+                                ? [...answers.wanted_leagues, l.key]
+                                : answers.wanted_leagues.filter((x) => x !== l.key);
+                              setAnswers({ ...answers, wanted_leagues: next });
+                            }}
+                            className="accent-ng-green"
+                          />
+                          <span>{l.label}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <input
+                    type="text"
+                    value={answers.wanted_leagues_other}
+                    onChange={(e) => setAnswers({ ...answers, wanted_leagues_other: e.target.value })}
+                    placeholder="Other leagues (comma-separated)…"
+                    className="w-full mt-2 bg-surface-base border border-outline-subtle rounded-lg px-3 py-2.5 text-body-sm text-ink-primary placeholder-ink-tertiary focus:border-ng-green transition-colors"
+                  />
+                </FieldWrapper>
+
+                <FieldWrapper label="5. What's missing that would push it from 7 → 10?">
+                  <textarea
+                    value={answers.missing_to_10}
+                    onChange={(e) => setAnswers({ ...answers, missing_to_10: e.target.value })}
+                    placeholder="e.g. Push notifications when picks drop, more African leagues..."
+                    rows={2}
+                    className="w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-2.5 text-body-sm text-ink-primary placeholder-ink-tertiary focus:border-ng-green transition-colors resize-none"
+                  />
+                </FieldWrapper>
+
+                <FieldWrapper label="6. Any bugs or broken things? (optional)">
+                  <textarea
+                    value={answers.bugs}
+                    onChange={(e) => setAnswers({ ...answers, bugs: e.target.value })}
+                    placeholder="Describe what happened, or paste a screenshot link"
+                    rows={2}
+                    className="w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-2.5 text-body-sm text-ink-primary placeholder-ink-tertiary focus:border-ng-green transition-colors resize-none"
+                  />
+                </FieldWrapper>
+
+                <FieldWrapper label="Your email (optional — so I can follow up if I need clarification)">
+                  <input
+                    type="email"
+                    value={answers.email}
+                    onChange={(e) => setAnswers({ ...answers, email: e.target.value })}
+                    placeholder="you@example.com"
+                    className="w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-2.5 text-body-sm text-ink-primary placeholder-ink-tertiary focus:border-ng-green transition-colors"
+                  />
+                </FieldWrapper>
+
+                {error && (
+                  <div className="text-danger text-body-sm bg-danger/10 border border-danger/30 rounded-lg px-3 py-2">
+                    {error}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={dismiss24h}
+                    disabled={submitting}
+                    className="text-ink-tertiary hover:text-ink-secondary text-body-sm underline"
+                  >
+                    Not now — remind me tomorrow
+                  </button>
+                  <button
+                    type="button"
+                    onClick={submit}
+                    disabled={submitting}
+                    className="bg-gradient-brand text-white font-semibold px-5 py-2.5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all disabled:opacity-60"
+                  >
+                    {submitting ? "Sending…" : "Send feedback 🙏"}
+                  </button>
+                </div>
+
+                <div className="pt-3 border-t border-outline-subtle space-y-2">
+                  <div className="text-caption text-ink-tertiary text-center">Prefer a quick chat?</div>
+                  <WhatsAppPreview message={WA_TEMPLATES.feedback} />
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function FieldWrapper({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <label className="block text-ink-secondary text-caption font-medium">{label}</label>
+      {children}
+    </div>
+  );
+}

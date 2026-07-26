@@ -1,0 +1,39 @@
+/**
+ * WhatsApp click-to-chat helper.
+ *
+ * Naija-native support channel: 90%+ of the target market treats WhatsApp
+ * as their default contact. This module centralises the founder's number
+ * so a future migration (dedicated business line, WhatsApp Business API,
+ * Twilio bot) touches one file.
+ */
+
+/** International format, no spaces or leading + or 0. wa.me expects this. */
+export const SUPPORT_NUMBER = "2348123112505";
+
+/** Human-readable format for display in the Footer / help pages. */
+export const SUPPORT_NUMBER_DISPLAY = "+234 812 311 2505";
+
+/** Business support email — served via Brevo on the bankerai.ng domain.
+ *  Legit corporate contact channel (personal Gmail was flagging as
+ *  unprofessional for a Naija .ng registrant). Set up in Brevo: Domains →
+ *  bankerai.ng → Inbound Emails → forward `hello@bankerai.ng` to the
+ *  founder's personal inbox. */
+export const SUPPORT_EMAIL = "hello@bankerai.ng";
+
+/**
+ * Build a wa.me link with an optional pre-filled message. Works on every
+ * device — opens the native WhatsApp app on mobile, WhatsApp Web on desktop.
+ */
+export function whatsappLink(message?: string): string {
+  const base = `https://wa.me/${SUPPORT_NUMBER}`;
+  return message ? `${base}?text=${encodeURIComponent(message)}` : base;
+}
+
+/** Canned messages for common support intents. Users can edit before sending. */
+export const WA_TEMPLATES = {
+  general: "Hi BankerAI — I have a question about the app.",
+  login: "Hi BankerAI — I'm having trouble logging in. My email is: ",
+  code:  "Hi BankerAI — my referral code isn't working properly. My code is: ",
+  payment: "Hi BankerAI — I have a payment / subscription question.",
+  feedback: "Hi BankerAI — I have some feedback on the app: ",
+};

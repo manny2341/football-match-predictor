@@ -1,0 +1,58 @@
+{
+  "league_code": "T1",
+  "league_name": "Turkish S\u00fcper Lig",
+  "bookmaker_baseline": {
+    "accuracy": 0.5736434108527132,
+    "log_loss": 0.943831554275186,
+    "f1_macro": 0.42724416532953624,
+    "n": 645
+  },
+  "xgb": {
+    "accuracy": 0.5627906976744186,
+    "log_loss": 0.9542357287833207,
+    "f1_macro": 0.43178527458269816
+  },
+  "lgb": {
+    "accuracy": 0.5612403100775194,
+    "log_loss": 0.9595843969893282,
+    "f1_macro": 0.44185926057530533
+  },
+  "blend": {
+    "accuracy": 0.5627906976744186,
+    "log_loss": 0.9542342222821576,
+    "f1_macro": 0.4365039015112641
+  },
+  "poisson": {
+    "mae_home_goals": 0.9537362863851148,
+    "mae_away_goals": 0.864673953555351
+  },
+  "aux_poisson": {
+    "poisson_ht_home": {
+      "mae": 0.6513984916002854
+    },
+    "poisson_ht_away": {
+      "mae": 0.6087064016494692
+    },
+    "poisson_corners_h": {
+      "mae": 2.2430853469771628
+    },
+    "poisson_corners_a": {
+      "mae": 1.9490050044118987
+    },
+    "poisson_cards_h": {
+      "mae": 1.1898612281920746
+    },
+    "poisson_cards_a": {
+      "mae": 1.271108632687456
+    }
+  },
+  "blend_weight_xgb": 0.7000000000000001,
+  "optimal_draw_boost": 2.3,
+  "dixon_coles_rho": -0.05000000000000002,
+  "calibrated": true,
+  "test_seasons": [
+    "2024-2025",
+    "2025-2026"
+  ],
+  "test_n": 645
+}

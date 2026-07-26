@@ -1,0 +1,138 @@
+import type { Metadata, Viewport } from "next";
+import { Inter, Space_Grotesk } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
+import "./globals.css";
+import { Nav } from "@/components/Nav";
+import { MobileTabBar } from "@/components/MobileTabBar";
+import { Footer } from "@/components/Footer";
+import { PrototypeBanner } from "@/components/PrototypeBanner";
+import { FeedbackModal } from "@/components/FeedbackModal";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
+import { ReferralTracker } from "@/components/ReferralTracker";
+import { SITE_URL } from "@/lib/site";
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-body",
+  display: "swap",
+});
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-display",
+  display: "swap",
+  weight: ["500", "600", "700"],
+});
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "BankerAI — AI football tips for Nigeria",
+    template: "%s · BankerAI",
+  },
+  description:
+    "AI-powered football predictions across 24 top leagues. Hash-committed track record. WhatsApp-ready accumulators. Built in Lagos for Naija punters.",
+  applicationName: "BankerAI",
+  keywords: [
+    "AI football tips", "Nigeria betting predictions", "BankerAI",
+    "accumulator builder", "Naija football tips", "AI predictions Nigeria",
+    "EPL predictions", "La Liga predictions", "football betting AI",
+  ],
+  authors: [{ name: "BankerAI" }],
+  manifest: "/manifest.json",
+  openGraph: {
+    title: "BankerAI — AI football tips for Nigeria",
+    description:
+      "24 leagues. AI predictions with hash-committed track record. Free tier + Gold from ₦3,500.",
+    type: "website",
+    locale: "en_NG",
+    siteName: "BankerAI",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "BankerAI — AI football tips for Nigeria",
+    description: "24 leagues. Data-driven picks. Naija-first.",
+  },
+  appleWebApp: {
+    capable: true,
+    title: "BankerAI",
+    statusBarStyle: "black-translucent",
+  },
+  formatDetection: {
+    telephone: false,
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#00A65F",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable}`}>
+      <head>
+        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/apple-icon.png" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        {/* Machine-readable organisation info — invisible to users, but lets
+            search engines, domain registrars (Whogohost), and compliance
+            crawlers verify the site has real accountability behind it.
+            Founder name lives here + /about; not in every-page footer. */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Organization",
+              "name": "BankerAI",
+              "url": SITE_URL,
+              "logo": `${SITE_URL}/icon.svg`,
+              "description": "AI-powered football prediction subscription service for Nigerian sports fans.",
+              "founder": {
+                "@type": "Person",
+                "name": "Ovowero Itoje",
+              },
+              "foundingDate": "2026",
+              "address": {
+                "@type": "PostalAddress",
+                "addressLocality": "Lagos",
+                "addressCountry": "NG",
+              },
+              "contactPoint": {
+                "@type": "ContactPoint",
+                "contactType": "customer support",
+                "email": "hello@bankerai.ng",
+                "telephone": "+234-812-311-2505",
+                "availableLanguage": ["English", "Nigerian Pidgin"],
+              },
+              "sameAs": [
+                `${SITE_URL}/about`,
+              ],
+            }),
+          }}
+        />
+        <meta name="author" content="Ovowero Itoje" />
+      </head>
+      <body className="font-sans antialiased">
+        <PrototypeBanner />
+        <Nav />
+        <ErrorBoundary>
+          <main className="min-h-screen pb-tabbar md:pb-0">{children}</main>
+        </ErrorBoundary>
+        <Footer />
+        <MobileTabBar />
+        <FeedbackModal />
+        <PWAInstallPrompt />
+        <ReferralTracker />
+        <Analytics />
+        <SpeedInsights />
+      </body>
+    </html>
+  );
+}

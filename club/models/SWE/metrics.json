@@ -1,0 +1,36 @@
+{
+  "league_code": "SWE",
+  "league_name": "Allsvenskan",
+  "bookmaker_baseline": {
+    "note": "no B365 in test"
+  },
+  "xgb": {
+    "accuracy": 0.4622093023255814,
+    "log_loss": 1.033146672301009,
+    "f1_macro": 0.31928104575163396
+  },
+  "lgb": {
+    "accuracy": 0.46511627906976744,
+    "log_loss": 1.0289753797062742,
+    "f1_macro": 0.32574094847908436
+  },
+  "blend": {
+    "accuracy": 0.4622093023255814,
+    "log_loss": 1.033146672301009,
+    "f1_macro": 0.31928104575163396
+  },
+  "poisson": {
+    "mae_home_goals": 1.0242564678192139,
+    "mae_away_goals": 0.9391835927963257
+  },
+  "aux_poisson": {},
+  "blend_weight_xgb": 1.0,
+  "optimal_draw_boost": 1.6,
+  "dixon_coles_rho": -0.06,
+  "calibrated": true,
+  "test_seasons": [
+    "2025",
+    "2026"
+  ],
+  "test_n": 344
+}

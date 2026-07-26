@@ -1,0 +1,58 @@
+{
+  "league_code": "N1",
+  "league_name": "Eredivisie",
+  "bookmaker_baseline": {
+    "accuracy": 0.5368248772504092,
+    "log_loss": 0.9646296318821156,
+    "f1_macro": 0.4011839536494741,
+    "n": 611
+  },
+  "xgb": {
+    "accuracy": 0.5253682487725041,
+    "log_loss": 0.973655642754876,
+    "f1_macro": 0.41364042933810374
+  },
+  "lgb": {
+    "accuracy": 0.5515548281505729,
+    "log_loss": 0.9790146727166991,
+    "f1_macro": 0.453619876591888
+  },
+  "blend": {
+    "accuracy": 0.5351882160392799,
+    "log_loss": 0.9727003628304076,
+    "f1_macro": 0.42079070141134456
+  },
+  "poisson": {
+    "mae_home_goals": 0.9882828593254089,
+    "mae_away_goals": 0.873389720916748
+  },
+  "aux_poisson": {
+    "poisson_ht_home": {
+      "mae": 0.6662958442384405
+    },
+    "poisson_ht_away": {
+      "mae": 0.6217697564933187
+    },
+    "poisson_corners_h": {
+      "mae": 2.200201889106763
+    },
+    "poisson_corners_a": {
+      "mae": 2.054757633302879
+    },
+    "poisson_cards_h": {
+      "mae": 0.9107914736735255
+    },
+    "poisson_cards_a": {
+      "mae": 1.0412149037159797
+    }
+  },
+  "blend_weight_xgb": 0.8,
+  "optimal_draw_boost": 2.0,
+  "dixon_coles_rho": -0.08000000000000002,
+  "calibrated": true,
+  "test_seasons": [
+    "2024-2025",
+    "2025-2026"
+  ],
+  "test_n": 611
+}

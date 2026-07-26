@@ -1,0 +1,96 @@
+"""Nigeria launch configuration — brand, geo, tiers, distribution."""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+# ---- Brand -----------------------------------------------------------------
+# Placeholder — swap for whichever of the 10 names you picked.
+BRAND_NAME = "BankerAI"
+BRAND_EMOJI = "💰"
+TAGLINE = "AI predicts 12 top leagues — data-driven football tips built for Naija"
+
+# ---- Launch ----------------------------------------------------------------
+LAUNCH_DATE = datetime(2026, 8, 15, 12, 30, tzinfo=timezone.utc)  # EPL opening kick
+
+# ---- Geo -------------------------------------------------------------------
+# ISO-3166 alpha-2 codes. Start with Nigeria + a few key WhatsApp-heavy markets.
+ALLOWED_COUNTRIES = {
+    "NG",  # Nigeria (primary)
+    "GH",  # Ghana
+    "KE",  # Kenya
+    "ZA",  # South Africa
+    "TZ",  # Tanzania
+    "UG",  # Uganda
+    "CM",  # Cameroon
+    "SN",  # Senegal
+    "CI",  # Côte d'Ivoire
+    "EG",  # Egypt
+    "MA",  # Morocco
+    "ZM", "ZW",  # Zambia, Zimbabwe
+}
+PRIMARY_COUNTRY = "NG"
+
+# Skip geo-check for local development.
+DEV_MODE = True
+
+# ---- Distribution ----------------------------------------------------------
+# Replace with real invite URLs once channels are created.
+WHATSAPP_CHANNEL_URL = "https://whatsapp.com/channel/PLACEHOLDER"
+TELEGRAM_CHANNEL_URL = "https://t.me/PLACEHOLDER"
+INSTAGRAM_URL = "https://instagram.com/bankerai_ng"
+TWITTER_URL = "https://x.com/bankerai_ng"
+
+# ---- Pricing (Naira, monthly) ---------------------------------------------
+TIERS = {
+    "Free": {
+        "ngn": 0,
+        "picks_per_day": 3,
+        "channels": ["WhatsApp public channel"],
+        "features": [
+            "3 top picks daily",
+            "Basic dashboard access",
+            "Community WhatsApp channel",
+        ],
+    },
+    "Silver": {
+        "ngn": 1_500,
+        "picks_per_day": 10,
+        "channels": ["WhatsApp VIP"],
+        "features": [
+            "10 confidence-ranked picks daily",
+            "All markets (BTTS, O/U, correct score)",
+            "WhatsApp VIP group",
+            "No ads on dashboard",
+        ],
+    },
+    "Gold": {
+        "ngn": 3_500,
+        "picks_per_day": 25,
+        "channels": ["WhatsApp + Telegram VIP", "Odds alerts"],
+        "features": [
+            "25 picks + edge-vs-book highlights",
+            "Accumulator suggestions (2, 3, 5-leg)",
+            "Telegram VIP with booking codes",
+            "Odds-movement alerts",
+        ],
+    },
+    "Diamond": {
+        "ngn": 10_000,
+        "picks_per_day": 25,
+        "channels": ["Everything above + monthly 1-on-1"],
+        "features": [
+            "All Gold features",
+            "Monthly 1-on-1 strategy call",
+            "Guaranteed refund if week hit-rate < 50%",
+            "Private WhatsApp direct line",
+        ],
+    },
+}
+
+# ---- Legal -----------------------------------------------------------------
+LEGAL_AGE = 18
+DISCLAIMER = (
+    "For entertainment and educational purposes only. Sports betting involves "
+    "financial risk. 18+ only. Please gamble responsibly. If gambling is "
+    "affecting you or a family member, contact the NLRC helpline."
+)

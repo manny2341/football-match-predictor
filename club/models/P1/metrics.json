@@ -1,0 +1,58 @@
+{
+  "league_code": "P1",
+  "league_name": "Primeira Liga",
+  "bookmaker_baseline": {
+    "accuracy": 0.5606557377049181,
+    "log_loss": 0.924142899765465,
+    "f1_macro": 0.42464082407156417,
+    "n": 610
+  },
+  "xgb": {
+    "accuracy": 0.5508196721311476,
+    "log_loss": 0.9311854224110496,
+    "f1_macro": 0.4203884935592253
+  },
+  "lgb": {
+    "accuracy": 0.5426229508196722,
+    "log_loss": 0.9448282356611729,
+    "f1_macro": 0.4096401111326484
+  },
+  "blend": {
+    "accuracy": 0.5475409836065573,
+    "log_loss": 0.9314213974439457,
+    "f1_macro": 0.41444664411300725
+  },
+  "poisson": {
+    "mae_home_goals": 0.8905012423874902,
+    "mae_away_goals": 0.7922530809386832
+  },
+  "aux_poisson": {
+    "poisson_ht_home": {
+      "mae": 0.6478082803917713
+    },
+    "poisson_ht_away": {
+      "mae": 0.582372383064911
+    },
+    "poisson_corners_h": {
+      "mae": 2.2270863517386013
+    },
+    "poisson_corners_a": {
+      "mae": 2.1033257242108956
+    },
+    "poisson_cards_h": {
+      "mae": 1.205057888343686
+    },
+    "poisson_cards_a": {
+      "mae": 1.2845925397560245
+    }
+  },
+  "blend_weight_xgb": 0.9500000000000001,
+  "optimal_draw_boost": 1.75,
+  "dixon_coles_rho": 0.01999999999999999,
+  "calibrated": true,
+  "test_seasons": [
+    "2024-2025",
+    "2025-2026"
+  ],
+  "test_n": 610
+}

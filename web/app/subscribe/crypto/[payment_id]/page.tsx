@@ -1,0 +1,219 @@
+"use client";
+
+/**
+ * /subscribe/crypto/[payment_id] — USDT-TRC20 payment landing page.
+ *
+ * Flow:
+ *   1. Fetch payment record → show deposit address, expected USDT, QR code
+ *   2. Poll /subscribe/crypto/status/{id} every 8s until status = "paid"
+ *   3. On confirmed, show success + redirect to /account
+ *
+ * CryptAPI fires two callbacks (0-conf pending, then 1-conf settled). We
+ * only flip tier on the 1-conf callback, so users see "detected" then
+ * "confirmed" progression.
+ */
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+
+interface CryptoStatus {
+  payment_id: string;
+  status: "pending" | "paid" | "expired" | string;
+  tier: string;
+  deposit_address: string;
+  expected_amount: number;
+  value_received: number;
+  txid: string | null;
+  confirmations: number;
+}
+
+export default function CryptoPaymentPage() {
+  const params = useParams();
+  const router = useRouter();
+  const paymentId = String(params?.payment_id || "");
+  const [status, setStatus] = useState<CryptoStatus | null>(null);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState<"addr" | "amount" | null>(null);
+
+  const apiBase = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
+
+  useEffect(() => {
+    if (!paymentId) return;
+    let stopped = false;
+    async function poll() {
+      try {
+        const r = await fetch(`${apiBase}/subscribe/crypto/status/${paymentId}`, { cache: "no-store" });
+        if (!r.ok) throw new Error(`Status ${r.status}`);
+        const s: CryptoStatus = await r.json();
+        if (stopped) return;
+        setStatus(s);
+        if (s.status === "paid") {
+          setTimeout(() => router.push("/account"), 2000);
+          return;   // stop polling
+        }
+      } catch (e) {
+        if (!stopped) setError(e instanceof Error ? e.message : "Couldn't reach server.");
+      }
+      if (!stopped) setTimeout(poll, 8000);
+    }
+    poll();
+    return () => { stopped = true; };
+  }, [paymentId, apiBase, router]);
+
+  // Fetch QR once we know the deposit address. CryptAPI's /qrcode/ endpoint
+  // returns JSON { qr_code: "<base64 png>" }, not a raw image — an <img src>
+  // pointing at the endpoint fails to render. We fetch + decode + set a data:
+  // URL that <img> can render directly.
+  useEffect(() => {
+    const addr = status?.deposit_address;
+    const amt = status?.expected_amount;
+    if (!addr || !amt || qrDataUrl) return;
+    const url = `https://api.cryptapi.io/trc20/usdt/qrcode/?address=${encodeURIComponent(addr)}&value=${amt.toFixed(4)}&size=512`;
+    fetch(url)
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.qr_code) setQrDataUrl(`data:image/png;base64,${j.qr_code}`);
+      })
+      .catch(() => { /* leave QR blank; address text is still copyable */ });
+  }, [status?.deposit_address, status?.expected_amount, qrDataUrl]);
+
+  async function copyToClipboard(text: string, which: "addr" | "amount") {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(which);
+      setTimeout(() => setCopied(null), 1500);
+    } catch { /* ignore */ }
+  }
+
+  if (!status) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-16 text-center text-ink-tertiary">
+        {error ? <span className="text-danger">{error}</span> : "Loading payment…"}
+      </div>
+    );
+  }
+
+  const address = status.deposit_address;
+
+  if (status.status === "paid") {
+    return (
+      <div className="max-w-md mx-auto px-4 py-12">
+        <div className="card p-8 text-center space-y-4 border-ng-green/50">
+          <div className="text-6xl">✅</div>
+          <h1 className="font-display text-h1 font-bold text-ink-primary">Payment confirmed</h1>
+          <p className="text-ink-secondary text-body-sm">
+            Your <b className="text-ink-primary">{status.tier}</b> tier is active. Redirecting to your account…
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const pctReceived = Math.min(1, (status.value_received || 0) / status.expected_amount);
+
+  return (
+    <div className="max-w-md mx-auto px-4 py-12">
+      <div className="card p-8 space-y-6">
+        <div className="text-center">
+          <div className="text-caption text-ink-tertiary uppercase tracking-widest font-bold">
+            Pay with USDT · TRC-20
+          </div>
+          <h1 className="font-display text-h1 font-bold text-ink-primary mt-2 capitalize">
+            {status.tier} tier
+          </h1>
+          <div className="font-display text-hero text-brand-gradient font-extrabold my-3">
+            ${status.expected_amount.toFixed(2)}
+          </div>
+          <div className="text-ink-secondary text-body-sm">Send this exact amount from any USDT-TRC20 wallet.</div>
+        </div>
+
+        <div className="flex justify-center">
+          {qrDataUrl ? (
+            <img src={qrDataUrl} alt="USDT deposit QR" className="w-56 h-56 bg-white rounded-lg p-2" />
+          ) : (
+            <div className="w-56 h-56 bg-surface-base border border-outline-subtle rounded-lg flex items-center justify-center text-ink-tertiary text-caption">
+              Loading QR…
+            </div>
+          )}
+        </div>
+
+        {address && (
+          <div className="space-y-2">
+            <div className="text-caption text-ink-tertiary font-semibold uppercase tracking-widest">
+              Deposit address
+            </div>
+            <div className="flex gap-2">
+              <code className="flex-1 min-w-0 bg-surface-base border border-outline-subtle rounded-md px-3 py-2 text-caption text-ink-primary break-all">
+                {address}
+              </code>
+              <button
+                onClick={() => copyToClipboard(address, "addr")}
+                className="bg-surface-base border border-outline-subtle hover:border-ng-green text-ink-primary text-body-sm font-semibold px-3 py-2 rounded-md transition-colors shrink-0"
+              >
+                {copied === "addr" ? "✓" : "📋"}
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="space-y-2">
+          <div className="text-caption text-ink-tertiary font-semibold uppercase tracking-widest">
+            Exact amount
+          </div>
+          <div className="flex gap-2">
+            <code className="flex-1 bg-surface-base border border-outline-subtle rounded-md px-3 py-2 text-body font-bold text-ink-primary tabular-nums">
+              {status.expected_amount.toFixed(2)} USDT
+            </code>
+            <button
+              onClick={() => copyToClipboard(status.expected_amount.toFixed(2), "amount")}
+              className="bg-surface-base border border-outline-subtle hover:border-ng-green text-ink-primary text-body-sm font-semibold px-3 py-2 rounded-md transition-colors shrink-0"
+            >
+              {copied === "amount" ? "✓" : "📋"}
+            </button>
+          </div>
+        </div>
+
+        {/* Live progress */}
+        <div className="space-y-2 pt-2 border-t border-outline-subtle">
+          <div className="flex items-center justify-between text-caption">
+            <span className="text-ink-tertiary uppercase tracking-widest font-semibold">Status</span>
+            <span className="text-ng-green-light font-bold">
+              {status.confirmations > 0
+                ? `Detected · ${status.confirmations} confirmation${status.confirmations === 1 ? "" : "s"}`
+                : "Waiting for transaction…"}
+            </span>
+          </div>
+          <div className="w-full h-2 bg-surface-base rounded-full overflow-hidden">
+            <div
+              className="h-full bg-gradient-brand transition-all"
+              style={{ width: `${Math.max(4, pctReceived * 100)}%` }}
+            />
+          </div>
+          <div className="text-caption text-ink-tertiary tabular-nums">
+            Received: {(status.value_received || 0).toFixed(4)} / {status.expected_amount.toFixed(2)} USDT
+          </div>
+        </div>
+
+        {status.txid && (
+          <div className="text-caption text-ink-tertiary break-all">
+            Tx: <a
+              href={`https://tronscan.org/#/transaction/${status.txid}`}
+              target="_blank" rel="noopener noreferrer"
+              className="text-ng-green-light hover:underline"
+            >{status.txid.slice(0, 12)}…</a>
+          </div>
+        )}
+
+        <div className="pt-4 border-t border-outline-subtle text-caption text-ink-tertiary leading-relaxed">
+          ⚠️ <b>Send USDT on the TRON (TRC-20) network only.</b> Other networks
+          (ERC-20, BEP-20, Solana) will not be credited. Underpayment stays
+          pending — you can top up with a second transaction.
+          <div className="mt-3">
+            <Link href="/account" className="text-ng-green-light hover:underline">← Back to account</Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

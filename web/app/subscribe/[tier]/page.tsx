@@ -1,0 +1,191 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { useSession } from "@/lib/useSession";
+import { tierByKey } from "@/lib/tiers";
+import { getReferredBy } from "@/lib/referrals";
+
+/**
+ * /subscribe/[tier] — the last screen the user sees before Paystack.
+ *   1. If they're not logged in → bounce to /login?next=here
+ *   2. Show a confirmation card ("You're about to subscribe to Gold @ ₦3,500")
+ *   3. Tap "Continue to Paystack" → backend creates the transaction → we redirect
+ *      to Paystack's hosted checkout
+ */
+export default function SubscribeTierPage() {
+  const params = useParams();
+  const router = useRouter();
+  const { user, loading: sessionLoading } = useSession();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const tierParam = String(params?.tier || "").toLowerCase();
+  const tier = tierByKey(tierParam);
+  const isPaidTier = tier && tier.key !== "free";
+
+  useEffect(() => {
+    if (sessionLoading) return;
+    if (!user) {
+      router.replace(`/login?next=${encodeURIComponent(`/subscribe/${tierParam}`)}`);
+    }
+  }, [sessionLoading, user, router, tierParam]);
+
+  if (!tier) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-16 text-center">
+        <div className="card p-8">
+          <h1 className="font-display text-h1 font-bold text-ink-primary mb-2">Unknown tier</h1>
+          <p className="text-ink-secondary text-body-sm mb-6">
+            The tier <code className="font-mono text-ink-primary">{tierParam}</code> doesn't exist.
+          </p>
+          <Link href="/" className="text-ng-green-light hover:underline">← Back home</Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isPaidTier) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-16 text-center">
+        <div className="card p-8 space-y-3">
+          <div className="text-4xl">🎉</div>
+          <h1 className="font-display text-h1 font-bold text-ink-primary">Free tier is default</h1>
+          <p className="text-ink-secondary text-body-sm">
+            You already have access to the free tier — sign in and start using picks now.
+          </p>
+          <Link
+            href="/picks"
+            className="inline-flex bg-gradient-brand text-white font-semibold px-5 py-2.5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
+          >
+            Go to picks →
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  async function goToPaystack() {
+    if (!user) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
+      const callbackUrl = `${window.location.origin}/subscribe/callback?tier=${tier!.key}`;
+      const r = await fetch(`${apiUrl.replace(/\/$/, "")}/subscribe/checkout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: user.email,
+          tier: tier!.key,
+          callback_url: callbackUrl,
+          referred_by: getReferredBy(),
+        }),
+      });
+      if (!r.ok) {
+        const detail = await r.json().catch(() => ({}));
+        throw new Error(detail.detail || `Checkout failed (${r.status})`);
+      }
+      const data = await r.json();
+      if (!data.authorization_url) throw new Error("No checkout URL returned");
+      window.location.href = data.authorization_url;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
+      setBusy(false);
+    }
+  }
+
+  async function goToUsdt() {
+    if (!user) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
+      const r = await fetch(`${apiUrl.replace(/\/$/, "")}/subscribe/crypto/checkout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: user.email, tier: tier!.key }),
+      });
+      if (!r.ok) {
+        const detail = await r.json().catch(() => ({}));
+        throw new Error(detail.detail || `Checkout failed (${r.status})`);
+      }
+      const data = await r.json();
+      if (!data.payment_id) throw new Error("No payment id returned");
+      router.push(`/subscribe/crypto/${data.payment_id}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't start USDT checkout.");
+      setBusy(false);
+    }
+  }
+
+  if (sessionLoading || !user) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-16 text-center text-ink-tertiary">Loading…</div>
+    );
+  }
+
+  return (
+    <div className="max-w-md mx-auto px-4 py-12">
+      <div className="card p-8 space-y-6">
+        <div className="text-center">
+          <div className="text-caption text-ink-tertiary uppercase tracking-widest font-bold">
+            You're subscribing as {user.email}
+          </div>
+          <h1 className="font-display text-h1 font-bold text-ink-primary mt-2">
+            {tier.label} tier
+          </h1>
+          <div className="font-display text-hero text-brand-gradient font-extrabold my-4">
+            {tier.price_display}
+          </div>
+          <div className="text-ink-secondary text-body-sm">{tier.picks_per_day}</div>
+        </div>
+
+        <ul className="space-y-2 border-t border-outline-subtle pt-5">
+          {tier.features.map((f) => (
+            <li key={f} className="pl-6 relative text-body-sm text-ink-primary">
+              <span className="absolute left-0 text-ng-green-light">✓</span>
+              {f}
+            </li>
+          ))}
+        </ul>
+
+        <div className="space-y-3">
+          <button
+            onClick={goToPaystack}
+            disabled={busy}
+            className="w-full bg-gradient-brand text-white font-semibold py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all disabled:opacity-50"
+          >
+            {busy ? "Redirecting…" : `Pay with Naira · ${tier.price_display} (Paystack)`}
+          </button>
+          <button
+            onClick={goToUsdt}
+            disabled={busy}
+            className="w-full bg-surface-base border border-outline-strong text-ink-primary font-semibold py-3 rounded-lg hover:border-ng-green transition-all disabled:opacity-50"
+          >
+            {busy ? "Preparing…" : `Pay with USDT · ${tier.key === "silver" ? "$2" : tier.key === "gold" ? "$5" : "$15"} (TRC-20)`}
+          </button>
+          <Link
+            href="/#pricing"
+            className="block text-center text-ink-tertiary hover:text-ink-primary text-body-sm underline underline-offset-4"
+          >
+            ← Compare tiers
+          </Link>
+        </div>
+
+        {error && (
+          <div className="text-danger text-body-sm bg-danger/10 border border-danger/30 rounded-lg px-3 py-2">
+            {error}
+          </div>
+        )}
+
+        <div className="pt-4 border-t border-outline-subtle text-caption text-ink-tertiary text-center leading-relaxed">
+          Payment powered by <b className="text-ink-secondary">Paystack</b>.
+          Cancel any time from <Link href="/account" className="underline">your account</Link>.
+          Test mode — use card <code className="text-ink-primary">4084 0840 8408 4081</code> · CVV 408 · exp 12/34 · PIN 0000 · OTP 123456.
+        </div>
+      </div>
+    </div>
+  );
+}

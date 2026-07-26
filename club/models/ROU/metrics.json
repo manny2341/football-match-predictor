@@ -1,0 +1,36 @@
+{
+  "league_code": "ROU",
+  "league_name": "SuperLiga Romaniei",
+  "bookmaker_baseline": {
+    "note": "no B365 in test"
+  },
+  "xgb": {
+    "accuracy": 0.4938650306748466,
+    "log_loss": 1.0129968305293748,
+    "f1_macro": 0.3825261045109878
+  },
+  "lgb": {
+    "accuracy": 0.48466257668711654,
+    "log_loss": 1.0231527672114071,
+    "f1_macro": 0.3939022575785988
+  },
+  "blend": {
+    "accuracy": 0.4938650306748466,
+    "log_loss": 1.0129968305293748,
+    "f1_macro": 0.3825261045109878
+  },
+  "poisson": {
+    "mae_home_goals": 0.9574124217033386,
+    "mae_away_goals": 0.727062463760376
+  },
+  "aux_poisson": {},
+  "blend_weight_xgb": 1.0,
+  "optimal_draw_boost": 2.05,
+  "dixon_coles_rho": -0.04000000000000001,
+  "calibrated": true,
+  "test_seasons": [
+    "2025/2026",
+    "2026/2027"
+  ],
+  "test_n": 326
+}

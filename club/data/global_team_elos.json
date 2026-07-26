@@ -1,0 +1,2275 @@
+{
+  "A. Klagenfurt": {
+    "AUT": 1423.53
+  },
+  "A. Lustenau": {
+    "AUT": 1425.0
+  },
+  "AFC Eskilstuna": {
+    "SWE": 1389.66
+  },
+  "AIK": {
+    "SWE": 1644.66
+  },
+  "AVS": {
+    "P1": 1415.83
+  },
+  "AZ Alkmaar": {
+    "N1": 1627.12
+  },
+  "Aalborg": {
+    "DNK": 1373.29
+  },
+  "Aalesund": {
+    "NOR": 1388.42
+  },
+  "Aarau": {
+    "SWZ": 1412.02
+  },
+  "Aarhus": {
+    "DNK": 1706.18
+  },
+  "Aberdeen": {
+    "SC0": 1448.04
+  },
+  "Academica": {
+    "P1": 1369.06
+  },
+  "Academica Clinceni": {
+    "ROU": 1327.42
+  },
+  "Ad. Demirspor": {
+    "T1": 1368.11
+  },
+  "Adanaspor": {
+    "T1": 1397.76
+  },
+  "Admira": {
+    "AUT": 1395.56
+  },
+  "Ajaccio": {
+    "F1": 1379.21
+  },
+  "Ajaccio GFCO": {
+    "F1": 1436.6
+  },
+  "Ajax": {
+    "N1": 1695.45
+  },
+  "Akhisar Belediyespor": {
+    "T1": 1432.46
+  },
+  "Akhmat Grozny": {
+    "RUS": 1549.57
+  },
+  "Akron Togliatti": {
+    "RUS": 1482.47
+  },
+  "Alanyaspor": {
+    "T1": 1542.89
+  },
+  "Alaves": {
+    "SP1": 1506.3
+  },
+  "Albirex Niigata": {
+    "JPN": 1369.45
+  },
+  "Aldosivi": {
+    "ARG": 1388.93
+  },
+  "All Boys": {
+    "ARG": 1408.41
+  },
+  "Almere City": {
+    "N1": 1405.1
+  },
+  "Almeria": {
+    "SP1": 1381.39
+  },
+  "Altach": {
+    "AUT": 1487.06
+  },
+  "Altay": {
+    "T1": 1442.66
+  },
+  "Alverca": {
+    "P1": 1510.52
+  },
+  "America MG": {
+    "BRA": 1416.15
+  },
+  "Amiens": {
+    "F1": 1425.53
+  },
+  "Amkar": {
+    "RUS": 1515.09
+  },
+  "Anderlecht": {
+    "B1": 1595.37
+  },
+  "Angers": {
+    "F1": 1453.36
+  },
+  "Ankaragucu": {
+    "T1": 1504.66
+  },
+  "Antalyaspor": {
+    "T1": 1482.84
+  },
+  "Antwerp": {
+    "B1": 1538.73
+  },
+  "Argentinos Jrs": {
+    "ARG": 1614.65
+  },
+  "Arka Gdynia": {
+    "POL": 1463.88
+  },
+  "Arouca": {
+    "P1": 1544.2
+  },
+  "Arsenal": {
+    "E0": 1815.22
+  },
+  "Arsenal Sarandi": {
+    "ARG": 1422.63
+  },
+  "Arsenal Tula": {
+    "RUS": 1422.29
+  },
+  "Aston Villa": {
+    "E0": 1664.42,
+    "E1": 1603.59
+  },
+  "Astra": {
+    "ROU": 1527.38
+  },
+  "Atalanta": {
+    "I1": 1677.39
+  },
+  "Ath Bilbao": {
+    "SP1": 1538.32
+  },
+  "Ath Madrid": {
+    "SP1": 1663.14
+  },
+  "Athletico-PR": {
+    "BRA": 1552.9
+  },
+  "Atl. Rafaela": {
+    "ARG": 1417.6
+  },
+  "Atl. San Luis": {
+    "MEX": 1443.46
+  },
+  "Atl. Tucuman": {
+    "ARG": 1448.79
+  },
+  "Atlanta Utd": {
+    "MLS": 1381.05
+  },
+  "Atlante": {
+    "MEX": 1378.62
+  },
+  "Atlas": {
+    "MEX": 1501.44
+  },
+  "Atletico GO": {
+    "BRA": 1430.17
+  },
+  "Atletico-MG": {
+    "BRA": 1552.24
+  },
+  "Atvidabergs": {
+    "SWE": 1392.01
+  },
+  "Augsburg": {
+    "D1": 1538.35
+  },
+  "Austin FC": {
+    "MLS": 1425.42
+  },
+  "Austria Vienna": {
+    "AUT": 1626.62
+  },
+  "Auxerre": {
+    "F1": 1524.88
+  },
+  "Avai": {
+    "BRA": 1392.13
+  },
+  "Aves": {
+    "P1": 1330.06
+  },
+  "Avispa Fukuoka": {
+    "JPN": 1513.84
+  },
+  "BW Linz": {
+    "AUT": 1451.37
+  },
+  "Bahia": {
+    "BRA": 1583.88
+  },
+  "Balikesirspor": {
+    "T1": 1408.56
+  },
+  "Baltika": {
+    "RUS": 1578.87
+  },
+  "Banfield": {
+    "ARG": 1470.91
+  },
+  "Barcelona": {
+    "SP1": 1835.98
+  },
+  "Barnsley": {
+    "E1": 1348.78
+  },
+  "Barracas Central": {
+    "ARG": 1524.38
+  },
+  "Basel": {
+    "SWZ": 1564.26
+  },
+  "Bastia": {
+    "F1": 1426.65
+  },
+  "Bayern Munich": {
+    "D1": 1887.88
+  },
+  "Beerschot VA": {
+    "B1": 1363.06
+  },
+  "Belenenses": {
+    "P1": 1428.83
+  },
+  "Belgrano": {
+    "ARG": 1584.76
+  },
+  "Benevento": {
+    "I1": 1382.7
+  },
+  "Benfica": {
+    "P1": 1892.46
+  },
+  "Besiktas": {
+    "T1": 1688.05
+  },
+  "Betis": {
+    "SP1": 1635.56
+  },
+  "Bielefeld": {
+    "D1": 1435.0
+  },
+  "Birmingham": {
+    "E1": 1490.81
+  },
+  "Bistrita": {
+    "ROU": 1333.32
+  },
+  "Blackburn": {
+    "E1": 1463.43
+  },
+  "Blackpool": {
+    "E1": 1387.78
+  },
+  "Boavista": {
+    "P1": 1395.36
+  },
+  "Boca Juniors": {
+    "ARG": 1680.37
+  },
+  "Bochum": {
+    "D1": 1419.5
+  },
+  "Bodo/Glimt": {
+    "NOR": 1796.8
+  },
+  "Bodrumspor": {
+    "T1": 1502.44
+  },
+  "Bologna": {
+    "I1": 1623.82
+  },
+  "Bolton": {
+    "E1": 1273.45
+  },
+  "Bordeaux": {
+    "F1": 1420.09
+  },
+  "Botafogo RJ": {
+    "BRA": 1627.8
+  },
+  "Bournemouth": {
+    "E0": 1658.42,
+    "E1": 1635.25
+  },
+  "Bragantino": {
+    "BRA": 1569.06
+  },
+  "Brage": {
+    "SWE": 1481.62
+  },
+  "Brann": {
+    "NOR": 1639.6
+  },
+  "Brentford": {
+    "E0": 1605.59,
+    "E1": 1653.05
+  },
+  "Brescia": {
+    "I1": 1380.11
+  },
+  "Brest": {
+    "F1": 1532.93
+  },
+  "Brighton": {
+    "E0": 1611.08,
+    "E1": 1635.26
+  },
+  "Bristol City": {
+    "E1": 1486.73
+  },
+  "Brommapojkarna": {
+    "SWE": 1508.55
+  },
+  "Brondby": {
+    "DNK": 1611.21
+  },
+  "Bryne": {
+    "NOR": 1484.06
+  },
+  "Burnley": {
+    "E0": 1369.45,
+    "E1": 1775.85
+  },
+  "Bursaspor": {
+    "T1": 1477.95
+  },
+  "Burton": {
+    "E1": 1398.73
+  },
+  "Buyuksehyr": {
+    "T1": 1684.77
+  },
+  "CF Montreal": {
+    "MLS": 1408.64
+  },
+  "CFR Cluj": {
+    "ROU": 1716.82
+  },
+  "CS Turnu Severin": {
+    "ROU": 1459.63
+  },
+  "CSA": {
+    "BRA": 1413.06
+  },
+  "CSKA Moscow": {
+    "RUS": 1690.42
+  },
+  "Cadiz": {
+    "SP1": 1441.93
+  },
+  "Caen": {
+    "F1": 1398.52
+  },
+  "Cagliari": {
+    "I1": 1513.67
+  },
+  "Calarasi": {
+    "ROU": 1422.46
+  },
+  "Cambuur": {
+    "N1": 1331.56
+  },
+  "Cardiff": {
+    "E0": 1436.03,
+    "E1": 1408.21
+  },
+  "Carpi": {
+    "I1": 1466.99
+  },
+  "Casa Pia": {
+    "P1": 1466.59
+  },
+  "Ceahlaul": {
+    "ROU": 1381.15
+  },
+  "Ceara": {
+    "BRA": 1486.83
+  },
+  "Celta": {
+    "SP1": 1572.8
+  },
+  "Celtic": {
+    "SC0": 1795.3
+  },
+  "Central Cordoba": {
+    "ARG": 1484.65
+  },
+  "Cercle Brugge": {
+    "B1": 1509.04
+  },
+  "Cerezo Osaka": {
+    "JPN": 1537.23
+  },
+  "Cesena": {
+    "I1": 1349.89
+  },
+  "Chacarita Juniors": {
+    "ARG": 1395.48
+  },
+  "Chapecoense-SC": {
+    "BRA": 1315.11
+  },
+  "Charleroi": {
+    "B1": 1563.37
+  },
+  "Charlotte": {
+    "MLS": 1521.48
+  },
+  "Charlton": {
+    "E1": 1418.29
+  },
+  "Chaves": {
+    "P1": 1414.84
+  },
+  "Chelsea": {
+    "E0": 1598.87
+  },
+  "Chiapas": {
+    "MEX": 1398.62
+  },
+  "Chicago Fire": {
+    "MLS": 1540.03
+  },
+  "Chievo": {
+    "I1": 1349.19
+  },
+  "Chindia Targoviste": {
+    "ROU": 1464.83
+  },
+  "Chivas USA": {
+    "MLS": 1366.89
+  },
+  "Clermont": {
+    "F1": 1454.63
+  },
+  "Club America": {
+    "MEX": 1644.55
+  },
+  "Club Brugge": {
+    "B1": 1824.65
+  },
+  "Club Leon": {
+    "MEX": 1449.08
+  },
+  "Club Tijuana": {
+    "MEX": 1574.15
+  },
+  "Colon Santa FE": {
+    "ARG": 1542.47
+  },
+  "Colon Santa Fe": {
+    "ARG": 1463.27
+  },
+  "Colorado Rapids": {
+    "MLS": 1436.84
+  },
+  "Columbus Crew": {
+    "MLS": 1509.45
+  },
+  "Como": {
+    "I1": 1697.09
+  },
+  "Concordia": {
+    "ROU": 1393.28
+  },
+  "Cordoba": {
+    "SP1": 1315.66
+  },
+  "Corinthians": {
+    "BRA": 1565.91
+  },
+  "Coritiba": {
+    "BRA": 1498.98
+  },
+  "Corona Brasov": {
+    "ROU": 1330.24
+  },
+  "Corvinul": {
+    "ROU": 1513.94
+  },
+  "Coventry": {
+    "E1": 1655.95
+  },
+  "Cracovia": {
+    "POL": 1528.67
+  },
+  "Cremonese": {
+    "I1": 1442.51
+  },
+  "Criciuma": {
+    "BRA": 1427.73
+  },
+  "Crotone": {
+    "I1": 1365.53
+  },
+  "Crucero del Norte": {
+    "ARG": 1331.46
+  },
+  "Cruz Azul": {
+    "MEX": 1739.2
+  },
+  "Cruzeiro": {
+    "BRA": 1612.22
+  },
+  "Crystal Palace": {
+    "E0": 1559.23
+  },
+  "Csikszereda M. Ciuc": {
+    "ROU": 1534.89
+  },
+  "Cuiaba": {
+    "BRA": 1445.38
+  },
+  "DC United": {
+    "MLS": 1406.16
+  },
+  "Daco-Getica Bucuresti": {
+    "ROU": 1355.93
+  },
+  "Dalkurd": {
+    "SWE": 1451.1
+  },
+  "Darmstadt": {
+    "D1": 1319.54
+  },
+  "Defensa y Justicia": {
+    "ARG": 1487.58
+  },
+  "Degerfors": {
+    "SWE": 1464.77
+  },
+  "Den Haag": {
+    "N1": 1379.58
+  },
+  "Dender": {
+    "B1": 1401.32
+  },
+  "Denizlispor": {
+    "T1": 1374.63
+  },
+  "Dep. Riestra": {
+    "ARG": 1502.98
+  },
+  "Derby": {
+    "E1": 1516.79
+  },
+  "Dijon": {
+    "F1": 1351.88
+  },
+  "Din. Bucuresti": {
+    "ROU": 1662.06
+  },
+  "Dinamo Bucuresti": {
+    "ROU": 1527.63
+  },
+  "Djurgarden": {
+    "SWE": 1676.03
+  },
+  "Dorados de Sinaloa": {
+    "MEX": 1418.44
+  },
+  "Dordrecht": {
+    "N1": 1360.46
+  },
+  "Dortmund": {
+    "D1": 1738.87
+  },
+  "Dundee": {
+    "SC0": 1461.76
+  },
+  "Dundee United": {
+    "SC0": 1483.49
+  },
+  "Dynamo Makhachkala": {
+    "RUS": 1482.46
+  },
+  "Dynamo Moscow": {
+    "RUS": 1685.41
+  },
+  "Eibar": {
+    "SP1": 1426.16
+  },
+  "Ein Frankfurt": {
+    "D1": 1569.49
+  },
+  "Elche": {
+    "SP1": 1482.2
+  },
+  "Elfsborg": {
+    "SWE": 1561.11
+  },
+  "Empoli": {
+    "I1": 1441.15
+  },
+  "Erciyesspor": {
+    "T1": 1394.56
+  },
+  "Erzurum BB": {
+    "T1": 1468.55
+  },
+  "Esbjerg": {
+    "DNK": 1405.99
+  },
+  "Eskisehirspor": {
+    "T1": 1419.63
+  },
+  "Espanol": {
+    "SP1": 1489.26
+  },
+  "Estoril": {
+    "P1": 1522.71
+  },
+  "Estrela": {
+    "P1": 1432.06
+  },
+  "Estudiantes L.P.": {
+    "ARG": 1611.07
+  },
+  "Estudiantes Rio Cuarto": {
+    "ARG": 1388.17
+  },
+  "Eupen": {
+    "B1": 1354.12
+  },
+  "Everton": {
+    "E0": 1565.59
+  },
+  "Evian Thonon Gaillard": {
+    "F1": 1401.68
+  },
+  "Excelsior": {
+    "N1": 1474.77
+  },
+  "Eyupspor": {
+    "T1": 1520.52
+  },
+  "FC Arges": {
+    "ROU": 1545.91
+  },
+  "FC Botosani": {
+    "ROU": 1531.04
+  },
+  "FC Brasov": {
+    "ROU": 1456.42
+  },
+  "FC Cincinnati": {
+    "MLS": 1562.92
+  },
+  "FC Copenhagen": {
+    "DNK": 1652.59
+  },
+  "FC Dallas": {
+    "MLS": 1537.69
+  },
+  "FC Emmen": {
+    "N1": 1423.4
+  },
+  "FC Hermannstadt": {
+    "ROU": 1516.21
+  },
+  "FC Koln": {
+    "D1": 1446.0
+  },
+  "FC Rapid Bucuresti": {
+    "ROU": 1616.8
+  },
+  "FC Tokyo": {
+    "JPN": 1546.19
+  },
+  "FC Voluntari": {
+    "ROU": 1495.74
+  },
+  "FCSB": {
+    "ROU": 1666.69
+  },
+  "FK Anzi Makhackala": {
+    "RUS": 1366.96
+  },
+  "FK Rostov": {
+    "RUS": 1556.05
+  },
+  "Fakel Voronezh": {
+    "RUS": 1450.14
+  },
+  "Falkenbergs": {
+    "SWE": 1393.02
+  },
+  "Falkirk": {
+    "SC0": 1504.76
+  },
+  "Famalicao": {
+    "P1": 1634.19
+  },
+  "Farense": {
+    "P1": 1435.67
+  },
+  "Farul Constanta": {
+    "ROU": 1493.97
+  },
+  "Feirense": {
+    "P1": 1356.92
+  },
+  "Fenerbahce": {
+    "T1": 1852.64
+  },
+  "Feyenoord": {
+    "N1": 1740.08
+  },
+  "Figueirense": {
+    "BRA": 1429.91
+  },
+  "Fiorentina": {
+    "I1": 1602.0
+  },
+  "Flamengo RJ": {
+    "BRA": 1735.99
+  },
+  "Fluminense": {
+    "BRA": 1634.14
+  },
+  "For Sittard": {
+    "N1": 1483.91
+  },
+  "Fortaleza": {
+    "BRA": 1564.42
+  },
+  "Fortuna Dusseldorf": {
+    "D1": 1445.57
+  },
+  "Fredericia": {
+    "DNK": 1474.72
+  },
+  "Fredrikstad": {
+    "NOR": 1535.32
+  },
+  "Freiburg": {
+    "D1": 1577.86
+  },
+  "Frosinone": {
+    "I1": 1419.59
+  },
+  "Fulham": {
+    "E0": 1579.75,
+    "E1": 1626.71
+  },
+  "GAIS": {
+    "SWE": 1631.29
+  },
+  "GKS Belchatow": {
+    "POL": 1387.3
+  },
+  "GKS Katowice": {
+    "POL": 1590.64
+  },
+  "Galatasaray": {
+    "T1": 1879.61
+  },
+  "Gamba Osaka": {
+    "JPN": 1576.08
+  },
+  "Gaz Metan Medias": {
+    "ROU": 1368.31
+  },
+  "Gaziantep": {
+    "T1": 1498.23
+  },
+  "Gaziantepspor": {
+    "T1": 1366.94
+  },
+  "Gefle": {
+    "SWE": 1474.85
+  },
+  "Genclerbirligi": {
+    "T1": 1483.81
+  },
+  "Genk": {
+    "B1": 1645.9
+  },
+  "Genoa": {
+    "I1": 1527.2
+  },
+  "Gent": {
+    "B1": 1562.58
+  },
+  "Getafe": {
+    "SP1": 1529.43
+  },
+  "Gil Vicente": {
+    "P1": 1536.52
+  },
+  "Gimnasia L.P.": {
+    "ARG": 1547.66
+  },
+  "Gimnasia Mendoza": {
+    "ARG": 1495.43
+  },
+  "Giresunspor": {
+    "T1": 1513.77
+  },
+  "Girona": {
+    "SP1": 1496.42
+  },
+  "Gloria Buzau": {
+    "ROU": 1395.56
+  },
+  "Go Ahead Eagles": {
+    "N1": 1530.19
+  },
+  "Godoy Cruz": {
+    "ARG": 1480.12
+  },
+  "Goias": {
+    "BRA": 1466.44
+  },
+  "Gornik Z.": {
+    "POL": 1504.53
+  },
+  "Gornik Zabrze": {
+    "POL": 1602.54
+  },
+  "Goteborg": {
+    "SWE": 1580.8
+  },
+  "Goztep": {
+    "T1": 1612.56
+  },
+  "Graafschap": {
+    "N1": 1403.88
+  },
+  "Granada": {
+    "SP1": 1357.12
+  },
+  "Grasshoppers": {
+    "SWZ": 1414.94
+  },
+  "Grazer AK": {
+    "AUT": 1501.51
+  },
+  "Gremio": {
+    "BRA": 1527.15
+  },
+  "Greuther Furth": {
+    "D1": 1392.86
+  },
+  "Grodig": {
+    "AUT": 1422.48
+  },
+  "Groningen": {
+    "N1": 1529.1
+  },
+  "Guadalajara Chivas": {
+    "MEX": 1609.7
+  },
+  "Guimaraes": {
+    "P1": 1546.59
+  },
+  "Guingamp": {
+    "F1": 1405.09
+  },
+  "Hacken": {
+    "SWE": 1617.58
+  },
+  "Halmstad": {
+    "SWE": 1451.66
+  },
+  "Ham-Kam": {
+    "NOR": 1476.18
+  },
+  "HamKam": {
+    "NOR": 1530.44
+  },
+  "Hamburg": {
+    "D1": 1485.25
+  },
+  "Hamilton": {
+    "SC0": 1369.47
+  },
+  "Hammarby": {
+    "SWE": 1727.77
+  },
+  "Hannover": {
+    "D1": 1340.59
+  },
+  "Hartberg": {
+    "AUT": 1579.56
+  },
+  "Hatayspor": {
+    "T1": 1427.91
+  },
+  "Haugesund": {
+    "NOR": 1343.3
+  },
+  "Hearts": {
+    "SC0": 1690.6
+  },
+  "Heerenveen": {
+    "N1": 1578.2
+  },
+  "Heidenheim": {
+    "D1": 1428.47
+  },
+  "Helsingborg": {
+    "SWE": 1387.93
+  },
+  "Helsingor": {
+    "DNK": 1372.88
+  },
+  "Heracles": {
+    "N1": 1357.34
+  },
+  "Hertha": {
+    "D1": 1416.62
+  },
+  "Hibernian": {
+    "SC0": 1603.27
+  },
+  "Hobro": {
+    "DNK": 1419.75
+  },
+  "Hoffenheim": {
+    "D1": 1601.23
+  },
+  "Hokkaido Consadole Sapporo": {
+    "JPN": 1484.66
+  },
+  "Holstein Kiel": {
+    "D1": 1436.51
+  },
+  "Honefoss": {
+    "NOR": 1431.09
+  },
+  "Horsens": {
+    "DNK": 1384.78
+  },
+  "Houston Dynamo": {
+    "MLS": 1504.66
+  },
+  "Huddersfield": {
+    "E0": 1314.75,
+    "E1": 1408.78
+  },
+  "Huesca": {
+    "SP1": 1451.44
+  },
+  "Hull": {
+    "E0": 1390.85,
+    "E1": 1516.52
+  },
+  "Huracan": {
+    "ARG": 1566.76
+  },
+  "Hvidovre IF": {
+    "DNK": 1398.0
+  },
+  "Ind. Rivadavia": {
+    "ARG": 1583.49
+  },
+  "Independiente": {
+    "ARG": 1578.71
+  },
+  "Ingolstadt": {
+    "D1": 1431.95
+  },
+  "Instituto": {
+    "ARG": 1494.97
+  },
+  "Inter": {
+    "I1": 1849.16
+  },
+  "Inter Miami": {
+    "MLS": 1693.7
+  },
+  "Internacional": {
+    "BRA": 1533.74
+  },
+  "Inverness C": {
+    "SC0": 1431.58
+  },
+  "Ipswich": {
+    "E0": 1390.91,
+    "E1": 1638.35
+  },
+  "Istanbulspor": {
+    "T1": 1374.97
+  },
+  "Iwata": {
+    "JPN": 1426.21
+  },
+  "Jagiellonia": {
+    "POL": 1636.98
+  },
+  "Jerv": {
+    "NOR": 1387.06
+  },
+  "Joinville": {
+    "BRA": 1417.97
+  },
+  "Jonkopings": {
+    "SWE": 1456.49
+  },
+  "Juarez": {
+    "MEX": 1455.54
+  },
+  "Juventude": {
+    "BRA": 1458.25
+  },
+  "Juventus": {
+    "I1": 1722.11
+  },
+  "KFUM Oslo": {
+    "NOR": 1487.76
+  },
+  "Kalmar": {
+    "SWE": 1527.47
+  },
+  "Karabukspor": {
+    "T1": 1287.27
+  },
+  "Karagumruk": {
+    "T1": 1499.64
+  },
+  "Kashima Antlers": {
+    "JPN": 1686.95
+  },
+  "Kashiwa Reysol": {
+    "JPN": 1646.48
+  },
+  "Kasimpasa": {
+    "T1": 1537.87
+  },
+  "Kawasaki Frontale": {
+    "JPN": 1568.0
+  },
+  "Kayserispor": {
+    "T1": 1496.77
+  },
+  "Khimki": {
+    "RUS": 1471.06
+  },
+  "Kilmarnock": {
+    "SC0": 1485.63
+  },
+  "Kocaelispor": {
+    "T1": 1496.52
+  },
+  "Kofu": {
+    "JPN": 1432.61
+  },
+  "Kongsvinger": {
+    "NOR": 1490.7
+  },
+  "Konyaspor": {
+    "T1": 1554.03
+  },
+  "Korona Kielce": {
+    "POL": 1531.86
+  },
+  "Kortrijk": {
+    "B1": 1450.29
+  },
+  "Krasnodar": {
+    "RUS": 1808.09
+  },
+  "Kristiansund": {
+    "NOR": 1478.1
+  },
+  "Krylya Sovetov": {
+    "RUS": 1523.54
+  },
+  "Kuban": {
+    "RUS": 1440.92
+  },
+  "Kumamoto": {
+    "JPN": 1494.73
+  },
+  "Kyoto": {
+    "JPN": 1617.96
+  },
+  "LASK": {
+    "AUT": 1713.69
+  },
+  "LKS Lodz": {
+    "POL": 1369.96
+  },
+  "La Coruna": {
+    "SP1": 1389.3
+  },
+  "Landskrona": {
+    "SWE": 1491.06
+  },
+  "Lanus": {
+    "ARG": 1551.22
+  },
+  "Las Palmas": {
+    "SP1": 1386.83
+  },
+  "Lausanne": {
+    "SWZ": 1448.53
+  },
+  "Lausanne Ouchy": {
+    "SWZ": 1404.75
+  },
+  "Lazio": {
+    "I1": 1634.91
+  },
+  "Le Havre": {
+    "F1": 1494.93
+  },
+  "Lecce": {
+    "I1": 1489.05
+  },
+  "Lech Poznan": {
+    "POL": 1688.34
+  },
+  "Lechia Gdansk": {
+    "POL": 1497.46
+  },
+  "Leczna": {
+    "POL": 1408.86
+  },
+  "Leeds": {
+    "E0": 1542.08,
+    "E1": 1728.38
+  },
+  "Leganes": {
+    "SP1": 1480.33
+  },
+  "Legia": {
+    "POL": 1616.51
+  },
+  "Legnica": {
+    "POL": 1404.15
+  },
+  "Leicester": {
+    "E0": 1398.16,
+    "E1": 1459.06
+  },
+  "Lens": {
+    "F1": 1692.63
+  },
+  "Leones Negros": {
+    "MEX": 1456.87
+  },
+  "Levante": {
+    "SP1": 1512.91
+  },
+  "Leverkusen": {
+    "D1": 1705.62
+  },
+  "Lierse": {
+    "B1": 1391.77
+  },
+  "Lille": {
+    "F1": 1685.34
+  },
+  "Lillestrom": {
+    "NOR": 1508.97
+  },
+  "Liverpool": {
+    "E0": 1682.1
+  },
+  "Livingston": {
+    "SC0": 1330.18
+  },
+  "Ljungskile": {
+    "SWE": 1472.54
+  },
+  "Lobos BUAP": {
+    "MEX": 1438.63
+  },
+  "Lokeren": {
+    "B1": 1369.46
+  },
+  "Lokomotiv Moscow": {
+    "RUS": 1692.22
+  },
+  "Lorient": {
+    "F1": 1539.01
+  },
+  "Los Angeles FC": {
+    "MLS": 1594.23
+  },
+  "Los Angeles Galaxy": {
+    "MLS": 1494.75
+  },
+  "Lugano": {
+    "SWZ": 1630.61
+  },
+  "Luton": {
+    "E0": 1408.9,
+    "E1": 1487.15
+  },
+  "Luzern": {
+    "SWZ": 1552.34
+  },
+  "Lyngby": {
+    "DNK": 1421.95
+  },
+  "Lyon": {
+    "F1": 1653.69
+  },
+  "M'gladbach": {
+    "D1": 1522.94
+  },
+  "M. Saransk": {
+    "RUS": 1414.85
+  },
+  "Machida": {
+    "JPN": 1588.05
+  },
+  "Mainz": {
+    "D1": 1566.38
+  },
+  "Malaga": {
+    "SP1": 1353.36
+  },
+  "Mallorca": {
+    "SP1": 1500.57
+  },
+  "Malmo FF": {
+    "SWE": 1678.42
+  },
+  "Man City": {
+    "E0": 1790.58
+  },
+  "Man United": {
+    "E0": 1694.64
+  },
+  "Maritimo": {
+    "P1": 1420.6
+  },
+  "Marseille": {
+    "F1": 1649.06
+  },
+  "Mattersburg": {
+    "AUT": 1421.97
+  },
+  "Mazatlan FC": {
+    "MEX": 1410.96
+  },
+  "Mechelen": {
+    "B1": 1549.0
+  },
+  "Mersin Idman Yurdu": {
+    "T1": 1350.58
+  },
+  "Metaloglobus Bucharest": {
+    "ROU": 1406.09
+  },
+  "Metz": {
+    "F1": 1354.31
+  },
+  "Middlesbrough": {
+    "E0": 1386.5,
+    "E1": 1564.31
+  },
+  "Midtjylland": {
+    "DNK": 1725.59
+  },
+  "Milan": {
+    "I1": 1681.66
+  },
+  "Millwall": {
+    "E1": 1604.42
+  },
+  "Milton Keynes Dons": {
+    "E1": 1371.35
+  },
+  "Minnesota United": {
+    "MLS": 1541.43
+  },
+  "Mioveni": {
+    "ROU": 1354.0
+  },
+  "Mirassol": {
+    "BRA": 1560.92
+  },
+  "Mjallby": {
+    "SWE": 1733.77
+  },
+  "Mjondalen": {
+    "NOR": 1389.57
+  },
+  "Molde": {
+    "NOR": 1583.15
+  },
+  "Monaco": {
+    "F1": 1644.91
+  },
+  "Monarcas": {
+    "MEX": 1541.08
+  },
+  "Montedio Yamagata": {
+    "JPN": 1429.84
+  },
+  "Monterrey": {
+    "MEX": 1552.16
+  },
+  "Montpellier": {
+    "F1": 1371.13
+  },
+  "Monza": {
+    "I1": 1372.58
+  },
+  "Moreirense": {
+    "P1": 1515.27
+  },
+  "Moss": {
+    "NOR": 1486.21
+  },
+  "Motherwell": {
+    "SC0": 1587.79
+  },
+  "Motor Lublin": {
+    "POL": 1539.08
+  },
+  "Mouscron": {
+    "B1": 1432.51
+  },
+  "Mouscron-Peruwelz": {
+    "B1": 1419.38
+  },
+  "NAC Breda": {
+    "N1": 1415.88
+  },
+  "Nacional": {
+    "P1": 1446.62
+  },
+  "Nagoya Grampus": {
+    "JPN": 1490.86
+  },
+  "Nancy": {
+    "F1": 1419.08
+  },
+  "Nantes": {
+    "F1": 1431.28
+  },
+  "Napoli": {
+    "I1": 1742.76
+  },
+  "Nashville SC": {
+    "MLS": 1606.6
+  },
+  "Nautico": {
+    "BRA": 1325.03
+  },
+  "Navodari": {
+    "ROU": 1466.94
+  },
+  "Necaxa": {
+    "MEX": 1480.83
+  },
+  "Neustadt": {
+    "AUT": 1373.77
+  },
+  "New England Revolution": {
+    "MLS": 1472.55
+  },
+  "New York City": {
+    "MLS": 1545.88
+  },
+  "New York Red Bulls": {
+    "MLS": 1490.82
+  },
+  "Newcastle": {
+    "E0": 1589.45,
+    "E1": 1628.75
+  },
+  "Newells Old Boys": {
+    "ARG": 1460.36
+  },
+  "Nice": {
+    "F1": 1525.47
+  },
+  "Nijmegen": {
+    "N1": 1637.06
+  },
+  "Nimes": {
+    "F1": 1443.82
+  },
+  "Nordsjaelland": {
+    "DNK": 1644.61
+  },
+  "Norrkoping": {
+    "SWE": 1483.05
+  },
+  "Norwich": {
+    "E0": 1311.24,
+    "E1": 1540.33
+  },
+  "Nott'm Forest": {
+    "E0": 1582.81,
+    "E1": 1601.84
+  },
+  "Nueva Chicago": {
+    "ARG": 1462.05
+  },
+  "Nurnberg": {
+    "D1": 1360.85
+  },
+  "Odd": {
+    "NOR": 1423.65
+  },
+  "Odense": {
+    "DNK": 1497.47
+  },
+  "Oita Trinita": {
+    "JPN": 1455.57
+  },
+  "Okayama": {
+    "JPN": 1471.57
+  },
+  "Olimpo Bahia Blanca": {
+    "ARG": 1367.54
+  },
+  "Omiya Ardija": {
+    "JPN": 1418.1
+  },
+  "Oostende": {
+    "B1": 1395.26
+  },
+  "Orebro": {
+    "SWE": 1424.51
+  },
+  "Orenburg": {
+    "RUS": 1486.99
+  },
+  "Orgryte": {
+    "SWE": 1478.15
+  },
+  "Orlando City": {
+    "MLS": 1484.78
+  },
+  "Osasuna": {
+    "SP1": 1498.63
+  },
+  "Osmanlispor": {
+    "T1": 1461.61
+  },
+  "Oster": {
+    "SWE": 1463.05
+  },
+  "Osters": {
+    "SWE": 1442.14
+  },
+  "Ostersunds": {
+    "SWE": 1371.59
+  },
+  "Otelul": {
+    "ROU": 1587.73
+  },
+  "Oud-Heverlee Leuven": {
+    "B1": 1473.61
+  },
+  "Oviedo": {
+    "SP1": 1429.02
+  },
+  "Oxford": {
+    "E1": 1433.73
+  },
+  "PSV Eindhoven": {
+    "N1": 1870.56
+  },
+  "Pachuca": {
+    "MEX": 1631.9
+  },
+  "Pacos Ferreira": {
+    "P1": 1421.19
+  },
+  "Paderborn": {
+    "D1": 1334.48
+  },
+  "Palermo": {
+    "I1": 1364.92
+  },
+  "Palmeiras": {
+    "BRA": 1759.1
+  },
+  "Pandurii": {
+    "ROU": 1484.57
+  },
+  "Parana": {
+    "BRA": 1381.04
+  },
+  "Pari NN": {
+    "RUS": 1443.86
+  },
+  "Paris FC": {
+    "F1": 1567.12
+  },
+  "Paris SG": {
+    "F1": 1817.42
+  },
+  "Parma": {
+    "I1": 1519.51
+  },
+  "Partick": {
+    "SC0": 1393.62
+  },
+  "Patronato": {
+    "ARG": 1505.32
+  },
+  "Penafiel": {
+    "P1": 1363.16
+  },
+  "Pendikspor": {
+    "T1": 1474.36
+  },
+  "Pescara": {
+    "I1": 1336.67
+  },
+  "Peterboro": {
+    "E1": 1386.4
+  },
+  "Petrolul": {
+    "ROU": 1519.96
+  },
+  "Philadelphia Union": {
+    "MLS": 1467.76
+  },
+  "Piast Gliwice": {
+    "POL": 1525.09
+  },
+  "Pisa": {
+    "I1": 1371.49
+  },
+  "Platense": {
+    "ARG": 1477.21
+  },
+  "Plymouth": {
+    "E1": 1435.51
+  },
+  "Podbeskidzie": {
+    "POL": 1415.31
+  },
+  "Pogon Szczecin": {
+    "POL": 1574.69
+  },
+  "Poli Iasi": {
+    "ROU": 1494.94
+  },
+  "Poli Timisoara": {
+    "ROU": 1448.44
+  },
+  "Polonia Warszawa": {
+    "POL": 1496.78
+  },
+  "Ponte Preta": {
+    "BRA": 1440.53
+  },
+  "Portimonense": {
+    "P1": 1436.9
+  },
+  "Portland Timbers": {
+    "MLS": 1452.93
+  },
+  "Porto": {
+    "P1": 1858.77
+  },
+  "Portsmouth": {
+    "E1": 1481.81
+  },
+  "Portuguesa": {
+    "BRA": 1514.22
+  },
+  "Preston": {
+    "E1": 1452.2
+  },
+  "Puebla": {
+    "MEX": 1360.74
+  },
+  "Puszcza": {
+    "POL": 1441.01
+  },
+  "QPR": {
+    "E0": 1383.33,
+    "E1": 1446.01
+  },
+  "Queretaro": {
+    "MEX": 1477.46
+  },
+  "Quilmes": {
+    "ARG": 1380.96
+  },
+  "R. Volgograd": {
+    "RUS": 1441.89
+  },
+  "RAAL La Louviere": {
+    "B1": 1464.22
+  },
+  "RB Leipzig": {
+    "D1": 1668.03
+  },
+  "RWD Molenbeek": {
+    "B1": 1401.87
+  },
+  "Racing Club": {
+    "ARG": 1608.81
+  },
+  "Radomiak Radom": {
+    "POL": 1532.87
+  },
+  "Rakow": {
+    "POL": 1649.1
+  },
+  "Randers FC": {
+    "DNK": 1501.22
+  },
+  "Rangers": {
+    "SC0": 1721.14
+  },
+  "Ranheim": {
+    "NOR": 1425.34
+  },
+  "Reading": {
+    "E1": 1400.6
+  },
+  "Real Madrid": {
+    "SP1": 1794.12
+  },
+  "Real Salt Lake": {
+    "MLS": 1523.93
+  },
+  "Reims": {
+    "F1": 1475.38
+  },
+  "Remo": {
+    "BRA": 1494.8
+  },
+  "Rennes": {
+    "F1": 1638.48
+  },
+  "Ried": {
+    "AUT": 1464.27
+  },
+  "Rio Ave": {
+    "P1": 1491.39
+  },
+  "River Plate": {
+    "ARG": 1615.11
+  },
+  "Rizespor": {
+    "T1": 1560.82
+  },
+  "Roda": {
+    "N1": 1416.88
+  },
+  "Rodina Moscow": {
+    "RUS": 1500.57
+  },
+  "Roma": {
+    "I1": 1729.36
+  },
+  "Rosario Central": {
+    "ARG": 1620.38
+  },
+  "Rosenborg": {
+    "NOR": 1555.68
+  },
+  "Ross County": {
+    "SC0": 1393.4
+  },
+  "Rotherham": {
+    "E1": 1306.41
+  },
+  "Rubin Kazan": {
+    "RUS": 1617.2
+  },
+  "Ruch": {
+    "POL": 1417.01
+  },
+  "Ruch Chorzow": {
+    "POL": 1492.26
+  },
+  "SK Rapid": {
+    "AUT": 1576.36
+  },
+  "SKA Khabarovsk": {
+    "RUS": 1349.36
+  },
+  "Sagan Tosu": {
+    "JPN": 1440.47
+  },
+  "Salernitana": {
+    "I1": 1369.01
+  },
+  "Salzburg": {
+    "AUT": 1662.47
+  },
+  "Sampdoria": {
+    "I1": 1375.8
+  },
+  "Samsunspor": {
+    "T1": 1637.83
+  },
+  "San Diego FC": {
+    "MLS": 1529.66
+  },
+  "San Jose Earthquakes": {
+    "MLS": 1536.32
+  },
+  "San Lorenzo": {
+    "ARG": 1554.79
+  },
+  "San Martin S.J.": {
+    "ARG": 1435.5
+  },
+  "San Martin T.": {
+    "ARG": 1469.01
+  },
+  "Sandecja Nowy S.": {
+    "POL": 1426.73
+  },
+  "Sandefjord": {
+    "NOR": 1545.02
+  },
+  "Sandnes": {
+    "NOR": 1390.58
+  },
+  "Sanfrecce Hiroshima": {
+    "JPN": 1652.88
+  },
+  "Santa Clara": {
+    "P1": 1522.93
+  },
+  "Santa Cruz": {
+    "BRA": 1408.21
+  },
+  "Santos": {
+    "BRA": 1523.59
+  },
+  "Santos Laguna": {
+    "MEX": 1368.86
+  },
+  "Sao Paulo": {
+    "BRA": 1550.55
+  },
+  "Sarmiento Junin": {
+    "ARG": 1461.46
+  },
+  "Sarpsborg 08": {
+    "NOR": 1566.82
+  },
+  "Sassuolo": {
+    "I1": 1523.17
+  },
+  "Schaffhausen": {
+    "SWZ": 1489.71
+  },
+  "Schalke 04": {
+    "D1": 1410.86
+  },
+  "Seattle Sounders": {
+    "MLS": 1598.89
+  },
+  "Sepsi Sf. Gheorghe": {
+    "ROU": 1511.96
+  },
+  "Seraing": {
+    "B1": 1334.27
+  },
+  "Servette": {
+    "SWZ": 1592.59
+  },
+  "Setubal": {
+    "P1": 1432.96
+  },
+  "Sevilla": {
+    "SP1": 1487.26
+  },
+  "Sheffield United": {
+    "E0": 1316.52,
+    "E1": 1515.64
+  },
+  "Sheffield Weds": {
+    "E1": 1287.59
+  },
+  "Shimizu S-Pulse": {
+    "JPN": 1457.11
+  },
+  "Shonan Bellmare": {
+    "JPN": 1406.81
+  },
+  "Silkeborg": {
+    "DNK": 1502.07
+  },
+  "Sion": {
+    "SWZ": 1609.17
+  },
+  "Sirius": {
+    "SWE": 1720.27
+  },
+  "Sivasspor": {
+    "T1": 1500.09
+  },
+  "Slask Wroclaw": {
+    "POL": 1508.68
+  },
+  "Sochi": {
+    "RUS": 1466.27
+  },
+  "Sociedad": {
+    "SP1": 1525.4
+  },
+  "Sogndal": {
+    "NOR": 1460.78
+  },
+  "Sonderjyske": {
+    "DNK": 1544.98
+  },
+  "Southampton": {
+    "E0": 1297.76,
+    "E1": 1639.41
+  },
+  "Sp Braga": {
+    "P1": 1709.47
+  },
+  "Sp Gijon": {
+    "SP1": 1410.05
+  },
+  "Sp Lisbon": {
+    "P1": 1904.32
+  },
+  "Spal": {
+    "I1": 1329.92
+  },
+  "Sparta Rotterdam": {
+    "N1": 1511.76
+  },
+  "Spartak Moscow": {
+    "RUS": 1703.51
+  },
+  "Spartak Nalchik": {
+    "RUS": 1467.06
+  },
+  "Spezia": {
+    "I1": 1438.26
+  },
+  "Sport Recife": {
+    "BRA": 1349.28
+  },
+  "Sporting Kansas City": {
+    "MLS": 1359.28
+  },
+  "St Etienne": {
+    "F1": 1438.17
+  },
+  "St Johnstone": {
+    "SC0": 1372.99
+  },
+  "St Mirren": {
+    "SC0": 1426.97
+  },
+  "St Pauli": {
+    "D1": 1406.02
+  },
+  "St Truiden": {
+    "B1": 1635.18
+  },
+  "St. Gallen": {
+    "SWZ": 1635.02
+  },
+  "St. Gilloise": {
+    "B1": 1818.75
+  },
+  "St. Louis City": {
+    "MLS": 1450.67
+  },
+  "St. Polten": {
+    "AUT": 1339.32
+  },
+  "Stabaek": {
+    "NOR": 1440.2
+  },
+  "Stal Mielec": {
+    "POL": 1462.69
+  },
+  "Standard": {
+    "B1": 1571.9
+  },
+  "Start": {
+    "NOR": 1387.66
+  },
+  "Stoke": {
+    "E0": 1424.9,
+    "E1": 1411.9
+  },
+  "Strasbourg": {
+    "F1": 1626.94
+  },
+  "Stromsgodset": {
+    "NOR": 1413.77
+  },
+  "Sturm Graz": {
+    "AUT": 1716.43
+  },
+  "Stuttgart": {
+    "D1": 1673.18
+  },
+  "Sunderland": {
+    "E0": 1525.32,
+    "E1": 1508.66
+  },
+  "Sundsvall": {
+    "SWE": 1348.67
+  },
+  "Swansea": {
+    "E0": 1417.23,
+    "E1": 1523.53
+  },
+  "Syrianska": {
+    "SWE": 1336.88
+  },
+  "T. Moscow": {
+    "RUS": 1482.59
+  },
+  "Talleres Cordoba": {
+    "ARG": 1556.41
+  },
+  "Tambov": {
+    "RUS": 1352.12
+  },
+  "Targu Mures": {
+    "ROU": 1400.97
+  },
+  "Telstar": {
+    "N1": 1521.39
+  },
+  "Temperley": {
+    "ARG": 1423.2
+  },
+  "Termalica B-B.": {
+    "POL": 1452.13
+  },
+  "Thun": {
+    "SWZ": 1589.59
+  },
+  "Tigre": {
+    "ARG": 1537.58
+  },
+  "Tigres UANL": {
+    "MEX": 1617.27
+  },
+  "Tirol": {
+    "AUT": 1469.46
+  },
+  "Tokushima": {
+    "JPN": 1386.18
+  },
+  "Toluca": {
+    "MEX": 1675.47
+  },
+  "Tomsk": {
+    "RUS": 1342.33
+  },
+  "Tondela": {
+    "P1": 1419.79
+  },
+  "Torino": {
+    "I1": 1537.95
+  },
+  "Toronto FC": {
+    "MLS": 1413.77
+  },
+  "Torpedo Moscow": {
+    "RUS": 1372.67
+  },
+  "Tosno": {
+    "RUS": 1399.44
+  },
+  "Tottenham": {
+    "E0": 1502.91
+  },
+  "Toulouse": {
+    "F1": 1564.93
+  },
+  "Trabzonspor": {
+    "T1": 1714.73
+  },
+  "Trelleborgs": {
+    "SWE": 1372.47
+  },
+  "Tromso": {
+    "NOR": 1664.71
+  },
+  "Troyes": {
+    "F1": 1355.84
+  },
+  "Twente": {
+    "N1": 1683.3
+  },
+  "U Craiova": {
+    "ROU": 1723.72
+  },
+  "U Craiova 1948": {
+    "ROU": 1468.42
+  },
+  "U. Cluj": {
+    "ROU": 1715.08
+  },
+  "UNAM Pumas": {
+    "MEX": 1598.88
+  },
+  "UTA Arad": {
+    "ROU": 1588.06
+  },
+  "Udinese": {
+    "I1": 1555.04
+  },
+  "Ufa": {
+    "RUS": 1490.01
+  },
+  "Ull/Kisa": {
+    "NOR": 1468.74
+  },
+  "Umraniyespor": {
+    "T1": 1462.59
+  },
+  "Uniao Madeira": {
+    "P1": 1399.8
+  },
+  "Union Berlin": {
+    "D1": 1501.29
+  },
+  "Union de Santa Fe": {
+    "ARG": 1525.82
+  },
+  "Unirea Slobozia": {
+    "ROU": 1439.17
+  },
+  "Univ. Craiova": {
+    "ROU": 1757.0
+  },
+  "Ural": {
+    "RUS": 1513.32
+  },
+  "Urawa Reds": {
+    "JPN": 1569.6
+  },
+  "Utrecht": {
+    "N1": 1649.12
+  },
+  "V-Varen Nagasaki": {
+    "JPN": 1432.37
+  },
+  "VVV Venlo": {
+    "N1": 1364.4
+  },
+  "Vaduz": {
+    "SWZ": 1422.51
+  },
+  "Valencia": {
+    "SP1": 1568.27
+  },
+  "Valerenga": {
+    "NOR": 1521.12
+  },
+  "Valladolid": {
+    "SP1": 1298.22
+  },
+  "Vallecano": {
+    "SP1": 1572.12
+  },
+  "Vancouver Whitecaps": {
+    "MLS": 1640.82
+  },
+  "Varberg": {
+    "SWE": 1409.61
+  },
+  "Varnamo": {
+    "SWE": 1440.74
+  },
+  "Vasco": {
+    "BRA": 1489.64
+  },
+  "Vaslui": {
+    "ROU": 1530.81
+  },
+  "Vasteras SK": {
+    "SWE": 1514.7
+  },
+  "Vegalta Sendai": {
+    "JPN": 1382.27
+  },
+  "Vejle": {
+    "DNK": 1420.27
+  },
+  "Velez Sarsfield": {
+    "ARG": 1571.54
+  },
+  "Vendsyssel": {
+    "DNK": 1414.24
+  },
+  "Venezia": {
+    "I1": 1422.98
+  },
+  "Veracruz": {
+    "MEX": 1276.1
+  },
+  "Verdy": {
+    "JPN": 1487.54
+  },
+  "Verona": {
+    "I1": 1394.84
+  },
+  "Vestsjaelland": {
+    "DNK": 1451.1
+  },
+  "Viborg": {
+    "DNK": 1577.09
+  },
+  "Viitorul Constanta": {
+    "ROU": 1564.51
+  },
+  "Viking": {
+    "NOR": 1799.19
+  },
+  "Villarreal": {
+    "SP1": 1670.52
+  },
+  "Vissel Kobe": {
+    "JPN": 1637.84
+  },
+  "Vitesse": {
+    "N1": 1428.62
+  },
+  "Vitoria": {
+    "BRA": 1545.57
+  },
+  "Vizela": {
+    "P1": 1424.4
+  },
+  "Vladikavkaz": {
+    "RUS": 1373.0
+  },
+  "Volendam": {
+    "N1": 1408.18
+  },
+  "Volga N. Novgorod": {
+    "RUS": 1350.29
+  },
+  "Volgar-Astrakhan": {
+    "RUS": 1470.16
+  },
+  "Waalwijk": {
+    "N1": 1416.75
+  },
+  "Waasland-Beveren": {
+    "B1": 1380.14
+  },
+  "Wacker Innsbruck": {
+    "AUT": 1389.59
+  },
+  "Waregem": {
+    "B1": 1512.91
+  },
+  "Warta Poznan": {
+    "POL": 1493.18
+  },
+  "Watford": {
+    "E0": 1349.4,
+    "E1": 1429.05
+  },
+  "Werder Bremen": {
+    "D1": 1478.54
+  },
+  "West Brom": {
+    "E0": 1387.86,
+    "E1": 1468.74
+  },
+  "West Ham": {
+    "E0": 1524.73
+  },
+  "Westerlo": {
+    "B1": 1541.34
+  },
+  "Widzew Lodz": {
+    "POL": 1514.91
+  },
+  "Wigan": {
+    "E1": 1418.07
+  },
+  "Willem II": {
+    "N1": 1373.08
+  },
+  "Winterthur": {
+    "SWZ": 1362.85
+  },
+  "Wisla": {
+    "POL": 1442.64
+  },
+  "Wisla Plock": {
+    "POL": 1490.83
+  },
+  "Wolfsberger AC": {
+    "AUT": 1559.96
+  },
+  "Wolfsburg": {
+    "D1": 1460.24
+  },
+  "Wolves": {
+    "E0": 1423.43,
+    "E1": 1642.41
+  },
+  "Wrexham": {
+    "E1": 1541.5
+  },
+  "Wycombe": {
+    "E1": 1442.94
+  },
+  "Xamax": {
+    "SWZ": 1402.72
+  },
+  "Yamaga": {
+    "JPN": 1423.89
+  },
+  "Yeni Malatyaspor": {
+    "T1": 1343.79
+  },
+  "Yenisey": {
+    "RUS": 1401.53
+  },
+  "Yokohama F. Marinos": {
+    "JPN": 1548.68
+  },
+  "Yokohama FC": {
+    "JPN": 1419.95
+  },
+  "Young Boys": {
+    "SWZ": 1593.21
+  },
+  "Yverdon": {
+    "SWZ": 1450.93
+  },
+  "Zaglebie": {
+    "POL": 1532.25
+  },
+  "Zaglebie Sosnowiec": {
+    "POL": 1404.52
+  },
+  "Zawisza": {
+    "POL": 1456.57
+  },
+  "Zenit": {
+    "RUS": 1845.43
+  },
+  "Zurich": {
+    "SWZ": 1424.24
+  },
+  "Zwolle": {
+    "N1": 1482.89
+  }
+}

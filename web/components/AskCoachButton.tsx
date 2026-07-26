@@ -1,0 +1,89 @@
+"use client";
+
+/**
+ * Contextual entry point for "Ask the Coach". Sits on any pick card / slip
+ * leg — clicking opens a modal with a chat preloaded with that match's
+ * context so the first question is naturally about that pairing.
+ */
+import { useState, useEffect } from "react";
+import { CoachChat, type MatchContext } from "./CoachChat";
+
+interface AskCoachButtonProps {
+  matchContext: MatchContext;
+  /** Compact = icon-only chip, full = "🤖 Ask about this pick". */
+  variant?: "compact" | "full";
+}
+
+export function AskCoachButton({ matchContext, variant = "compact" }: AskCoachButtonProps) {
+  const [open, setOpen] = useState(false);
+
+  // Close on Escape.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  // Prevent body scroll while modal open.
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, [open]);
+
+  const starters = matchContext.home && matchContext.away ? [
+    `Is ${matchContext.home} the safer bet here?`,
+    `How have ${matchContext.home} and ${matchContext.away} played recently?`,
+    `What's the H2H story between them?`,
+  ] : undefined;
+
+  return (
+    <>
+      <button
+        onClick={() => setOpen(true)}
+        className={
+          variant === "compact"
+            ? "text-caption bg-surface-hover border border-outline-subtle hover:border-ng-green text-ink-secondary hover:text-ink-primary px-2.5 py-1 rounded-full font-semibold transition-colors"
+            : "bg-gradient-brand text-white font-semibold px-3 py-1.5 rounded-md text-body-sm hover:brightness-110 transition-all"
+        }
+      >
+        🤖 Ask the Coach
+      </button>
+
+      {open && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setOpen(false)}
+        >
+          <div
+            className="w-full max-w-2xl bg-surface-raised rounded-t-2xl sm:rounded-2xl border border-outline-strong shadow-card-hover max-h-[90vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-outline-subtle">
+              <div>
+                <div className="text-caption text-ng-green-light font-bold tracking-widest uppercase">🤖 THE COACH</div>
+                {matchContext.home && matchContext.away && (
+                  <div className="text-ink-primary font-semibold text-body-sm">
+                    {matchContext.home} vs {matchContext.away}
+                  </div>
+                )}
+              </div>
+              <button
+                onClick={() => setOpen(false)}
+                className="text-ink-tertiary hover:text-ink-primary text-2xl leading-none px-2 py-1"
+                aria-label="Close"
+              >
+                ×
+              </button>
+            </div>
+            <div className="flex-1 overflow-hidden p-3 sm:p-4">
+              <CoachChat matchContext={matchContext} starterPrompts={starters} heightClass="h-[55vh]" />
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,23 @@
+{
+  "xgb": {
+    "n_estimators": 1200,
+    "max_depth": 4,
+    "learning_rate": 0.018717140749681043,
+    "subsample": 0.6447904467992578,
+    "colsample_bytree": 0.8699129508502851,
+    "min_child_weight": 6,
+    "reg_alpha": 0.022860565230712802,
+    "reg_lambda": 0.004756514183052602
+  },
+  "lgb": {
+    "n_estimators": 600,
+    "num_leaves": 26,
+    "learning_rate": 0.04833180632488466,
+    "feature_fraction": 0.7760609974958405,
+    "bagging_fraction": 0.6488152939379115,
+    "bagging_freq": 4,
+    "min_child_samples": 8,
+    "reg_alpha": 0.18817555977720243,
+    "reg_lambda": 1.7828684416997836e-06
+  }
+}

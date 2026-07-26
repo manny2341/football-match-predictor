@@ -1,0 +1,58 @@
+{
+  "league_code": "I1",
+  "league_name": "Serie A",
+  "bookmaker_baseline": {
+    "accuracy": 0.5343007915567283,
+    "log_loss": 0.9683432444558298,
+    "f1_macro": 0.41238538646816775,
+    "n": 758
+  },
+  "xgb": {
+    "accuracy": 0.5263852242744064,
+    "log_loss": 0.9798194521828383,
+    "f1_macro": 0.417023559176586
+  },
+  "lgb": {
+    "accuracy": 0.5171503957783641,
+    "log_loss": 0.9884983488302106,
+    "f1_macro": 0.4196694564601904
+  },
+  "blend": {
+    "accuracy": 0.5263852242744064,
+    "log_loss": 0.9798194521828383,
+    "f1_macro": 0.417023559176586
+  },
+  "poisson": {
+    "mae_home_goals": 0.8844783745686423,
+    "mae_away_goals": 0.8322984846726571
+  },
+  "aux_poisson": {
+    "poisson_ht_home": {
+      "mae": 0.618691675581215
+    },
+    "poisson_ht_away": {
+      "mae": 0.5947824240438542
+    },
+    "poisson_corners_h": {
+      "mae": 2.2301280954582396
+    },
+    "poisson_corners_a": {
+      "mae": 1.9481689841891972
+    },
+    "poisson_cards_h": {
+      "mae": 1.0658834627718914
+    },
+    "poisson_cards_a": {
+      "mae": 1.1264859508713192
+    }
+  },
+  "blend_weight_xgb": 1.0,
+  "optimal_draw_boost": 1.35,
+  "dixon_coles_rho": -0.06,
+  "calibrated": true,
+  "test_seasons": [
+    "2024-2025",
+    "2025-2026"
+  ],
+  "test_n": 758
+}

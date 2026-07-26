@@ -1,0 +1,1222 @@
+"""
+FastAPI backend for the Next.js web + Expo mobile clients.
+
+All UI logic (React) hits these JSON endpoints. Deployable to Railway (free
+tier fits comfortably), Render, or Fly.io. Not recommended for Vercel Python
+serverless — our XGBoost + LightGBM stack blows the 50MB deployment limit.
+
+Endpoints:
+  GET  /                          → health check
+  GET  /leagues                    → list of leagues
+  GET  /teams?league=E0            → teams cached for that league
+  POST /predict                    → single-match prediction + markets
+  GET  /picks?mode=…&n=…           → top-N picks across all leagues
+  GET  /leaderboard                → hit rate per league / confidence tier
+  POST /signup                     → waitlist signup (returns referral code)
+  POST /feedback                   → tester feedback
+  POST /event                      → analytics event
+
+Run locally:
+    uvicorn api.main:app --host 0.0.0.0 --port 8080 --reload
+"""
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+from typing import Literal
+
+import pandas as pd
+
+# Make repo root importable so `club.*` and `nigeria.*` work.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, EmailStr, Field
+
+from club.leagues import LEAGUES, DEFAULT_LEAGUE
+from club.predict import load_artifacts, predict_match, to_odds
+from club.top_picks import rank_top_picks, rank_diverse_pool
+from club.multi_market_picks import rank_multi_market
+from nigeria.config import BRAND_NAME, TIERS
+from nigeria.db import (
+    ensure_schema, log_event, save_feedback, redeem_invite,
+    hit_rate, all_picks,
+    get_user_by_email, upsert_waitlist_user, update_user_tier,
+    count_events_today,
+)
+from nigeria.signups import save_signup
+from nigeria.paystack import (
+    initialize_transaction, verify_transaction, verify_webhook_signature,
+    fetch_subscription, disable_subscription,
+    is_configured as paystack_configured, TIER_PLAN_CODE, TIER_LABEL,
+)
+from nigeria.cryptapi import (
+    is_configured as cryptapi_configured,
+    create_payment_address as crypto_create_address,
+    qr_code_url as crypto_qr_url,
+    new_nonce as crypto_new_nonce,
+    TIER_PRICES_USDT, CRYPTAPI_COIN,
+)
+from nigeria.db import (
+    create_crypto_payment, get_crypto_payment, update_crypto_payment,
+)
+from nigeria.email import (
+    send_welcome as email_welcome,
+    send_payment_confirmed as email_payment_confirmed,
+    send_renewal_reminder as email_renewal_reminder,
+    is_configured as email_configured,
+)
+from nigeria.h2h import team_form, head_to_head
+
+app = FastAPI(
+    title=f"{BRAND_NAME} API",
+    version="0.1.0",
+    description="Backend for BankerAI web + mobile clients.",
+)
+
+# ---------------------------------------------------------------------------
+# Rate limiting — IP-based via SlowAPI. Applied per-endpoint via decorators.
+# Prevents anyone from hammering compute-heavy endpoints (/picks/pool,
+# /predict, cross-league fetches). Uses in-memory storage so limits reset
+# on redeploy — fine for our scale, upgrade to Redis if we ever hit
+# multi-instance Railway (currently single-instance).
+# ---------------------------------------------------------------------------
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
+
+
+def _client_ip(request: Request) -> str:
+    """Extract the real client IP. Railway proxies requests so `remote_addr`
+    is always a `100.64.0.x` internal address (carrier NAT). Real user IP
+    lives in X-Forwarded-For — take the LEFTMOST address (client), not the
+    rightmost (proxy chain)."""
+    xff = request.headers.get("x-forwarded-for") or ""
+    if xff:
+        return xff.split(",")[0].strip()
+    return get_remote_address(request)
+
+
+limiter = Limiter(key_func=_client_ip, default_limits=["300/minute"])
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# CORS — Starlette doesn't do wildcards in `allow_origins`, only exact-match
+# strings. Use `allow_origin_regex` to cover Vercel preview deploys tied to
+# our project only, plus explicit list for local dev + production domains.
+# Note: `allow_credentials=True` + wildcard origin is a spec violation, so
+# we keep origins explicit + regex scoped to our project's preview URLs.
+ALLOWED_ORIGINS = os.environ.get(
+    "ALLOWED_ORIGINS",
+    "http://localhost:3000,http://localhost:19006,https://bankerai-app.vercel.app,https://bankerai.ng",
+).split(",")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    # Only Vercel preview URLs owned by the bankerai project — not any random
+    # *.vercel.app site (which was a real attack surface previously).
+    allow_origin_regex=r"https://bankerai(-[a-z0-9]+)?(-manny2341s-projects)?\.vercel\.app",
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.on_event("startup")
+def _startup() -> None:
+    ensure_schema()
+
+
+# ---------------------------------------------------------------------------
+# Health / meta
+# ---------------------------------------------------------------------------
+@app.get("/")
+def root() -> dict:
+    return {"ok": True, "brand": BRAND_NAME, "leagues": len(LEAGUES)}
+
+
+@app.get("/leagues")
+def leagues() -> list[dict]:
+    return [
+        {"code": code, "name": info["name"],
+         "country": info["country"], "flag": info["flag"]}
+        for code, info in LEAGUES.items()
+    ]
+
+
+@app.get("/leagues/live")
+@limiter.limit("120/minute")   # cheap endpoint but banner polls it on every page load
+def leagues_live(request: Request) -> dict:
+    """Which leagues currently have real upcoming fixtures (fixtures.csv on
+    disk). Consumed by the frontend banner to accurately show 'MLS live ·
+    European leagues from Aug 15' style messaging. Recomputed each request
+    (cheap — just a directory stat)."""
+    from pathlib import Path
+    from club.leagues import league_data_dir
+    club_root = Path(__file__).resolve().parents[1] / "club"
+    live: list[dict] = []
+    upcoming_all: list[dict] = []
+    for code, info in LEAGUES.items():
+        fixtures = league_data_dir(code, club_root) / "fixtures.csv"
+        has_fixtures = fixtures.exists()
+        fixture_count = 0
+        earliest = latest = None
+        if has_fixtures:
+            try:
+                df = pd.read_csv(fixtures)
+                if "FTHG" in df.columns:
+                    df = df[df["FTHG"].isna()]
+                fixture_count = int(len(df))
+                if fixture_count > 0 and "Date" in df.columns:
+                    dates = pd.to_datetime(df["Date"], errors="coerce").dropna()
+                    if not dates.empty:
+                        earliest = dates.min().isoformat()
+                        latest = dates.max().isoformat()
+            except Exception:
+                fixture_count = 0
+        entry = {
+            "code": code, "name": info["name"], "flag": info["flag"],
+            "has_fixtures": bool(has_fixtures and fixture_count > 0),
+            "fixture_count": fixture_count,
+            "earliest": earliest, "latest": latest,
+        }
+        upcoming_all.append(entry)
+        if entry["has_fixtures"]:
+            live.append(entry)
+    return {
+        "live_count": len(live),
+        "total_count": len(upcoming_all),
+        "live": live,
+        "all": upcoming_all,
+    }
+
+
+@app.get("/teams")
+def teams(league: str = DEFAULT_LEAGUE) -> list[str]:
+    if league not in LEAGUES:
+        raise HTTPException(400, f"Unknown league '{league}'")
+    return load_artifacts(league)["teams"]
+
+
+@app.get("/tiers")
+def tiers() -> dict:
+    return TIERS
+
+
+# ---------------------------------------------------------------------------
+# Prediction
+# ---------------------------------------------------------------------------
+class PredictRequest(BaseModel):
+    league: str = Field(..., examples=["E0"])
+    home: str
+    away: str
+    use_draw_boost: bool = False
+    email: str | None = None
+
+
+# Free tier gets 1 predict/day + 1X2 only. Silver+ gets unlimited + full markets.
+FREE_PREDICT_DAILY_LIMIT = 1
+PAID_TIERS = {"silver", "gold", "diamond"}
+
+
+@app.post("/predict")
+@limiter.limit("30/minute")   # generous — the free-tier daily counter is the real gate
+def predict(request: Request, req: PredictRequest) -> dict:
+    if req.league not in LEAGUES:
+        raise HTTPException(400, f"Unknown league '{req.league}'")
+    if req.home == req.away:
+        raise HTTPException(400, "Pick two different teams.")
+
+    # ---- Tier lookup + free-tier rate limit ----
+    tier = "waitlist"
+    used_today = 0
+    is_paid = False
+    if req.email:
+        u = get_user_by_email(req.email)
+        if u and u.get("tier"):
+            tier = u["tier"]
+    is_paid = tier in PAID_TIERS
+
+    if not is_paid:
+        used_today = count_events_today(email=req.email or "anonymous", event_type="predict_call")
+        if used_today >= FREE_PREDICT_DAILY_LIMIT:
+            raise HTTPException(
+                status_code=429,
+                detail={
+                    "error": "predict_limit_reached",
+                    "message": f"Free tier is limited to {FREE_PREDICT_DAILY_LIMIT} prediction per day. Upgrade to Silver for unlimited predictions.",
+                    "tier": tier,
+                    "used_today": used_today,
+                    "daily_limit": FREE_PREDICT_DAILY_LIMIT,
+                    "upgrade_url": "/subscribe/silver",
+                },
+            )
+
+    # ---- Run prediction ----
+    try:
+        r = predict_match(req.home, req.away, league=req.league,
+                          use_draw_boost=req.use_draw_boost)
+    except KeyError as e:
+        raise HTTPException(404, str(e))
+
+    # ---- Log call for rate-limit accounting (free tier only — no need to log paid) ----
+    if not is_paid and req.email:
+        log_event(email=req.email, event_type="predict_call",
+                  event_data=f'{{"league":"{req.league}","home":"{req.home}","away":"{req.away}"}}')
+        used_today += 1
+
+    base = {
+        "home": r["home"], "away": r["away"], "league": req.league,
+        "p_home": r["p_home"], "p_draw": r["p_draw"], "p_away": r["p_away"],
+        "odds_home": to_odds(r["p_home"]),
+        "odds_draw": to_odds(r["p_draw"]),
+        "odds_away": to_odds(r["p_away"]),
+        "lambda_home": r["lambda_home"], "lambda_away": r["lambda_away"],
+        "most_likely_score": {"home": r["most_likely_score"][0],
+                              "away": r["most_likely_score"][1]},
+        "top_scores": r["top_scores"],
+        "tier": tier,
+        "tier_label": TIER_LABEL.get(tier, tier.title()),
+        "used_today": used_today if not is_paid else None,
+        "daily_limit": FREE_PREDICT_DAILY_LIMIT if not is_paid else None,
+    }
+
+    # ---- Paid users get the full 40+ market grid; free users get 1X2 only ----
+    if is_paid:
+        markets = {
+            "btts_yes": r["btts_yes"], "btts_no": r["btts_no"],
+            "over_1_5": r["over_1_5"], "under_1_5": r["under_1_5"],
+            "over_2_5": r["over_2_5"], "under_2_5": r["under_2_5"],
+            "over_3_5": r["over_3_5"], "under_3_5": r["under_3_5"],
+            "draw_at_90": r["draw_at_90"],
+            "clean_sheet_home": r["clean_sheet_home"],
+            "clean_sheet_away": r["clean_sheet_away"],
+            "home_margin_1": r["home_margin_1"],
+            "home_margin_2": r["home_margin_2"],
+            "home_margin_3plus": r["home_margin_3plus"],
+            "away_margin_1": r["away_margin_1"],
+            "away_margin_2": r["away_margin_2"],
+            "away_margin_3plus": r["away_margin_3plus"],
+            "ht_home": r["ht_home"], "ht_draw": r["ht_draw"], "ht_away": r["ht_away"],
+            # Draw No Bet (stake refunded on draw)
+            "dnb_home": r["dnb_home"], "dnb_away": r["dnb_away"],
+            # Asian Handicap ±0.5 (fair-odds equal 1X2 / DC — user value is
+            # when book AH lines diverge from our own probabilities)
+            "ah_home_minus_0_5": r["ah_home_minus_0_5"],
+            "ah_home_plus_0_5":  r["ah_home_plus_0_5"],
+            "ah_away_minus_0_5": r["ah_away_minus_0_5"],
+            "ah_away_plus_0_5":  r["ah_away_plus_0_5"],
+        }
+        # Aux Poisson markets — only present for European leagues whose data
+        # source carries HT goals / corners / cards. Non-European leagues get
+        # the base set above only.
+        for k in ("corners_over_8_5", "corners_under_8_5",
+                  "corners_over_9_5", "corners_under_9_5",
+                  "corners_over_10_5", "corners_under_10_5",
+                  "cards_over_3_5", "cards_under_3_5",
+                  "cards_over_4_5", "cards_under_4_5",
+                  "lambda_corners_total", "lambda_cards_total",
+                  "lambda_ht_home", "lambda_ht_away"):
+            if k in r:
+                markets[k] = r[k]
+        base["markets"] = markets
+        base["calibrated"]  = r.get("calibrated", False)
+        base["aux_markets"] = r.get("aux_markets", {})
+    else:
+        # Free tier: no markets, just the core 1X2 already in `base`. UI shows a
+        # "Upgrade to Silver to unlock BTTS, O/U, halftime + 40 more markets" nudge.
+        base["markets_locked"] = True
+
+    return base
+
+
+# ---------------------------------------------------------------------------
+# Top picks — tier-gated
+# ---------------------------------------------------------------------------
+TIER_PICK_LIMIT = {
+    "free":       3,
+    "waitlist":   3,   # anonymous / not-yet-paid users
+    "silver":    10,
+    "gold":      25,
+    "diamond":   25,
+}
+
+
+@app.get("/picks")
+@limiter.limit("60/minute")
+def picks(
+    request: Request,
+    mode: Literal["backtest", "upcoming"] = "backtest",
+    n: int = 10,
+    edge: float | None = None,
+    email: str | None = None,
+) -> dict:
+    """
+    Returns picks tier-gated by the caller's subscription. Payload:
+      {
+        "tier":       "silver",
+        "tier_limit": 10,          — max picks this tier can see
+        "asked":      25,          — what the client asked for
+        "returned":   10,          — how many we actually gave back
+        "picks":      [ … ]
+      }
+    Backwards-compat: legacy clients that expect a plain list still work if
+    the frontend was updated to read `.picks`. If we ever need to keep an
+    older client alive, pass `?legacy=1` and we can branch.
+    """
+    tier = "waitlist"
+    if email:
+        u = get_user_by_email(email)
+        if u and u.get("tier"):
+            tier = u["tier"]
+    limit = TIER_PICK_LIMIT.get(tier, 3)
+    actual_n = min(n, limit)
+
+    # Route to the multi-market ranker so users see variety (1X2, BTTS,
+    # Over/Under, etc.) — not just "Home to win" for every match. Backtest
+    # keeps rank_top_picks for stable historical accuracy tracking.
+    if mode == "upcoming":
+        rows = rank_multi_market(n=actual_n, mode="upcoming")
+    else:
+        rows = rank_top_picks(n=actual_n, mode=mode, edge_filter=edge)
+    # Enforce tier cap after ranking. rank_multi_market's per-tier bucket
+    # logic can return up to 3× the requested n (3 confidence buckets × n),
+    # which surfaces more than the tier's advertised limit — confusing when
+    # a Waitlist user sliders to 20 and gets 9 back with no explanation.
+    # Clip to `limit` so "3 picks/day" actually means 3.
+    if len(rows) > limit:
+        rows = rows[:limit]
+
+    def _norm_expected(v):
+        # rank_multi_market returns tuple, rank_top_picks returns dict/tuple
+        if isinstance(v, dict): return {"home": v.get("home", 1), "away": v.get("away", 1)}
+        if isinstance(v, (list, tuple)) and len(v) >= 2: return {"home": v[0], "away": v[1]}
+        return {"home": 1, "away": 1}
+
+    def _norm_actual(v):
+        if not v: return None
+        if isinstance(v, dict): return {"home": v.get("home"), "away": v.get("away")}
+        if isinstance(v, (list, tuple)) and len(v) >= 2: return {"home": v[0], "away": v[1]}
+        return None
+
+    return {
+        "tier":       tier,
+        "tier_label": TIER_LABEL.get(tier, tier.title()),
+        "tier_limit": limit,
+        "asked":      n,
+        "returned":   len(rows),
+        "picks": [
+            {
+                "league": p["league"], "league_name": p["league_name"], "flag": p["flag"],
+                "date": p["date"].isoformat() if p.get("date") is not None and pd.notna(p["date"]) else None,
+                "home": p["home"], "away": p["away"],
+                "pick_team": p["pick_team"], "pick_label": p["pick_label"],
+                "market": p.get("market", "1X2"),
+                "selection": p.get("selection"),
+                "pick_prob": p["pick_prob"],
+                "fair_odds": p["fair_odds"], "book_odds": p.get("book_odds"),
+                "edge": p["edge"],
+                "confidence": p["confidence"],
+                "expected_score": _norm_expected(p.get("expected_score")),
+                "actual_score":   _norm_actual(p.get("actual_score")),
+                "correct": p.get("correct"),
+                "reasons": p.get("reasons", []),
+            }
+            for p in rows
+        ],
+    }
+
+
+# ---------------------------------------------------------------------------
+# Diverse pool — for the accumulator builder specifically
+# ---------------------------------------------------------------------------
+@app.get("/picks/pool")
+@limiter.limit("30/minute")   # compute-heavy: 12 leagues × ~50 preds each
+def picks_pool(
+    request: Request,
+    mode: Literal["backtest", "upcoming"] = "upcoming",
+    email: str | None = None,
+) -> dict:
+    """
+    Returns a mixed pool of high-confidence AND high-odds picks (up to ~80
+    total), specifically for the accumulator builder. The regular /picks
+    endpoint sorts by confidence, so its top-25 is banker-only — a "Go big"
+    7-leg build has nothing to draw from. This endpoint mixes both flavours.
+
+    Silver+ tier required — this is the raw ingredient for the accumulator,
+    which is a paid feature. Waitlist/free users get their normal 3-pick cap
+    via /picks; they can't build accas anyway.
+    """
+    tier = "waitlist"
+    if email:
+        u = get_user_by_email(email)
+        if u and u.get("tier"):
+            tier = u["tier"]
+
+    # Waitlist/free users get the full pool at read time so the accumulator
+    # UI has something to render. Downstream tier gating still limits how
+    # many they can copy/share. Everyone gets real fixtures from the same
+    # rank_diverse_pool source — no more calling the picks() route function
+    # (which needs a Request object we don't have here → was 500'ing).
+    rows = rank_diverse_pool(mode=mode)
+    return {
+        "tier":       tier,
+        "tier_label": TIER_LABEL.get(tier, tier.title()),
+        "returned":   len(rows),
+        "picks": [
+            {
+                "league": p["league"], "league_name": p["league_name"], "flag": p["flag"],
+                "date": p["date"].isoformat() if p.get("date") is not None and pd.notna(p["date"]) else None,
+                "home": p["home"], "away": p["away"],
+                "pick_team": p["pick_team"], "pick_label": p["pick_label"],
+                "market": p.get("market", "1X2"),
+                "selection": p.get("selection"),
+                "pick_prob": p["pick_prob"], "fair_odds": p["fair_odds"],
+                "book_odds": p.get("book_odds"),
+                "edge": p["edge"], "confidence": p["confidence"],
+                "expected_score": {"home": p["expected_score"]["home"] if isinstance(p["expected_score"], dict) else p["expected_score"][0],
+                                   "away": p["expected_score"]["away"] if isinstance(p["expected_score"], dict) else p["expected_score"][1]},
+                "actual_score": None,
+                "correct": None,
+                "reasons": p.get("reasons", []),
+            }
+            for p in rows
+        ],
+    }
+
+
+# ---------------------------------------------------------------------------
+# Team form + head-to-head — powers the "Ask the Coach" AI assistant tools
+# ---------------------------------------------------------------------------
+@app.get("/team/form")
+def team_form_endpoint(league: str, team: str, last_n: int = 5) -> dict:
+    if league not in LEAGUES:
+        raise HTTPException(400, f"Unknown league '{league}'")
+    if last_n < 1 or last_n > 20:
+        raise HTTPException(400, "last_n must be between 1 and 20")
+    try:
+        return team_form(league, team, last_n)
+    except FileNotFoundError:
+        raise HTTPException(404, f"No historical data for league '{league}'")
+
+
+@app.get("/h2h")
+def h2h_endpoint(league: str, home: str, away: str, last_n: int = 10) -> dict:
+    if league not in LEAGUES:
+        raise HTTPException(400, f"Unknown league '{league}'")
+    if home == away:
+        raise HTTPException(400, "home and away must be different teams")
+    if last_n < 1 or last_n > 30:
+        raise HTTPException(400, "last_n must be between 1 and 30")
+    try:
+        return head_to_head(league, home, away, last_n)
+    except FileNotFoundError:
+        raise HTTPException(404, f"No historical data for league '{league}'")
+
+
+# ---------------------------------------------------------------------------
+# Leaderboard
+# ---------------------------------------------------------------------------
+@app.get("/leaderboard")
+def leaderboard() -> dict:
+    picks_rows = [p for p in all_picks() if p.get("correct") is not None]
+    if not picks_rows:
+        return {"total": 0, "correct": 0, "rate": 0, "per_league": [], "per_bucket": []}
+
+    total = len(picks_rows)
+    correct = sum(int(p["correct"]) for p in picks_rows)
+
+    per_league_agg: dict[str, dict] = {}
+    for row in picks_rows:
+        c = per_league_agg.setdefault(
+            row["league"], {"correct": 0, "n": 0, "conf_sum": 0.0})
+        c["correct"] += int(row["correct"])
+        c["n"] += 1
+        c["conf_sum"] += row["pick_prob"]
+    per_league = sorted(
+        [{"league": lg,
+          "flag": LEAGUES[lg]["flag"] if lg in LEAGUES else "",
+          "name": LEAGUES[lg]["name"] if lg in LEAGUES else lg,
+          "correct": v["correct"], "n": v["n"],
+          "rate": v["correct"] / v["n"] if v["n"] else 0,
+          "avg_conf": v["conf_sum"] / v["n"] if v["n"] else 0}
+         for lg, v in per_league_agg.items()],
+        key=lambda x: -x["rate"],
+    )
+
+    buckets_def = [(0.0, 0.5, "<50%"), (0.5, 0.6, "50–60%"),
+                   (0.6, 0.7, "60–70%"), (0.7, 0.8, "70–80%"),
+                   (0.8, 1.01, "≥80%")]
+    per_bucket = []
+    for lo, hi, label in buckets_def:
+        sub = [r for r in picks_rows if lo <= r["pick_prob"] < hi]
+        if not sub:
+            continue
+        n = len(sub); c = sum(int(r["correct"]) for r in sub)
+        per_bucket.append({"label": label, "n": n, "correct": c, "rate": c / n})
+
+    return {
+        "total": total,
+        "correct": correct,
+        "rate": correct / total,
+        "per_league": per_league,
+        "per_bucket": per_bucket,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Signup + feedback + analytics
+# ---------------------------------------------------------------------------
+class SignupRequest(BaseModel):
+    name: str
+    email: EmailStr
+    whatsapp: str
+    state: str = ""
+    favourite_team: str = ""
+    tier_interest: str = ""
+    referral_source: str = ""
+    referred_by: str | None = None
+    invite_code: str | None = None
+
+
+# ---------------------------------------------------------------------------
+# LLM quota check — used by /api/coach, /api/audit, /api/transcribe on the
+# Vercel side to enforce per-tier daily limits without duplicating the DB
+# access. Returns whether the user has room + the current count vs cap.
+# ---------------------------------------------------------------------------
+class QuotaRequest(BaseModel):
+    email: EmailStr
+    event_type: str = Field(..., description="e.g. 'coach_call', 'audit_call', 'transcribe_call'")
+    increment: bool = Field(True, description="If true, log the event AFTER the quota check passes")
+
+
+# Per-tier daily quotas for LLM-backed features. Enforced server-side so
+# clients can't bypass by lying about their tier.
+LLM_QUOTAS: dict[str, dict[str, int]] = {
+    "coach_call":      {"waitlist": 0, "free": 0, "silver": 10, "gold": 30, "diamond": 200},
+    "audit_call":      {"waitlist": 0, "free": 0, "silver": 5,  "gold": 20, "diamond": 100},
+    "transcribe_call": {"waitlist": 0, "free": 0, "silver": 10, "gold": 30, "diamond": 200},
+}
+
+
+@app.post("/quota/check")
+def quota_check(req: QuotaRequest) -> dict:
+    """Called by the Next.js LLM endpoints before invoking Claude. Returns
+    { ok, used, limit, tier }. If ok=false, the caller returns HTTP 402 to
+    the browser instead of calling the AI Gateway (saves tokens on abuse)."""
+    tier = "waitlist"
+    u = get_user_by_email(req.email.strip().lower())
+    if u and u.get("tier"):
+        tier = u["tier"]
+    tier_limits = LLM_QUOTAS.get(req.event_type, {})
+    limit = tier_limits.get(tier, 0)
+    used = count_events_today(email=req.email, event_type=req.event_type)
+    ok = used < limit
+    if ok and req.increment:
+        log_event(email=req.email, event_type=req.event_type,
+                  event_data=f'{{"tier":"{tier}","used_before":{used}}}')
+    return {"ok": ok, "used": used, "limit": limit, "tier": tier}
+
+
+@app.post("/signup")
+def signup(req: SignupRequest) -> dict:
+    tier = "waitlist"
+    if req.invite_code:
+        invite = redeem_invite(req.invite_code)
+        if invite:
+            tier = invite["granted_tier"]
+
+    code, is_new = save_signup(
+        name=req.name, email=req.email, whatsapp=req.whatsapp,
+        country="NG", state=req.state, favourite_team=req.favourite_team,
+        tier_interest=req.tier_interest or tier,
+        referral_source=req.referral_source,
+        referred_by=req.referred_by,
+    )
+    log_event(email=req.email, event_type="signup_api",
+              event_data=f'{{"tier":"{tier}"}}')
+    # Welcome email — only for genuinely new signups, don't spam re-signups.
+    if is_new:
+        try:
+            email_welcome(to_email=str(req.email), name=req.name or "", referral_code=code)
+        except Exception as e:
+            print(f"[signup] welcome email failed: {e}")   # never break signup
+    return {"referral_code": code, "is_new": is_new, "tier": tier}
+
+
+class FeedbackRequest(BaseModel):
+    email: str | None = None
+    page: str
+    rating: int | None = None
+    comment: str = ""
+
+
+@app.post("/feedback")
+def feedback(req: FeedbackRequest) -> dict:
+    save_feedback(email=req.email or "", page=req.page,
+                  rating=req.rating, comment=req.comment)
+    return {"ok": True}
+
+
+class EventRequest(BaseModel):
+    email: str | None = None
+    event_type: str
+    event_data: str = ""
+
+
+@app.post("/event")
+def event(req: EventRequest) -> dict:
+    log_event(email=req.email or "", event_type=req.event_type,
+              event_data=req.event_data)
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------------------
+# Admin — weekly picks refresh, triggered by Vercel Cron
+# ---------------------------------------------------------------------------
+@app.post("/admin/refresh")
+def admin_refresh(
+    x_admin_token: str = Header(default=""),
+    only: Literal["upcoming", "backfill", "both"] = "both",
+    n: int = 20,
+) -> dict:
+    """Regenerate upcoming picks + backfill actual scores.
+
+    Gated by the ADMIN_TOKEN env var. Called by a scheduled Next.js API route
+    on Vercel Cron every Thursday 17:00 UTC (18:00 WAT, before the weekend).
+    Safe to trigger manually via curl for ad-hoc refreshes.
+    """
+    expected = os.getenv("ADMIN_TOKEN", "").strip()
+    if not expected:
+        raise HTTPException(500, detail="ADMIN_TOKEN not configured on server")
+    if x_admin_token != expected:
+        raise HTTPException(401, detail="invalid admin token")
+
+    from nigeria.refresh import refresh_upcoming_picks, backfill_results
+
+    result = {"upcoming_written": 0, "backfilled": 0, "errors": []}
+    if only in ("both", "backfill"):
+        try:
+            result["backfilled"] = backfill_results()
+        except Exception as e:
+            result["errors"].append(f"backfill: {e}")
+    if only in ("both", "upcoming"):
+        try:
+            result["upcoming_written"] = refresh_upcoming_picks(n=n)
+        except Exception as e:
+            result["errors"].append(f"upcoming: {e}")
+
+    # Bust the in-process picks cache so users see the freshly-computed
+    # picks on their next request instead of a 30-min-stale snapshot.
+    from club.top_picks import invalidate_picks_cache
+    invalidate_picks_cache()
+    result["cache_cleared"] = True
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Current-user lookup (used by /account page)
+# ---------------------------------------------------------------------------
+@app.get("/me")
+def me(email: str) -> dict:
+    """Look up a user by their Supabase-auth email. Returns tier + referral
+    info; the client uses this to render the /account page badges."""
+    u = get_user_by_email(email)
+    if not u:
+        return {
+            "exists":          False,
+            "tier":            "free",
+            "tier_expires_at": None,
+            "referral_code":   None,
+        }
+    return {
+        "exists":          True,
+        "tier":            u.get("tier") or "waitlist",
+        "tier_label":      TIER_LABEL.get(u.get("tier") or "waitlist", "Waitlist"),
+        "tier_expires_at": u.get("tier_expires_at"),
+        "referral_code":   u.get("referral_code"),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Paystack subscriptions
+# ---------------------------------------------------------------------------
+class SubscribeRequest(BaseModel):
+    email: EmailStr
+    tier: Literal["silver", "gold", "diamond"]
+    callback_url: str = Field(..., description="Full URL to send Paystack's post-payment redirect")
+    referred_by: str | None = None
+
+
+@app.post("/subscribe/checkout")
+def subscribe_checkout(req: SubscribeRequest) -> dict:
+    """Kick off a Paystack subscription. Returns the hosted checkout URL for
+    the client to redirect the user to. Called from web/app/subscribe/[tier]."""
+    if not paystack_configured():
+        raise HTTPException(500, detail="Paystack not configured on server")
+
+    # Make sure the user exists in our own DB before the payment lands.
+    upsert_waitlist_user(email=req.email)
+
+    try:
+        data = initialize_transaction(
+            email=str(req.email),
+            tier=req.tier,
+            callback_url=req.callback_url,
+            referred_by=req.referred_by,
+        )
+    except Exception as e:
+        raise HTTPException(502, detail=f"Paystack init failed: {e}")
+
+    log_event(
+        email=str(req.email),
+        event_type="paystack_checkout_initiated",
+        event_data=f'{{"tier":"{req.tier}","reference":"{data.get("reference","")}"}}',
+    )
+
+    return {
+        "authorization_url": data["authorization_url"],
+        "reference":         data["reference"],
+        "access_code":       data.get("access_code"),
+    }
+
+
+@app.get("/subscribe/verify")
+def subscribe_verify(reference: str, email: str) -> dict:
+    """Client-side fallback if the webhook is delayed. Idempotent — safe to
+    call multiple times; only flips the tier the first time payment is
+    genuinely `success`."""
+    if not paystack_configured():
+        raise HTTPException(500, detail="Paystack not configured on server")
+    try:
+        data = verify_transaction(reference)
+    except Exception as e:
+        raise HTTPException(502, detail=f"Paystack verify failed: {e}")
+
+    status = data.get("status", "").lower()
+    if status != "success":
+        return {"paid": False, "status": status, "tier": None}
+
+    metadata = data.get("metadata") or {}
+    tier = metadata.get("tier") if isinstance(metadata, dict) else None
+    if not tier:
+        # Fall back to plan lookup if metadata is missing.
+        plan_code = (data.get("plan_object") or {}).get("plan_code") or data.get("plan")
+        tier = next(
+            (t for t, c in TIER_PLAN_CODE.items() if c and c == plan_code),
+            None,
+        )
+    if not tier:
+        return {"paid": True, "status": status, "tier": None}
+
+    # Flip the user to the new tier.
+    customer = data.get("customer") or {}
+    update_user_tier(
+        email=email,
+        tier=tier,
+        paystack_customer_code=customer.get("customer_code"),
+        paystack_last_reference=reference,
+    )
+    return {"paid": True, "status": status, "tier": tier, "amount": data.get("amount")}
+
+
+@app.post("/subscribe/webhook")
+async def subscribe_webhook(request: Request) -> dict:
+    """Receives Paystack webhook events. Signature-verified with the account
+    secret key. Full subscription lifecycle:
+
+      charge.success           → extend tier + set expiry to now + 32 days
+      subscription.create      → log the sub code so we can cancel later
+      subscription.not_renew   → user cancelled — access lives until expiry
+      subscription.disable     → Paystack gave up retrying — same treatment,
+                                 access lives until expiry then auto-downgrade
+      invoice.payment_failed   → log only. Paystack retries automatically for
+                                 ~7 days; premature revert would punish users
+                                 for a temporary card decline / network hiccup
+      invoice.create           → new renewal invoice — log for observability
+    """
+    from datetime import datetime, timedelta, timezone
+    import json
+
+    body = await request.body()
+    signature = request.headers.get("x-paystack-signature", "")
+    if not verify_webhook_signature(body, signature):
+        raise HTTPException(401, detail="invalid webhook signature")
+
+    try:
+        event = json.loads(body.decode("utf-8"))
+    except Exception:
+        raise HTTPException(400, detail="malformed json")
+
+    event_type = event.get("event", "")
+    data = event.get("data") or {}
+    customer = data.get("customer") or {}
+    email = (customer.get("email") or "").strip().lower()
+    plan_object = data.get("plan_object") or data.get("plan") or {}
+    plan_code = plan_object.get("plan_code") if isinstance(plan_object, dict) else plan_object
+    tier = next(
+        (t for t, c in TIER_PLAN_CODE.items() if c and c == plan_code),
+        None,
+    )
+
+    log_event(
+        email=email or "",
+        event_type=f"paystack_webhook_{event_type}",
+        event_data=json.dumps({
+            "reference": data.get("reference"),
+            "plan": plan_code,
+            "amount": data.get("amount"),
+            "status": data.get("status"),
+            "sub_code": data.get("subscription_code") or (data.get("subscription") or {}).get("subscription_code"),
+        })[:2000],
+    )
+
+    # Grant / renew access. Set expiry 32 days out — buffer beyond Paystack's
+    # 30-day renewal cycle so a slightly-late renewal doesn't cause an outage.
+    if event_type == "charge.success" and email and tier:
+        expires_at = (datetime.now(timezone.utc) + timedelta(days=32)).isoformat()
+        # subscription_code may live on the event root or nested under `subscription`
+        sub_code = (
+            data.get("subscription_code")
+            or (data.get("subscription") or {}).get("subscription_code")
+        )
+        update_user_tier(
+            email=email,
+            tier=tier,
+            tier_expires_at=expires_at,
+            paystack_customer_code=customer.get("customer_code"),
+            paystack_subscription_code=sub_code,
+            paystack_last_reference=data.get("reference"),
+        )
+        # Payment-confirmed email — never break the webhook if SMTP is down.
+        try:
+            amount_kobo = int(data.get("amount") or 0)
+            amount_display = f"₦{amount_kobo // 100:,}" if amount_kobo else "₦—"
+            email_payment_confirmed(
+                to_email=email, tier=tier, method="paystack",
+                amount_display=amount_display, expires_at=expires_at,
+            )
+        except Exception as e:
+            print(f"[webhook] payment-confirmed email failed: {e}")
+        return {"ok": True, "action": "tier_extended", "tier": tier, "expires_at": expires_at}
+
+    # Subscription created (fires alongside first charge.success). Just record
+    # the subscription code so we can cancel it later — don't touch tier here.
+    if event_type == "subscription.create" and email:
+        sub_code = data.get("subscription_code")
+        if sub_code:
+            update_user_tier(
+                email=email,
+                tier=tier or "silver",   # will be corrected by charge.success anyway
+                paystack_customer_code=customer.get("customer_code"),
+                paystack_subscription_code=sub_code,
+            )
+        return {"ok": True, "action": "subscription_recorded", "sub_code": sub_code}
+
+    # Cancellation / final failure. Access persists until `tier_expires_at`;
+    # the /admin/sweep_expired_subs cron does the actual downgrade later so
+    # users keep what they've paid for.
+    if event_type in ("subscription.not_renew", "subscription.disable"):
+        return {"ok": True, "action": "cancellation_noted", "email": email}
+
+    # Renewal payment failed. DO NOT revert — Paystack retries automatically.
+    if event_type == "invoice.payment_failed":
+        return {"ok": True, "action": "failure_logged_for_retry", "email": email}
+
+    return {"ok": True, "action": "no_op", "event": event_type}
+
+
+# ---------------------------------------------------------------------------
+# Post-signin bootstrap — called by the frontend after a successful Supabase
+# magic-link auth so first-time users get our branded welcome email even
+# though they didn't go through the /signup waitlist form.
+# ---------------------------------------------------------------------------
+class OnSigninRequest(BaseModel):
+    email: EmailStr
+    name: str | None = None
+
+
+@app.post("/auth/on_signin")
+@limiter.limit("30/minute")
+def auth_on_signin(request: Request, req: OnSigninRequest) -> dict:
+    """Idempotent — safe to call on every login. Only fires the welcome
+    email when we're creating the user record for the first time (i.e.,
+    they signed in via magic link without ever filling the waitlist form).
+    Returns { is_new, referral_code } so the client can show a first-login
+    onboarding hint if useful."""
+    email = str(req.email).strip().lower()
+    existing = get_user_by_email(email)
+    if existing:
+        return {"is_new": False, "referral_code": existing.get("referral_code")}
+
+    code = upsert_waitlist_user(email=email, name=req.name or "")
+    log_event(email=email, event_type="signin_bootstrap",
+              event_data='{"source":"magic_link"}')
+    try:
+        email_welcome(to_email=email, name=req.name or "", referral_code=code)
+    except Exception as e:
+        print(f"[on_signin] welcome email failed: {e}")
+    return {"is_new": True, "referral_code": code}
+
+
+# ---------------------------------------------------------------------------
+# USDT tier (CryptAPI) — Nigerians hedge NGN volatility with stablecoins,
+# so we accept USDT-TRC20 as an alternative to Paystack. CryptAPI generates
+# a unique deposit address per subscription and forwards funds to our wallet.
+# ---------------------------------------------------------------------------
+class CryptoCheckoutRequest(BaseModel):
+    email: EmailStr
+    tier: Literal["silver", "gold", "diamond"]
+
+
+@app.post("/subscribe/crypto/checkout")
+@limiter.limit("10/minute")   # payment creation calls CryptAPI, keep bounded
+def crypto_checkout(request: Request, req: CryptoCheckoutRequest) -> dict:
+    """Create a USDT-TRC20 deposit address for a new subscription. Returns
+    the address + expected amount + QR code URL. Client displays these and
+    polls /subscribe/crypto/status/{id} until confirmed."""
+    if not cryptapi_configured():
+        raise HTTPException(500, detail="Crypto payments not configured on server")
+    amount = TIER_PRICES_USDT.get(req.tier)
+    if amount is None:
+        raise HTTPException(400, detail=f"Unknown tier: {req.tier}")
+
+    # Ensure the user exists in our DB before their payment lands, so the
+    # callback can flip their tier without a race against signup.
+    upsert_waitlist_user(email=str(req.email))
+
+    import uuid
+    payment_id = uuid.uuid4().hex[:24]
+    nonce = crypto_new_nonce()
+    try:
+        addr = crypto_create_address(payment_id=payment_id, nonce=nonce)
+    except Exception as e:
+        raise HTTPException(502, detail=f"CryptAPI create failed: {e}")
+
+    create_crypto_payment(
+        payment_id=payment_id, email=str(req.email), tier=req.tier,
+        deposit_address=addr["address_in"], expected_amount=amount,
+        nonce=nonce, coin=CRYPTAPI_COIN,
+    )
+    log_event(
+        email=str(req.email), event_type="crypto_checkout_initiated",
+        event_data=f'{{"tier":"{req.tier}","amount":{amount},"payment_id":"{payment_id}"}}',
+    )
+    return {
+        "payment_id":      payment_id,
+        "deposit_address": addr["address_in"],
+        "amount_usdt":     amount,
+        "coin":            CRYPTAPI_COIN,
+        "qr_code_url":     crypto_qr_url(addr["address_in"], amount),
+        "tier":            req.tier,
+        "note":            "Send EXACTLY this amount from any USDT-TRC20 wallet. "
+                           "Underpayment or wrong network = no tier grant.",
+    }
+
+
+@app.get("/subscribe/crypto/callback")
+def crypto_callback(payment_id: str, nonce: str, request: Request) -> dict:
+    """Webhook fired by CryptAPI when a payment arrives (pending 0-conf, then
+    settled at 1-conf). We verify the nonce we stored at checkout time, credit
+    the tier once value >= expected, and return an ack CryptAPI recognises.
+
+    CryptAPI expects response body containing '*ok*' to stop retrying."""
+    from datetime import datetime, timedelta, timezone
+    p = get_crypto_payment(payment_id)
+    if not p:
+        raise HTTPException(404, detail="unknown payment_id")
+    if p["nonce"] != nonce:
+        raise HTTPException(401, detail="nonce mismatch")
+
+    # CryptAPI puts transaction details as query params on the callback URL.
+    q = dict(request.query_params)
+    try:
+        value_received = float(q.get("value_coin") or q.get("value") or 0.0)
+    except ValueError:
+        value_received = 0.0
+    txid = q.get("txid_in") or q.get("txid") or None
+    try:
+        confirmations = int(q.get("confirmations") or 0)
+    except ValueError:
+        confirmations = 0
+
+    update_crypto_payment(
+        payment_id=payment_id, value_received=value_received,
+        txid=txid, confirmations=confirmations,
+    )
+
+    # Grant the tier only once, only when the value covers what we asked for
+    # AND we have at least one confirmation. Underpayment stays 'pending' so
+    # the user can top up in a second transaction.
+    if value_received >= p["expected_amount"] and confirmations >= 1 and p["status"] != "paid":
+        update_crypto_payment(payment_id=payment_id, status="paid")
+        expires_at = (datetime.now(timezone.utc) + timedelta(days=32)).isoformat()
+        update_user_tier(
+            email=p["email"], tier=p["tier"], tier_expires_at=expires_at,
+            paystack_last_reference=f"crypto:{txid or payment_id}",
+        )
+        log_event(
+            email=p["email"], event_type="crypto_payment_confirmed",
+            event_data=f'{{"tier":"{p["tier"]}","txid":"{txid}","value":{value_received}}}',
+        )
+        try:
+            email_payment_confirmed(
+                to_email=p["email"], tier=p["tier"], method="crypto",
+                amount_display=f"${p['expected_amount']:.2f} USDT",
+                expires_at=expires_at,
+            )
+        except Exception as e:
+            print(f"[crypto_callback] payment-confirmed email failed: {e}")
+
+    return {"status": "ok"}
+
+
+@app.get("/subscribe/crypto/status/{payment_id}")
+def crypto_status(payment_id: str) -> dict:
+    """Polled by the client on the payment page. Returns current status
+    (pending / paid) + confirmations so the UI can show progress."""
+    p = get_crypto_payment(payment_id)
+    if not p:
+        raise HTTPException(404, detail="unknown payment_id")
+    return {
+        "payment_id":      p["id"],
+        "status":          p["status"],
+        "tier":            p["tier"],
+        "deposit_address": p["deposit_address"],
+        "expected_amount": p["expected_amount"],
+        "value_received":  p["value_received"] or 0,
+        "txid":            p["txid"],
+        "confirmations":   p["confirmations"] or 0,
+    }
+
+
+# ---------------------------------------------------------------------------
+# User-initiated cancellation
+# ---------------------------------------------------------------------------
+class CancelSubRequest(BaseModel):
+    email: EmailStr
+
+
+@app.post("/subscribe/cancel")
+def subscribe_cancel(req: CancelSubRequest) -> dict:
+    """Cancel the user's active Paystack subscription. They keep access
+    until `tier_expires_at` — no partial refunds since they've already paid
+    for the current period."""
+    u = get_user_by_email(req.email.strip().lower())
+    if not u:
+        raise HTTPException(404, detail="user not found")
+    sub_code = u.get("paystack_subscription_code")
+    if not sub_code:
+        raise HTTPException(400, detail="no active subscription on file")
+
+    try:
+        # Paystack needs the email_token from the subscription record.
+        sub = fetch_subscription(sub_code)
+        email_token = sub.get("email_token")
+        if not email_token:
+            raise HTTPException(502, detail="paystack did not return email_token")
+        disable_subscription(sub_code, email_token)
+    except Exception as e:
+        raise HTTPException(502, detail=f"paystack cancel failed: {e}")
+
+    log_event(email=req.email, event_type="subscription_cancelled",
+              event_data=f"sub_code={sub_code}")
+    return {"ok": True, "message": "Cancellation submitted. You keep access until your renewal date."}
+
+
+# ---------------------------------------------------------------------------
+# Admin: sweep expired subscriptions (called from Vercel Cron)
+# ---------------------------------------------------------------------------
+@app.post("/admin/sweep_expired_subs")
+def admin_sweep_expired_subs(x_admin_token: str = Header(default="")) -> dict:
+    """Downgrade any user whose `tier_expires_at` has passed. Idempotent —
+    safe to run hourly. Wired into the same Vercel Cron token as /admin/refresh."""
+    from datetime import datetime, timezone
+    from nigeria.db import get_conn, IS_POSTGRES
+
+    expected = os.getenv("ADMIN_TOKEN", "").strip()
+    if not expected:
+        raise HTTPException(500, detail="ADMIN_TOKEN not configured")
+    if x_admin_token != expected:
+        raise HTTPException(401, detail="invalid admin token")
+
+    now_iso = datetime.now(timezone.utc).isoformat()
+    downgraded: list[str] = []
+    with get_conn() as c:
+        placeholder = "%s" if IS_POSTGRES else "?"
+        rows = c.execute(
+            f"SELECT email FROM users "
+            f"WHERE tier IN ('silver','gold','diamond') "
+            f"AND tier_expires_at IS NOT NULL "
+            f"AND tier_expires_at < {placeholder}",
+            (now_iso,),
+        ).fetchall()
+        for r in rows:
+            email = r["email"] if isinstance(r, dict) or hasattr(r, "keys") else r[0]
+            c.execute(
+                f"UPDATE users SET tier = 'waitlist' WHERE email = {placeholder}",
+                (email,),
+            )
+            downgraded.append(email)
+            log_event(email=email, event_type="tier_expired_downgrade",
+                      event_data=f"expired_at={now_iso}")
+    return {"ok": True, "downgraded": len(downgraded), "emails": downgraded[:20]}
+
+
+@app.post("/admin/send_renewal_reminders")
+def admin_send_renewal_reminders(x_admin_token: str = Header(default="")) -> dict:
+    """Email USDT-tier users whose expiry is 6-8 days away so they can top up
+    before they lose access. Paystack users auto-renew, so we skip them.
+
+    Wired into a daily Vercel Cron. Idempotent-ish — the 6-8 day window means
+    we send at most twice per user per cycle (Wed + Thu on a 32-day cycle),
+    and the log_event trail lets us de-dupe further if it becomes noisy.
+    """
+    from datetime import datetime, timedelta, timezone
+    from nigeria.db import get_conn, IS_POSTGRES
+
+    expected = os.getenv("ADMIN_TOKEN", "").strip()
+    if not expected:
+        raise HTTPException(500, detail="ADMIN_TOKEN not configured")
+    if x_admin_token != expected:
+        raise HTTPException(401, detail="invalid admin token")
+
+    now = datetime.now(timezone.utc)
+    window_start = (now + timedelta(days=6)).isoformat()
+    window_end = (now + timedelta(days=8)).isoformat()
+    reminded: list[str] = []
+    with get_conn() as c:
+        placeholder = "%s" if IS_POSTGRES else "?"
+        rows = c.execute(
+            f"SELECT email, tier, tier_expires_at FROM users "
+            f"WHERE tier IN ('silver','gold','diamond') "
+            f"AND tier_expires_at IS NOT NULL "
+            f"AND tier_expires_at BETWEEN {placeholder} AND {placeholder} "
+            # Only remind users whose last payment was via crypto (Paystack
+            # subs auto-renew, so a reminder would be misleading).
+            f"AND paystack_last_reference LIKE 'crypto:%%'",
+            (window_start, window_end),
+        ).fetchall()
+        for r in rows:
+            email = r["email"] if isinstance(r, dict) or hasattr(r, "keys") else r[0]
+            tier = r["tier"] if isinstance(r, dict) or hasattr(r, "keys") else r[1]
+            expires = r["tier_expires_at"] if isinstance(r, dict) or hasattr(r, "keys") else r[2]
+            try:
+                days_remaining = max(0, (datetime.fromisoformat(expires.replace("Z", "+00:00")) - now).days)
+            except Exception:
+                days_remaining = 7
+            sent = False
+            try:
+                sent = email_renewal_reminder(
+                    to_email=email, tier=tier, days_remaining=days_remaining, expires_at=expires,
+                )
+            except Exception as e:
+                print(f"[renewal] send to {email} failed: {e}")
+            if sent:
+                reminded.append(email)
+                log_event(email=email, event_type="renewal_reminder_sent",
+                          event_data=f'{{"tier":"{tier}","days_remaining":{days_remaining}}}')
+    return {"ok": True, "reminded": len(reminded), "emails": reminded[:20]}
