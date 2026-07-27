@@ -1,19 +1,23 @@
 "use client";
 
 import Link from "next/link";
+import { whatsappLink, SUPPORT_EMAIL, WA_TEMPLATES } from "@/lib/whatsapp";
 
 /**
- * Professional site footer.
+ * Premium site footer — same design language as the More sheet, account
+ * dashboard, and picks/coach/accumulator heroes.
  *
- * Structured for both desktop and mobile:
- *   - Brand mark + tagline
- *   - Compact legal disclosure (not-a-bookmaker) so registrars/regulators
- *     can see the disclaimer without scrolling
- *   - Single contact CTA
- *   - Nav row (About / Terms / Privacy / Track record)
- *   - Copyright meta row with founder + CAC status, stacked on mobile
- *     so nothing wraps awkwardly
+ * Structure:
+ *   - Top gradient divider (green → gold sunset, matches brand)
+ *   - Brand column: logo mark + tagline + trust chips (bookmaker disclaimer)
+ *   - Product column: primary destinations
+ *   - Support column: contact channels + feedback
+ *   - Compact copyright bar with founder + CAC status
+ *
+ * Mobile-first — column grid stacks on small screens, everything below the
+ * 48px hit-target threshold.
  */
+
 export function Footer() {
   const openFeedback = () => {
     if (typeof window !== "undefined") {
@@ -22,59 +26,104 @@ export function Footer() {
   };
 
   return (
-    <footer className="border-t border-outline-subtle mt-10 md:mt-16 pt-8 pb-6 text-ink-tertiary text-caption">
-      <div className="max-w-4xl mx-auto px-4 space-y-6">
-        {/* Brand + tagline */}
-        <div className="text-center space-y-1.5">
-          <div className="inline-flex items-center gap-2 font-display font-bold text-body text-ink-primary">
-            <span>💰</span>
-            <span>BankerAI</span>
+    <footer className="relative mt-16 md:mt-24 pt-12 pb-8 text-ink-tertiary text-caption">
+      {/* Gradient hairline divider — brand green fading through to gold */}
+      <div
+        className="absolute inset-x-0 top-0 h-px pointer-events-none"
+        style={{
+          background:
+            "linear-gradient(90deg, transparent 0%, rgba(34,197,94,0.35) 25%, rgba(250,204,21,0.35) 75%, transparent 100%)",
+        }}
+        aria-hidden="true"
+      />
+      {/* Soft aurora glow so the footer surface feels lit from above */}
+      <div
+        className="absolute inset-x-0 top-0 h-32 pointer-events-none opacity-40 -z-10"
+        style={{
+          background:
+            "radial-gradient(ellipse 60% 100% at 50% 0%, rgba(34,197,94,0.08) 0%, transparent 70%)",
+        }}
+        aria-hidden="true"
+      />
+
+      <div className="max-w-6xl mx-auto px-4 space-y-10">
+        {/* ---- Top row: 4-column grid ---- */}
+        <div className="grid gap-8 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+          {/* Brand column */}
+          <div className="space-y-4">
+            <Link href="/" className="inline-flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-xl bg-gradient-brand grid place-items-center text-white text-xl font-bold shadow-glow-brand">
+                💰
+              </div>
+              <div className="font-display font-extrabold text-lg text-ink-primary tracking-tight">
+                BankerAI
+              </div>
+            </Link>
+            <p className="text-body-sm text-ink-secondary leading-relaxed max-w-sm">
+              AI-powered football predictions across 34 leagues. Built in Lagos
+              for Naija punters. Transparent track record, no gut feels.
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              <TrustChip label="Not a bookmaker" tone="green" />
+              <TrustChip label="Paystack secured" tone="gold" />
+              <TrustChip label="18+" tone="neutral" />
+            </div>
           </div>
-          <div className="text-ink-secondary max-w-md mx-auto leading-relaxed">
-            AI-powered football prediction subscription service.
-            For entertainment and educational purposes only. 18+.
-          </div>
+
+          {/* Product column */}
+          <FooterCol title="Product">
+            <FooterLink href="/picks">Today's Picks</FooterLink>
+            <FooterLink href="/predict">Predictor</FooterLink>
+            <FooterLink href="/coach">AI Coach</FooterLink>
+            <FooterLink href="/accumulator">Accumulator</FooterLink>
+            <FooterLink href="/track-record">Track record</FooterLink>
+          </FooterCol>
+
+          {/* Company column */}
+          <FooterCol title="Company">
+            <FooterLink href="/about">About</FooterLink>
+            <FooterLink href="/help">Help centre</FooterLink>
+            <FooterLink href="/leaderboard">Leaderboard</FooterLink>
+            <FooterLink href="/#pricing">Pricing</FooterLink>
+          </FooterCol>
+
+          {/* Support column */}
+          <FooterCol title="Support">
+            <FooterAction
+              icon="💬"
+              onClick={openFeedback}
+              label="Send feedback"
+            />
+            <FooterAction
+              icon="📱"
+              href={whatsappLink(WA_TEMPLATES.general)}
+              external
+              label="WhatsApp"
+            />
+            <FooterAction
+              icon="✉️"
+              href={`mailto:${SUPPORT_EMAIL}`}
+              label="Email us"
+            />
+          </FooterCol>
         </div>
 
-        {/* Legal identity strip */}
-        <div className="max-w-2xl mx-auto text-center text-ink-muted leading-relaxed">
-          <b className="text-ink-secondary">Not a bookmaker.</b> We do not accept, hold, or process bets. Not a licensed
-          gambling operator (no NLRC/SGP/LSLGA licence — none required). Not a financial adviser.
-          Payments processed by Paystack.
+        {/* ---- Legal identity strip ---- */}
+        <div className="rounded-2xl border border-outline-subtle bg-surface-raised/40 backdrop-blur-sm p-4 text-caption text-ink-tertiary leading-relaxed">
+          <b className="text-ink-secondary">Not a bookmaker.</b>{" "}
+          We do not accept, hold, or process bets. Not a licensed gambling operator
+          (no NLRC / SGP / LSLGA licence — none required). Not a financial adviser.
+          Payments processed by <b className="text-ink-secondary">Paystack</b>.
+          For entertainment and educational purposes only.
         </div>
 
-        {/* Contact CTA */}
-        <div className="flex justify-center">
-          <button
-            onClick={openFeedback}
-            aria-label="Contact BankerAI"
-            className="inline-flex items-center gap-1.5 bg-ng-green/10 border border-ng-green/40 text-ng-green-light hover:brightness-125 font-semibold px-4 py-2 rounded-full transition-all"
-          >
-            <span>💬</span>
-            <span>Contact us · send feedback</span>
-          </button>
-        </div>
-
-        {/* Nav */}
-        <nav className="flex flex-wrap justify-center items-center gap-x-4 gap-y-2 text-ink-tertiary">
-          <Link href="/about"        className="hover:text-ink-primary transition-colors">About</Link>
-          <span className="text-ink-muted">·</span>
-          <Link href="/terms"        className="hover:text-ink-primary transition-colors">Terms</Link>
-          <span className="text-ink-muted">·</span>
-          <Link href="/privacy"      className="hover:text-ink-primary transition-colors">Privacy</Link>
-          <span className="text-ink-muted">·</span>
-          <Link href="/track-record" className="hover:text-ink-primary transition-colors">🔍 Track record</Link>
-        </nav>
-
-        {/* Copyright meta — kept low-key. Founder name lives on /about so it
-            stays discoverable for regulators/registrars without being in every
-            user's face on every page. */}
-        <div className="pt-4 border-t border-outline-subtle text-center text-ink-muted">
-          <div className="flex flex-col sm:flex-row sm:justify-center sm:items-center sm:gap-3 gap-1">
+        {/* ---- Bottom bar ---- */}
+        <div className="pt-6 border-t border-outline-subtle/60 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 text-caption">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-muted">
             <span>© 2026 BankerAI</span>
-            <span className="hidden sm:inline text-ink-muted">·</span>
+            <span className="opacity-40" aria-hidden="true">·</span>
             <span>Lagos, Nigeria</span>
-            <span className="hidden sm:inline text-ink-muted">·</span>
+            <span className="opacity-40" aria-hidden="true">·</span>
             <span
               className="italic"
               title="Corporate Affairs Commission registration in progress — RC number will be published here once issued."
@@ -82,13 +131,114 @@ export function Footer() {
               CAC registration pending
             </span>
           </div>
-          <div className="mt-2">
-            <Link href="/about" className="hover:text-ink-primary transition-colors">
-              Company info
-            </Link>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-tertiary">
+            <Link href="/terms"   className="hover:text-ink-primary transition-colors">Terms</Link>
+            <span className="opacity-40" aria-hidden="true">·</span>
+            <Link href="/privacy" className="hover:text-ink-primary transition-colors">Privacy</Link>
+            <span className="opacity-40" aria-hidden="true">·</span>
+            <Link href="/about"   className="hover:text-ink-primary transition-colors">Company info</Link>
           </div>
         </div>
       </div>
     </footer>
+  );
+}
+
+/* ------------------------------------------------------------------ Column */
+
+function FooterCol({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-3">
+      <div className="text-caption text-ink-tertiary uppercase tracking-widest font-bold">
+        {title}
+      </div>
+      <ul className="space-y-2">{children}</ul>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- FooterLink */
+
+function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <li>
+      <Link
+        href={href}
+        className="inline-block text-body-sm text-ink-secondary hover:text-ink-primary hover:translate-x-0.5 transition-all duration-200"
+      >
+        {children}
+      </Link>
+    </li>
+  );
+}
+
+/* -------------------------------------------------------------- FooterAction */
+
+interface FooterActionProps {
+  icon: string;
+  label: string;
+  href?: string;
+  onClick?: () => void;
+  external?: boolean;
+}
+
+function FooterAction({ icon, label, href, onClick, external }: FooterActionProps) {
+  const cls =
+    "group inline-flex items-center gap-2 text-body-sm text-ink-secondary hover:text-ink-primary transition-colors duration-200 min-h-[36px]";
+  const iconTile = (
+    <span
+      aria-hidden="true"
+      className="shrink-0 w-7 h-7 rounded-lg bg-surface-hover border border-outline-subtle grid place-items-center text-caption group-hover:border-ng-green/40 group-hover:bg-ng-green/10 transition-colors"
+    >
+      {icon}
+    </span>
+  );
+  const content = (
+    <>
+      {iconTile}
+      <span>{label}</span>
+    </>
+  );
+
+  if (onClick) {
+    return (
+      <li>
+        <button onClick={onClick} className={cls}>
+          {content}
+        </button>
+      </li>
+    );
+  }
+  if (href) {
+    if (external) {
+      return (
+        <li>
+          <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>
+            {content}
+          </a>
+        </li>
+      );
+    }
+    return (
+      <li>
+        <Link href={href} className={cls}>{content}</Link>
+      </li>
+    );
+  }
+  return null;
+}
+
+/* ----------------------------------------------------------------- TrustChip */
+
+function TrustChip({ label, tone }: { label: string; tone: "green" | "gold" | "neutral" }) {
+  const cls = tone === "green"
+    ? "bg-ng-green/10 border-ng-green/30 text-ng-green-light"
+    : tone === "gold"
+      ? "bg-gold/10 border-gold/30 text-gold"
+      : "bg-surface-hover border-outline-subtle text-ink-secondary";
+  return (
+    <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase tracking-widest ${cls}`}>
+      {label}
+    </span>
   );
 }
