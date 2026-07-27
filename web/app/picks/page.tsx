@@ -38,6 +38,16 @@ function matchesMarketFamilies(pick: Pick, activeKeys: string[]): boolean {
   return activeKeys.some((k) => MARKET_FAMILIES.find((f) => f.key === k)?.match(m));
 }
 
+function labelForTier(tier: string): string {
+  switch (tier) {
+    case "diamond":  return "Diamond";
+    case "gold":     return "Gold";
+    case "silver":   return "Silver";
+    case "free":     return "Free";
+    default:         return "Waitlist";
+  }
+}
+
 /** Human-readable "updated N ago" — small, live-updating chip that never lies. */
 function formatFreshness(fetchedAt: Date | null): string | null {
   if (!fetchedAt) return null;
@@ -62,8 +72,26 @@ export default function PicksPage() {
   const [activeLeagues, setActiveLeagues] = useState<string[]>([]);
   const [fetchedAt, setFetchedAt] = useState<Date | null>(null);
   const [freshnessTick, setFreshnessTick] = useState(0);
+  // Tier is fetched separately via /me so we never fall through to the
+  // Waitlist banner while a paid user's /picks response is in flight or
+  // returns something stale. null = not yet resolved.
+  const [meTier, setMeTier] = useState<{ tier: string; label: string } | null>(null);
 
   useEffect(() => { setHasPrefs(hasPreferences()); }, []);
+
+  useEffect(() => {
+    if (!user?.email) { setMeTier(null); return; }
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
+    fetch(`${apiUrl.replace(/\/$/, "")}/me?email=${encodeURIComponent(user.email)}`, { cache: "no-store" })
+      .then((r) => r.ok ? r.json() : null)
+      .then((d) => {
+        if (!d) return;
+        const raw = (d.tier || "waitlist").toString().trim().toLowerCase();
+        const valid = ["waitlist", "free", "silver", "gold", "diamond"].includes(raw) ? raw : "waitlist";
+        setMeTier({ tier: valid, label: d.tier_label || labelForTier(valid) });
+      })
+      .catch(() => {});
+  }, [user?.email]);
 
   useEffect(() => {
     setRawPicks(null);
@@ -130,8 +158,20 @@ export default function PicksPage() {
   const scored = picks.filter((p) => p.correct !== null).length;
   const correct = picks.filter((p) => p.correct).length;
 
-  const tier = envelope?.tier || "waitlist";
-  const tierLimit = envelope?.tier_limit ?? 3;
+  // Prefer /me (fetched via its own dedicated useEffect above) as the tier
+  // source of truth. The /picks envelope's tier lags on paid users when the
+  // picks fetch races the session — that's why a Diamond user was seeing
+  // 'Waitlist · 3 picks/day' until the picks call resolved.
+  const envelopeTier = envelope?.tier ? envelope.tier.toString().trim().toLowerCase() : null;
+  const tier = meTier?.tier || envelopeTier || (user?.email ? "loading" : "waitlist");
+  const tierResolved = tier !== "loading";
+  const tierLimit = tier === "diamond" ? 25
+    : tier === "gold"    ? 25
+    : tier === "silver"  ? 10
+    : envelope?.tier_limit ?? 3;
+  const tierLabel = meTier?.label
+    ?? envelope?.tier_label
+    ?? (tier === "loading" ? "Loading…" : labelForTier(tier));
   const isPaid = tier === "silver" || tier === "gold" || tier === "diamond";
   const nextTierUp = tier === "waitlist" || tier === "free"
     ? { key: "silver",  label: "Silver",  picks: 10, price: "₦1,500/mo" }
@@ -167,25 +207,45 @@ export default function PicksPage() {
       {/* Tier + Live Coverage cards */}
       <div className="grid gap-3 md:grid-cols-2">
         <div className="rounded-2xl border border-outline-subtle bg-surface-raised/70 backdrop-blur-sm p-4 flex items-center gap-3">
-          <div className={`shrink-0 w-11 h-11 rounded-xl grid place-items-center font-bold text-lg ${
-            isPaid ? "bg-gradient-brand text-white shadow-glow-brand" : "bg-surface-hover text-ink-secondary border border-outline-subtle"
+          <div className={`shrink-0 w-11 h-11 rounded-xl grid place-items-center font-bold text-lg transition-colors ${
+            !tierResolved
+              ? "bg-surface-hover text-ink-tertiary animate-pulse"
+              : tier === "diamond"
+                ? "bg-gradient-to-br from-cyan-200 via-cyan-300 to-cyan-500 text-white shadow-[0_0_28px_-4px_rgba(103,232,249,0.35)]"
+                : tier === "gold"
+                  ? "bg-gradient-to-br from-amber-300 via-gold to-amber-500 text-white shadow-glow-gold"
+                  : tier === "silver"
+                    ? "bg-gradient-to-br from-slate-300 via-slate-400 to-slate-600 text-white shadow-lg"
+                    : "bg-surface-hover text-ink-secondary border border-outline-subtle"
           }`}>
-            {isPaid ? "💎" : "○"}
+            {!tierResolved ? "…" : tier === "diamond" ? "💎" : tier === "gold" ? "🏆" : tier === "silver" ? "🥈" : "○"}
           </div>
           <div className="flex-1 min-w-0">
             <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold">
               Current plan
             </div>
             <div className="font-semibold text-ink-primary truncate">
-              {envelope?.tier_label || "Waitlist / Free"} · {tierLimit} picks/day
+              {!tierResolved ? (
+                <span className="inline-block w-40 h-4 bg-surface-hover rounded animate-pulse align-middle" />
+              ) : (
+                <>{tierLabel} · {tierLimit} picks/day</>
+              )}
             </div>
           </div>
-          {nextTierUp && (
+          {tierResolved && nextTierUp && (
             <Link
               href={`/subscribe/${nextTierUp.key}`}
               className="shrink-0 text-caption bg-gradient-brand text-white font-semibold px-3 py-2 rounded-lg shadow-glow-brand hover:brightness-110 active:scale-[0.96] transition-all"
             >
               Upgrade →
+            </Link>
+          )}
+          {tierResolved && !nextTierUp && isPaid && (
+            <Link
+              href="/account"
+              className="shrink-0 text-caption border border-outline-subtle hover:border-ng-green/40 text-ink-primary font-semibold px-3 py-2 rounded-lg transition-all active:scale-[0.96]"
+            >
+              Manage →
             </Link>
           )}
         </div>
