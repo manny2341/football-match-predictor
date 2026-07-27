@@ -165,7 +165,7 @@ export default function Home() {
       <Reveal>
         <section className="py-12 border-t border-outline-subtle">
           <div className="flex flex-wrap items-baseline justify-between mb-2 gap-3">
-            <h2 className="font-display text-h1 font-bold">📊 Real backtest — last matchday</h2>
+            <h2 className="font-display text-h1 font-bold">📊 Last matchday — how the model actually did</h2>
             <a href="/track-record" className="text-ng-green-light hover:underline text-body-sm font-semibold">
               🔍 See full track record →
             </a>
@@ -181,7 +181,7 @@ export default function Home() {
             <EmptyState
               kind="picks"
               title="No picks to show"
-              subtitle="The backtest didn't return any picks — check back later."
+              subtitle="No graded picks to show right now — check back after the next matchday."
             />
           ) : (
             <div className="space-y-3">

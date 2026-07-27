@@ -26,7 +26,7 @@ export function deriveReasons(p: Pick): EnrichedReason[] {
 
   // 1. Confidence band — always first.
   const tier =
-    pct >= 80 ? { label: "top-tier", note: "very rarely misses on backtests" }
+    pct >= 80 ? { label: "top-tier", note: "very rarely misses in our historical results" }
     : pct >= 65 ? { label: "strong",     note: "cleared our medium-risk filter" }
     : pct >= 50 ? { label: "moderate",   note: "positive expected value but not a lock" }
     :             { label: "long-shot",  note: "priced for value, not certainty" };

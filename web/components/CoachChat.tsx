@@ -82,6 +82,14 @@ const QUICK_FOLLOWUPS = [
   "What's the risk here?",
 ];
 
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
+
+interface CoachQuota {
+  tier_label: string;
+  coach_today: number;
+  coach_daily_limit: number;
+}
+
 export function CoachChat({
   matchContext,
   starterPrompts,
@@ -93,6 +101,7 @@ export function CoachChat({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const autoSentRef = useRef(false);
+  const [quota, setQuota] = useState<CoachQuota | null>(null);
 
   // Voice input state — recording, transcribing, error surfacing.
   const [recording, setRecording] = useState(false);
@@ -119,6 +128,25 @@ export function CoachChat({
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages]);
+
+  // Fetch coach quota so the header can show "N/M questions left today".
+  // Re-runs when a message completes so the counter stays honest.
+  useEffect(() => {
+    if (!user?.email) { setQuota(null); return; }
+    if (status === "streaming" || status === "submitted") return;
+    fetch(`${API_BASE}/me?email=${encodeURIComponent(user.email)}`, { cache: "no-store" })
+      .then((r) => r.ok ? r.json() : null)
+      .then((d) => {
+        if (d && typeof d.coach_daily_limit === "number") {
+          setQuota({
+            tier_label: d.tier_label,
+            coach_today: d.coach_today ?? 0,
+            coach_daily_limit: d.coach_daily_limit,
+          });
+        }
+      })
+      .catch(() => {});
+  }, [user?.email, status]);
 
   // Auto-send the initial message once, once the user is confirmed logged in.
   // Guard with autoSentRef so React StrictMode double-invoke doesn't send twice.
@@ -264,17 +292,42 @@ export function CoachChat({
 
   return (
     <div className="card p-0 overflow-hidden flex flex-col">
-      {/* Header — shown when we have match context so users know what's loaded */}
-      {matchContext?.home && matchContext?.away && (
+      {/* Header — shown when we have match context and/or a coach quota to surface */}
+      {(matchContext?.home && matchContext?.away) || quota ? (
         <div className="px-4 py-3 bg-gradient-to-r from-gold/10 to-transparent border-b border-outline-subtle">
-          <div className="flex items-center gap-2">
-            <span className="text-caption text-gold font-bold uppercase tracking-widest">📍 Match loaded</span>
-            <span className="text-body-sm text-ink-primary font-semibold ml-auto">
-              {matchContext.home} <span className="text-ink-tertiary">vs</span> {matchContext.away}
-            </span>
+          <div className="flex items-center gap-3 flex-wrap">
+            {matchContext?.home && matchContext?.away ? (
+              <>
+                <span className="text-caption text-gold font-bold uppercase tracking-widest">📍 Match loaded</span>
+                <span className="text-body-sm text-ink-primary font-semibold">
+                  {matchContext.home} <span className="text-ink-tertiary">vs</span> {matchContext.away}
+                </span>
+              </>
+            ) : (
+              <span className="text-caption text-gold font-bold uppercase tracking-widest">🤖 The Coach</span>
+            )}
+            {quota && (() => {
+              const left = Math.max(0, quota.coach_daily_limit - quota.coach_today);
+              const tone = left === 0
+                ? "bg-danger/15 border-danger/40 text-danger"
+                : left <= 3
+                  ? "bg-gold/15 border-gold/40 text-gold"
+                  : "bg-ng-green/10 border-ng-green/30 text-ng-green-light";
+              const label = quota.coach_daily_limit === 0
+                ? "Upgrade to unlock"
+                : left === 0
+                  ? "Daily limit reached"
+                  : `${left}/${quota.coach_daily_limit} questions left today`;
+              return (
+                <span className={`ml-auto text-caption font-semibold px-2.5 py-1 rounded-full border ${tone}`}
+                      title={`${quota.tier_label} plan · resets 00:00 UTC`}>
+                  {label}
+                </span>
+              );
+            })()}
           </div>
         </div>
-      )}
+      ) : null}
 
       {/* Message viewport */}
       <div

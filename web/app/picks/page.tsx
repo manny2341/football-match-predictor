@@ -199,23 +199,29 @@ export default function PicksPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-3 items-center mb-6">
+      {/* Compact control bar — mode, date, and filters live on one row so
+          the actual picks appear above the fold, not seven cards down. */}
+      <div className="flex flex-wrap gap-2 items-center mb-3">
         <div className="flex gap-1 p-1 card">
-          {(["backtest", "upcoming"] as const).map((m) => (
-            <button key={m} onClick={() => setMode(m)}
+          {([
+            { key: "upcoming", label: "Upcoming picks" },
+            { key: "backtest", label: "Recent results" },
+          ] as const).map((m) => (
+            <button key={m.key} onClick={() => setMode(m.key)}
               className={`px-3 py-1 rounded text-body-sm transition-colors ${
-                mode === m ? "bg-gradient-brand text-white font-semibold" : "text-ink-secondary hover:text-ink-primary"
+                mode === m.key ? "bg-gradient-brand text-white font-semibold" : "text-ink-secondary hover:text-ink-primary"
               }`}>
-              {m}
+              {m.label}
             </button>
           ))}
         </div>
-        <label className="text-body-sm text-ink-secondary">
-          Count: {" "}
-          <input type="range" min={3} max={20} value={n} onChange={(e) => setN(+e.target.value)}
-            className="align-middle w-32 accent-ng-green" />
-          <span className="ml-2 font-semibold text-ink-primary">{n}</span>
-        </label>
+        {mode === "upcoming" && (
+          <FixtureDateFilter
+            value={dateFilter}
+            onChange={setDateFilter}
+            counts={dateFilterCounts}
+          />
+        )}
         {scored > 0 && (
           <span className="ml-auto text-body-sm text-gold font-semibold">
             📊 {correct}/{scored} correct
@@ -223,20 +229,17 @@ export default function PicksPage() {
         )}
       </div>
 
-      {mode === "upcoming" && (
-        <div className="mb-4">
-          <div className="text-caption text-ink-tertiary mb-2">When are you betting?</div>
-          <FixtureDateFilter
-            value={dateFilter}
-            onChange={setDateFilter}
-            counts={dateFilterCounts}
-          />
-        </div>
-      )}
-
-      <div className="flex items-center justify-between text-caption text-ink-tertiary mb-4">
-        <div>Your feed: <span className="text-ink-secondary">{prefSummary}</span></div>
-        <Link href="/settings" className="hover:text-ink-primary">⚙️ Change</Link>
+      {/* Meta row: feed summary + count slider + change link — small text, one line. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-ink-tertiary mb-3">
+        <span>Your feed: <span className="text-ink-secondary">{prefSummary}</span></span>
+        <span className="opacity-40">·</span>
+        <label className="inline-flex items-center gap-1.5">
+          Show
+          <input type="range" min={3} max={20} value={n} onChange={(e) => setN(+e.target.value)}
+            className="align-middle w-20 accent-ng-green" />
+          <span className="font-semibold text-ink-secondary">{n} picks</span>
+        </label>
+        <Link href="/settings" className="ml-auto hover:text-ink-primary">⚙️ Change feed</Link>
       </div>
 
       {/* Advanced filters — persist within the session, not to localStorage */}

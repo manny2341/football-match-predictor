@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api, type League } from "@/lib/api";
-import { seasonStatus, seasonResumeLabel } from "@/lib/season";
 import {
   loadPreferences, savePreferences,
   RISK_BANDS, MARKET_LABELS,
@@ -146,37 +145,22 @@ export default function SettingsPage() {
       <section className="card p-6">
         <h2 className="text-xl font-semibold mb-1">Favourite leagues</h2>
         <p className="text-neutral-500 text-sm mb-4">
-          Pick any — leave empty to see picks from all 24 leagues. Off-season leagues are dimmed;
-          they'll show real fixtures again when their season starts.
+          Pick any — leave empty to see picks from all 24 leagues.
         </p>
         <div className="flex flex-wrap gap-2">
           {leagues.map((l) => {
             const on = prefs.favourite_leagues.includes(l.code);
-            const status = seasonStatus(l.code);
-            const off = status === "off_season";
-            const resume = seasonResumeLabel(l.code);
             return (
               <button
                 key={l.code}
                 onClick={() => update("favourite_leagues",
                                      toggle(prefs.favourite_leagues, l.code))}
-                title={off ? `Off-season — returns ${resume || "soon"}` : undefined}
-                className={`px-3 py-2 rounded-full border text-sm transition-colors ${
-                  on
-                    ? off
-                      ? "bg-ng-green/60 border-ng-green/60 text-white/85"
-                      : "bg-ng-green border-ng-green text-white"
-                    : off
-                      ? "border-bg-border/50 text-neutral-500 opacity-60 hover:opacity-80"
-                      : "border-bg-border text-neutral-400 hover:border-neutral-500"
+                className={`px-3 py-2 rounded-full border text-sm ${
+                  on ? "bg-ng-green border-ng-green text-white"
+                     : "border-bg-border text-neutral-400 hover:border-neutral-500"
                 }`}
               >
                 {l.flag} {l.name}
-                {off && (
-                  <span className="ml-1.5 text-[10px] uppercase tracking-wider opacity-80">
-                    · off · returns {resume}
-                  </span>
-                )}
               </button>
             );
           })}

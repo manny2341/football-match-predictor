@@ -725,12 +725,15 @@ def admin_refresh(
 @app.get("/me")
 def me(email: str) -> dict:
     """Look up a user by their Supabase-auth email. Returns tier + referral
-    info + free-tier daily quota so the client can render badges and
-    proactively surface remaining predictions before the user submits."""
+    info + free-tier daily quota + Coach LLM quota so the client can render
+    badges and proactively surface remaining predictions and coach questions
+    before the user submits."""
     u = get_user_by_email(email)
     tier = (u.get("tier") if u else None) or ("free" if not u else "waitlist")
     is_paid = tier in PAID_TIERS
     used_today = 0 if is_paid else count_events_today(email=email, event_type="predict_call")
+    coach_limit = LLM_QUOTAS.get("coach_call", {}).get(tier, 0)
+    coach_used = count_events_today(email=email, event_type="coach_call")
     return {
         "exists":            u is not None,
         "tier":              tier,
@@ -739,6 +742,8 @@ def me(email: str) -> dict:
         "referral_code":     u.get("referral_code") if u else None,
         "predicts_today":    used_today,
         "predicts_daily_limit": None if is_paid else FREE_PREDICT_DAILY_LIMIT,
+        "coach_today":       coach_used,
+        "coach_daily_limit": coach_limit,
     }
 
 

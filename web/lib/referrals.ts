@@ -52,6 +52,6 @@ export function buildReferralLink(code: string): string {
 
 export function buildWhatsAppShare(code: string): string {
   const link = buildReferralLink(code);
-  const msg = `🚀 Ehen! Check out BankerAI — AI football tips for Nigeria. Real backtest, 24 leagues, no wahala. Use my invite: ${link}`;
+  const msg = `🚀 Ehen! Check out BankerAI — AI football tips for Nigeria. Verified track record, 24 leagues, no wahala. Use my invite: ${link}`;
   return `https://wa.me/?text=${encodeURIComponent(msg)}`;
 }
