@@ -76,6 +76,10 @@ export default function AccountPage() {
   const [myCode, setMyCode] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [me, setMe] = useState<MeResponse | null>(null);
+  // "pending" → /me still in flight, "ok" → resolved, "error" → fetch failed.
+  // Gating the dashboard on this prevents the Free/waitlist skeleton from
+  // rendering under a paid user while their tier is still loading.
+  const [meState, setMeState] = useState<"pending" | "ok" | "error">("pending");
 
   useEffect(() => {
     if (!loading && !user) router.replace("/login?next=/account");
@@ -87,12 +91,29 @@ export default function AccountPage() {
 
   useEffect(() => {
     if (!user?.email) return;
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
-    fetch(`${apiUrl.replace(/\/$/, "")}/me?email=${encodeURIComponent(user.email)}`)
+    setMeState("pending");
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
+    fetch(`${apiUrl.replace(/\/$/, "")}/me?email=${encodeURIComponent(user.email)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: MeResponse | null) => { if (d) setMe(d); })
-      .catch(() => {});
+      .then((d: MeResponse | null) => {
+        if (d) { setMe(d); setMeState("ok"); }
+        else { setMeState("error"); }
+      })
+      .catch((err) => {
+        console.error("[/account] /me fetch failed", err);
+        setMeState("error");
+      });
   }, [user?.email]);
+
+  function retryMe() {
+    if (!user?.email) return;
+    setMeState("pending");
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
+    fetch(`${apiUrl.replace(/\/$/, "")}/me?email=${encodeURIComponent(user.email)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d) { setMe(d); setMeState("ok"); } else { setMeState("error"); } })
+      .catch(() => setMeState("error"));
+  }
 
   async function signOut() {
     setSigningOut(true);
@@ -114,11 +135,66 @@ export default function AccountPage() {
     );
   }
 
+  // Wait for /me before deciding which tier dashboard to render — otherwise
+  // a Gold/Diamond user briefly sees the Free dashboard while the tier fetch
+  // is in flight, which reads to them as "your plan reset to Free".
+  if (meState === "pending") {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-16 space-y-4">
+        <div className="h-8 w-64 bg-surface-hover/60 rounded-lg animate-pulse" />
+        <div className="h-40 bg-surface-hover/60 rounded-3xl animate-pulse" />
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          {[0,1,2,3,4,5].map((i) => (
+            <div key={i} className="h-24 bg-surface-hover/60 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (meState === "error") {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-4">
+        <div className="text-3xl">🛰️</div>
+        <div className="font-display text-h2 font-bold text-ink-primary">
+          We couldn't reach your account
+        </div>
+        <p className="text-ink-secondary text-body-sm max-w-md mx-auto">
+          Your session is fine — the server hiccuped while looking up your subscription.
+          Retry, and if it keeps failing, WhatsApp us.
+        </p>
+        <div className="flex items-center justify-center gap-2 flex-wrap">
+          <button
+            onClick={retryMe}
+            className="bg-gradient-brand text-white font-semibold px-5 py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 active:scale-[0.97] transition-all"
+          >
+            Retry
+          </button>
+          <a
+            href={whatsappLink(`Hi BankerAI — /me is failing for ${user.email}. Please check.`)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="border border-outline-strong text-ink-primary font-semibold px-5 py-2.5 rounded-xl hover:bg-surface-hover active:scale-[0.97] transition-all"
+          >
+            WhatsApp support
+          </a>
+        </div>
+      </div>
+    );
+  }
+
   const created = user.created_at ? new Date(user.created_at) : null;
   const lastSignIn = user.last_sign_in_at ? new Date(user.last_sign_in_at) : null;
   const referredBy = (user.user_metadata?.referred_by as string) || null;
 
-  const tierKey: DashboardTier = (me?.tier as DashboardTier) || "waitlist";
+  // Normalise + validate the tier so a stray "Gold" / "GOLD" / "silver "
+  // from the DB doesn't fall through to the waitlist dashboard.
+  const rawTier = (me?.tier || "waitlist").toString().trim().toLowerCase();
+  const tierKey: DashboardTier = (
+    ["waitlist", "free", "silver", "gold", "diamond"].includes(rawTier)
+      ? rawTier
+      : "waitlist"
+  ) as DashboardTier;
   const hero = TIER_HERO[tierKey] ?? TIER_HERO.waitlist;
   const tierConfig = tierByKey(tierKey === "waitlist" ? "free" : tierKey);
   const isPaid = tierKey === "silver" || tierKey === "gold" || tierKey === "diamond";
