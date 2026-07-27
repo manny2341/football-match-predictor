@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { api, type Pick } from "@/lib/api";
+import { api, type Pick, type League } from "@/lib/api";
 import {
   computeMetrics, computeSeries, filterByWindow,
   computeCommitmentHash,
@@ -25,6 +25,7 @@ export default function TrackRecordPage() {
   const [filter, setFilter] = useState<"all" | "wins" | "losses">("all");
   const [leagueFilter, setLeagueFilter] = useState<string>("all");
   const [dateRange, setDateRange] = useState<DateRangeKey>("all");
+  const [allLeagues, setAllLeagues] = useState<League[]>([]);
 
   useEffect(() => {
     api.picks({ mode: "backtest", n: 100 }).then((r) => setScoredPicks(r.picks)).catch(() => {});
@@ -32,6 +33,9 @@ export default function TrackRecordPage() {
       setUpcomingPicks(r.picks);
       setCommitmentHash(await computeCommitmentHash(r.picks));
     }).catch(() => {});
+    // Fetch the FULL supported-league list so the dropdown shows every league
+    // the model covers, not just the summer in-season ones with scored picks.
+    api.leagues().then(setAllLeagues).catch(() => {});
   }, []);
 
   // Apply the page-level filters (league + date range) to every downstream
@@ -52,7 +56,26 @@ export default function TrackRecordPage() {
   const series = useMemo(() => computeSeries(filteredScoped), [filteredScoped]);
   const monthly = useMemo(() => computeMonthlySeries(filteredScoped), [filteredScoped]);
 
-  const leagues = Array.from(new Set(scoredPicks.map((p) => p.league))).sort();
+  // League options for the filter — combine the full model registry with any
+  // codes that appear in scored picks (defensive: covers UCLQ/UELQ or similar
+  // cross-league codes the /leagues endpoint might not report). Codes with
+  // no scored picks yet are marked so users understand why 'No picks match'.
+  const leagueOptions = useMemo(() => {
+    const withScored = new Set(scoredPicks.map((p) => p.league));
+    const seen = new Map<string, { code: string; name: string; flag: string; hasScored: boolean }>();
+    for (const l of allLeagues) {
+      seen.set(l.code, { code: l.code, name: l.name, flag: l.flag, hasScored: withScored.has(l.code) });
+    }
+    // Cross-league codes (UCLQ/UELQ) show up in picks but not in api.leagues().
+    for (const code of withScored) {
+      if (!seen.has(code)) seen.set(code, { code, name: code, flag: "🌍", hasScored: true });
+    }
+    return [...seen.values()].sort((a, b) => {
+      // Sort with-picks first, then alphabetically by name.
+      if (a.hasScored !== b.hasScored) return a.hasScored ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    });
+  }, [allLeagues, scoredPicks]);
 
   // "Since launch" totals — everything we've ever published, including
   // pending picks that haven't been graded yet.
@@ -138,10 +161,25 @@ export default function TrackRecordPage() {
             value={leagueFilter}
             onChange={(e) => setLeagueFilter(e.target.value)}
           >
-            <option value="all">All leagues</option>
-            {leagues.map((l) => (
-              <option key={l} value={l}>{l}</option>
-            ))}
+            <option value="all">All leagues ({leagueOptions.length})</option>
+            {leagueOptions.some((l) => l.hasScored) && (
+              <optgroup label="With scored history">
+                {leagueOptions.filter((l) => l.hasScored).map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.flag} {l.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {leagueOptions.some((l) => !l.hasScored) && (
+              <optgroup label="No scored picks yet">
+                {leagueOptions.filter((l) => !l.hasScored).map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.flag} {l.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </div>
         <div className="flex items-center gap-2">
@@ -380,7 +418,9 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
               })}
               {displayed.length === 0 && (
                 <tr><td colSpan={7} className="p-6 text-center text-ink-tertiary">
-                  No picks match this filter. Try widening the range above.
+                  {leagueFilter !== "all" && !leagueOptions.find((l) => l.code === leagueFilter)?.hasScored
+                    ? <>No scored picks yet for this league. First real results land after opening weekend.</>
+                    : <>No picks match this filter. Try widening the range above.</>}
                 </td></tr>
               )}
             </tbody>
