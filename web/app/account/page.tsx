@@ -208,17 +208,37 @@ export default function AccountPage() {
   const toolkit = buildToolkit(tierKey, user.email || "");
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8 sm:py-10 space-y-8">
+    <div className={`relative max-w-4xl mx-auto px-4 py-8 sm:py-10 space-y-8 ${
+      isDiamond ? "diamond-dashboard" : ""
+    }`}>
+      {/* Diamond-only aurora background — subtle radial glow that sits behind
+          the whole page so the tier feels genuinely elevated, not just
+          re-skinned. Purely decorative. */}
+      {isDiamond && (
+        <div
+          className="fixed inset-0 -z-10 pointer-events-none opacity-40"
+          style={{
+            background:
+              "radial-gradient(ellipse 800px 400px at 50% 0%, rgba(103,232,249,0.10) 0%, transparent 60%), radial-gradient(ellipse 600px 300px at 50% 100%, rgba(250,204,21,0.06) 0%, transparent 60%)",
+          }}
+          aria-hidden="true"
+        />
+      )}
+
       {/* Hero */}
       <header className="space-y-2">
         <div className="flex items-center gap-2 flex-wrap">
-          <h1 className="font-display text-h1 font-extrabold text-ink-primary">
+          <h1 className={`font-display text-h1 font-extrabold ${
+            isDiamond
+              ? "bg-gradient-to-r from-cyan-100 via-white to-gold bg-clip-text text-transparent"
+              : "text-ink-primary"
+          }`}>
             {hero.emoji} {hero.displayLabel}
           </h1>
           {isPaid && (
             <span className={`inline-flex items-center gap-1.5 text-caption font-bold uppercase tracking-widest px-2 py-0.5 rounded-md border ${
               isDiamond
-                ? "bg-gold/15 text-gold border-gold/40"
+                ? "bg-cyan-500/10 text-cyan-200 border-cyan-300/40"
                 : "bg-ng-green/10 text-ng-green-light border-ng-green/40"
             }`}>
               {tierKey}

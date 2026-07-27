@@ -76,10 +76,58 @@ export function MembershipCard({
   const ringGlow = style.ringGlow;
 
   return (
-    <div className={`relative overflow-hidden rounded-3xl border border-outline-subtle ${gradient} p-5 shadow-xl`}>
+    <div className={`relative overflow-hidden rounded-3xl border ${
+      variant === "diamond" ? "border-cyan-400/30" : "border-outline-subtle"
+    } ${gradient} p-5 shadow-xl`}>
       <div className={`absolute -top-20 -right-16 w-56 h-56 rounded-full ${style.edgeGlow} opacity-15 blur-3xl pointer-events-none`} aria-hidden="true" />
       {(variant === "gold" || variant === "diamond") && (
         <div className={`absolute -bottom-24 -left-16 w-56 h-56 rounded-full ${variant === "diamond" ? "bg-gold" : "bg-amber-400"} opacity-10 blur-3xl pointer-events-none`} aria-hidden="true" />
+      )}
+      {/* Diamond-only decorations — aurora sweep + sparkle pattern so the
+          top tier reads as visibly premium at a glance, not just an accent
+          swap. Purely decorative, sits under the content via z-index. */}
+      {variant === "diamond" && (
+        <>
+          <div
+            className="absolute inset-x-0 top-0 h-24 opacity-30 pointer-events-none"
+            style={{
+              background:
+                "linear-gradient(135deg, rgba(103,232,249,0.35) 0%, rgba(250,204,21,0.15) 40%, transparent 75%)",
+            }}
+            aria-hidden="true"
+          />
+          <div className="absolute top-0 right-0 w-40 h-40 pointer-events-none opacity-40" aria-hidden="true">
+            <svg viewBox="0 0 160 160" className="w-full h-full">
+              <defs>
+                <radialGradient id="sparkle" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="rgba(255,255,255,0.9)" />
+                  <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+                </radialGradient>
+              </defs>
+              {[
+                { x: 30, y: 22, r: 2 },   { x: 108, y: 34, r: 1.5 },
+                { x: 66, y: 58, r: 1 },   { x: 130, y: 74, r: 2.2 },
+                { x: 22, y: 90, r: 1.2 }, { x: 92, y: 108, r: 1.8 },
+                { x: 140, y: 118, r: 1.4 },
+              ].map((s, i) => (
+                <circle key={i} cx={s.x} cy={s.y} r={s.r} fill="url(#sparkle)">
+                  <animate
+                    attributeName="opacity"
+                    values="0.2;1;0.2"
+                    dur={`${2.4 + (i % 3) * 0.6}s`}
+                    begin={`${i * 0.3}s`}
+                    repeatCount="indefinite"
+                  />
+                </circle>
+              ))}
+            </svg>
+          </div>
+          {/* Diamond seal chip in the top-right corner */}
+          <div className="absolute top-4 right-4 inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-cyan-300/40 bg-cyan-500/10 text-cyan-200 text-[9px] font-bold uppercase tracking-widest backdrop-blur-sm pointer-events-none">
+            <span aria-hidden="true">✦</span>
+            <span>Elite Tier</span>
+          </div>
+        </>
       )}
 
       <div className="relative">

@@ -16,7 +16,8 @@ import {
 import type { RiskTolerance } from "@/lib/preferences";
 import { TeamLogo } from "@/components/TeamLogo";
 import { SlipAuditButton } from "@/components/SlipAuditButton";
-import { LiveLeaguesBanner } from "@/components/LiveLeaguesBanner";
+import { LiveCoverageCard } from "@/components/picks/LiveCoverageCard";
+import { SectionHeader } from "@/components/more/primitives";
 import { useSession } from "@/lib/useSession";
 
 const LEG_OPTIONS = [2, 3, 5, 7, 10];
@@ -161,7 +162,7 @@ export default function AccumulatorPage() {
         </div>
       </header>
 
-      <LiveLeaguesBanner />
+      <LiveCoverageCard />
 
       {pool.length > 0 && (
         <section className="card p-4">
@@ -274,33 +275,38 @@ export default function AccumulatorPage() {
       {/* Controls */}
       {!isLocked && (
       <>
-      <section className="card p-6 space-y-6">
-        <div>
-          <div className="text-ink-secondary text-body-sm mb-2">Number of legs</div>
-          <div className="flex flex-wrap gap-2">
+      <section className="rounded-3xl border border-outline-subtle bg-surface-raised/70 backdrop-blur-sm p-5 sm:p-6 shadow-xl space-y-6">
+        <div className="space-y-2.5">
+          <SectionHeader title="Number of legs" hint={`${numLegs}-fold slip`} />
+          <div className="flex flex-wrap gap-1.5">
             {LEG_OPTIONS.map((n) => (
               <button
                 key={n}
                 onClick={() => setNumLegs(n)}
-                className={`px-4 py-2 rounded-md text-body-sm font-semibold transition-colors ${
+                className={`min-w-[64px] px-4 py-2 rounded-xl border text-body-sm font-semibold transition-all duration-200 active:scale-[0.96] min-h-[44px] ${
                   numLegs === n
-                    ? "bg-gradient-brand text-white"
-                    : "bg-surface-base border border-outline-subtle text-ink-secondary hover:border-outline-strong"
+                    ? "bg-gradient-brand text-white border-ng-green shadow-glow-brand"
+                    : "bg-surface-base/60 border-outline-subtle text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary"
                 }`}
               >
                 {n}-fold
               </button>
             ))}
           </div>
-          {/* Educational tradeoff hint — feature #5 */}
           {smartHint && (
-            <div className="mt-3 bg-info/10 border border-info/30 rounded-lg px-3 py-2 text-body-sm">
-              <div className="text-info font-semibold mb-1">💡 Smart tradeoff</div>
-              <div className="text-ink-secondary">
+            <div className="flex items-start gap-2.5 rounded-xl bg-info/8 border border-info/25 p-3 mt-2">
+              <span
+                className="shrink-0 w-6 h-6 rounded-lg bg-info/15 border border-info/30 grid place-items-center text-info text-caption font-bold"
+                aria-hidden="true"
+              >
+                💡
+              </span>
+              <div className="text-caption text-ink-secondary leading-relaxed">
+                <b className="text-info">Smart tradeoff:</b>{" "}
                 {smartHint.current}. Try{" "}
                 <button
                   onClick={() => setNumLegs(3)}
-                  className="text-info underline font-semibold"
+                  className="text-info underline underline-offset-2 font-semibold"
                 >
                   3 legs instead
                 </button>
@@ -310,17 +316,20 @@ export default function AccumulatorPage() {
           )}
         </div>
 
-        <div>
-          <div className="text-ink-secondary text-body-sm mb-2">Your stake</div>
-          <div className="flex flex-wrap gap-2">
+        <div className="space-y-2.5">
+          <SectionHeader
+            title="Your stake"
+            hint={`₦${stake.toLocaleString()} · ${((stake / 100) | 0)}x pot units`}
+          />
+          <div className="flex flex-wrap gap-1.5">
             {[500, 1000, 2000, 5000, 10000].map((s) => (
               <button
                 key={s}
                 onClick={() => setStake(s)}
-                className={`px-3 py-2 rounded-md text-body-sm transition-colors ${
+                className={`min-w-[76px] px-3.5 py-2 rounded-xl border text-body-sm font-semibold transition-all duration-200 active:scale-[0.96] min-h-[44px] tabular-nums ${
                   stake === s
-                    ? "bg-gradient-brand text-white"
-                    : "bg-surface-base border border-outline-subtle text-ink-secondary hover:border-outline-strong"
+                    ? "bg-gradient-brand text-white border-ng-green shadow-glow-brand"
+                    : "bg-surface-base/60 border-outline-subtle text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary"
                 }`}
               >
                 ₦{s.toLocaleString()}
@@ -329,26 +338,36 @@ export default function AccumulatorPage() {
           </div>
         </div>
 
-        <div>
-          <div className="text-ink-secondary text-body-sm mb-2">
-            Target total odds (optional — leave blank for 3 risk tiers)
-          </div>
-          <div className="flex gap-2 items-center">
-            <input
-              type="number"
-              placeholder="e.g. 10.0"
-              value={customOdds || ""}
-              onChange={(e) => setCustomOdds(parseFloat(e.target.value) || null)}
-              className="bg-surface-base border border-outline-subtle rounded-md px-3 py-2 w-32 text-body-sm text-ink-primary"
-              min={2}
-              max={100}
-              step={0.5}
-            />
+        <div className="space-y-2.5">
+          <SectionHeader
+            title="Target total odds"
+            hint={customOdds ? `Aiming for ${customOdds.toFixed(1)}x` : "Optional"}
+          />
+          <p className="text-caption text-ink-tertiary">
+            Leave blank for our 3 default risk tiers. Enter a target to back-solve one slip.
+          </p>
+          <div className="flex gap-2 items-center flex-wrap">
+            <div className="relative flex-1 min-w-[160px] max-w-[220px]">
+              <input
+                type="number"
+                placeholder="e.g. 10.0"
+                value={customOdds || ""}
+                onChange={(e) => setCustomOdds(parseFloat(e.target.value) || null)}
+                className="w-full bg-surface-base/60 border border-outline-subtle rounded-xl pl-4 pr-14 py-2.5 text-body-sm text-ink-primary tabular-nums focus:border-ng-green focus:outline-none transition-colors"
+                min={2}
+                max={100}
+                step={0.5}
+              />
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-caption text-ink-tertiary pointer-events-none">
+                × odds
+              </span>
+            </div>
             {customOdds && (
               <button
                 onClick={() => setCustomOdds(null)}
-                className="text-ink-tertiary hover:text-ink-primary text-body-sm">
-                clear
+                className="text-caption text-ink-tertiary hover:text-ink-primary underline underline-offset-2"
+              >
+                Clear
               </button>
             )}
           </div>
