@@ -15,7 +15,7 @@ const OPTIONS: { key: FilterKey; label: string }[] = [
   { key: "today",    label: "Today" },
   { key: "tomorrow", label: "Tomorrow" },
   { key: "weekend",  label: "Weekend" },
-  { key: "all",      label: "All (14d)" },
+  { key: "all",      label: "All (3 weeks)" },
 ];
 
 const STORAGE_KEY = "bankerai.fixtureDateFilter";

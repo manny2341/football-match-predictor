@@ -400,21 +400,26 @@ def _pool_backtest(n_per_league: int = 8, max_age_days: int = 30) -> list[dict]:
     return rows
 
 
-def _pool_upcoming(n_per_league: int = 8) -> list[dict]:
+def _pool_upcoming(n_per_league: int = 15, horizon_days: int = 21) -> list[dict]:
     """
     Upcoming pool built from real fixtures where available.
 
     Priority per league:
       1. fixtures.csv from disk (freshest from `python -m club.fetch_fixtures`
-         — ESPN for MLS/BRA/MEX/ARG/JPN/SWE/NOR, football-data.co.uk bundle
-         for European leagues). Only rows with a future Date AND no FTHG.
+         — ESPN for MLS/BRA/MEX/ARG/JPN/SWE/NOR + Euro top-5, football-data
+         per-season CSV for SC2/SC3). Only rows with a future Date AND no FTHG.
       2. If no future fixtures exist for the league, SKIP it. We used to
          emit synthetic strong-team pairings as a "demo" fallback, but that
          made users think we were faking picks. Better to serve a smaller
          pool of real matches than a full pool of made-up ones.
+
+    `horizon_days` bumped from 14 → 21 so Euro top-flight kickoff weekends
+    (typically Aug 15-22) are inside the window when viewed in late July.
+    Otherwise E0/D1/SP1/I1/F1 return 0-5 fixtures each despite having
+    50-80 loaded. `n_per_league` bumped from 8 → 15 for the same reason.
     """
     now = pd.Timestamp.utcnow()
-    horizon = now + pd.Timedelta(days=14)
+    horizon = now + pd.Timedelta(days=horizon_days)
     rows = []
     for code in all_codes():
         fixtures_csv = league_data_dir(code, ROOT) / "fixtures.csv"
