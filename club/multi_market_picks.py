@@ -400,7 +400,7 @@ def _pool_backtest(n_per_league: int = 8, max_age_days: int = 30) -> list[dict]:
     return rows
 
 
-def _pool_upcoming(n_per_league: int = 15, horizon_days: int = 21) -> list[dict]:
+def _pool_upcoming(n_per_league: int = 15, horizon_days: int = 30) -> list[dict]:
     """
     Upcoming pool built from real fixtures where available.
 
@@ -413,10 +413,14 @@ def _pool_upcoming(n_per_league: int = 15, horizon_days: int = 21) -> list[dict]
          made users think we were faking picks. Better to serve a smaller
          pool of real matches than a full pool of made-up ones.
 
-    `horizon_days` bumped from 14 → 21 so Euro top-flight kickoff weekends
-    (typically Aug 15-22) are inside the window when viewed in late July.
-    Otherwise E0/D1/SP1/I1/F1 return 0-5 fixtures each despite having
-    50-80 loaded. `n_per_league` bumped from 8 → 15 for the same reason.
+    `horizon_days` bumped 14 → 21 → 30 in three passes as we tracked how
+    many Euro fixtures actually fell inside the window during July
+    pre-season. 21 caught only La Liga's Aug 15 opener; EPL (Aug 22),
+    Bundesliga (Aug 28), Serie A (Aug 22), Ligue 1 (Aug 21) all missed
+    the cutoff, leaving Diamond users staring at 3 picks across Liga MX
+    and MLS. 30 days covers every top-5 opening weekend and the second
+    match-week for the leagues that start earlier, so the pool never
+    dips below ~50 picks even during the quietest pre-season lull.
     """
     now = pd.Timestamp.utcnow()
     horizon = now + pd.Timedelta(days=horizon_days)
