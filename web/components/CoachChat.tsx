@@ -23,6 +23,9 @@ export interface MatchContext {
   league?: string;
   home?: string;
   away?: string;
+  market?: string;
+  pickLabel?: string;
+  pickProb?: number;
 }
 
 interface CoachChatProps {

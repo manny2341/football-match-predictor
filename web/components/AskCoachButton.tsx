@@ -33,11 +33,22 @@ export function AskCoachButton({ matchContext, variant = "compact" }: AskCoachBu
     return () => { document.body.style.overflow = prev; };
   }, [open]);
 
-  const starters = matchContext.home && matchContext.away ? [
-    `Is ${matchContext.home} the safer bet here?`,
-    `How have ${matchContext.home} and ${matchContext.away} played recently?`,
-    `What's the H2H story between them?`,
-  ] : undefined;
+  const starters = matchContext.home && matchContext.away ? (() => {
+    const { home, away, pickLabel, market, pickProb } = matchContext;
+    const conf = pickProb != null ? Math.round(pickProb * 100) : null;
+    if (pickLabel) {
+      return [
+        `Why does the model back ${pickLabel}${conf != null ? ` at ${conf}%` : ""}?`,
+        `What could go wrong with this ${market || "pick"}?`,
+        `How have ${home} and ${away} played recently?`,
+      ];
+    }
+    return [
+      `Is ${home} the safer bet here?`,
+      `How have ${home} and ${away} played recently?`,
+      `What's the H2H story between them?`,
+    ];
+  })() : undefined;
 
   return (
     <>

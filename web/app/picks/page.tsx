@@ -11,6 +11,7 @@ import { FixtureDateFilter, useFixtureDateFilter } from "@/components/FixtureDat
 import { TeamLogo } from "@/components/TeamLogo";
 import { ConfidenceRing } from "@/components/ConfidenceRing";
 import { AskCoachButton } from "@/components/AskCoachButton";
+import { shareUrlFor, whatsappShareMessage } from "@/lib/shareLink";
 import { LiveLeaguesBanner } from "@/components/LiveLeaguesBanner";
 import { PickListSkeleton } from "@/components/Skeleton";
 import { EmptyState } from "@/components/EmptyState";
@@ -456,8 +457,18 @@ function PickCard({ pick: p, rank }: { pick: PersonalizedPick; rank: number }) {
             {p.correct ? "✅" : "❌"} {p.home} {p.actual_score.home}–{p.actual_score.away} {p.away}
           </span>
         )}
-        <div className="ml-auto">
-          <AskCoachButton matchContext={{ league: p.league, home: p.home, away: p.away }} />
+        <div className="ml-auto flex items-center gap-2">
+          <SharePickButton pick={p} />
+          <AskCoachButton
+            matchContext={{
+              league: p.league,
+              home: p.home,
+              away: p.away,
+              market: p.market,
+              pickLabel: p.selection || (p.pick_team ? `${p.pick_team} to win` : undefined),
+              pickProb: p.pick_prob,
+            }}
+          />
         </div>
       </div>
 
@@ -487,6 +498,56 @@ function PickCard({ pick: p, rank }: { pick: PersonalizedPick; rank: number }) {
           ))}
         </div>
       </div>
+
+      {/* Explainability CTA — deeper "why" via Coach chat */}
+      <div className="pt-3 border-t border-outline-subtle">
+        <AskCoachButton
+          variant="full"
+          matchContext={{
+            league: p.league,
+            home: p.home,
+            away: p.away,
+            market: p.market,
+            pickLabel: p.selection || (p.pick_team ? `${p.pick_team} to win` : undefined),
+            pickProb: p.pick_prob,
+          }}
+        />
+      </div>
     </div>
+  );
+}
+
+function SharePickButton({ pick }: { pick: PersonalizedPick }) {
+  const [copied, setCopied] = useState(false);
+  const onShare = async () => {
+    const url = shareUrlFor(pick);
+    const text = whatsappShareMessage(pick);
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({ title: "BankerAI Pick", text, url });
+        return;
+      } catch {
+        // user cancelled or share failed — fall through to WhatsApp intent
+      }
+    }
+    // Desktop / WhatsApp fallback: open a wa.me link with the pick text
+    const wa = `https://wa.me/?text=${encodeURIComponent(text)}`;
+    window.open(wa, "_blank", "noopener,noreferrer");
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // clipboard blocked — silently ignore, WhatsApp share still worked
+    }
+  };
+  return (
+    <button
+      onClick={onShare}
+      title="Share this pick"
+      className="text-caption bg-surface-hover border border-outline-subtle hover:border-ng-green text-ink-secondary hover:text-ink-primary px-2.5 py-1 rounded-full font-semibold transition-colors"
+    >
+      {copied ? "✓ Link copied" : "📱 Share"}
+    </button>
   );
 }
