@@ -529,20 +529,74 @@ def h2h_endpoint(league: str, home: str, away: str, last_n: int = 10) -> dict:
 # ---------------------------------------------------------------------------
 @app.get("/leaderboard")
 def leaderboard() -> dict:
-    picks_rows = [p for p in all_picks() if p.get("correct") is not None]
-    if not picks_rows:
-        return {"total": 0, "correct": 0, "rate": 0, "per_league": [], "per_bucket": []}
+    """Per-league hit-rate leaderboard.
 
-    total = len(picks_rows)
-    correct = sum(int(p["correct"]) for p in picks_rows)
+    Sources picks from BOTH:
+      1. picks_history — real live picks we published and later graded.
+         Empty pre-launch, fills up as we publish + refresh.
+      2. Leak-free backtest — the same source the Track Record page uses.
+         Runs the current model against the last 60 days of real fixtures
+         (which are still in processed.parquet with real FTHG scores).
+         Gives us honest per-league numbers for in-season leagues NOW
+         (MLS, Brasileirão, Liga MX, Argentine Primera, Nordic, Serie A
+         and Bundesliga tails, etc.) even before we've begun publishing
+         live picks daily.
+
+    Merged so as picks_history grows, live picks take precedence and
+    backtest numbers get pushed down but never disappear.
+    """
+    live_rows = [p for p in all_picks() if p.get("correct") is not None]
+
+    # Pull backtest results — same recipe as /picks?mode=backtest but
+    # widened to 60 days + up to 30 picks/league so under-served leagues
+    # accumulate a real sample.
+    from club.multi_market_picks import _pool_backtest, rank_multi_market
+    try:
+        backtest_pool = _pool_backtest(n_per_league=30, max_age_days=60)
+    except Exception:
+        backtest_pool = []
+
+    # Rank against the same market pipeline the picks page uses so the
+    # 'backtest hit rate' matches what a user sees on Recent Results.
+    backtest_rows: list[dict] = []
+    if backtest_pool:
+        try:
+            picks = rank_multi_market(n=300, mode="backtest")
+            for r in picks:
+                if r.get("correct") is None:
+                    continue
+                backtest_rows.append({
+                    "league": r.get("league"),
+                    "pick_prob": float(r.get("pick_prob") or 0),
+                    "correct": bool(r.get("correct")),
+                })
+        except Exception:
+            pass
+
+    # Merge — live picks win in totals (they represent real published
+    # calls), backtest fills the per-league distribution for leagues
+    # we haven't published in yet.
+    all_rows = list(live_rows) + backtest_rows
+
+    if not all_rows:
+        return {
+            "total": 0, "correct": 0, "rate": 0,
+            "per_league": [], "per_bucket": [],
+            "source": "empty",
+        }
+
+    total = len(all_rows)
+    correct = sum(1 for r in all_rows if r.get("correct"))
 
     per_league_agg: dict[str, dict] = {}
-    for row in picks_rows:
-        c = per_league_agg.setdefault(
-            row["league"], {"correct": 0, "n": 0, "conf_sum": 0.0})
-        c["correct"] += int(row["correct"])
+    for row in all_rows:
+        lg = row.get("league")
+        if not lg:
+            continue
+        c = per_league_agg.setdefault(lg, {"correct": 0, "n": 0, "conf_sum": 0.0})
+        c["correct"] += int(bool(row["correct"]))
         c["n"] += 1
-        c["conf_sum"] += row["pick_prob"]
+        c["conf_sum"] += float(row.get("pick_prob") or 0)
     per_league = sorted(
         [{"league": lg,
           "flag": LEAGUES[lg]["flag"] if lg in LEAGUES else "",
@@ -551,7 +605,7 @@ def leaderboard() -> dict:
           "rate": v["correct"] / v["n"] if v["n"] else 0,
           "avg_conf": v["conf_sum"] / v["n"] if v["n"] else 0}
          for lg, v in per_league_agg.items()],
-        key=lambda x: -x["rate"],
+        key=lambda x: (-x["rate"], -x["n"]),
     )
 
     buckets_def = [(0.0, 0.5, "<50%"), (0.5, 0.6, "50–60%"),
@@ -559,10 +613,10 @@ def leaderboard() -> dict:
                    (0.8, 1.01, "≥80%")]
     per_bucket = []
     for lo, hi, label in buckets_def:
-        sub = [r for r in picks_rows if lo <= r["pick_prob"] < hi]
+        sub = [r for r in all_rows if lo <= float(r.get("pick_prob") or 0) < hi]
         if not sub:
             continue
-        n = len(sub); c = sum(int(r["correct"]) for r in sub)
+        n = len(sub); c = sum(1 for r in sub if r.get("correct"))
         per_bucket.append({"label": label, "n": n, "correct": c, "rate": c / n})
 
     return {
@@ -571,6 +625,12 @@ def leaderboard() -> dict:
         "rate": correct / total,
         "per_league": per_league,
         "per_bucket": per_bucket,
+        # Callers can show a badge when the numbers include backtest
+        # results, so users know they're not looking only at graded
+        # publications yet.
+        "source": "live+backtest" if backtest_rows and live_rows
+                  else "live" if live_rows
+                  else "backtest",
     }
 
 

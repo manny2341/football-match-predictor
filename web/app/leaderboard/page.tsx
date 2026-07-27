@@ -1,77 +1,185 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { api, type Leaderboard } from "@/lib/api";
+import { SectionHeader } from "@/components/more/primitives";
+
+interface LeaderboardResp extends Leaderboard {
+  source?: "live" | "backtest" | "live+backtest" | "empty";
+}
 
 export default function LeaderboardPage() {
-  const [data, setData] = useState<Leaderboard | null>(null);
+  const [data, setData] = useState<LeaderboardResp | null>(null);
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
 
-  useEffect(() => { api.leaderboard().then(setData).catch(() => {}); }, []);
+  useEffect(() => {
+    api.leaderboard()
+      .then((d) => { setData(d as LeaderboardResp); setState("ready"); })
+      .catch(() => setState("error"));
+  }, []);
 
-  if (!data) return <div className="p-8 text-neutral-500">Loading…</div>;
-  if (data.total === 0)
+  if (state === "loading") {
     return (
-      <div className="p-8">
-        <h1 className="text-3xl font-bold mb-2">🏆 Leaderboard</h1>
-        <p className="text-neutral-400">
-          No scored picks yet — leaderboard fills up once the 2026/27 season starts.
-        </p>
+      <div className="max-w-5xl mx-auto px-4 py-8 space-y-4">
+        <div className="h-8 w-56 bg-surface-hover/60 rounded-lg animate-pulse" />
+        <div className="grid grid-cols-3 gap-3">
+          {[0, 1, 2].map((i) => <div key={i} className="h-24 rounded-2xl bg-surface-hover/60 animate-pulse" />)}
+        </div>
+        <div className="h-72 rounded-2xl bg-surface-hover/60 animate-pulse" />
       </div>
     );
+  }
+
+  if (state === "error" || !data || data.total === 0) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-14 sm:py-20 text-center space-y-5">
+        <div className="text-4xl">🏆</div>
+        <h1 className="font-display text-h1 font-extrabold text-ink-primary">Leaderboard</h1>
+        <p className="text-body text-ink-secondary max-w-lg mx-auto leading-relaxed">
+          The board fills as fixtures finish — every scored pick logs automatically.
+          In-season leagues (MLS, Brasileirão, Liga MX, Argentine Primera, Nordic)
+          contribute results now; Euro top-flights join once their 2026/27 seasons kick off.
+        </p>
+        <div className="pt-2 flex items-center justify-center gap-2 flex-wrap">
+          <Link href="/picks" className="inline-flex items-center gap-1.5 bg-gradient-brand text-white font-semibold px-4 py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 active:scale-[0.97] transition-all">
+            See today's picks →
+          </Link>
+          <Link href="/track-record" className="inline-flex items-center gap-1.5 border border-outline-strong text-ink-primary font-semibold px-4 py-2.5 rounded-xl hover:bg-surface-hover active:scale-[0.97] transition-all">
+            View track record
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const source = data.source ?? "live";
+  const sourceLabel =
+    source === "backtest" ? "Backtest hit rates (leak-free · last 60 days)"
+    : source === "live" ? "Live published picks"
+    : "Live + backtest merged";
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold mb-1">🏆 Leaderboard</h1>
-      <p className="text-neutral-400 text-sm mb-6">
-        Every scored pick. Live picks join automatically once matches finish.
-      </p>
+    <div className="max-w-5xl mx-auto px-4 py-8 sm:py-10 space-y-8">
+      {/* Hero */}
+      <header className="space-y-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <h1 className="font-display text-h1 font-extrabold text-ink-primary">🏆 Leaderboard</h1>
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-info/10 border border-info/30 text-info text-caption font-semibold">
+            {sourceLabel}
+          </span>
+        </div>
+        <p className="text-body-sm text-ink-secondary max-w-2xl leading-relaxed">
+          Per-league accuracy for every league the model covers. Every scored pick
+          joins automatically as fixtures finish — no cherry-picking, no deleted rows.
+        </p>
+      </header>
 
-      <div className="grid md:grid-cols-3 gap-3 mb-8">
-        <div className="card p-4 text-center">
-          <div className="text-neutral-500 text-xs">Total picks</div>
-          <div className="text-3xl font-bold">{data.total}</div>
-        </div>
-        <div className="card p-4 text-center">
-          <div className="text-neutral-500 text-xs">Correct</div>
-          <div className="text-3xl font-bold text-ng-green-light">{data.correct}</div>
-        </div>
-        <div className="card p-4 text-center">
-          <div className="text-neutral-500 text-xs">Hit rate</div>
-          <div className="text-3xl font-bold text-gold">{Math.round(data.rate * 100)}%</div>
-        </div>
+      {/* Headline metrics */}
+      <div className="grid grid-cols-3 gap-3">
+        <HeadlineTile label="Total picks" value={data.total.toLocaleString()} accent="neutral" />
+        <HeadlineTile label="Correct" value={data.correct.toLocaleString()} accent="green" />
+        <HeadlineTile label="Hit rate" value={`${Math.round(data.rate * 100)}%`} accent="gold" />
       </div>
 
-      <h2 className="text-xl font-semibold mb-2">Per-league hit rate</h2>
-      <div className="card overflow-hidden mb-8">
-        <table className="w-full text-sm">
-          <thead className="bg-bg-dark border-b border-bg-border">
-            <tr className="text-left text-neutral-500">
-              <th className="p-3">League</th>
-              <th className="p-3 text-right">Hit %</th>
-              <th className="p-3 text-right">Picks</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.per_league.map((l) => (
-              <tr key={l.league} className="border-t border-bg-border">
-                <td className="p-3">{l.flag} {l.name}</td>
-                <td className="p-3 text-right font-semibold">{(l.rate * 100).toFixed(1)}%</td>
-                <td className="p-3 text-right text-neutral-500">{l.correct}/{l.n}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <h2 className="text-xl font-semibold mb-2">By confidence tier</h2>
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        {data.per_bucket.map((b) => (
-          <div key={b.label} className="card p-4 text-center">
-            <div className="text-neutral-500 text-xs">{b.label}</div>
-            <div className="text-xl font-bold my-1">{Math.round(b.rate * 100)}%</div>
-            <div className="text-xs text-neutral-500">{b.correct}/{b.n}</div>
+      {/* Per-league */}
+      <section className="space-y-3">
+        <SectionHeader
+          title="Per-league hit rate"
+          hint={`${data.per_league.length} league${data.per_league.length === 1 ? "" : "s"}`}
+        />
+        <div className="rounded-2xl border border-outline-subtle bg-surface-raised/60 backdrop-blur-sm overflow-hidden">
+          <div className="grid grid-cols-[1.6fr_1fr_1fr_1fr] text-caption text-ink-tertiary uppercase tracking-widest font-bold border-b border-outline-subtle bg-surface-hover">
+            <div className="p-3 pl-4">League</div>
+            <div className="p-3 text-right">Hit %</div>
+            <div className="p-3 text-right">Picks</div>
+            <div className="p-3 text-right pr-4 hidden sm:block">Avg conf.</div>
           </div>
-        ))}
+          {data.per_league.map((l, i) => {
+            const rate = l.rate * 100;
+            const tone = rate >= 70 ? "text-ng-green-light" : rate >= 55 ? "text-gold" : "text-ink-secondary";
+            return (
+              <div
+                key={l.league}
+                className={`grid grid-cols-[1.6fr_1fr_1fr_1fr] items-center text-body-sm ${
+                  i < data.per_league.length - 1 ? "border-b border-outline-subtle/60" : ""
+                }`}
+              >
+                <div className="p-3 pl-4 flex items-center gap-2 min-w-0">
+                  <span className="text-caption text-ink-tertiary tabular-nums font-semibold w-6">#{i + 1}</span>
+                  <span aria-hidden="true">{l.flag}</span>
+                  <span className="text-ink-primary font-semibold truncate">{l.name}</span>
+                </div>
+                <div className={`p-3 text-right font-display font-extrabold tabular-nums ${tone}`}>
+                  {rate.toFixed(1)}%
+                </div>
+                <div className="p-3 text-right text-ink-tertiary tabular-nums">
+                  {l.correct}/{l.n}
+                </div>
+                <div className="p-3 text-right pr-4 text-ink-tertiary tabular-nums hidden sm:block">
+                  {"avg_conf" in l && typeof l.avg_conf === "number"
+                    ? `${Math.round(l.avg_conf * 100)}%`
+                    : "—"}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Confidence buckets */}
+      {data.per_bucket.length > 0 && (
+        <section className="space-y-3">
+          <SectionHeader
+            title="By confidence tier"
+            hint="Calibration check — do our 80% picks really hit 80%?"
+          />
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            {data.per_bucket.map((b) => {
+              const rate = b.rate * 100;
+              const cls = rate >= 70 ? "text-ng-green-light border-ng-green/40 bg-ng-green/5"
+                : rate >= 55 ? "text-gold border-gold/40 bg-gold/5"
+                : "text-ink-secondary border-outline-subtle bg-surface-base/60";
+              return (
+                <div key={b.label} className={`rounded-2xl border p-3 text-center ${cls} backdrop-blur-sm`}>
+                  <div className="text-caption uppercase tracking-widest font-bold opacity-80">
+                    {b.label}
+                  </div>
+                  <div className="font-display font-extrabold text-2xl tabular-nums mt-1">
+                    {Math.round(rate)}%
+                  </div>
+                  <div className="text-caption text-ink-tertiary mt-0.5">
+                    {b.correct}/{b.n}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <p className="text-caption text-ink-tertiary text-center pt-2">
+        {source === "backtest"
+          ? "These numbers come from re-running the current model against real fixtures from the last 60 days. Live-published picks will replace backtest rows for each league as we publish them."
+          : source === "live+backtest"
+          ? "Live-published results shown alongside backtest fill-ins for leagues we haven't published in yet."
+          : "Every row is a live pick we published before kickoff. Rehash /track-record to verify."}
+      </p>
+    </div>
+  );
+}
+
+function HeadlineTile({ label, value, accent }: { label: string; value: string; accent: "green" | "gold" | "neutral" }) {
+  const cls = accent === "green" ? "text-ng-green-light"
+    : accent === "gold" ? "text-gold"
+    : "text-ink-primary";
+  return (
+    <div className="rounded-2xl border border-outline-subtle bg-surface-raised/60 backdrop-blur-sm p-4 text-center">
+      <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold">
+        {label}
+      </div>
+      <div className={`font-display text-3xl font-extrabold tabular-nums mt-1 ${cls}`}>
+        {value}
       </div>
     </div>
   );
