@@ -8,7 +8,7 @@ import { useSession } from "@/lib/useSession";
 import { getMyReferralCode, buildReferralLink, buildWhatsAppShare } from "@/lib/referrals";
 import { tierByKey, type Tier } from "@/lib/tiers";
 import { whatsappLink } from "@/lib/whatsapp";
-import { MembershipCard } from "@/components/account/MembershipCard";
+import { MembershipCard, type TierVariant } from "@/components/account/MembershipCard";
 import { ToolkitCard } from "@/components/account/ToolkitCard";
 import { AccountActionButtons } from "@/components/account/AccountActionButtons";
 import { PrioritySupportCard } from "@/components/account/PrioritySupportCard";
@@ -161,7 +161,7 @@ export default function AccountPage() {
         )}
       </header>
 
-      {/* Membership card */}
+      {/* Membership card — tier variant drives its own visual identity */}
       <MembershipCard
         tierLabel={hero.displayLabel.replace(/ (Account|Membership)$/, "")}
         emoji={hero.emoji}
@@ -170,7 +170,7 @@ export default function AccountPage() {
         billingCycle={isPaid ? "Monthly" : undefined}
         benefits={hero.benefits}
         usageLabel={tierConfig ? `${tierConfig.picks_per_day}` : undefined}
-        premium={hero.premium}
+        variant={(tierKey === "waitlist" ? "free" : tierKey) as TierVariant}
       />
 
       {/* Statistics dashboard */}

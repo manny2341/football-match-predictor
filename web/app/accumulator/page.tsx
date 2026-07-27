@@ -130,18 +130,36 @@ export default function AccumulatorPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8 space-y-8">
-      <div>
-        <h1 className="font-display text-h1 font-bold">🎫 Accumulator builder</h1>
-        <p className="text-ink-secondary mt-2 max-w-3xl">
-          Naija betting is 90% accumulator culture. Three tiers —
-          <b className="text-ink-primary"> Go big</b>,
-          <b className="text-ink-primary"> Balanced</b>,
-          <b className="text-ink-primary"> Safest</b> — with{" "}
-          <b className="text-ink-primary">5 different slip options per tier</b>{" "}
-          (15 total) so you always have variety to pick from.
-        </p>
-      </div>
+    <div className="max-w-5xl mx-auto px-4 py-8 sm:py-10 space-y-8">
+      {/* Premium hero — glass surface, matches account/settings/coach language */}
+      <header className="relative overflow-hidden rounded-3xl border border-gold/25 bg-gradient-to-br from-gold/10 via-surface-raised to-surface-hover p-5 shadow-xl">
+        <div className="absolute -top-16 -right-12 w-52 h-52 rounded-full bg-gold opacity-15 blur-3xl pointer-events-none" aria-hidden="true" />
+        <div className="absolute -bottom-20 -left-10 w-52 h-52 rounded-full bg-ng-green opacity-10 blur-3xl pointer-events-none" aria-hidden="true" />
+        <div className="relative flex items-start gap-4">
+          <div className="shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-300 via-gold to-amber-500 grid place-items-center text-white text-2xl shadow-glow-gold">
+            🎫
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-gold/40 bg-gold/15 text-gold text-[10px] font-bold uppercase tracking-widest mb-1.5">
+              Naija-first · 5 slips per tier
+            </div>
+            <h1 className="font-display text-h1 font-extrabold text-ink-primary leading-tight">
+              Accumulator Builder
+            </h1>
+            <p className="text-body-sm text-ink-secondary mt-1.5 leading-relaxed max-w-2xl">
+              Three risk tiers — <b className="text-ink-primary">Go big</b>, <b className="text-ink-primary">Balanced</b>,
+              <b className="text-ink-primary"> Safest</b> — with 5 slip options each. Copy the code, share on WhatsApp,
+              play with what you can afford to lose.
+            </p>
+          </div>
+        </div>
+        {/* Highlight strip */}
+        <div className="relative mt-4 pt-4 border-t border-outline-subtle/60 grid grid-cols-3 gap-3">
+          <MiniStat label="Slip tiers" value="Safe · Balanced · Go big" />
+          <MiniStat label="Per tier" value="5 options" />
+          <MiniStat label="Diamond only" value="Dream Payout" />
+        </div>
+      </header>
 
       <LiveLeaguesBanner />
 
@@ -969,6 +987,15 @@ function MegaSection({
           ⚠️ Dream Payout slips are intentionally low-probability, high-payout. Stake only what you can lose comfortably.
         </div>
       )}
+    </div>
+  );
+}
+
+function MiniStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <div className="text-[10px] text-ink-tertiary uppercase tracking-widest font-semibold">{label}</div>
+      <div className="text-body-sm text-ink-primary font-semibold mt-0.5 truncate">{value}</div>
     </div>
   );
 }
