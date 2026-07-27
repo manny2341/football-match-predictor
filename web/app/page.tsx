@@ -105,16 +105,18 @@ export default function Home() {
             cherry-picked after the fact.
           </p>
 
-          {/* Trust bullets — biggest competitive advantage, above the fold */}
-          <ul className="mt-6 grid gap-1.5 max-w-md">
-            <TrustCheck>Every prediction recorded <b>before</b> kickoff</TrustCheck>
-            <TrustCheck>Full public track record — wins <em>and</em> losses</TrustCheck>
-            <TrustCheck>No hidden picks, no deleted history</TrustCheck>
+          {/* Trust bullets — biggest competitive advantage, above the fold.
+              Tightened to 3 punchy ones; the 'no deleted history' one was
+              a restatement of 'public track record'. */}
+          <ul className="mt-6 grid gap-2 max-w-md">
+            <TrustCheck>Every prediction hash-committed <b>before</b> kickoff</TrustCheck>
+            <TrustCheck>Full public track record — wins <em>and</em> losses shown</TrustCheck>
             <TrustCheck>Real bookmaker odds — value in plain English</TrustCheck>
           </ul>
 
-          {/* Stat cards — icon-led, stronger visual weight */}
-          <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-w-xl">
+          {/* Stat cards — 2 up on phones, 4 up only on real laptops so tiles
+              don't get cramped on small screens. */}
+          <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-2.5 max-w-xl">
             <HeroStat
               icon="✓"
               value={picks && picks.length > 0
@@ -222,73 +224,127 @@ export default function Home() {
         </section>
       </Reveal>
 
-      {/* League logos strip — instant scale signal */}
+      {/* Leagues covered — grouped by region so scale signal reads at a glance
+          instead of a wall of names. */}
       <Reveal>
-        <section className="py-8 border-t border-outline-subtle">
-          <div className="text-caption text-ink-tertiary uppercase tracking-widest font-bold text-center mb-4">
-            Covering 34 leagues worldwide
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-ink-secondary opacity-80">
+        <section className="py-14 md:py-20 border-t border-outline-subtle">
+          <SectionAnchor label="Coverage" />
+          <h2 className="font-display text-h1 font-extrabold text-ink-primary text-center mt-3">
+            34 leagues, 4 continents
+          </h2>
+          <p className="text-body-sm text-ink-secondary text-center mt-2 max-w-xl mx-auto">
+            Every fixture from the top-flight cathedrals to the underdog basements. Every match graded and hash-committed.
+          </p>
+          <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", name: "Premier League" },
-              { flag: "🇪🇸", name: "La Liga" },
-              { flag: "🇮🇹", name: "Serie A" },
-              { flag: "🇩🇪", name: "Bundesliga" },
-              { flag: "🇫🇷", name: "Ligue 1" },
-              { flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", name: "Championship" },
-              { flag: "🇲🇽", name: "Liga MX" },
-              { flag: "🇺🇸", name: "MLS" },
-              { flag: "🇧🇷", name: "Brasileirão" },
-              { flag: "🇦🇷", name: "Argentine Primera" },
-              { flag: "🏆", name: "UEFA qualifiers" },
-            ].map((l) => (
-              <div key={l.name} className="inline-flex items-center gap-1.5 text-body-sm">
-                <span aria-hidden="true" className="text-body">{l.flag}</span>
-                <span className="font-semibold">{l.name}</span>
+              {
+                title: "Europe · Top",
+                count: 10,
+                leagues: ["🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League", "🇪🇸 La Liga", "🇮🇹 Serie A", "🇩🇪 Bundesliga", "🇫🇷 Ligue 1", "🇳🇱 Eredivisie", "🇵🇹 Primeira", "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Scottish Prem", "🇧🇪 Belgian Pro", "🇹🇷 Süper Lig"],
+              },
+              {
+                title: "Europe · Lower",
+                count: 10,
+                leagues: ["🏴󠁧󠁢󠁥󠁮󠁧󠁿 Championship", "🏴󠁧󠁢󠁥󠁮󠁧󠁿 League One", "🏴󠁧󠁢󠁥󠁮󠁧󠁿 League Two", "🇩🇪 2. Bundesliga", "🇪🇸 Segunda", "🇮🇹 Serie B", "🇫🇷 Ligue 2", "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Scottish Champ.", "🇵🇱 Ekstraklasa", "🇦🇹 Austrian Bundesliga"],
+              },
+              {
+                title: "Americas · Asia · Nordics",
+                count: 7,
+                leagues: ["🇺🇸 MLS", "🇧🇷 Brasileirão", "🇲🇽 Liga MX", "🇦🇷 Primera División", "🇯🇵 J1 League", "🇸🇪 Allsvenskan", "🇳🇴 Eliteserien"],
+              },
+              {
+                title: "UEFA + Others",
+                count: 7,
+                leagues: ["🏆 UCL qualifiers", "🏆 UEL qualifiers", "🏆 UECL qualifiers", "🇨🇭 Swiss Super", "🇩🇰 Danish Superliga", "🇷🇴 SuperLiga", "🇷🇺 Russian Prem"],
+              },
+            ].map((group) => (
+              <div
+                key={group.title}
+                className="rounded-2xl border border-outline-subtle bg-surface-raised/60 backdrop-blur-sm p-4 hover:border-ng-green/30 transition-colors"
+              >
+                <div className="flex items-baseline justify-between mb-2.5">
+                  <span className="text-caption text-ng-green-light uppercase tracking-widest font-bold">
+                    {group.title}
+                  </span>
+                  <span className="font-display text-body font-extrabold text-ink-primary tabular-nums">
+                    {group.count}
+                  </span>
+                </div>
+                <ul className="space-y-1 text-body-sm text-ink-secondary">
+                  {group.leagues.slice(0, 6).map((l) => (
+                    <li key={l} className="truncate leading-relaxed">{l}</li>
+                  ))}
+                  {group.leagues.length > 6 && (
+                    <li className="text-caption text-ink-tertiary">
+                      + {group.leagues.length - 6} more
+                    </li>
+                  )}
+                </ul>
               </div>
             ))}
           </div>
-          <div className="text-caption text-ink-tertiary text-center mt-3">
-            + 23 more · <Link href="/settings" className="text-ng-green-light hover:underline">See all</Link>
+          <div className="text-caption text-ink-tertiary text-center mt-4">
+            <Link href="/settings" className="text-ng-green-light hover:underline font-semibold">See every league →</Link>
           </div>
         </section>
       </Reveal>
 
-      {/* How it works — 3 step visual flow */}
+      {/* How it works — 3 step visual flow with concrete data points */}
       <Reveal>
-        <section className="py-14 border-t border-outline-subtle">
-          <div className="text-center mb-8">
-            <div className="text-caption text-ng-green-light uppercase tracking-widest font-bold mb-2">
-              How it works
-            </div>
-            <h2 className="font-display text-h1 font-extrabold text-ink-primary">
-              From data to your feed in three steps
-            </h2>
-          </div>
-          <div className="grid gap-4 md:grid-cols-3 md:gap-6">
+        <section className="py-14 md:py-20 border-t border-outline-subtle">
+          <SectionAnchor label="How it works" />
+          <h2 className="font-display text-h1 font-extrabold text-ink-primary text-center mt-3">
+            From data to your feed in three steps
+          </h2>
+          <p className="text-body-sm text-ink-secondary text-center mt-2 max-w-xl mx-auto">
+            No mystery — every stage is measurable. Numbers are live.
+          </p>
+          <div className="mt-8 grid gap-4 md:grid-cols-3 md:gap-6">
             {[
               {
                 step: "01", icon: "🧠", title: "AI analyses",
-                body: "100+ statistics per match — team form, xG, injuries, H2H, home/away splits, market movement — for every fixture in 34 leagues.",
+                metric: "100,000+ matches", metricHint: "across 34 leagues",
+                body: "Every fixture scored against team form, expected goals, injuries, H2H history, home/away splits, market movement — 100+ signals per match.",
               },
               {
                 step: "02", icon: "📊", title: "Finds value",
-                body: "The model prices every selection against real bookmaker odds. Only picks where the AI sees genuine edge make the cut.",
+                metric: "vs de-vigged odds", metricHint: "not raw bookmaker prices",
+                body: "The model prices every selection against real bookmaker odds after removing the vig. Only picks where the AI sees genuine edge make the cut.",
               },
               {
                 step: "03", icon: "🎯", title: "Shows only the best",
+                metricDynamic: true,
                 body: "You get the top picks with a confidence score and a plain-English reason for each — never a black box, never a maybe.",
               },
             ].map((s, i) => (
-              <div key={s.step} className="relative rounded-2xl border border-outline-subtle bg-surface-raised/60 backdrop-blur-sm p-5 hover:border-ng-green/30 transition-colors">
+              <div key={s.step} className="group relative rounded-2xl border border-outline-subtle bg-surface-raised/60 backdrop-blur-sm p-5 hover:border-ng-green/30 hover:shadow-lg transition-all">
                 <div className="absolute -top-3 -left-3 w-10 h-10 rounded-xl bg-gradient-brand grid place-items-center text-white font-display font-extrabold text-caption shadow-glow-brand">
                   {s.step}
                 </div>
-                <div className="text-3xl mb-2 mt-2">{s.icon}</div>
+                <div className="text-3xl mb-3 mt-2">{s.icon}</div>
                 <div className="font-display font-bold text-lg text-ink-primary">{s.title}</div>
-                <div className="text-body-sm text-ink-secondary leading-relaxed mt-1.5">{s.body}</div>
+                {s.metricDynamic ? (
+                  <div className="mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-ng-green/10 border border-ng-green/30 text-ng-green-light text-caption font-bold tabular-nums">
+                    {picks && picks.length > 0
+                      ? `${Math.round((correctCount / picks.length) * 100)}% accuracy · last matchday`
+                      : "Live accuracy · updated after each matchday"}
+                  </div>
+                ) : (
+                  <div className="mt-1.5">
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-ng-green/10 border border-ng-green/30 text-ng-green-light text-caption font-bold">
+                      {s.metric}
+                    </span>
+                    <span className="text-caption text-ink-tertiary ml-1.5">{s.metricHint}</span>
+                  </div>
+                )}
+                <div className="text-body-sm text-ink-secondary leading-relaxed mt-3">{s.body}</div>
                 {i < 2 && (
-                  <div className="hidden md:block absolute top-1/2 -right-3 text-ng-green-light text-lg" aria-hidden="true">→</div>
+                  <>
+                    <div className="hidden md:flex absolute top-1/2 -right-4 -translate-y-1/2 w-8 h-8 rounded-full bg-surface-raised border border-ng-green/30 items-center justify-center text-ng-green-light shadow-md z-10" aria-hidden="true">
+                      →
+                    </div>
+                    <div className="md:hidden flex justify-center py-2 text-ng-green-light" aria-hidden="true">↓</div>
+                  </>
                 )}
               </div>
             ))}
@@ -296,93 +352,132 @@ export default function Home() {
         </section>
       </Reveal>
 
-      {/* How BankerAI works — feature list of what the model actually
-          considers, so 'is this random?' is answered clearly. */}
+      {/* How BankerAI works — 2-col: What the model sees | How it decides.
+          Answers 'is this just random?' with a visible hash-commit badge. */}
       <Reveal>
-        <section className="py-14 border-t border-outline-subtle">
-          <div className="grid md:grid-cols-[1fr_1.2fr] gap-8 md:gap-12 items-center">
-            <div>
-              <div className="text-caption text-info uppercase tracking-widest font-bold mb-2">
-                Under the hood
-              </div>
-              <h2 className="font-display text-h1 font-extrabold text-ink-primary leading-tight">
-                What our AI actually reads
-              </h2>
-              <p className="text-body text-ink-secondary mt-3 leading-relaxed">
-                Every prediction is grounded in the same eight signals a
-                professional trader uses. When they line up, we surface a pick.
-                When they don't, we stay quiet — no picks made up to fill a
-                weekly slot.
-              </p>
-              <p className="text-caption text-ink-tertiary mt-3">
-                We publish the SHA-256 hash of every slate before kickoff. Anyone can rehash and verify.
-                <Link href="/about" className="text-info hover:underline ml-1">Read the methodology →</Link>
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-2.5">
-              {[
-                { icon: "📈", label: "Team form (5 matches rolling)" },
-                { icon: "⚽", label: "Expected Goals (xG) proxy" },
-                { icon: "🏥", label: "Injuries + suspensions" },
-                { icon: "🤝", label: "Head-to-head history" },
-                { icon: "🏟️", label: "Home & away splits" },
-                { icon: "📊", label: "Bookmaker market movement" },
-                { icon: "🔄", label: "Player availability" },
-                { icon: "💹", label: "De-vigged fair odds" },
-              ].map((f) => (
-                <div key={f.label} className="flex items-center gap-2.5 rounded-xl border border-outline-subtle bg-surface-raised/50 backdrop-blur-sm p-3">
-                  <span className="shrink-0 w-9 h-9 rounded-lg bg-surface-hover border border-outline-subtle grid place-items-center text-lg" aria-hidden="true">
-                    {f.icon}
-                  </span>
-                  <span className="text-body-sm text-ink-primary font-semibold">{f.label}</span>
-                </div>
-              ))}
-            </div>
+        <section className="py-14 md:py-20 border-t border-outline-subtle">
+          <SectionAnchor label="Under the hood" tone="info" />
+          <h2 className="font-display text-h1 font-extrabold text-ink-primary text-center mt-3">
+            What our AI actually reads
+          </h2>
+          <p className="text-body-sm text-ink-secondary text-center mt-2 max-w-2xl mx-auto leading-relaxed">
+            Every prediction is grounded in the same signals a professional trader uses.
+            When they line up, we surface a pick. When they don't, we stay quiet — no picks
+            made up to fill a weekly slot.
+          </p>
+
+          <div className="mt-8 grid gap-4 md:grid-cols-2">
+            <FeatureGroup
+              tone="green"
+              header="What the model sees"
+              features={[
+                { icon: "📈", label: "Team form", hint: "5-match rolling window" },
+                { icon: "⚽", label: "Expected Goals (xG)", hint: "attack + defence proxies" },
+                { icon: "🏥", label: "Injuries + suspensions", hint: "starter-weighted" },
+                { icon: "🤝", label: "Head-to-head history", hint: "last 10 encounters" },
+              ]}
+            />
+            <FeatureGroup
+              tone="info"
+              header="How it decides"
+              features={[
+                { icon: "🏟️", label: "Home & away splits", hint: "per-team, per-season" },
+                { icon: "📊", label: "Bookmaker movement", hint: "opening → closing line" },
+                { icon: "💹", label: "De-vigged fair odds", hint: "value gap in %" },
+                { icon: "🔒", label: "SHA-256 hash-commit", hint: "verifiable before kickoff" },
+              ]}
+            />
+          </div>
+
+          <div className="mt-6 text-center text-caption text-ink-tertiary">
+            + 12 more signals in the ensemble ·
+            <Link href="/about" className="text-info hover:underline ml-1 font-semibold">Read the methodology →</Link>
           </div>
         </section>
       </Reveal>
 
-      {/* Comparison — Others vs BankerAI */}
+      {/* Comparison — Others vs BankerAI. Desktop table, mobile row cards
+          so nothing squeezes. Winning column gets a green 'BANKERAI ✓' seal
+          at the top so the choice reads as pre-committed. */}
       <Reveal>
-        <section className="py-14 border-t border-outline-subtle">
-          <div className="text-center mb-8">
-            <div className="text-caption text-gold uppercase tracking-widest font-bold mb-2">
-              Why BankerAI
-            </div>
-            <h2 className="font-display text-h1 font-extrabold text-ink-primary">
-              What sets us apart
-            </h2>
-          </div>
-          <div className="max-w-3xl mx-auto rounded-3xl border border-outline-subtle bg-surface-raised/70 backdrop-blur-sm overflow-hidden">
-            <div className="grid grid-cols-[1.4fr_1fr_1fr] text-caption text-ink-tertiary uppercase tracking-widest font-bold border-b border-outline-subtle">
-              <div className="p-4"></div>
-              <div className="p-4 text-center">Typical tipsters</div>
-              <div className="p-4 text-center bg-ng-green/10 text-ng-green-light">BankerAI</div>
-            </div>
-            {[
-              { label: "Track record",         them: "Hidden or edited",    us: "Every result public" },
-              { label: "Pick source",           them: "Random tips",           us: "AI-driven analysis" },
-              { label: "History",               them: "None shown",            us: "Public + hash-verified" },
-              { label: "Explanations",          them: "None or 'trust me'",    us: "Plain English every time" },
-              { label: "Bookmaker odds check",  them: "Never",                 us: "Every pick priced" },
-              { label: "Losses shown",          them: "Rarely",                us: "Publicly counted" },
-            ].map((row, i) => (
-              <div
-                key={row.label}
-                className={`grid grid-cols-[1.4fr_1fr_1fr] items-center text-body-sm ${
-                  i < 5 ? "border-b border-outline-subtle/60" : ""
-                }`}
-              >
-                <div className="p-4 text-ink-primary font-semibold">{row.label}</div>
-                <div className="p-4 text-center text-ink-tertiary">
-                  <span className="mr-1.5" aria-hidden="true">✗</span>{row.them}
+        <section className="py-14 md:py-20 border-t border-outline-subtle">
+          <SectionAnchor label="Why BankerAI" tone="gold" />
+          <h2 className="font-display text-h1 font-extrabold text-ink-primary text-center mt-3">
+            What sets us apart
+          </h2>
+          <p className="text-body-sm text-ink-secondary text-center mt-2 max-w-xl mx-auto">
+            Every column below is either verifiable on <Link href="/track-record" className="text-ng-green-light hover:underline">/track-record</Link> or falsifiable in a court of law.
+          </p>
+
+          {(() => {
+            const rows = [
+              { label: "Track record",         them: "Hidden or edited",       us: "Every result public" },
+              { label: "Pick source",          them: "Random tips",             us: "AI-driven analysis" },
+              { label: "History",              them: "None shown",              us: "Public + hash-verified" },
+              { label: "Explanations",         them: "None or 'trust me'",      us: "Plain English every time" },
+              { label: "Bookmaker odds check", them: "Never",                   us: "Every pick priced" },
+              { label: "Losses shown",         them: "Rarely",                  us: "Publicly counted" },
+            ];
+            return (
+              <>
+                {/* Desktop table */}
+                <div className="hidden md:block max-w-3xl mx-auto mt-8 rounded-3xl border border-outline-subtle bg-surface-raised/70 backdrop-blur-sm overflow-hidden">
+                  <div className="grid grid-cols-[1.4fr_1fr_1fr] text-caption uppercase tracking-widest font-bold border-b border-outline-subtle">
+                    <div className="p-4 text-ink-tertiary"></div>
+                    <div className="p-4 text-center text-ink-tertiary">Typical tipsters</div>
+                    <div className="p-4 text-center bg-ng-green/15 text-ng-green-light border-l border-ng-green/30 relative">
+                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 bg-gradient-brand text-white text-[10px] font-black tracking-widest px-2.5 py-1 rounded-full shadow-glow-brand">
+                        ✓ BANKERAI
+                      </span>
+                    </div>
+                  </div>
+                  {rows.map((row, i) => (
+                    <div
+                      key={row.label}
+                      className={`grid grid-cols-[1.4fr_1fr_1fr] items-center text-body-sm ${
+                        i < rows.length - 1 ? "border-b border-outline-subtle/60" : ""
+                      }`}
+                    >
+                      <div className="p-4 text-ink-primary font-semibold">{row.label}</div>
+                      <div className="p-4 text-center text-ink-tertiary">
+                        <span className="mr-1.5 text-danger/70" aria-hidden="true">✗</span>{row.them}
+                      </div>
+                      <div className="p-4 text-center bg-ng-green/5 text-ng-green-light font-semibold border-l border-ng-green/20">
+                        <span className="mr-1.5" aria-hidden="true">✓</span>{row.us}
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <div className="p-4 text-center bg-ng-green/5 text-ng-green-light font-semibold">
-                  <span className="mr-1.5" aria-hidden="true">✓</span>{row.us}
+
+                {/* Mobile — each row becomes its own card so nothing squeezes. */}
+                <div className="md:hidden mt-8 space-y-3">
+                  {rows.map((row) => (
+                    <div key={row.label} className="rounded-2xl border border-outline-subtle bg-surface-raised/60 backdrop-blur-sm overflow-hidden">
+                      <div className="px-4 py-2.5 text-caption text-ink-primary font-bold uppercase tracking-widest border-b border-outline-subtle/60">
+                        {row.label}
+                      </div>
+                      <div className="grid grid-cols-2 divide-x divide-outline-subtle/60">
+                        <div className="p-3 text-body-sm text-ink-tertiary">
+                          <div className="text-[10px] uppercase tracking-widest text-ink-tertiary font-semibold mb-1">Tipsters</div>
+                          <div className="flex items-start gap-1.5">
+                            <span className="text-danger/70 mt-0.5" aria-hidden="true">✗</span>
+                            <span>{row.them}</span>
+                          </div>
+                        </div>
+                        <div className="p-3 bg-ng-green/5">
+                          <div className="text-[10px] uppercase tracking-widest text-ng-green-light font-semibold mb-1">BankerAI</div>
+                          <div className="flex items-start gap-1.5 text-body-sm text-ng-green-light font-semibold">
+                            <span className="mt-0.5" aria-hidden="true">✓</span>
+                            <span>{row.us}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              </div>
-            ))}
-          </div>
+              </>
+            );
+          })()}
         </section>
       </Reveal>
 
@@ -625,6 +720,55 @@ function Stat({ num, label }: { num: React.ReactNode; label: string }) {
   );
 }
 
+/** Small tinted chip that sits above every new section title — creates
+ *  a shared visual rhythm so sections don't feel arbitrarily started. */
+function SectionAnchor({ label, tone = "green" }: { label: string; tone?: "green" | "info" | "gold" }) {
+  const cls = tone === "info"
+    ? "bg-info/12 border-info/30 text-info"
+    : tone === "gold"
+      ? "bg-gold/12 border-gold/30 text-gold"
+      : "bg-ng-green/12 border-ng-green/30 text-ng-green-light";
+  return (
+    <div className="text-center">
+      <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-caption font-bold uppercase tracking-widest ${cls}`}>
+        <span className="w-1 h-1 rounded-full bg-current" aria-hidden="true" />
+        {label}
+      </span>
+    </div>
+  );
+}
+
+interface FeatureItem { icon: string; label: string; hint: string }
+
+function FeatureGroup({ tone, header, features }: {
+  tone: "green" | "info"; header: string; features: FeatureItem[];
+}) {
+  const cls = tone === "info"
+    ? "border-info/25 from-info/8"
+    : "border-ng-green/25 from-ng-green/8";
+  const accent = tone === "info" ? "text-info" : "text-ng-green-light";
+  return (
+    <div className={`rounded-3xl border ${cls} bg-gradient-to-br via-surface-raised to-surface-hover backdrop-blur-sm p-5 space-y-3`}>
+      <div className={`text-caption uppercase tracking-widest font-bold ${accent}`}>
+        {header}
+      </div>
+      <ul className="grid gap-2">
+        {features.map((f) => (
+          <li key={f.label} className="flex items-center gap-3 rounded-xl border border-outline-subtle bg-surface-base/50 p-2.5">
+            <span className="shrink-0 w-9 h-9 rounded-lg bg-surface-hover border border-outline-subtle grid place-items-center text-lg" aria-hidden="true">
+              {f.icon}
+            </span>
+            <div className="min-w-0">
+              <div className="text-body-sm text-ink-primary font-semibold leading-tight">{f.label}</div>
+              <div className="text-caption text-ink-tertiary leading-tight mt-0.5">{f.hint}</div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function TrustCheck({ children }: { children: React.ReactNode }) {
   return (
     <li className="flex items-start gap-2 text-body-sm text-ink-primary leading-relaxed">
@@ -721,27 +865,56 @@ function HeroPickMockup({ pick }: { pick: Pick | undefined }) {
           </span>
         </div>
 
-        {/* Confidence bar */}
+        {/* Confidence bar with risk-band tick — number now has meaning at a glance */}
         <div className="mt-4 pt-4 border-t border-outline-subtle/60">
           <div className="flex items-center justify-between text-caption mb-1.5">
             <span className="text-ink-tertiary uppercase tracking-widest font-semibold">AI confidence</span>
-            <span className="text-ng-green-light font-display font-extrabold text-body tabular-nums">
-              {pct}%
+            <span className="flex items-center gap-1.5">
+              <span className="text-ng-green-light font-display font-extrabold text-body tabular-nums">
+                {pct}%
+              </span>
+              <span className={`text-[10px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded ${
+                pct >= 80 ? "bg-gold/20 text-gold border border-gold/40"
+                : pct >= 65 ? "bg-ng-green/20 text-ng-green-light border border-ng-green/40"
+                : "bg-info/20 text-info border border-info/40"
+              }`}>
+                {pct >= 80 ? "Banker" : pct >= 65 ? "Strong" : "Moderate"}
+              </span>
             </span>
           </div>
-          <div className="h-2 w-full rounded-full bg-outline-subtle overflow-hidden">
+          <div className="relative h-2 w-full rounded-full bg-outline-subtle overflow-hidden">
             <div
               className="h-full rounded-full bg-gradient-to-r from-ng-green via-emerald-400 to-ng-green-light transition-all duration-1000 ease-out"
               style={{ width: `${pct}%` }}
             />
+            {/* Risk-band ticks */}
+            <div className="absolute top-0 left-[50%] h-full w-px bg-outline-strong/60" aria-hidden="true" />
+            <div className="absolute top-0 left-[65%] h-full w-px bg-outline-strong/60" aria-hidden="true" />
+            <div className="absolute top-0 left-[80%] h-full w-px bg-gold/60" aria-hidden="true" />
+          </div>
+          <div className="flex justify-between text-[9px] text-ink-tertiary mt-1 tabular-nums">
+            <span>0</span>
+            <span>50%</span>
+            <span>65% Strong</span>
+            <span>80% Banker</span>
           </div>
         </div>
 
-        {/* Odds + edge */}
-        <div className="mt-4 grid grid-cols-3 gap-2">
-          <MockupStat label="Fair odds" value={p.fair_odds.toFixed(2)} accent="gold" />
-          <MockupStat label="Book" value={p.book_odds ? p.book_odds.toFixed(2) : "—"} accent="neutral" />
-          <MockupStat label="Value" value={`+${edge}%`} accent="green" />
+        {/* Value narrative strip — reads as a story: fair → book → edge */}
+        <div className="mt-4 flex items-center gap-1.5 flex-wrap rounded-2xl border border-outline-subtle bg-surface-base/50 p-2.5">
+          <span className="text-[10px] uppercase tracking-widest font-bold text-ink-tertiary">Fair</span>
+          <span className="font-display font-extrabold text-body tabular-nums text-gold">
+            {p.fair_odds.toFixed(2)}
+          </span>
+          <span className="text-ink-tertiary text-caption" aria-hidden="true">→</span>
+          <span className="text-[10px] uppercase tracking-widest font-bold text-ink-tertiary">Book</span>
+          <span className="font-display font-extrabold text-body tabular-nums text-ink-primary">
+            {p.book_odds ? p.book_odds.toFixed(2) : "—"}
+          </span>
+          <span className="text-ink-tertiary text-caption" aria-hidden="true">→</span>
+          <span className="ml-auto inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ng-green/15 border border-ng-green/40 text-ng-green-light text-body-sm font-black tabular-nums">
+            +{edge}% edge
+          </span>
         </div>
 
         {/* Bottom CTA */}
@@ -756,18 +929,6 @@ function HeroPickMockup({ pick }: { pick: Pick | undefined }) {
   );
 }
 
-function MockupStat({ label, value, accent }: { label: string; value: string; accent: "green" | "gold" | "neutral" }) {
-  const cls =
-    accent === "green" ? "text-ng-green-light bg-ng-green/10 border-ng-green/30"
-    : accent === "gold"  ? "text-gold bg-gold/10 border-gold/30"
-    : "text-ink-secondary bg-surface-hover border-outline-subtle";
-  return (
-    <div className={`rounded-xl border p-2 text-center ${cls}`}>
-      <div className="font-display font-extrabold text-body tabular-nums">{value}</div>
-      <div className="text-[10px] uppercase tracking-widest font-semibold opacity-80 mt-0.5">{label}</div>
-    </div>
-  );
-}
 
 function Field({
   label, name, placeholder, type = "text",

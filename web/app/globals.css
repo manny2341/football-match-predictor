@@ -19,15 +19,18 @@
 }
 
 :root.light {
-  --surface-base-rgb:    246 248 251;
-  --surface-raised-rgb:  255 255 255;
-  --surface-hover-rgb:   238 241 245;
-  --outline-subtle-rgb:  219 224 231;
-  --outline-strong-rgb:  198 205 214;
-  --ink-primary-rgb:     11 18 32;
-  --ink-secondary-rgb:   79 88 103;
-  --ink-tertiary-rgb:    124 133 148;
-  --ink-muted-rgb:       171 180 195;
+  /* Warm off-white with a subtle sage tint so BankerAI green feels at home
+     even in light mode. surface-raised never hits pure #FFF — the previous
+     values caused glare and made cards vanish on the near-white base. */
+  --surface-base-rgb:    244 246 240;   /* soft mint paper */
+  --surface-raised-rgb:  252 253 249;   /* elevated stationery, never pure white */
+  --surface-hover-rgb:   233 238 231;   /* mint hover */
+  --outline-subtle-rgb:  200 208 199;   /* darker than before so cards separate on warm base */
+  --outline-strong-rgb:  168 178 168;
+  --ink-primary-rgb:     20 27 36;      /* deep slate, softer than pure black */
+  --ink-secondary-rgb:   76 87 100;
+  --ink-tertiary-rgb:    116 127 141;
+  --ink-muted-rgb:       162 173 186;
   color-scheme: light;
 }
 
@@ -106,7 +109,16 @@ a { color: inherit; text-decoration: none; }
   transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease, background-color 0.2s ease;
 }
 :root.light .card {
-  box-shadow: 0 1px 2px rgba(15, 25, 40, 0.06), 0 8px 24px rgba(15, 25, 40, 0.08);
+  box-shadow: 0 1px 2px rgba(15, 25, 40, 0.05), 0 8px 24px rgba(15, 25, 40, 0.07);
+}
+
+/* Very subtle paper-grain texture on light mode base so surfaces feel like
+   premium stationery instead of a flat printer test page. Tiny performance
+   cost (data-URI SVG), applied only in light mode. */
+:root.light body {
+  background-image:
+    radial-gradient(rgba(20,30,20,0.018) 1px, transparent 1px);
+  background-size: 4px 4px;
 }
 .card-interactive { cursor: pointer; }
 .card-interactive:hover {
