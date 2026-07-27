@@ -58,9 +58,11 @@ ESPN_LEAGUE_PATHS = {
     "SP2": "esp.2",         # Segunda División
     "I2":  "ita.2",         # Serie B
     "F2":  "fra.2",         # Ligue 2
-    "SC1": "sco.2",         # Scottish Championship
-    "SC2": "sco.3",         # Scottish League One
-    "SC3": "sco.4",         # Scottish League Two
+    "SC1": "sco.2",         # Scottish Championship (ESPN has some coverage)
+    # SC2 / SC3 removed — ESPN's sco.3 / sco.4 endpoints return no events
+    # for the pre-season window. Fall back to football-data.co.uk's per-season
+    # CSV via FD_ONLY_LEAGUES so those tiers auto-populate the moment the
+    # 26-27 file is published (usually the first week of August).
 }
 
 # ESPN uses full official team names ("Inter Miami CF", "Chicago Fire FC")
@@ -215,6 +217,26 @@ ESPN_TEAM_ALIASES: dict[str, dict[str, str]] = {
         "Paris Saint-Germain":   "Paris SG",
         "Stade Rennais":         "Rennes",
     },
+    # 2. Bundesliga — ESPN uses long official names ("SV Darmstadt 98"),
+    # football-data.co.uk uses short forms ("Darmstadt"). Unmapped teams
+    # (e.g. Wolfsburg appears via a Pokal fixture) get dropped by the
+    # per-fixture model-cross-check downstream, not by falling through.
+    "D2": {
+        "1. FC Heidenheim 1846":     "Heidenheim",
+        "1. FC Magdeburg":           "Magdeburg",
+        "1. FC Nürnberg":            "Nurnberg",
+        "Arminia Bielefeld":         "Bielefeld",
+        "Dynamo Dresden":            "Dresden",
+        "Hannover 96":               "Hannover",
+        "Hertha Berlin":             "Hertha",
+        "Karlsruher SC":             "Karlsruhe",
+        "SV Darmstadt 98":           "Darmstadt",
+        "SpVgg Greuther Fürth":      "Greuther Furth",
+        "St. Pauli":                 "St Pauli",
+        "TSV Eintracht Braunschweig":"Braunschweig",
+        "VfL Bochum":                "Bochum",
+        "VfL Osnabruck":             "Osnabruck",
+    },
 }
 
 
@@ -290,7 +312,7 @@ ESPN_DAYS_AHEAD_BY_LEAGUE: dict[str, int] = {
     # Lower-tier Euro leagues follow the same summer→autumn schedule.
     "E1": 90, "E2": 90, "E3": 90, "EC": 90,
     "D2": 90, "SP2": 90, "I2": 90, "F2": 90,
-    "SC1": 90, "SC2": 90, "SC3": 90,
+    "SC1": 90,
 }
 
 
@@ -401,13 +423,75 @@ def fetch_espn_fixtures(code: str, days_ahead: int | None = None) -> Path | None
     return out_path
 
 
+def fetch_fd_season_fixtures(code: str, season: str = "2627") -> Path | None:
+    """Fallback for leagues ESPN doesn't cover (e.g. SC2, SC3): pull the
+    football-data.co.uk per-season CSV directly and extract the unplayed
+    rows.
+
+    Their bundled `fixtures.csv` is unreliable pre-season (only contains
+    end-of-last-season leftovers until a week before kickoff), but the
+    per-season files at mmz4281/{season}/{code}.csv include future rows
+    with FTHG empty as soon as the schedule is drawn.
+
+    Returns None (silently) when the CSV doesn't exist yet — the file
+    404s from football-data.co.uk as a redirect to the home page, which
+    manifests as a small HTML payload we can detect by size.
+    """
+    url = f"https://www.football-data.co.uk/mmz4281/{season}/{code}.csv"
+    print(f"→ Fetching {code} {season} from football-data.co.uk…")
+    try:
+        r = requests.get(url, timeout=30)
+        r.raise_for_status()
+    except Exception as e:
+        print(f"  ! {code}: {e}")
+        return None
+    if len(r.content) < 1024:
+        print(f"  ! {code}: {season} CSV not published yet")
+        return None
+
+    # Parse the CSV, keep only rows without a played score (unplayed = future).
+    from io import BytesIO
+    try:
+        df = pd.read_csv(BytesIO(r.content))
+    except Exception as e:
+        print(f"  ! {code}: parse failed: {e}")
+        return None
+    if "FTHG" in df.columns:
+        df = df[df["FTHG"].isna()]
+    if df.empty or "HomeTeam" not in df.columns or "AwayTeam" not in df.columns:
+        print(f"  ! {code}: no unplayed rows in {season}")
+        return None
+    df["Date"] = pd.to_datetime(df.get("Date"), errors="coerce", dayfirst=True, utc=True)
+    df = df.dropna(subset=["Date", "HomeTeam", "AwayTeam"]).sort_values("Date")
+    df = df[["Date", "HomeTeam", "AwayTeam"]].drop_duplicates()
+
+    if df.empty:
+        print(f"  ! {code}: 0 fixtures after date parse")
+        return None
+
+    out_path = league_data_dir(code, ROOT) / "fixtures.csv"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(out_path, index=False)
+    info = league_info(code)
+    date_range = f"{df['Date'].min().date()} → {df['Date'].max().date()}"
+    print(f"  → {info['flag']} {info['name']}: saved {out_path.relative_to(ROOT)} "
+          f"({len(df)} upcoming matches, {date_range})")
+    return out_path
+
+
+# Leagues that have no ESPN coverage — fall back to football-data.co.uk's
+# per-season CSV. Order in fetch_all_fixtures: ESPN first, then this list
+# for anything ESPN skipped.
+FD_ONLY_LEAGUES = ["SC2", "SC3"]
+
+
 def fetch_all_fixtures() -> dict:
     """Refresh every league's fixtures.csv. Runs the football-data.co.uk
     bundle for European leagues + ESPN's scoreboard per-league for others
     (MLS today, more later). Returns a summary dict so the cron log shows
     how many leagues got fresh fixtures.
     """
-    result: dict = {"european": 0, "espn": 0, "failed": []}
+    result: dict = {"european": 0, "espn": 0, "fd_season": 0, "failed": []}
     bundle = download_bundle()
     if bundle is not None:
         for code in all_codes():
@@ -415,7 +499,7 @@ def fetch_all_fixtures() -> dict:
             # Non-European leagues have their own fetcher below.
             if info.get("source") == "new_leagues_single_file":
                 continue
-            if code in ESPN_LEAGUE_PATHS:
+            if code in ESPN_LEAGUE_PATHS or code in FD_ONLY_LEAGUES:
                 continue
             try:
                 if split_and_save(bundle, code) is not None:
@@ -432,8 +516,17 @@ def fetch_all_fixtures() -> dict:
             print(f"  ! {code} (espn): {e}")
             result["failed"].append(code)
 
+    # Per-season CSV fallback for anything ESPN doesn't cover.
+    for code in FD_ONLY_LEAGUES:
+        try:
+            if fetch_fd_season_fixtures(code) is not None:
+                result["fd_season"] += 1
+        except Exception as e:
+            print(f"  ! {code} (fd-season): {e}")
+            result["failed"].append(code)
+
     print(f"\n→ fetch_all_fixtures: {result['european']} european + "
-          f"{result['espn']} espn leagues refreshed")
+          f"{result['espn']} espn + {result['fd_season']} fd-season leagues refreshed")
     return result
 
 
@@ -448,6 +541,8 @@ def main() -> None:
         code = args.league
         if code in ESPN_LEAGUE_PATHS:
             fetch_espn_fixtures(code)
+        elif code in FD_ONLY_LEAGUES:
+            fetch_fd_season_fixtures(code)
         else:
             bundle = download_bundle()
             if bundle is not None:
