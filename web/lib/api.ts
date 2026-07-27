@@ -18,25 +18,41 @@ const API_BASE =
 export const CONFIDENCE_MIN = 0.45;
 export const CONFIDENCE_MAX = 0.99;
 
-// Cache the "is API up?" answer for one page-load.
+// Cache the "is API up?" answer for one page-load. `false` expires quickly so
+// a single timeout doesn't pin the whole session to prototype mode when the
+// API is actually just warming up.
 let apiUpCache: boolean | null = null;
+let apiUpCacheAt = 0;
+const API_DOWN_TTL_MS = 20_000;  // Retry after 20s if we saw a failure.
 
-async function isApiUp(): Promise<boolean> {
-  if (apiUpCache !== null) return apiUpCache;
+async function pingRoot(timeoutMs: number): Promise<boolean> {
   try {
-    // Railway free-tier cold starts routinely take 5-8s. 2s was pinning the
-    // cache to `false` on first load, which flipped the whole app to the
-    // static JSON fallback (with its stale synthetic 'TBD' picks). 8s gives
-    // the API a fair chance to wake up before we call it dead.
     const r = await fetch(`${API_BASE}/`, {
       cache: "no-store",
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
-    apiUpCache = r.ok;
+    return r.ok;
   } catch {
-    apiUpCache = false;
+    return false;
   }
-  return apiUpCache;
+}
+
+async function isApiUp(): Promise<boolean> {
+  // A confirmed `true` sticks for the page-load — the API rarely goes down
+  // mid-session. A `false` is treated as "let's re-check soon" because
+  // Railway cold-starts routinely take 10-15s the first hit of an idle
+  // container, and pinning the whole app to prototype mode over one slow
+  // request is worse than showing a brief empty state.
+  const now = Date.now();
+  if (apiUpCache === true) return true;
+  if (apiUpCache === false && now - apiUpCacheAt < API_DOWN_TTL_MS) return false;
+  // First attempt: 15s (covers most Railway cold starts). Retry once at 8s
+  // if the first fetch throws — sometimes network hiccups.
+  let ok = await pingRoot(15_000);
+  if (!ok) ok = await pingRoot(8_000);
+  apiUpCache = ok;
+  apiUpCacheAt = now;
+  return ok;
 }
 
 /**
