@@ -1,18 +1,19 @@
 // Single source of truth for navigation destinations + labels.
 //
 // The desktop top-nav (Nav.tsx) and the mobile bottom bar (MobileTabBar.tsx)
-// used to keep their own separate link arrays, which had drifted: desktop
-// showed 6 primary tabs incl. Injuries, mobile showed 4 + a sheet, and the same
-// concepts were named three different ways ("My Picks" / "Picks" and "My Bets").
-// Both navs now consume this file, so labels and routes stay in lockstep.
+// used to keep their own separate link arrays, which had drifted. Both navs
+// now consume this file, so labels and routes stay in lockstep.
 //
-// Canonical labels are emoji-free; the mobile sheet adds its own emoji/desc.
+// Canonical labels are emoji-free; consumers decorate with icons + badges.
+
+export type NavBadge = "NEW" | "LIVE" | "POPULAR" | "BETA";
 
 export interface NavRoute {
   href: string;
-  label: string;   // canonical, used by desktop
-  short?: string;  // compact label for the mobile bottom bar
-  desc?: string;   // one-liner for the mobile "More" sheet
+  label: string;    // canonical, used by desktop
+  short?: string;   // compact label for the mobile bottom bar
+  desc?: string;    // one-liner for the mobile "More" sheet
+  badge?: NavBadge;
 }
 
 export const ROUTES = {
@@ -22,21 +23,28 @@ export const ROUTES = {
   // logged bets), which was previously "My Bets".
   picks:       { href: "/picks",        label: "Today's Picks", short: "Picks" },
   predict:     { href: "/predict",      label: "Predict",
-                 desc: "Custom H2H — get a rated tip for any matchup" },
+                 desc: "Generate AI-powered football predictions for any matchup.",
+                 badge: "POPULAR" as NavBadge },
   accumulator: { href: "/accumulator",  label: "Accumulator",   short: "Acca" },
   coach:       { href: "/coach",        label: "Coach" },
   tracker:     { href: "/tracker",      label: "Bet Tracker",   short: "Tracker",
-                 desc: "Log real bets, track ROI, Kelly stake" },
+                 desc: "Track your bets, ROI and betting history." },
   injuries:    { href: "/injuries",     label: "Injuries",
-                 desc: "EPL injury + suspension watch" },
-  trackRecord: { href: "/track-record", label: "Track record",
-                 desc: "Hit rate, ROI, commitment hash" },
+                 desc: "View injury and suspension updates before kickoff." },
+  trackRecord: { href: "/track-record", label: "Track Record",
+                 desc: "Monitor prediction accuracy, profit and performance over time.",
+                 badge: "LIVE" as NavBadge },
   leaderboard: { href: "/leaderboard",  label: "Leaderboard",
-                 desc: "Per-league hit rates" },
+                 desc: "See which leagues the model is winning in this month." },
   about:       { href: "/about",        label: "About",
-                 desc: "What BankerAI is (and isn't)" },
+                 desc: "Learn about BankerAI, our AI models and responsible-prediction principles." },
   settings:    { href: "/settings",     label: "Preferences",
-                 desc: "Risk profile, favourite teams" },
+                 desc: "Risk profile, favourite teams and league selection." },
+  notifications: { href: "/notifications", label: "Notifications",
+                   desc: "Receive match reminders, AI updates and account alerts.",
+                   badge: "NEW" as NavBadge },
+  help:        { href: "/help",         label: "Help Centre",
+                 desc: "FAQs, tutorials and customer support." },
 } satisfies Record<string, NavRoute>;
 
 // Desktop: the logo links Home, so primary tabs skip it. Capped at 5 to avoid
@@ -49,25 +57,48 @@ export const DESKTOP_MORE: NavRoute[] = [
 ];
 
 // Mobile: Home leads the bottom bar (thumb-reach landing); the 5th slot opens
-// the "More" sheet. Same destinations as desktop, just split for a 4-tab bar.
+// the "More" sheet.
 export const MOBILE_PRIMARY: NavRoute[] = [
   ROUTES.home, ROUTES.picks, ROUTES.coach, ROUTES.accumulator,
 ];
 
-// Grouped into sections so a 7-item menu doesn't feel like a wall of tiles.
-// Tools = things the user does. Insights = things the user reads. Account =
-// settings + meta. Sheet renders these with section labels above each group.
+// Grouped into sections so a long menu doesn't feel like a wall of tiles.
+// Tools = things the user does. Insights = data the user reads. Account =
+// settings + support + meta.
 export const MOBILE_MORE_SECTIONS: { title: string; items: NavRoute[] }[] = [
   { title: "Tools",    items: [ROUTES.predict, ROUTES.tracker, ROUTES.injuries] },
   { title: "Insights", items: [ROUTES.trackRecord, ROUTES.leaderboard] },
-  { title: "Account",  items: [ROUTES.about, ROUTES.settings] },
+  { title: "Account",  items: [ROUTES.notifications, ROUTES.settings, ROUTES.help, ROUTES.about] },
 ];
 
 // Flat list preserved for anywhere that still consumes it.
 export const MOBILE_MORE: NavRoute[] = MOBILE_MORE_SECTIONS.flatMap((s) => s.items);
 
 // Emoji shown next to each destination in the mobile "More" sheet, keyed by href.
+// Each icon is wrapped in a coloured tile — the emoji conveys meaning, the
+// tile background conveys category (violet=tools, cyan=insights, gold=account).
 export const MOBILE_MORE_EMOJI: Record<string, string> = {
-  "/predict": "🧠", "/tracker": "📊", "/injuries": "🏥",
-  "/track-record": "🔍", "/leaderboard": "🏆", "/about": "ℹ️", "/settings": "⚙️",
+  "/predict":       "🧠",
+  "/tracker":       "📊",
+  "/injuries":      "🏥",
+  "/track-record":  "📈",
+  "/leaderboard":   "🏆",
+  "/notifications": "🔔",
+  "/settings":      "⚙️",
+  "/help":          "💬",
+  "/about":         "ℹ️",
+};
+
+// Tile hue per menu item — matches the icon's semantic category so the sheet
+// scans visually before you read a label.
+export const MOBILE_MORE_TILE_HUE: Record<string, "violet" | "cyan" | "gold" | "green"> = {
+  "/predict":       "violet",
+  "/tracker":       "violet",
+  "/injuries":      "violet",
+  "/track-record":  "cyan",
+  "/leaderboard":   "cyan",
+  "/notifications": "gold",
+  "/settings":      "gold",
+  "/help":          "gold",
+  "/about":         "gold",
 };

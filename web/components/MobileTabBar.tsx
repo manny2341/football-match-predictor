@@ -5,7 +5,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "@/lib/useSession";
 import { getSupabase } from "@/lib/supabase";
-import { MOBILE_PRIMARY, MOBILE_MORE_SECTIONS, MOBILE_MORE_EMOJI } from "@/lib/nav";
+import { MOBILE_PRIMARY, MOBILE_MORE_SECTIONS, MOBILE_MORE_EMOJI, MOBILE_MORE_TILE_HUE } from "@/lib/nav";
+import { MenuItem, SectionHeader, IconTile } from "@/components/more/primitives";
+import { ProfileCard } from "@/components/more/ProfileCard";
+import { QuickStats } from "@/components/more/QuickStats";
+import { SupportBlock } from "@/components/more/SupportBlock";
+import { MoreFooter } from "@/components/more/MoreFooter";
 
 // Icon per primary destination (function declarations below are hoisted).
 const ICON_BY_HREF: Record<string, ({ active }: { active: boolean }) => JSX.Element> = {
@@ -89,117 +94,110 @@ export function MobileTabBar() {
         </div>
       </nav>
 
-      {/* More bottom-sheet */}
+      {/* More bottom-sheet — profile hub. Scrollable, glass surface, generous
+          spacing between sections so it feels like Notion/Linear settings. */}
       {moreOpen && (
         <div
           className="md:hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-md animate-fade-in"
           onClick={() => setMoreOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="More options"
         >
           <div
-            className="absolute bottom-0 left-0 right-0 bg-surface-raised border-t border-outline-strong rounded-t-3xl px-4 pt-3 pb-[calc(80px+env(safe-area-inset-bottom))] animate-slide-up max-h-[92vh] overflow-y-auto"
+            className="absolute bottom-0 left-0 right-0 bg-surface-raised/95 backdrop-blur-2xl border-t border-outline-strong rounded-t-3xl px-4 pt-3 pb-[calc(84px+env(safe-area-inset-bottom))] animate-slide-up max-h-[94vh] overflow-y-auto shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Drag handle */}
-            <div className="w-11 h-1 bg-outline-strong rounded-full mx-auto mb-4" aria-hidden="true" />
+            <div className="w-12 h-1 bg-outline-strong rounded-full mx-auto mb-4" aria-hidden="true" />
 
-            {/* Auth block */}
-            <div className="mb-5">
+            {/* Page header — title + subtitle */}
+            <div className="mb-6 px-1">
+              <h2 className="font-display text-2xl font-extrabold text-ink-primary">More</h2>
+              <p className="text-body-sm text-ink-tertiary mt-1">
+                Manage your account, AI tools, and preferences.
+              </p>
+            </div>
+
+            {/* Profile card OR auth CTA */}
+            <div className="mb-7">
               {loading ? (
-                <div className="h-16 bg-surface-hover rounded-2xl animate-pulse" />
+                <div className="h-32 bg-surface-hover/60 rounded-3xl animate-pulse" />
               ) : user ? (
-                <div className="flex items-center gap-3 p-3 rounded-2xl bg-gradient-to-br from-ng-green/15 via-surface-hover to-surface-hover border border-outline-subtle">
-                  <div className="relative w-12 h-12 shrink-0">
-                    <div className="absolute inset-0 rounded-full bg-gradient-brand grid place-items-center text-white font-display font-bold text-xl shadow-glow-brand">
-                      {(user.email || "?").slice(0, 1).toUpperCase()}
+                <ProfileCard email={user.email || ""} onSignOut={signOut} />
+              ) : (
+                <div className="rounded-3xl border border-outline-subtle bg-gradient-to-br from-ng-green/10 via-surface-hover to-surface-hover p-5 space-y-3">
+                  <div>
+                    <div className="text-ink-primary font-display font-bold text-lg">Welcome to BankerAI</div>
+                    <div className="text-ink-tertiary text-body-sm mt-1">
+                      Sign in to see personalised picks and save your preferences.
                     </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-ink-primary font-semibold text-body-sm truncate">{user.email}</div>
+                  <div className="grid grid-cols-2 gap-2">
                     <Link
-                      href="/account"
-                      className="inline-flex items-center gap-1 text-caption text-ng-green-light font-semibold hover:brightness-125 transition-all"
+                      href="/login"
+                      className="bg-gradient-brand text-white font-semibold text-center py-3 rounded-xl shadow-glow-brand hover:brightness-110 active:scale-[0.98] transition-all duration-200 min-h-[48px] flex items-center justify-center"
                     >
-                      Manage account
-                      <span aria-hidden="true">→</span>
+                      Log in
+                    </Link>
+                    <Link
+                      href="/#signup"
+                      className="border border-outline-strong text-ink-primary font-semibold text-center py-3 rounded-xl hover:bg-surface-hover active:scale-[0.98] transition-all duration-200 min-h-[48px] flex items-center justify-center"
+                    >
+                      Join free
                     </Link>
                   </div>
-                  <button
-                    onClick={signOut}
-                    className="shrink-0 text-caption font-semibold text-ink-tertiary hover:text-danger hover:border-danger/40 px-3 py-2 border border-outline-subtle rounded-lg transition-colors"
-                  >
-                    Sign out
-                  </button>
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-2">
-                  <Link
-                    href="/login"
-                    className="bg-gradient-brand text-white font-semibold text-center py-3 rounded-xl shadow-glow-brand hover:brightness-110 transition-all"
-                  >
-                    Log in
-                  </Link>
-                  <Link
-                    href="/#signup"
-                    className="border border-outline-strong text-ink-primary font-semibold text-center py-3 rounded-xl hover:bg-surface-hover transition-colors"
-                  >
-                    Join free
-                  </Link>
                 </div>
               )}
             </div>
 
+            {/* Quick stats (only for signed-in users — anonymous can't be scored) */}
+            {user && (
+              <div className="mb-7">
+                <SectionHeader title="At a glance" hint="Last 100 picks" />
+                <QuickStats />
+              </div>
+            )}
+
             {/* Sectioned menu */}
             {MOBILE_MORE_SECTIONS.map((section) => (
-              <div key={section.title} className="mb-5 last:mb-3">
-                <div className="text-caption text-ink-tertiary uppercase tracking-widest font-bold mb-2 px-1">
-                  {section.title}
-                </div>
-                <div className="grid gap-1.5">
+              <div key={section.title} className="mb-7 last:mb-3">
+                <SectionHeader title={section.title} />
+                <div className="grid gap-2">
                   {section.items.map((l) => (
-                    <Link
+                    <MenuItem
                       key={l.href}
                       href={l.href}
-                      className="group flex items-center gap-3 p-3 rounded-xl bg-surface-base border border-outline-subtle hover:border-ng-green/40 hover:bg-surface-hover transition-all"
-                    >
-                      <div className="shrink-0 w-10 h-10 rounded-xl bg-surface-hover border border-outline-subtle grid place-items-center text-lg group-hover:border-ng-green/40 group-hover:bg-ng-green/10 transition-colors">
-                        <span aria-hidden="true">{MOBILE_MORE_EMOJI[l.href] ?? "•"}</span>
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-ink-primary font-semibold text-body-sm">{l.label}</div>
-                        {l.desc && (
-                          <div className="text-ink-tertiary text-caption leading-snug mt-0.5">
-                            {l.desc}
-                          </div>
-                        )}
-                      </div>
-                      <span className="shrink-0 text-ink-tertiary group-hover:text-ng-green-light group-hover:translate-x-0.5 transition-all" aria-hidden="true">→</span>
-                    </Link>
+                      title={l.label}
+                      desc={l.desc}
+                      badge={l.badge}
+                      icon={
+                        <IconTile
+                          emoji={MOBILE_MORE_EMOJI[l.href] ?? "•"}
+                          hue={MOBILE_MORE_TILE_HUE[l.href] ?? "violet"}
+                        />
+                      }
+                    />
                   ))}
                 </div>
               </div>
             ))}
 
-            {/* Universal contact — opens Feedback modal (which also offers WhatsApp) */}
-            <button
-              onClick={() => {
-                setMoreOpen(false);
-                if (typeof window !== "undefined") {
-                  window.dispatchEvent(new Event("open-feedback"));
-                }
-              }}
-              className="flex items-center gap-3 p-3 rounded-xl border border-ng-green/40 bg-ng-green/10 hover:bg-ng-green/15 transition-all w-full text-left"
-            >
-              <div className="shrink-0 w-10 h-10 rounded-xl bg-ng-green/15 border border-ng-green/30 grid place-items-center text-lg">
-                <span aria-hidden="true">💬</span>
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="text-ng-green-light font-semibold text-body-sm">Contact us · send feedback</div>
-                <div className="text-ink-tertiary text-caption leading-snug mt-0.5">
-                  Report a bug, ask a question, or share what could be better
-                </div>
-              </div>
-              <span className="shrink-0 text-ng-green-light" aria-hidden="true">→</span>
-            </button>
+            {/* Contact support — dedicated block with Email / WhatsApp / Live Chat */}
+            <div className="mb-7">
+              <SectionHeader title="Support" />
+              <SupportBlock
+                onLiveChat={() => {
+                  setMoreOpen(false);
+                  if (typeof window !== "undefined") {
+                    window.dispatchEvent(new Event("open-feedback"));
+                  }
+                }}
+              />
+            </div>
+
+            {/* Footer — version + last AI update + legal */}
+            <MoreFooter />
           </div>
         </div>
       )}

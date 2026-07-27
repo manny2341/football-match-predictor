@@ -1,0 +1,92 @@
+"use client";
+
+import Link from "next/link";
+import { whatsappLink, SUPPORT_EMAIL, WA_TEMPLATES } from "@/lib/whatsapp";
+
+const FAQ = [
+  {
+    q: "How does BankerAI generate picks?",
+    a: "Every pick is scored by an XGBoost + Poisson model trained on 100,000+ historical matches across 34 leagues. We layer Dixon–Coles for the low-score correction, then compare each selection to real bookmaker odds to filter for value.",
+  },
+  {
+    q: "How accurate is the model?",
+    a: "See the live number on the Track Record page. We publish the SHA-256 hash of tomorrow's picks BEFORE kickoff, so nothing can be edited after the fact.",
+  },
+  {
+    q: "What do the tiers cost?",
+    a: "Free tier (3 predictions/day, 1X2 only) is genuinely free. Silver ₦1,500/mo unlocks unlimited predictions and 10 daily picks. Gold ₦3,500/mo adds 30 Coach questions. Diamond ₦10,000/mo is the full experience.",
+  },
+  {
+    q: "Can I bet through BankerAI?",
+    a: "No — we are strictly informational. You place your own bets with your bookmaker. We just help you decide when the price is right.",
+  },
+  {
+    q: "What if my leagues have no picks?",
+    a: "Some leagues go off-season (May–July for the European top-5). During those weeks the model shows fresh picks from summer competitions instead. Try widening your league selection in Preferences.",
+  },
+  {
+    q: "How do I cancel?",
+    a: "Message us on WhatsApp with your email and we'll cancel immediately — no ticket, no back-and-forth. Refunds honoured within the current billing cycle.",
+  },
+];
+
+export default function HelpPage() {
+  return (
+    <div className="max-w-3xl mx-auto px-4 py-8 space-y-8">
+      <div>
+        <h1 className="font-display text-3xl font-extrabold text-ink-primary">💬 Help Centre</h1>
+        <p className="text-ink-secondary text-body-sm mt-2">
+          Answers to the questions we get every week. Can't find yours? Reach out below.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <a
+          href={`mailto:${SUPPORT_EMAIL}`}
+          className="flex items-center gap-2 p-3 rounded-xl bg-info/10 border border-info/30 text-info font-semibold hover:bg-info/20 active:scale-[0.98] transition-all min-h-[48px]"
+        >
+          <span>✉️</span> Email us
+        </a>
+        <a
+          href={whatsappLink(WA_TEMPLATES.general)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-2 p-3 rounded-xl bg-ng-green/15 border border-ng-green/40 text-ng-green-light font-semibold hover:bg-ng-green/25 active:scale-[0.98] transition-all min-h-[48px]"
+        >
+          <span>💬</span> WhatsApp
+        </a>
+        <button
+          onClick={() => {
+            if (typeof window !== "undefined") {
+              window.dispatchEvent(new Event("open-feedback"));
+            }
+          }}
+          className="flex items-center gap-2 p-3 rounded-xl bg-gold/10 border border-gold/40 text-gold font-semibold hover:bg-gold/20 active:scale-[0.98] transition-all min-h-[48px]"
+        >
+          <span>💭</span> Live Chat
+        </button>
+      </div>
+
+      <div className="space-y-2">
+        {FAQ.map((item, i) => (
+          <details
+            key={i}
+            className="group rounded-2xl border border-outline-subtle bg-surface-base/60 backdrop-blur-sm p-4 open:bg-surface-hover transition-colors"
+          >
+            <summary className="cursor-pointer flex items-center gap-2 font-semibold text-ink-primary text-body-sm marker:content-none">
+              <span className="flex-1">{item.q}</span>
+              <span className="text-ink-tertiary group-open:rotate-180 transition-transform" aria-hidden="true">▾</span>
+            </summary>
+            <p className="mt-3 text-ink-secondary text-body-sm leading-relaxed">
+              {item.a}
+            </p>
+          </details>
+        ))}
+      </div>
+
+      <div className="text-center">
+        <Link href="/" className="text-caption text-ink-tertiary hover:text-ink-primary underline">← Back to home</Link>
+      </div>
+    </div>
+  );
+}
