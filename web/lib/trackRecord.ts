@@ -168,31 +168,46 @@ export function computeMonthlySeries(picks: Pick[]): MonthlyPoint[] {
 
 /**
  * Colour band for a confidence % — used on pick badges + row highlights.
- * Bands are calibrated to the risk-tolerance tiers users pick in settings.
+ * 5-band scale so radial indicators + list rows can grade at a glance:
+ *   95-100 → elite dark green
+ *   80-94  → strong green (banker tier)
+ *   65-79  → light green
+ *   50-64  → yellow (moderate confidence)
+ *   <50    → grey (long-shot / value)
  */
 export function confidenceBand(pickProb: number): {
-  key: "long-shot" | "moderate" | "strong" | "banker";
+  key: "long-shot" | "moderate" | "strong" | "banker" | "elite";
   label: string;
-  fg: string;    // Tailwind text-* class
-  bg: string;    // Tailwind bg-* class
+  fg: string;      // Tailwind text-* class
+  bg: string;      // Tailwind bg-* class
   border: string;
+  ring: string;    // hex/rgba for radial stroke
 } {
   const pct = pickProb * 100;
+  if (pct >= 95) return {
+    key: "elite", label: "Elite",
+    fg: "text-emerald-300", bg: "bg-emerald-500/20", border: "border-emerald-400/50",
+    ring: "#10b981",
+  };
   if (pct >= 80) return {
     key: "banker", label: "Banker",
-    fg: "text-gold", bg: "bg-gold/15", border: "border-gold/40",
+    fg: "text-ng-green-light", bg: "bg-ng-green/20", border: "border-ng-green/50",
+    ring: "#22c55e",
   };
   if (pct >= 65) return {
     key: "strong", label: "Strong",
-    fg: "text-ng-green-light", bg: "bg-ng-green/15", border: "border-ng-green/40",
+    fg: "text-lime-300", bg: "bg-lime-500/15", border: "border-lime-400/40",
+    ring: "#a3e635",
   };
   if (pct >= 50) return {
     key: "moderate", label: "Moderate",
-    fg: "text-info", bg: "bg-info/15", border: "border-info/40",
+    fg: "text-gold", bg: "bg-gold/15", border: "border-gold/40",
+    ring: "#facc15",
   };
   return {
     key: "long-shot", label: "Long-shot",
     fg: "text-ink-secondary", bg: "bg-surface-hover", border: "border-outline-subtle",
+    ring: "#94a3b8",
   };
 }
 
