@@ -1,26 +1,26 @@
 {
   "tier": "waitlist",
   "tier_label": "Waitlist / Free",
-  "tier_limit": 44,
-  "asked": 44,
-  "returned": 44,
+  "tier_limit": 25,
+  "asked": 25,
+  "returned": 25,
   "picks": [
     {
-      "league": "I1",
-      "league_name": "Serie A",
-      "flag": "\ud83c\uddee\ud83c\uddf9",
-      "date": "2026-08-22T16:30:00+00:00",
-      "home": "Inter",
-      "away": "Monza",
-      "pick_team": "Inter",
-      "pick_label": "H",
-      "market": "1X2",
-      "selection": "Inter to win",
-      "pick_prob": 0.8531784939996001,
-      "fair_odds": 1.17,
+      "league": "MEX",
+      "league_name": "Liga MX",
+      "flag": "\ud83c\uddf2\ud83c\uddfd",
+      "date": "2026-07-27T01:06:00+00:00",
+      "home": "Pachuca",
+      "away": "Queretaro",
+      "pick_team": "Pachuca",
+      "pick_label": "AH_H+0.5",
+      "market": "Asian Handicap",
+      "selection": "Pachuca +0.5 (win or draw)",
+      "pick_prob": 0.8290323449767938,
+      "fair_odds": 1.21,
       "book_odds": null,
       "edge": 0.0,
-      "confidence": 0.9384963433995602,
+      "confidence": 1.1606452829675111,
       "expected_score": {
         "home": 2.0,
         "away": 1.0
@@ -28,28 +28,25 @@
       "actual_score": null,
       "correct": null,
       "reasons": [
-        "Big Elo edge (+480) \u2014 Inter clearly the stronger side",
-        "Inter averaging 1.6 more pts/game than Monza lately",
-        "Inter outrank Monza on BOTH attack and defence ratings",
-        "Inter unbeaten in 9"
+        "Model rates this at 83%"
       ]
     },
     {
-      "league": "BRA",
-      "league_name": "Brasileir\u00e3o S\u00e9rie A",
-      "flag": "\ud83c\udde7\ud83c\uddf7",
-      "date": "2026-07-26T22:30:00+00:00",
-      "home": "Palmeiras",
-      "away": "Atletico-MG",
-      "pick_team": "Palmeiras",
-      "pick_label": "H",
-      "market": "1X2",
-      "selection": "Palmeiras to win",
-      "pick_prob": 0.6843158273490094,
-      "fair_odds": 1.46,
+      "league": "NOR",
+      "league_name": "Eliteserien",
+      "flag": "\ud83c\uddf3\ud83c\uddf4",
+      "date": "2026-07-27T17:00:00+00:00",
+      "home": "Rosenborg",
+      "away": "Fredrikstad",
+      "pick_team": "Under 3.5",
+      "pick_label": "U3.5",
+      "market": "Over/Under 3.5",
+      "selection": "Under 3.5 goals",
+      "pick_prob": 0.6792426888983787,
+      "fair_odds": 1.47,
       "book_odds": null,
       "edge": 0.0,
-      "confidence": 0.7527474100839104,
+      "confidence": 0.9033927762348436,
       "expected_score": {
         "home": 2.0,
         "away": 1.0
@@ -57,10 +54,194 @@
       "actual_score": null,
       "correct": null,
       "reasons": [
-        "Big Elo edge (+207) \u2014 Palmeiras clearly the stronger side",
-        "Palmeiras unbeaten in 13",
-        "Palmeiras outrank Atletico-MG on BOTH attack and defence ratings",
-        "Poisson model expects Palmeiras to outscore Atletico-MG by ~0.8 goals"
+        "Under 3.5 at 68% \u2014 Poisson projects only 2.9 goals",
+        "Both sides projected under 1.5 goals each \u2014 cagey tie"
+      ]
+    },
+    {
+      "league": "MEX",
+      "league_name": "Liga MX",
+      "flag": "\ud83c\uddf2\ud83c\uddfd",
+      "date": "2026-07-27T01:06:00+00:00",
+      "home": "Pachuca",
+      "away": "Queretaro",
+      "pick_team": "Pachuca",
+      "pick_label": "DNB_H",
+      "market": "Draw No Bet",
+      "selection": "Pachuca DNB (stake back on draw)",
+      "pick_prob": 0.7715913310044588,
+      "fair_odds": 1.3,
+      "book_odds": null,
+      "edge": 0.0,
+      "confidence": 1.080227863406242,
+      "expected_score": {
+        "home": 2.0,
+        "away": 1.0
+      },
+      "actual_score": null,
+      "correct": null,
+      "reasons": [
+        "Model rates this at 77%"
+      ]
+    },
+    {
+      "league": "SWE",
+      "league_name": "Allsvenskan",
+      "flag": "\ud83c\uddf8\ud83c\uddea",
+      "date": "2026-07-27T17:00:00+00:00",
+      "home": "Hacken",
+      "away": "AIK",
+      "pick_team": "BTTS Yes",
+      "pick_label": "BTTS_Y",
+      "market": "BTTS",
+      "selection": "Both teams to score",
+      "pick_prob": 0.5416401220196277,
+      "fair_odds": 1.85,
+      "book_odds": null,
+      "edge": 0.0,
+      "confidence": 0.7962109793688528,
+      "expected_score": {
+        "home": 1.0,
+        "away": 1.0
+      },
+      "actual_score": null,
+      "correct": null,
+      "reasons": [
+        "Model gives BTTS Yes 54% \u2014 both sides averaging goals",
+        "Expected: Hacken ~1.4 / AIK ~1.3 goals (Poisson)",
+        "High-scoring game likely (xG total ~2.7)"
+      ]
+    },
+    {
+      "league": "NOR",
+      "league_name": "Eliteserien",
+      "flag": "\ud83c\uddf3\ud83c\uddf4",
+      "date": "2026-07-27T17:00:00+00:00",
+      "home": "Rosenborg",
+      "away": "Fredrikstad",
+      "pick_team": "Rosenborg",
+      "pick_label": "AH_H+0.5",
+      "market": "Asian Handicap",
+      "selection": "Rosenborg +0.5 (win or draw)",
+      "pick_prob": 0.7288755499096602,
+      "fair_odds": 1.37,
+      "book_odds": null,
+      "edge": 0.0,
+      "confidence": 1.0204257698735242,
+      "expected_score": {
+        "home": 2.0,
+        "away": 1.0
+      },
+      "actual_score": null,
+      "correct": null,
+      "reasons": [
+        "Model rates this at 73%"
+      ]
+    },
+    {
+      "league": "SWE",
+      "league_name": "Allsvenskan",
+      "flag": "\ud83c\uddf8\ud83c\uddea",
+      "date": "2026-07-27T17:00:00+00:00",
+      "home": "Hacken",
+      "away": "AIK",
+      "pick_team": "Hacken",
+      "pick_label": "AH_H+0.5",
+      "market": "Asian Handicap",
+      "selection": "Hacken +0.5 (win or draw)",
+      "pick_prob": 0.6939087792268044,
+      "fair_odds": 1.44,
+      "book_odds": null,
+      "edge": 0.0,
+      "confidence": 0.9714722909175261,
+      "expected_score": {
+        "home": 1.0,
+        "away": 1.0
+      },
+      "actual_score": null,
+      "correct": null,
+      "reasons": [
+        "Model rates this at 69%"
+      ]
+    },
+    {
+      "league": "ARG",
+      "league_name": "Argentine Primera Divisi\u00f3n",
+      "flag": "\ud83c\udde6\ud83c\uddf7",
+      "date": "2026-07-28T22:00:00+00:00",
+      "home": "Banfield",
+      "away": "Sarmiento Junin",
+      "pick_team": "Under 3.5",
+      "pick_label": "U3.5",
+      "market": "Over/Under 3.5",
+      "selection": "Under 3.5 goals",
+      "pick_prob": 0.8326233176511736,
+      "fair_odds": 1.2,
+      "book_odds": null,
+      "edge": 0.0,
+      "confidence": 0.9491905821223379,
+      "expected_score": {
+        "home": 1.0,
+        "away": 1.0
+      },
+      "actual_score": null,
+      "correct": null,
+      "reasons": [
+        "Under 3.5 at 83% \u2014 Poisson projects only 2.1 goals",
+        "Both sides projected under 1.5 goals each \u2014 cagey tie"
+      ]
+    },
+    {
+      "league": "ARG",
+      "league_name": "Argentine Primera Divisi\u00f3n",
+      "flag": "\ud83c\udde6\ud83c\uddf7",
+      "date": "2026-07-28T22:00:00+00:00",
+      "home": "San Lorenzo",
+      "away": "Gimnasia Mendoza",
+      "pick_team": "Under 3.5",
+      "pick_label": "U3.5",
+      "market": "Over/Under 3.5",
+      "selection": "Under 3.5 goals",
+      "pick_prob": 0.8286453371999322,
+      "fair_odds": 1.21,
+      "book_odds": null,
+      "edge": 0.0,
+      "confidence": 0.9446556844079226,
+      "expected_score": {
+        "home": 1.0,
+        "away": 1.0
+      },
+      "actual_score": null,
+      "correct": null,
+      "reasons": [
+        "Under 3.5 at 83% \u2014 Poisson projects only 2.2 goals",
+        "Both sides projected under 1.5 goals each \u2014 cagey tie"
+      ]
+    },
+    {
+      "league": "ARG",
+      "league_name": "Argentine Primera Divisi\u00f3n",
+      "flag": "\ud83c\udde6\ud83c\uddf7",
+      "date": "2026-07-28T22:00:00+00:00",
+      "home": "San Lorenzo",
+      "away": "Gimnasia Mendoza",
+      "pick_team": "San Lorenzo",
+      "pick_label": "AH_H+0.5",
+      "market": "Asian Handicap",
+      "selection": "San Lorenzo +0.5 (win or draw)",
+      "pick_prob": 0.7829524511695624,
+      "fair_odds": 1.28,
+      "book_odds": null,
+      "edge": 0.0,
+      "confidence": 0.9395429414034748,
+      "expected_score": {
+        "home": 1.0,
+        "away": 1.0
+      },
+      "actual_score": null,
+      "correct": null,
+      "reasons": [
+        "Model rates this at 78%"
       ]
     },
     {
@@ -90,49 +271,21 @@
       ]
     },
     {
-      "league": "E2",
-      "league_name": "EFL League One",
-      "flag": "\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f",
-      "date": "2026-09-19T14:00:00+00:00",
-      "home": "Leyton Orient",
-      "away": "Stevenage",
-      "pick_team": "Stevenage",
-      "pick_label": "A",
-      "market": "1X2",
-      "selection": "Stevenage to win",
-      "pick_prob": 0.5407475039593626,
-      "fair_odds": 1.85,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.5948222543552989,
-      "expected_score": {
-        "home": 1.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Stevenage averaging 1.4 more pts/game than Leyton Orient lately",
-        "Elo edge (+82) favours Stevenage",
-        "Stevenage's defence rating clearly above Leyton Orient's"
-      ]
-    },
-    {
-      "league": "I1",
-      "league_name": "Serie A",
-      "flag": "\ud83c\uddee\ud83c\uddf9",
-      "date": "2026-08-22T16:30:00+00:00",
-      "home": "Inter",
-      "away": "Monza",
-      "pick_team": "Inter",
+      "league": "ARG",
+      "league_name": "Argentine Primera Divisi\u00f3n",
+      "flag": "\ud83c\udde6\ud83c\uddf7",
+      "date": "2026-07-29T00:15:00+00:00",
+      "home": "Argentinos Jrs",
+      "away": "Estudiantes Rio Cuarto",
+      "pick_team": "Argentinos Jrs",
       "pick_label": "AH_H+0.5",
       "market": "Asian Handicap",
-      "selection": "Inter +0.5 (win or draw)",
-      "pick_prob": 0.9261557559762532,
-      "fair_odds": 1.08,
+      "selection": "Argentinos Jrs +0.5 (win or draw)",
+      "pick_prob": 0.8350662940675043,
+      "fair_odds": 1.2,
       "book_odds": null,
       "edge": 0.0,
-      "confidence": 0.9261557559762532,
+      "confidence": 0.9185729234742548,
       "expected_score": {
         "home": 2.0,
         "away": 1.0
@@ -140,54 +293,25 @@
       "actual_score": null,
       "correct": null,
       "reasons": [
-        "Model rates this at 93%"
+        "Model rates this at 84%"
       ]
     },
     {
       "league": "MEX",
       "league_name": "Liga MX",
       "flag": "\ud83c\uddf2\ud83c\uddfd",
-      "date": "2026-08-03T01:00:00+00:00",
-      "home": "Toluca",
-      "away": "Necaxa",
-      "pick_team": "Toluca",
-      "pick_label": "H",
-      "market": "1X2",
-      "selection": "Toluca to win",
-      "pick_prob": 0.6827621773873149,
-      "fair_odds": 1.46,
+      "date": "2026-08-02T23:00:00+00:00",
+      "home": "Club America",
+      "away": "Santos Laguna",
+      "pick_team": "Club America",
+      "pick_label": "DNB_H",
+      "market": "Draw No Bet",
+      "selection": "Club America DNB (stake back on draw)",
+      "pick_prob": 0.9161399426843726,
+      "fair_odds": 1.09,
       "book_odds": null,
       "edge": 0.0,
-      "confidence": 0.7510383951260465,
-      "expected_score": {
-        "home": 2.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Big Elo edge (+202) \u2014 Toluca clearly the stronger side",
-        "Toluca outrank Necaxa on BOTH attack and defence ratings",
-        "Poisson model expects Toluca to outscore Necaxa by ~1.1 goals",
-        "Home advantage tilts marginal edges toward Toluca"
-      ]
-    },
-    {
-      "league": "E0",
-      "league_name": "Premier League",
-      "flag": "\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f",
-      "date": "2026-08-30T15:30:00+00:00",
-      "home": "Man United",
-      "away": "Ipswich",
-      "pick_team": "Man United",
-      "pick_label": "AH_H+0.5",
-      "market": "Asian Handicap",
-      "selection": "Man United +0.5 (win or draw)",
-      "pick_prob": 0.9225078170635445,
-      "fair_odds": 1.08,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.9225078170635445,
+      "confidence": 0.9161399426843726,
       "expected_score": {
         "home": 2.0,
         "away": 1.0
@@ -199,31 +323,110 @@
       ]
     },
     {
-      "league": "E2",
-      "league_name": "EFL League One",
-      "flag": "\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f",
-      "date": "2026-09-17T19:00:00+00:00",
-      "home": "AFC Wimbledon",
-      "away": "Milton Keynes Dons",
-      "pick_team": "Milton Keynes Dons",
-      "pick_label": "A",
-      "market": "1X2",
-      "selection": "Milton Keynes Dons to win",
-      "pick_prob": 0.5377865469820907,
-      "fair_odds": 1.86,
+      "league": "ARG",
+      "league_name": "Argentine Primera Divisi\u00f3n",
+      "flag": "\ud83c\udde6\ud83c\uddf7",
+      "date": "2026-07-28T22:00:00+00:00",
+      "home": "Banfield",
+      "away": "Sarmiento Junin",
+      "pick_team": "Under 2.5",
+      "pick_label": "U2.5",
+      "market": "Over/Under 2.5",
+      "selection": "Under 2.5 goals",
+      "pick_prob": 0.6410933220898716,
+      "fair_odds": 1.56,
       "book_odds": null,
       "edge": 0.0,
-      "confidence": 0.5915652016802998,
+      "confidence": 0.8077775858332382,
       "expected_score": {
         "home": 1.0,
-        "away": 2.0
+        "away": 1.0
       },
       "actual_score": null,
       "correct": null,
       "reasons": [
-        "Milton Keynes Dons outrank AFC Wimbledon on BOTH attack and defence ratings",
-        "Elo edge (+70) favours Milton Keynes Dons",
-        "Poisson model expects Milton Keynes Dons to outscore AFC Wimbledon by ~0.7 goals"
+        "Under 2.5 at 64% \u2014 Poisson projects only 2.1 goals",
+        "Both sides projected under 1.5 goals each \u2014 cagey tie"
+      ]
+    },
+    {
+      "league": "MEX",
+      "league_name": "Liga MX",
+      "flag": "\ud83c\uddf2\ud83c\uddfd",
+      "date": "2026-08-18T03:00:00+00:00",
+      "home": "Pachuca",
+      "away": "Puebla",
+      "pick_team": "Pachuca",
+      "pick_label": "AH_H+0.5",
+      "market": "Asian Handicap",
+      "selection": "Pachuca +0.5 (win or draw)",
+      "pick_prob": 0.9073716660113804,
+      "fair_odds": 1.1,
+      "book_odds": null,
+      "edge": 0.0,
+      "confidence": 0.9073716660113804,
+      "expected_score": {
+        "home": 2.0,
+        "away": 1.0
+      },
+      "actual_score": null,
+      "correct": null,
+      "reasons": [
+        "Model rates this at 91%"
+      ]
+    },
+    {
+      "league": "BRA",
+      "league_name": "Brasileir\u00e3o S\u00e9rie A",
+      "flag": "\ud83c\udde7\ud83c\uddf7",
+      "date": "2026-07-30T22:30:00+00:00",
+      "home": "Corinthians",
+      "away": "Athletico-PR",
+      "pick_team": "Corinthians",
+      "pick_label": "DNB_H",
+      "market": "Draw No Bet",
+      "selection": "Corinthians DNB (stake back on draw)",
+      "pick_prob": 0.6859141960551975,
+      "fair_odds": 1.46,
+      "book_odds": null,
+      "edge": 0.0,
+      "confidence": 0.7545056156607174,
+      "expected_score": {
+        "home": 1.0,
+        "away": 1.0
+      },
+      "actual_score": null,
+      "correct": null,
+      "reasons": [
+        "Model rates this at 69%"
+      ]
+    },
+    {
+      "league": "BRA",
+      "league_name": "Brasileir\u00e3o S\u00e9rie A",
+      "flag": "\ud83c\udde7\ud83c\uddf7",
+      "date": "2026-07-29T22:30:00+00:00",
+      "home": "Mirassol",
+      "away": "Remo",
+      "pick_team": "Mirassol",
+      "pick_label": "H",
+      "market": "1X2",
+      "selection": "Mirassol to win",
+      "pick_prob": 0.5294173362854463,
+      "fair_odds": 1.89,
+      "book_odds": null,
+      "edge": 0.0,
+      "confidence": 0.6405949769053901,
+      "expected_score": {
+        "home": 2.0,
+        "away": 1.0
+      },
+      "actual_score": null,
+      "correct": null,
+      "reasons": [
+        "Elo edge (+70) favours Mirassol",
+        "Poisson model expects Mirassol to outscore Remo by ~0.7 goals",
+        "Home advantage tilts marginal edges toward Mirassol"
       ]
     },
     {
@@ -256,738 +459,6 @@
       ]
     },
     {
-      "league": "MEX",
-      "league_name": "Liga MX",
-      "flag": "\ud83c\uddf2\ud83c\uddfd",
-      "date": "2026-08-02T23:00:00+00:00",
-      "home": "Club America",
-      "away": "Santos Laguna",
-      "pick_team": "Club America",
-      "pick_label": "DNB_H",
-      "market": "Draw No Bet",
-      "selection": "Club America DNB (stake back on draw)",
-      "pick_prob": 0.9161399426843726,
-      "fair_odds": 1.09,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.9161399426843726,
-      "expected_score": {
-        "home": 2.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Model rates this at 92%"
-      ]
-    },
-    {
-      "league": "F1",
-      "league_name": "Ligue 1",
-      "flag": "\ud83c\uddeb\ud83c\uddf7",
-      "date": "2026-08-22T15:15:00+00:00",
-      "home": "Lens",
-      "away": "Auxerre",
-      "pick_team": "Lens",
-      "pick_label": "H",
-      "market": "1X2",
-      "selection": "Lens to win",
-      "pick_prob": 0.53680813481801,
-      "fair_odds": 1.86,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.5904889482998111,
-      "expected_score": {
-        "home": 2.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Big Elo edge (+172) \u2014 Lens clearly the stronger side",
-        "Lens's attack rating clearly above Auxerre's",
-        "Poisson model expects Lens to outscore Auxerre by ~0.6 goals",
-        "Home advantage tilts marginal edges toward Lens"
-      ]
-    },
-    {
-      "league": "E0",
-      "league_name": "Premier League",
-      "flag": "\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f",
-      "date": "2026-08-30T15:30:00+00:00",
-      "home": "Man United",
-      "away": "Ipswich",
-      "pick_team": "Man United",
-      "pick_label": "DNB_H",
-      "market": "Draw No Bet",
-      "selection": "Man United DNB (stake back on draw)",
-      "pick_prob": 0.9138222827204096,
-      "fair_odds": 1.09,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.9138222827204096,
-      "expected_score": {
-        "home": 2.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Model rates this at 91%"
-      ]
-    },
-    {
-      "league": "I1",
-      "league_name": "Serie A",
-      "flag": "\ud83c\uddee\ud83c\uddf9",
-      "date": "2026-08-29T18:45:00+00:00",
-      "home": "Juventus",
-      "away": "Parma",
-      "pick_team": "Juventus",
-      "pick_label": "H",
-      "market": "1X2",
-      "selection": "Juventus to win",
-      "pick_prob": 0.6755052344068669,
-      "fair_odds": 1.48,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.7430557578475537,
-      "expected_score": {
-        "home": 2.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Big Elo edge (+217) \u2014 Juventus clearly the stronger side",
-        "Juventus outrank Parma on BOTH attack and defence ratings",
-        "Poisson model expects Juventus to outscore Parma by ~1.0 goals",
-        "Recent form nudges Juventus ahead by 0.4 pts/gm"
-      ]
-    },
-    {
-      "league": "SP1",
-      "league_name": "La Liga",
-      "flag": "\ud83c\uddea\ud83c\uddf8",
-      "date": "2026-08-27T19:00:00+00:00",
-      "home": "Barcelona",
-      "away": "Ath Bilbao",
-      "pick_team": "Barcelona",
-      "pick_label": "AH_H+0.5",
-      "market": "Asian Handicap",
-      "selection": "Barcelona +0.5 (win or draw)",
-      "pick_prob": 0.9127169641543433,
-      "fair_odds": 1.1,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.9127169641543433,
-      "expected_score": {
-        "home": 2.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Model rates this at 91%"
-      ]
-    },
-    {
-      "league": "E0",
-      "league_name": "Premier League",
-      "flag": "\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f",
-      "date": "2026-08-29T16:30:00+00:00",
-      "home": "Tottenham",
-      "away": "Newcastle",
-      "pick_team": "Newcastle",
-      "pick_label": "A",
-      "market": "1X2",
-      "selection": "Newcastle to win",
-      "pick_prob": 0.533611457892509,
-      "fair_odds": 1.87,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.58697260368176,
-      "expected_score": {
-        "home": 1.0,
-        "away": 2.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Elo edge (+112) favours Newcastle",
-        "Newcastle outrank Tottenham on BOTH attack and defence ratings"
-      ]
-    },
-    {
-      "league": "MEX",
-      "league_name": "Liga MX",
-      "flag": "\ud83c\uddf2\ud83c\uddfd",
-      "date": "2026-08-02T03:00:00+00:00",
-      "home": "Cruz Azul",
-      "away": "Atlante",
-      "pick_team": "Cruz Azul",
-      "pick_label": "AH_H+0.5",
-      "market": "Asian Handicap",
-      "selection": "Cruz Azul +0.5 (win or draw)",
-      "pick_prob": 0.9043589304555415,
-      "fair_odds": 1.11,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.9043589304555415,
-      "expected_score": {
-        "home": 2.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Model rates this at 90%"
-      ]
-    },
-    {
-      "league": "BRA",
-      "league_name": "Brasileir\u00e3o S\u00e9rie A",
-      "flag": "\ud83c\udde7\ud83c\uddf7",
-      "date": "2026-07-25T21:30:00+00:00",
-      "home": "Santos",
-      "away": "Chapecoense-SC",
-      "pick_team": "Santos",
-      "pick_label": "H",
-      "market": "1X2",
-      "selection": "Santos to win",
-      "pick_prob": 0.6733820954065823,
-      "fair_odds": 1.49,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.7407203049472406,
-      "expected_score": {
-        "home": 2.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Big Elo edge (+218) \u2014 Santos clearly the stronger side",
-        "Santos averaging 1.2 more pts/game than Chapecoense-SC lately",
-        "Santos outrank Chapecoense-SC on BOTH attack and defence ratings",
-        "Poisson model expects Santos to outscore Chapecoense-SC by ~0.9 goals"
-      ]
-    },
-    {
-      "league": "NOR",
-      "league_name": "Eliteserien",
-      "flag": "\ud83c\uddf3\ud83c\uddf4",
-      "date": "2026-08-08T12:00:00+00:00",
-      "home": "Valerenga",
-      "away": "Bodo/Glimt",
-      "pick_team": "Bodo/Glimt",
-      "pick_label": "A",
-      "market": "1X2",
-      "selection": "Bodo/Glimt to win",
-      "pick_prob": 0.5335737343275484,
-      "fair_odds": 1.87,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.5869311077603033,
-      "expected_score": {
-        "home": 1.0,
-        "away": 2.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Big Elo edge (+284) \u2014 Bodo/Glimt clearly the stronger side",
-        "Bodo/Glimt averaging 1.4 more pts/game than Valerenga lately",
-        "Bodo/Glimt outrank Valerenga on BOTH attack and defence ratings",
-        "Bodo/Glimt unbeaten in 6"
-      ]
-    },
-    {
-      "league": "E0",
-      "league_name": "Premier League",
-      "flag": "\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f",
-      "date": "2026-08-28T19:00:00+00:00",
-      "home": "Crystal Palace",
-      "away": "Man City",
-      "pick_team": "Man City",
-      "pick_label": "AH_A+0.5",
-      "market": "Asian Handicap",
-      "selection": "Man City +0.5 (win or draw)",
-      "pick_prob": 0.903759779751719,
-      "fair_odds": 1.11,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.903759779751719,
-      "expected_score": {
-        "home": 1.0,
-        "away": 2.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Model rates this at 90%"
-      ]
-    },
-    {
-      "league": "I1",
-      "league_name": "Serie A",
-      "flag": "\ud83c\uddee\ud83c\uddf9",
-      "date": "2026-08-29T16:30:00+00:00",
-      "home": "Monza",
-      "away": "Udinese",
-      "pick_team": "Udinese",
-      "pick_label": "A",
-      "market": "1X2",
-      "selection": "Udinese to win",
-      "pick_prob": 0.6608847225358756,
-      "fair_odds": 1.51,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.7269731947894632,
-      "expected_score": {
-        "home": 1.0,
-        "away": 2.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Big Elo edge (+185) \u2014 Udinese clearly the stronger side",
-        "Udinese outrank Monza on BOTH attack and defence ratings",
-        "Recent form nudges Udinese ahead by 0.8 pts/gm"
-      ]
-    },
-    {
-      "league": "MEX",
-      "league_name": "Liga MX",
-      "flag": "\ud83c\uddf2\ud83c\uddfd",
-      "date": "2026-07-25T23:07:00+00:00",
-      "home": "Guadalajara Chivas",
-      "away": "Juarez",
-      "pick_team": "Guadalajara Chivas",
-      "pick_label": "AH_H+0.5",
-      "market": "Asian Handicap",
-      "selection": "Guadalajara Chivas +0.5 (win or draw)",
-      "pick_prob": 0.9015509330954186,
-      "fair_odds": 1.11,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.9015509330954186,
-      "expected_score": {
-        "home": 2.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Model rates this at 90%"
-      ]
-    },
-    {
-      "league": "BRA",
-      "league_name": "Brasileir\u00e3o S\u00e9rie A",
-      "flag": "\ud83c\udde7\ud83c\uddf7",
-      "date": "2026-07-29T22:30:00+00:00",
-      "home": "Mirassol",
-      "away": "Remo",
-      "pick_team": "Mirassol",
-      "pick_label": "H",
-      "market": "1X2",
-      "selection": "Mirassol to win",
-      "pick_prob": 0.5294173362854463,
-      "fair_odds": 1.89,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.582359069913991,
-      "expected_score": {
-        "home": 2.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Elo edge (+70) favours Mirassol",
-        "Poisson model expects Mirassol to outscore Remo by ~0.7 goals",
-        "Home advantage tilts marginal edges toward Mirassol"
-      ]
-    },
-    {
-      "league": "D1",
-      "league_name": "Bundesliga",
-      "flag": "\ud83c\udde9\ud83c\uddea",
-      "date": "2026-09-04T18:30:00+00:00",
-      "home": "Stuttgart",
-      "away": "FC Koln",
-      "pick_team": "Over 2.5",
-      "pick_label": "O2.5",
-      "market": "Over/Under 2.5",
-      "selection": "Over 2.5 goals",
-      "pick_prob": 0.6898608079959363,
-      "fair_odds": 1.45,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.7243538483957331,
-      "expected_score": {
-        "home": 2.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Over 2.5 at 69% \u2014 Poisson projects 3.6 total goals",
-        "Both attacks expected to score (2.3 + 1.3)",
-        "Stuttgart on the better form (+0.6 pts/gm last 5)"
-      ]
-    },
-    {
-      "league": "NOR",
-      "league_name": "Eliteserien",
-      "flag": "\ud83c\uddf3\ud83c\uddf4",
-      "date": "2026-07-26T12:30:00+00:00",
-      "home": "Brann",
-      "away": "Valerenga",
-      "pick_team": "Brann",
-      "pick_label": "H",
-      "market": "1X2",
-      "selection": "Brann to win",
-      "pick_prob": 0.526219972253417,
-      "fair_odds": 1.9,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.5788419694787588,
-      "expected_score": {
-        "home": 2.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Elo edge (+113) favours Brann",
-        "Brann outrank Valerenga on BOTH attack and defence ratings",
-        "Poisson model expects Brann to outscore Valerenga by ~0.8 goals",
-        "Home advantage tilts marginal edges toward Brann"
-      ]
-    },
-    {
-      "league": "SP1",
-      "league_name": "La Liga",
-      "flag": "\ud83c\uddea\ud83c\uddf8",
-      "date": "2026-08-26T19:00:00+00:00",
-      "home": "Real Madrid",
-      "away": "Sociedad",
-      "pick_team": "Real Madrid",
-      "pick_label": "AH_H+0.5",
-      "market": "Asian Handicap",
-      "selection": "Real Madrid +0.5 (win or draw)",
-      "pick_prob": 0.8932899413589968,
-      "fair_odds": 1.12,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.8932899413589968,
-      "expected_score": {
-        "home": 2.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Model rates this at 89%"
-      ]
-    },
-    {
-      "league": "SP1",
-      "league_name": "La Liga",
-      "flag": "\ud83c\uddea\ud83c\uddf8",
-      "date": "2026-08-27T19:00:00+00:00",
-      "home": "Barcelona",
-      "away": "Ath Bilbao",
-      "pick_team": "Barcelona",
-      "pick_label": "DNB_H",
-      "market": "Draw No Bet",
-      "selection": "Barcelona DNB (stake back on draw)",
-      "pick_prob": 0.8903831508937396,
-      "fair_odds": 1.12,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.8903831508937396,
-      "expected_score": {
-        "home": 2.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Model rates this at 89%"
-      ]
-    },
-    {
-      "league": "MLS",
-      "league_name": "MLS",
-      "flag": "\ud83c\uddfa\ud83c\uddf8",
-      "date": "2026-07-26T02:30:00+00:00",
-      "home": "Los Angeles FC",
-      "away": "Sporting Kansas City",
-      "pick_team": "Los Angeles FC",
-      "pick_label": "H",
-      "market": "1X2",
-      "selection": "Los Angeles FC to win",
-      "pick_prob": 0.5260346873863446,
-      "fair_odds": 1.9,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.5786381561249792,
-      "expected_score": {
-        "home": 2.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Big Elo edge (+255) \u2014 Los Angeles FC clearly the stronger side",
-        "Los Angeles FC outrank Sporting Kansas City on BOTH attack and defence ratings",
-        "Poisson model expects Los Angeles FC to outscore Sporting Kansas City by ~1.0 goals",
-        "Home advantage tilts marginal edges toward Los Angeles FC"
-      ]
-    },
-    {
-      "league": "E0",
-      "league_name": "Premier League",
-      "flag": "\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f",
-      "date": "2026-08-28T19:00:00+00:00",
-      "home": "Crystal Palace",
-      "away": "Man City",
-      "pick_team": "Man City",
-      "pick_label": "DNB_A",
-      "market": "Draw No Bet",
-      "selection": "Man City DNB (stake back on draw)",
-      "pick_prob": 0.8866102975173422,
-      "fair_odds": 1.13,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.8866102975173422,
-      "expected_score": {
-        "home": 1.0,
-        "away": 2.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Model rates this at 89%"
-      ]
-    },
-    {
-      "league": "SP1",
-      "league_name": "La Liga",
-      "flag": "\ud83c\uddea\ud83c\uddf8",
-      "date": "2026-08-26T19:00:00+00:00",
-      "home": "Real Madrid",
-      "away": "Sociedad",
-      "pick_team": "Real Madrid",
-      "pick_label": "DNB_H",
-      "market": "Draw No Bet",
-      "selection": "Real Madrid DNB (stake back on draw)",
-      "pick_prob": 0.8676157723228023,
-      "fair_odds": 1.15,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.8676157723228023,
-      "expected_score": {
-        "home": 2.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Model rates this at 87%"
-      ]
-    },
-    {
-      "league": "I1",
-      "league_name": "Serie A",
-      "flag": "\ud83c\uddee\ud83c\uddf9",
-      "date": "2026-08-28T18:45:00+00:00",
-      "home": "Milan",
-      "away": "Venezia",
-      "pick_team": "Milan",
-      "pick_label": "AH_H+0.5",
-      "market": "Asian Handicap",
-      "selection": "Milan +0.5 (win or draw)",
-      "pick_prob": 0.8638026213498511,
-      "fair_odds": 1.16,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.8638026213498511,
-      "expected_score": {
-        "home": 2.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Model rates this at 86%"
-      ]
-    },
-    {
-      "league": "BRA",
-      "league_name": "Brasileir\u00e3o S\u00e9rie A",
-      "flag": "\ud83c\udde7\ud83c\uddf7",
-      "date": "2026-07-25T21:30:00+00:00",
-      "home": "Santos",
-      "away": "Chapecoense-SC",
-      "pick_team": "Santos",
-      "pick_label": "AH_H+0.5",
-      "market": "Asian Handicap",
-      "selection": "Santos +0.5 (win or draw)",
-      "pick_prob": 0.8621903122828792,
-      "fair_odds": 1.16,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.8621903122828792,
-      "expected_score": {
-        "home": 2.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Model rates this at 86%"
-      ]
-    },
-    {
-      "league": "F1",
-      "league_name": "Ligue 1",
-      "flag": "\ud83c\uddeb\ud83c\uddf7",
-      "date": "2026-08-29T18:45:00+00:00",
-      "home": "Lorient",
-      "away": "Troyes",
-      "pick_team": "Cards Under 4.5",
-      "pick_label": "YU4.5",
-      "market": "Cards O/U 4.5",
-      "selection": "Under 4.5 bookings",
-      "pick_prob": 0.8597266769726941,
-      "fair_odds": 1.16,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.8597266769726941,
-      "expected_score": {
-        "home": 2.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Model rates this at 86%"
-      ]
-    },
-    {
-      "league": "SWE",
-      "league_name": "Allsvenskan",
-      "flag": "\ud83c\uddf8\ud83c\uddea",
-      "date": "2026-08-08T15:30:00+00:00",
-      "home": "Mjallby",
-      "away": "Elfsborg",
-      "pick_team": "BTTS Yes",
-      "pick_label": "BTTS_Y",
-      "market": "BTTS",
-      "selection": "Both teams to score",
-      "pick_prob": 0.5419984462004238,
-      "fair_odds": 1.85,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.569098368510445,
-      "expected_score": {
-        "home": 2.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Model gives BTTS Yes 54% \u2014 both sides averaging goals",
-        "Expected: Mjallby ~1.9 / Elfsborg ~1.0 goals (Poisson)",
-        "High-scoring game likely (xG total ~2.9)"
-      ]
-    },
-    {
-      "league": "BRA",
-      "league_name": "Brasileir\u00e3o S\u00e9rie A",
-      "flag": "\ud83c\udde7\ud83c\uddf7",
-      "date": "2026-07-26T21:30:00+00:00",
-      "home": "Flamengo RJ",
-      "away": "Sao Paulo",
-      "pick_team": "Flamengo RJ",
-      "pick_label": "AH_H+0.5",
-      "market": "Asian Handicap",
-      "selection": "Flamengo RJ +0.5 (win or draw)",
-      "pick_prob": 0.857367182672401,
-      "fair_odds": 1.17,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.857367182672401,
-      "expected_score": {
-        "home": 2.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Model rates this at 86%"
-      ]
-    },
-    {
-      "league": "ARG",
-      "league_name": "Argentine Primera Divisi\u00f3n",
-      "flag": "\ud83c\udde6\ud83c\uddf7",
-      "date": "2026-07-24T22:00:00+00:00",
-      "home": "Racing Club",
-      "away": "Gimnasia L.P.",
-      "pick_team": "Under 2.5",
-      "pick_label": "U2.5",
-      "market": "Over/Under 2.5",
-      "selection": "Under 2.5 goals",
-      "pick_prob": 0.6755359732742305,
-      "fair_odds": 1.48,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.7093127719379421,
-      "expected_score": {
-        "home": 1.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Under 2.5 at 68% \u2014 Poisson projects only 2.0 goals",
-        "Both sides projected under 1.5 goals each \u2014 cagey tie"
-      ]
-    },
-    {
-      "league": "SWE",
-      "league_name": "Allsvenskan",
-      "flag": "\ud83c\uddf8\ud83c\uddea",
-      "date": "2026-07-27T17:00:00+00:00",
-      "home": "Hacken",
-      "away": "AIK",
-      "pick_team": "BTTS Yes",
-      "pick_label": "BTTS_Y",
-      "market": "BTTS",
-      "selection": "Both teams to score",
-      "pick_prob": 0.5416401220196277,
-      "fair_odds": 1.85,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.5687221281206092,
-      "expected_score": {
-        "home": 1.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "Model gives BTTS Yes 54% \u2014 both sides averaging goals",
-        "Expected: Hacken ~1.4 / AIK ~1.3 goals (Poisson)",
-        "High-scoring game likely (xG total ~2.7)"
-      ]
-    },
-    {
       "league": "UELQ",
       "league_name": "UEFA Europa League Qualifying",
       "flag": "\ud83e\udd47",
@@ -1002,7 +473,7 @@
       "fair_odds": 1.26,
       "book_odds": null,
       "edge": 0.0,
-      "confidence": 0.7876993154397535,
+      "confidence": 0.8664692469837288,
       "expected_score": {
         "home": 1.0,
         "away": 1.0
@@ -1029,7 +500,7 @@
       "fair_odds": 1.09,
       "book_odds": null,
       "edge": 0.0,
-      "confidence": 0.7038000000000001,
+      "confidence": 0.7741800000000002,
       "expected_score": {
         "home": 1.0,
         "away": 1.0
@@ -1056,7 +527,7 @@
       "fair_odds": 1.2,
       "book_odds": null,
       "edge": 0.0,
-      "confidence": 0.63495,
+      "confidence": 0.6984450000000001,
       "expected_score": {
         "home": 1.0,
         "away": 1.0
@@ -1083,7 +554,7 @@
       "fair_odds": 1.62,
       "book_odds": null,
       "edge": 0.0,
-      "confidence": 0.6111346494843651,
+      "confidence": 0.6722481144328017,
       "expected_score": {
         "home": 1.0,
         "away": 1.0
@@ -1093,6 +564,33 @@
       "reasons": [
         "\u26a1 Elo-only prediction (cross-league match, no form data)",
         "Fenerbahce rated 250 Elo above Gornik Zabrze \u2014 even accounting for home advantage"
+      ]
+    },
+    {
+      "league": "UCLQ",
+      "league_name": "UEFA Champions League Qualifying",
+      "flag": "\ud83c\udfc6",
+      "date": "2026-07-28T00:00:00",
+      "home": "Hearts",
+      "away": "Sturm Graz",
+      "pick_team": "No draw",
+      "pick_label": "12",
+      "market": "Double Chance",
+      "selection": "Hearts or Sturm Graz",
+      "pick_prob": 0.73,
+      "fair_odds": 1.37,
+      "book_odds": null,
+      "edge": 0.0,
+      "confidence": 0.67014,
+      "expected_score": {
+        "home": 1.0,
+        "away": 1.0
+      },
+      "actual_score": null,
+      "correct": null,
+      "reasons": [
+        "\u26a1 Elo-only prediction (cross-league match, no form data)",
+        "Someone wins at 73% \u2014 Elo suggests the draw is unlikely for this tie"
       ]
     },
     {
@@ -1110,7 +608,7 @@
       "fair_odds": 1.27,
       "book_odds": null,
       "edge": 0.0,
-      "confidence": 0.60435,
+      "confidence": 0.6647850000000001,
       "expected_score": {
         "home": 1.0,
         "away": 1.0
@@ -1137,7 +635,7 @@
       "fair_odds": 1.32,
       "book_odds": null,
       "edge": 0.0,
-      "confidence": 0.5814,
+      "confidence": 0.6395400000000001,
       "expected_score": {
         "home": 1.0,
         "away": 1.0
@@ -1156,15 +654,15 @@
       "date": "2026-07-28T00:00:00",
       "home": "Hearts",
       "away": "Sturm Graz",
-      "pick_team": "No draw",
-      "pick_label": "12",
+      "pick_team": "Hearts",
+      "pick_label": "1X",
       "market": "Double Chance",
-      "selection": "Hearts or Sturm Graz",
-      "pick_prob": 0.73,
-      "fair_odds": 1.37,
+      "selection": "Hearts or Draw",
+      "pick_prob": 0.6759767546412887,
+      "fair_odds": 1.48,
       "book_odds": null,
       "edge": 0.0,
-      "confidence": 0.55845,
+      "confidence": 0.620546660760703,
       "expected_score": {
         "home": 1.0,
         "away": 1.0
@@ -1173,34 +671,7 @@
       "correct": null,
       "reasons": [
         "\u26a1 Elo-only prediction (cross-league match, no form data)",
-        "Someone wins at 73% \u2014 Elo suggests the draw is unlikely for this tie"
-      ]
-    },
-    {
-      "league": "UCLQ",
-      "league_name": "UEFA Champions League Qualifying",
-      "flag": "\ud83c\udfc6",
-      "date": "2026-07-29T00:00:00",
-      "home": "Lech Poznan",
-      "away": "Aarhus",
-      "pick_team": "No draw",
-      "pick_label": "12",
-      "market": "Double Chance",
-      "selection": "Lech Poznan or Aarhus",
-      "pick_prob": 0.73,
-      "fair_odds": 1.37,
-      "book_odds": null,
-      "edge": 0.0,
-      "confidence": 0.55845,
-      "expected_score": {
-        "home": 1.0,
-        "away": 1.0
-      },
-      "actual_score": null,
-      "correct": null,
-      "reasons": [
-        "\u26a1 Elo-only prediction (cross-league match, no form data)",
-        "Someone wins at 73% \u2014 Elo suggests the draw is unlikely for this tie"
+        "Hearts avoids defeat at 68% \u2014 home advantage + no big Elo gap against"
       ]
     }
   ]

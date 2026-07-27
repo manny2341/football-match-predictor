@@ -400,30 +400,29 @@ def _pool_backtest(n_per_league: int = 8, max_age_days: int = 30) -> list[dict]:
     return rows
 
 
-def _pool_upcoming(n_per_league: int = 25, horizon_days: int = 30) -> list[dict]:
+def _pool_upcoming(n_per_league: int = 25,
+                   horizon_days: int = 30,
+                   in_season_cutoff_days: int = 14) -> list[dict]:
     """
     Upcoming pool built from real fixtures where available.
 
     Priority per league:
-      1. fixtures.csv from disk (freshest from `python -m club.fetch_fixtures`
-         — ESPN for MLS/BRA/MEX/ARG/JPN/SWE/NOR + Euro top-5, football-data
-         per-season CSV for SC2/SC3). Only rows with a future Date AND no FTHG.
-      2. If no future fixtures exist for the league, SKIP it. We used to
-         emit synthetic strong-team pairings as a "demo" fallback, but that
-         made users think we were faking picks. Better to serve a smaller
-         pool of real matches than a full pool of made-up ones.
+      1. fixtures.csv from disk (freshest from `python -m club.fetch_fixtures`).
+         Only rows with a future Date AND no FTHG.
+      2. If no future fixtures exist for the league, SKIP it.
 
-    `horizon_days` bumped 14 → 21 → 30 in three passes as we tracked how
-    many Euro fixtures actually fell inside the window during July
-    pre-season. 21 caught only La Liga's Aug 15 opener; EPL (Aug 22),
-    Bundesliga (Aug 28), Serie A (Aug 22), Ligue 1 (Aug 21) all missed
-    the cutoff, leaving Diamond users staring at 3 picks across Liga MX
-    and MLS. 30 days covers every top-5 opening weekend and the second
-    match-week for the leagues that start earlier, so the pool never
-    dips below ~50 picks even during the quietest pre-season lull.
+    Season-awareness gate (added 2026-07):
+      A league is only "active" if its NEAREST upcoming fixture is within
+      `in_season_cutoff_days` (default 14). Pre-season leagues (EPL 25d out,
+      Bundesliga 31d, Serie A 25d, La Liga 18d, Ligue 1 24d) are SKIPPED so
+      we never surface matches from leagues whose season hasn't kicked off.
+      In-season fill-ins (Brasileirão, Liga MX, Nordics, Argentine, Japanese)
+      keep flowing. The gate auto-transitions: once a pre-season league is
+      within 14 days of its first match, it enters the pool.
     """
     now = pd.Timestamp.utcnow()
     horizon = now + pd.Timedelta(days=horizon_days)
+    active_cutoff = now + pd.Timedelta(days=in_season_cutoff_days)
     rows = []
     for code in all_codes():
         fixtures_csv = league_data_dir(code, ROOT) / "fixtures.csv"
@@ -435,18 +434,17 @@ def _pool_upcoming(n_per_league: int = 25, horizon_days: int = 30) -> list[dict]
             continue
         if df.empty or "Date" not in df.columns:
             continue
-        # utc=True normalises tz-aware ("2026-07-25T23:30:00Z") and tz-naive
-        # ("2026-07-25") entries to a single tz-aware column so comparisons
-        # against `now` don't crash. Older date-only rows get treated as
-        # UTC midnight, close enough for windowing.
         df["Date"] = pd.to_datetime(df["Date"], errors="coerce", utc=True)
         upcoming = df[df["Date"].notna() & (df["Date"] >= now.normalize()) & (df["Date"] <= horizon)]
         if "FTHG" in upcoming.columns:
             upcoming = upcoming[upcoming["FTHG"].isna()]
+        # Season-awareness: skip leagues whose nearest match is more than
+        # `in_season_cutoff_days` away. This filters pre-season Euro top-5
+        # while keeping in-season fill-ins live.
+        if upcoming.empty or upcoming["Date"].min() > active_cutoff:
+            continue
         upcoming = upcoming.sort_values("Date").head(n_per_league)
         for rec in upcoming.to_dict("records"):
-            # Keep every column (may include live B365 odds fetched by
-            # fetch_fixtures) so the EV layer can price the pick.
             rec["league"] = code
             rec["date"] = pd.Timestamp(rec["Date"])
             rec["home"] = rec.get("HomeTeam")
@@ -456,6 +454,28 @@ def _pool_upcoming(n_per_league: int = 25, horizon_days: int = 30) -> list[dict]
             rec["actual_FTR"] = None
             rows.append(rec)
     return rows
+
+
+def _date_proximity_boost(match_date) -> float:
+    """Bubble today's fixtures to the top of value/confidence rankings so
+    users always see what's playing NOW ahead of same-quality picks a week
+    out. Mirrors the boost in `club.top_picks`. Returns 1.0 for anything
+    beyond ~3 days out."""
+    if match_date is None:
+        return 1.0
+    try:
+        md = pd.to_datetime(match_date, utc=True).normalize()
+    except Exception:
+        return 1.0
+    today = pd.Timestamp.utcnow().normalize()
+    days = (md - today).days
+    if days <= 0:
+        return 1.4
+    if days == 1:
+        return 1.2
+    if days <= 3:
+        return 1.1
+    return 1.0
 
 
 # ---------------------------------------------------------------------------
@@ -512,8 +532,11 @@ def rank_multi_market(n: int = 10, mode: str = "backtest",
                     correct = bool(mk["check"](actual_score[0], actual_score[1]))
 
             # Confidence = probability × how much it beats 50/50 baseline
+            # × date-proximity boost so today's fixtures bubble ahead of
+            # same-quality picks a week out.
             margin = max(0.0, display_prob - 0.5)
-            confidence = float(display_prob * (1.0 + margin))
+            date_boost = _date_proximity_boost(row.get("date"))
+            confidence = float(display_prob * (1.0 + margin) * date_boost)
 
             all_candidates.append({
                 "league": league,
@@ -534,7 +557,12 @@ def rank_multi_market(n: int = 10, mode: str = "backtest",
                 "ev": vf["ev"],
                 "kelly": vf["kelly"],
                 "has_market": vf["has_market"],
-                "value_score": vf["value_score"],
+                # value_score also gets the date-proximity boost so today's
+                # value picks (the primary ranker for /picks?mode=upcoming)
+                # surface ahead of same-EV picks a week out. None (no market)
+                # stays None — those flow through the fallback path.
+                "value_score": (float(vf["value_score"] * date_boost)
+                                if vf["value_score"] is not None else None),
                 "confidence": confidence,
                 "expected_score": pred.get("most_likely_score", (1, 1)),
                 "actual_score": (

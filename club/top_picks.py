@@ -301,35 +301,56 @@ def _feature_row_from_artifacts(code: str, home: str, away: str) -> dict:
     }
 
 
-def _pool_upcoming(n_per_league: int = 20) -> pd.DataFrame:
+def _pool_upcoming(n_per_league: int = 20,
+                   horizon_days: int = 30,
+                   in_season_cutoff_days: int = 14) -> pd.DataFrame:
     """
     Real upcoming fixtures only (data/{code}/fixtures.csv). Leagues without
     a fixtures.csv are SKIPPED — we don't publish predictions for hypothetical
-    matchups that aren't actually scheduled. This aligns with the "not a
-    bookmaker, informational service" positioning and prevents user confusion.
+    matchups that aren't actually scheduled.
 
-    Off-season leagues (European in July-early Aug) get zero picks until
-    football-data.co.uk publishes their bundle. Refresh cron auto-picks them
-    up on next run.
+    Season-awareness (added 2026-07):
+    - Only fixtures within `horizon_days` (default 30) are considered.
+    - A league is "active" only if its NEAREST upcoming fixture is within
+      `in_season_cutoff_days` (default 14). Pre-season leagues (EPL 25d out,
+      Bundesliga 31d, etc.) are skipped so we don't recommend matches from
+      leagues whose season hasn't kicked off — while in-season fill-ins
+      (Brasileirão, Liga MX, Nordics, Argentine) keep flowing.
     """
+    now = pd.Timestamp.utcnow()
+    horizon = now + pd.Timedelta(days=horizon_days)
+    active_cutoff = now + pd.Timedelta(days=in_season_cutoff_days)
+
     rows = []
     for code in all_codes():
         fixtures = league_data_dir(code, ROOT) / "fixtures.csv"
         if not fixtures.exists():
             continue
         df = pd.read_csv(fixtures)
-        if "FTHG" in df.columns:
-            df = df[df["FTHG"].isna()]
-        df = df.head(n_per_league)
-        for r in df.itertuples(index=False):
+        if df.empty or "Date" not in df.columns:
+            continue
+        # utc=True normalises tz-aware ESPN datetimes and tz-naive
+        # football-data rows to a single tz-aware column so comparisons
+        # against `now` don't crash.
+        df["Date"] = pd.to_datetime(df["Date"], errors="coerce", utc=True)
+        upcoming = df[df["Date"].notna()
+                      & (df["Date"] >= now.normalize())
+                      & (df["Date"] <= horizon)]
+        if "FTHG" in upcoming.columns:
+            upcoming = upcoming[upcoming["FTHG"].isna()]
+        # Season-awareness gate: if the league's nearest scheduled match is
+        # more than `in_season_cutoff_days` away, treat it as pre-season and
+        # skip. Prevents EPL/La Liga/Bundesliga pre-season fixtures showing up
+        # as "upcoming picks" while the season hasn't started.
+        if upcoming.empty or upcoming["Date"].min() > active_cutoff:
+            continue
+        upcoming = upcoming.sort_values("Date").head(n_per_league)
+        for r in upcoming.itertuples(index=False):
             try:
                 feats = _feature_row_from_artifacts(code, r.HomeTeam, r.AwayTeam)
             except (KeyError, FileNotFoundError):
                 continue
             rows.append({
-                # utc=True so tz-aware ESPN datetimes ("2026-07-25T23:30:00Z")
-                # keep their timezone through JSON serialization — the frontend
-                # then converts to the viewer's local weekday.
                 "league": code, "date": pd.to_datetime(r.Date, errors="coerce", utc=True),
                 "home": r.HomeTeam, "away": r.AwayTeam,
                 "actual_FTHG": np.nan, "actual_FTAG": np.nan, "actual_FTR": np.nan,
@@ -337,6 +358,29 @@ def _pool_upcoming(n_per_league: int = 20) -> pd.DataFrame:
                 **feats,
             })
     return pd.DataFrame(rows)
+
+
+def _date_proximity_boost(match_date) -> float:
+    """Bubble today's fixtures to the top: matches happening now/very soon get
+    a confidence multiplier so the ranking surfaces them ahead of equal-quality
+    picks scheduled a week out. Applied by both `rank_diverse_pool` and
+    `rank_multi_market` — the model should always foreground games the user
+    can actually bet on TODAY."""
+    if match_date is None:
+        return 1.0
+    try:
+        md = pd.to_datetime(match_date, utc=True).normalize()
+    except Exception:
+        return 1.0
+    today = pd.Timestamp.utcnow().normalize()
+    days = (md - today).days
+    if days <= 0:  # today or (very rarely) in-play
+        return 1.4
+    if days == 1:
+        return 1.2
+    if days <= 3:
+        return 1.1
+    return 1.0
 
 
 # -----------------------------------------------------------------------------
@@ -487,8 +531,8 @@ def rank_diverse_pool(mode: str = "upcoming",
     """
     from club.multi_market_picks import _extract_markets
 
-    # v4 = cross-league reserves slots that bypass family cap
-    cache_key = ("diverse_v4", mode, n_bankers, n_value, max_per_league,
+    # v5 = season-awareness gate + date-proximity boost in _pool_upcoming
+    cache_key = ("diverse_v5", mode, n_bankers, n_value, max_per_league,
                  max_per_match, max_per_market_family)
     now = time.time()
     entry = _POOL_CACHE.get(cache_key)
@@ -530,15 +574,17 @@ def rank_diverse_pool(mode: str = "upcoming",
                 continue
             fair = to_odds(prob)
             reasons = _market_reason_bullets(pred, row.home, row.away, sel)
-            # Confidence score: prob × market family weight. Slight bias
-            # towards markets punters actually stake on (1X2, BTTS, O/U 2.5).
+            # Confidence score: prob × market family weight × date proximity.
+            # Date proximity bubbles today's fixtures ahead of same-quality
+            # picks scheduled a week out so users always see what's playing now.
             weight = _market_weight(sel["market"])
-            confidence = prob * weight
+            match_date = pd.to_datetime(getattr(row, "date", None), errors="coerce")
+            confidence = prob * weight * _date_proximity_boost(match_date)
             scored.append({
                 "league": row.league,
                 "league_name": LEAGUES[row.league]["name"],
                 "flag": LEAGUES[row.league]["flag"],
-                "date": pd.to_datetime(getattr(row, "date", None), errors="coerce"),
+                "date": match_date,
                 "home": row.home, "away": row.away,
                 "pick_team": sel["pick_team"], "pick_label": sel["pick_label"],
                 "market": sel["market"], "selection": sel["selection"],
@@ -784,8 +830,12 @@ def _cross_league_picks() -> list[dict]:
                 fair = to_odds(prob)
                 reasons = _cross_league_reasons(pred, fx["home"], fx["away"], sel)
                 # De-weight cross-league picks slightly so full-model picks
-                # win ranking ties — reflects real confidence gap.
-                confidence = prob * _market_weight(sel["market"]) * 0.90
+                # win ranking ties — reflects real confidence gap. Same date
+                # proximity boost so today's UEFA qualifiers surface too.
+                confidence = (
+                    prob * _market_weight(sel["market"]) * 0.90
+                    * _date_proximity_boost(fx["date"])
+                )
                 out.append({
                     "league": fx["code"],
                     "league_name": fx["name"],
