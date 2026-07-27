@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/lib/useSession";
 import { getSupabase } from "@/lib/supabase";
 import { MOBILE_PRIMARY, MOBILE_MORE_SECTIONS, MOBILE_MORE_EMOJI, MOBILE_MORE_TILE_HUE } from "@/lib/nav";
@@ -37,6 +37,60 @@ export function MobileTabBar() {
     document.body.style.overflow = moreOpen ? "hidden" : "";
     return () => { document.body.style.overflow = ""; };
   }, [moreOpen]);
+  // Escape key closes the sheet — keyboard/desktop accessibility win.
+  useEffect(() => {
+    if (!moreOpen || typeof window === "undefined") return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMoreOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [moreOpen]);
+
+  // -------- Swipe-down-to-dismiss --------
+  // Track a pointer drag on the handle/header. If the user pulls the sheet
+  // down past a threshold (150px) OR flings fast (>=0.6 px/ms), we close
+  // it. Otherwise the sheet snaps back to its resting position.
+  const sheetRef = useRef<HTMLDivElement | null>(null);
+  const dragState = useRef({ active: false, startY: 0, lastY: 0, lastT: 0, offset: 0 });
+  const [dragOffset, setDragOffset] = useState(0);
+
+  const onDragStart = (e: React.PointerEvent) => {
+    // Ignore right-clicks + secondary buttons.
+    if (e.button && e.button !== 0) return;
+    dragState.current = {
+      active: true,
+      startY: e.clientY,
+      lastY: e.clientY,
+      lastT: performance.now(),
+      offset: 0,
+    };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const onDragMove = (e: React.PointerEvent) => {
+    if (!dragState.current.active) return;
+    const dy = Math.max(0, e.clientY - dragState.current.startY);
+    dragState.current.lastY = e.clientY;
+    dragState.current.lastT = performance.now();
+    dragState.current.offset = dy;
+    setDragOffset(dy);
+  };
+  const onDragEnd = (e: React.PointerEvent) => {
+    if (!dragState.current.active) return;
+    const { startY, lastY, lastT, offset } = dragState.current;
+    dragState.current.active = false;
+    try { (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId); } catch { /* ignore */ }
+    // Fling velocity in px/ms based on the very last delta.
+    const t = performance.now();
+    const dt = Math.max(1, t - lastT);
+    const dy = lastY - startY;
+    const velocity = Math.abs(dy) / dt;
+    if (offset > 150 || velocity > 0.6) {
+      setMoreOpen(false);
+      // Reset offset AFTER close so the next open starts flat.
+      setTimeout(() => setDragOffset(0), 250);
+    } else {
+      setDragOffset(0);
+    }
+  };
 
   async function signOut() {
     await getSupabase().auth.signOut();
@@ -94,8 +148,9 @@ export function MobileTabBar() {
         </div>
       </nav>
 
-      {/* More bottom-sheet — profile hub. Scrollable, glass surface, generous
-          spacing between sections so it feels like Notion/Linear settings. */}
+      {/* More bottom-sheet — profile hub. Swipe-down-to-dismiss + explicit
+          close button + Escape key + backdrop tap. Four dismissals so no
+          user gets stuck. */}
       {moreOpen && (
         <div
           className="md:hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-md animate-fade-in"
@@ -105,19 +160,50 @@ export function MobileTabBar() {
           aria-label="More options"
         >
           <div
-            className="absolute bottom-0 left-0 right-0 bg-surface-raised/95 backdrop-blur-2xl border-t border-outline-strong rounded-t-3xl px-4 pt-3 pb-[calc(84px+env(safe-area-inset-bottom))] animate-slide-up max-h-[94vh] overflow-y-auto shadow-2xl"
+            ref={sheetRef}
+            className="absolute bottom-0 left-0 right-0 bg-surface-raised/95 backdrop-blur-2xl border-t border-outline-strong rounded-t-3xl pb-[calc(84px+env(safe-area-inset-bottom))] max-h-[94vh] flex flex-col shadow-2xl animate-slide-up"
+            style={{
+              transform: dragOffset ? `translateY(${dragOffset}px)` : undefined,
+              transition: dragOffset ? "none" : "transform 220ms cubic-bezier(0.2, 0.9, 0.2, 1)",
+            }}
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Drag handle */}
-            <div className="w-12 h-1 bg-outline-strong rounded-full mx-auto mb-4" aria-hidden="true" />
-
-            {/* Page header — title + subtitle */}
-            <div className="mb-6 px-1">
-              <h2 className="font-display text-2xl font-extrabold text-ink-primary">More</h2>
-              <p className="text-body-sm text-ink-tertiary mt-1">
-                Manage your account, AI tools, and preferences.
-              </p>
+            {/* Grip zone — drag handle + swipe-down gesture surface. Touch
+                anywhere on this strip and pull down to dismiss. */}
+            <div
+              className="shrink-0 px-4 pt-3 pb-2 cursor-grab active:cursor-grabbing select-none touch-none"
+              onPointerDown={onDragStart}
+              onPointerMove={onDragMove}
+              onPointerUp={onDragEnd}
+              onPointerCancel={onDragEnd}
+              aria-label="Drag down to close"
+              role="button"
+            >
+              <div className="w-12 h-1.5 bg-outline-strong rounded-full mx-auto" aria-hidden="true" />
             </div>
+
+            {/* Sheet header row — title + close × button */}
+            <div className="shrink-0 flex items-start justify-between gap-3 px-4 pb-4">
+              <div className="flex-1 min-w-0">
+                <h2 className="font-display text-2xl font-extrabold text-ink-primary">More</h2>
+                <p className="text-body-sm text-ink-tertiary mt-1">
+                  Manage your account, AI tools, and preferences.
+                </p>
+              </div>
+              <button
+                onClick={() => setMoreOpen(false)}
+                aria-label="Close menu"
+                className="shrink-0 w-10 h-10 rounded-xl border border-outline-subtle bg-surface-hover text-ink-secondary hover:text-ink-primary hover:border-ng-green/40 active:scale-[0.95] transition-all grid place-items-center"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Scrollable content area — only this part scrolls, so the drag
+                grip stays reachable at the top. */}
+            <div className="flex-1 overflow-y-auto px-4 pb-4">
 
             {/* Profile card OR auth CTA */}
             <div className="mb-7">
@@ -203,6 +289,7 @@ export function MobileTabBar() {
 
             {/* Footer — version + last AI update + legal */}
             <MoreFooter />
+            </div>
           </div>
         </div>
       )}
