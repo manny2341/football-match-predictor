@@ -128,6 +128,74 @@ export function filterByWindow(picks: Pick[], days: number): Pick[] {
   });
 }
 
+export interface MonthlyPoint {
+  month: string;         // "2026-07"
+  hits: number;
+  total: number;
+  hit_rate: number;
+  profit_units: number;  // net units at 1u flat stake
+}
+
+/**
+ * Group scored picks into month buckets so the page can show a bar chart
+ * of monthly performance (both hit-rate and P&L). Sorted chronologically.
+ */
+export function computeMonthlySeries(picks: Pick[]): MonthlyPoint[] {
+  const scored = picks.filter((p) => p.correct !== null && p.date);
+  const buckets: Record<string, { hits: number; total: number; profit: number }> = {};
+  for (const p of scored) {
+    const month = (p.date || "").slice(0, 7);  // "YYYY-MM"
+    if (!month) continue;
+    if (!buckets[month]) buckets[month] = { hits: 0, total: 0, profit: 0 };
+    buckets[month].total += 1;
+    if (p.correct) {
+      buckets[month].hits += 1;
+      buckets[month].profit += (p.fair_odds || 1) - 1;
+    } else {
+      buckets[month].profit -= 1;
+    }
+  }
+  return Object.entries(buckets)
+    .map(([month, b]) => ({
+      month,
+      hits: b.hits,
+      total: b.total,
+      hit_rate: b.total ? b.hits / b.total : 0,
+      profit_units: b.profit,
+    }))
+    .sort((a, b) => a.month.localeCompare(b.month));
+}
+
+/**
+ * Colour band for a confidence % — used on pick badges + row highlights.
+ * Bands are calibrated to the risk-tolerance tiers users pick in settings.
+ */
+export function confidenceBand(pickProb: number): {
+  key: "long-shot" | "moderate" | "strong" | "banker";
+  label: string;
+  fg: string;    // Tailwind text-* class
+  bg: string;    // Tailwind bg-* class
+  border: string;
+} {
+  const pct = pickProb * 100;
+  if (pct >= 80) return {
+    key: "banker", label: "Banker",
+    fg: "text-gold", bg: "bg-gold/15", border: "border-gold/40",
+  };
+  if (pct >= 65) return {
+    key: "strong", label: "Strong",
+    fg: "text-ng-green-light", bg: "bg-ng-green/15", border: "border-ng-green/40",
+  };
+  if (pct >= 50) return {
+    key: "moderate", label: "Moderate",
+    fg: "text-info", bg: "bg-info/15", border: "border-info/40",
+  };
+  return {
+    key: "long-shot", label: "Long-shot",
+    fg: "text-ink-secondary", bg: "bg-surface-hover", border: "border-outline-subtle",
+  };
+}
+
 /**
  * SHA-256 hash of a stable, minimal representation of the picks.
  * We commit to the ordering, teams, and confidence so a tester can rehash.

@@ -3,9 +3,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, type Pick } from "@/lib/api";
 import {
-  computeMetrics, computeSeries, filterByWindow, computeCommitmentHash, fmtHash,
+  computeMetrics, computeSeries, filterByWindow,
+  computeCommitmentHash,
+  computeMonthlySeries, confidenceBand,
 } from "@/lib/trackRecord";
 import { TrackRecordCharts } from "@/components/TrackRecordCharts";
+
+type DateRangeKey = "all" | "7" | "30" | "90" | "365";
+const DATE_RANGE_OPTIONS: { key: DateRangeKey; label: string }[] = [
+  { key: "all",  label: "All time" },
+  { key: "7",    label: "Last 7 days" },
+  { key: "30",   label: "Last 30 days" },
+  { key: "90",   label: "Last 90 days" },
+  { key: "365",  label: "Last 12 months" },
+];
 
 export default function TrackRecordPage() {
   const [scoredPicks, setScoredPicks] = useState<Pick[]>([]);
@@ -13,28 +24,46 @@ export default function TrackRecordPage() {
   const [commitmentHash, setCommitmentHash] = useState<string>("");
   const [filter, setFilter] = useState<"all" | "wins" | "losses">("all");
   const [leagueFilter, setLeagueFilter] = useState<string>("all");
+  const [dateRange, setDateRange] = useState<DateRangeKey>("all");
 
   useEffect(() => {
     api.picks({ mode: "backtest", n: 100 }).then((r) => setScoredPicks(r.picks)).catch(() => {});
-    api.picks({ mode: "upcoming", n: 15 }).then(async (r) => {
+    api.picks({ mode: "upcoming", n: 25 }).then(async (r) => {
       setUpcomingPicks(r.picks);
       setCommitmentHash(await computeCommitmentHash(r.picks));
     }).catch(() => {});
   }, []);
 
-  const all = useMemo(() => computeMetrics(scoredPicks), [scoredPicks]);
+  // Apply the page-level filters (league + date range) to every downstream
+  // metric so headline totals, rolling windows, charts, and the pick list
+  // all reflect the same slice.
+  const filteredScoped = useMemo(() => {
+    let base = scoredPicks;
+    if (leagueFilter !== "all") base = base.filter((p) => p.league === leagueFilter);
+    if (dateRange !== "all") base = filterByWindow(base, Number(dateRange));
+    return base;
+  }, [scoredPicks, leagueFilter, dateRange]);
+
+  const scoped = useMemo(() => computeMetrics(filteredScoped), [filteredScoped]);
+  const allTime = useMemo(() => computeMetrics(scoredPicks), [scoredPicks]);
   const last7 = useMemo(() => computeMetrics(filterByWindow(scoredPicks, 7)),  [scoredPicks]);
   const last30 = useMemo(() => computeMetrics(filterByWindow(scoredPicks, 30)), [scoredPicks]);
   const last90 = useMemo(() => computeMetrics(filterByWindow(scoredPicks, 90)), [scoredPicks]);
-  const series = useMemo(() => computeSeries(scoredPicks), [scoredPicks]);
+  const series = useMemo(() => computeSeries(filteredScoped), [filteredScoped]);
+  const monthly = useMemo(() => computeMonthlySeries(filteredScoped), [filteredScoped]);
 
   const leagues = Array.from(new Set(scoredPicks.map((p) => p.league))).sort();
 
-  const displayed = scoredPicks
+  // "Since launch" totals — everything we've ever published, including
+  // pending picks that haven't been graded yet.
+  const totalPublished = scoredPicks.length + upcomingPicks.length;
+  const totalGraded = allTime.total;
+  const totalPending = totalPublished - totalGraded;
+
+  const displayed = filteredScoped
     .filter((p) => filter === "all"
       ? true
       : filter === "wins" ? p.correct : !p.correct)
-    .filter((p) => leagueFilter === "all" || p.league === leagueFilter)
     .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
 
   const now = new Date();
@@ -53,41 +82,170 @@ export default function TrackRecordPage() {
         </p>
       </div>
 
-      {/* Headline metric */}
+      {/* Since-launch totals — the definitive top-of-page volume stat.
+          Never filtered — always the running total the model has published. */}
+      <section className="card p-5 bg-gradient-to-br from-ng-green/10 to-transparent border-ng-green/20">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+          <div>
+            <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold">Since launch</div>
+            <div className="font-display text-3xl font-extrabold text-ink-primary mt-1 tabular-nums">
+              {totalPublished.toLocaleString()}
+            </div>
+            <div className="text-caption text-ink-tertiary mt-1">predictions published</div>
+          </div>
+          <div>
+            <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold">Graded</div>
+            <div className="font-display text-3xl font-extrabold text-ink-primary mt-1 tabular-nums">
+              {totalGraded.toLocaleString()}
+            </div>
+            <div className="text-caption text-ink-tertiary mt-1">
+              {totalPending > 0 ? `${totalPending} pending grade` : "all matches finished"}
+            </div>
+          </div>
+          <div>
+            <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold">Hit rate</div>
+            <div className="font-display text-3xl font-extrabold text-gold mt-1 tabular-nums">
+              {(allTime.hit_rate * 100).toFixed(1)}%
+            </div>
+            <div className="text-caption text-ink-tertiary mt-1">{allTime.hits} of {allTime.total} correct</div>
+          </div>
+          <div>
+            <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold">
+              Profit at 1u stake
+            </div>
+            <div className={`font-display text-3xl font-extrabold mt-1 tabular-nums ${
+              allTime.total_units > 0 ? "text-ng-green-light"
+                : allTime.total_units < 0 ? "text-danger"
+                : "text-ink-primary"
+            }`}>
+              {allTime.total_units >= 0 ? "+" : ""}{allTime.total_units.toFixed(2)}u
+            </div>
+            <div className="text-caption text-ink-tertiary mt-1">ROI {(allTime.roi_per_bet * 100).toFixed(1)}% per bet</div>
+          </div>
+        </div>
+      </section>
+
+      {/* Filter bar — controls all downstream sections (except since-launch above
+          and Silver+ guarantee). Two dropdowns, sticky feel via card style. */}
+      <section className="card p-4 flex flex-wrap items-center gap-3">
+        <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold mr-1">
+          Filter
+        </div>
+        <div className="flex items-center gap-2">
+          <label className="text-body-sm text-ink-secondary">League:</label>
+          <select
+            className="bg-surface-base border border-outline-subtle rounded-lg px-3 py-1.5 text-body-sm text-ink-primary focus:border-ng-green transition-colors"
+            value={leagueFilter}
+            onChange={(e) => setLeagueFilter(e.target.value)}
+          >
+            <option value="all">All leagues</option>
+            {leagues.map((l) => (
+              <option key={l} value={l}>{l}</option>
+            ))}
+          </select>
+        </div>
+        <div className="flex items-center gap-2">
+          <label className="text-body-sm text-ink-secondary">Range:</label>
+          <select
+            className="bg-surface-base border border-outline-subtle rounded-lg px-3 py-1.5 text-body-sm text-ink-primary focus:border-ng-green transition-colors"
+            value={dateRange}
+            onChange={(e) => setDateRange(e.target.value as DateRangeKey)}
+          >
+            {DATE_RANGE_OPTIONS.map((o) => (
+              <option key={o.key} value={o.key}>{o.label}</option>
+            ))}
+          </select>
+        </div>
+        {(leagueFilter !== "all" || dateRange !== "all") && (
+          <button
+            onClick={() => { setLeagueFilter("all"); setDateRange("all"); }}
+            className="ml-auto text-caption text-ink-tertiary hover:text-ink-primary underline underline-offset-4"
+          >
+            Clear filters
+          </button>
+        )}
+      </section>
+
+      {/* Headline metric — scoped to filter selection */}
       <section className="grid md:grid-cols-4 gap-4">
         <BigMetric
-          label="Hit rate (all time)"
-          value={`${(all.hit_rate * 100).toFixed(1)}%`}
-          sub={`${all.hits} of ${all.total} correct`}
+          label={dateRange === "all" ? "Hit rate (filtered)" : `Hit rate (${DATE_RANGE_OPTIONS.find((o) => o.key === dateRange)?.label.toLowerCase()})`}
+          value={`${(scoped.hit_rate * 100).toFixed(1)}%`}
+          sub={`${scoped.hits} of ${scoped.total} correct`}
           highlight
         />
         <BigMetric
           label="Total P&L"
-          value={`${all.total_units >= 0 ? "+" : ""}${all.total_units.toFixed(2)}u`}
-          sub={`ROI ${(all.roi_per_bet * 100).toFixed(1)}% per bet`}
-          highlight={all.total_units > 0}
-          negative={all.total_units < 0}
+          value={`${scoped.total_units >= 0 ? "+" : ""}${scoped.total_units.toFixed(2)}u`}
+          sub={`ROI ${(scoped.roi_per_bet * 100).toFixed(1)}% per bet · 1u flat stake`}
+          highlight={scoped.total_units > 0}
+          negative={scoped.total_units < 0}
         />
         <BigMetric
           label="Current streak"
-          value={all.current_streak
-            ? `${all.current_streak.length}${all.current_streak.type}`
+          value={scoped.current_streak
+            ? `${scoped.current_streak.length}${scoped.current_streak.type}`
             : "—"}
-          sub={all.current_streak?.type === "W" ? "consecutive wins" : "consecutive losses"}
-          highlight={all.current_streak?.type === "W"}
+          sub={scoped.current_streak?.type === "W" ? "consecutive wins" : "consecutive losses"}
+          highlight={scoped.current_streak?.type === "W"}
         />
         <BigMetric
           label="Average odds"
-          value={all.avg_odds ? all.avg_odds.toFixed(2) : "—"}
-          sub={`Best streak: ${all.best_win_streak}W · worst: ${all.worst_loss_streak}L`}
+          value={scoped.avg_odds ? scoped.avg_odds.toFixed(2) : "—"}
+          sub={`Best streak: ${scoped.best_win_streak}W · worst: ${scoped.worst_loss_streak}L`}
         />
       </section>
+
+      {/* Glossary — helps new users interpret the numbers above without
+          leaving the page. Collapsed by default; opens with a click. */}
+      <details className="card p-5 group">
+        <summary className="cursor-pointer flex items-center gap-2 font-semibold text-ink-primary marker:content-none">
+          <span className="text-lg">📖</span>
+          <span>What do "units", "ROI", and "hit rate" mean?</span>
+          <span className="ml-auto text-ink-tertiary group-open:rotate-180 transition-transform">▾</span>
+        </summary>
+        <div className="mt-4 pt-4 border-t border-outline-subtle grid md:grid-cols-3 gap-5 text-body-sm">
+          <div>
+            <div className="font-semibold text-ink-primary mb-1">Hit rate</div>
+            <div className="text-ink-secondary leading-relaxed">
+              What % of our published picks won. A hit rate of 65% means 65 out
+              of every 100 picks turned out to be correct. Sanity check: for a
+              typical 1X2 pick a coin-flip baseline is ~33% (three outcomes).
+            </div>
+          </div>
+          <div>
+            <div className="font-semibold text-ink-primary mb-1">Units (u)</div>
+            <div className="text-ink-secondary leading-relaxed">
+              A unit is your standard stake — whatever amount you're comfortable
+              betting per pick (₦500, ₦1,000, ₦5,000, etc). "+3.20u" means the
+              model finished 3.20 stakes ahead. If your unit is ₦1,000, that's
+              ₦3,200 profit.
+            </div>
+          </div>
+          <div>
+            <div className="font-semibold text-ink-primary mb-1">ROI per bet</div>
+            <div className="text-ink-secondary leading-relaxed">
+              Return on investment averaged across every pick. ROI of +5% means
+              that on average, every 1u staked came back 1.05u. Even a small
+              positive ROI is strong long-term — most punters are negative.
+            </div>
+          </div>
+        </div>
+      </details>
 
       {/* Historical performance charts */}
       <section>
         <h2 className="text-xl font-semibold mb-3">Historical performance</h2>
         <TrackRecordCharts points={series} />
       </section>
+
+      {/* Monthly bar chart — reveals seasonality and consistency. */}
+      {monthly.length > 0 && (
+        <section>
+          <h2 className="text-xl font-semibold mb-3">Monthly performance</h2>
+          <MonthlyChart data={monthly} />
+        </section>
+      )}
 
       {/* Rolling windows */}
       <section>
@@ -166,71 +324,72 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
       {/* Full history */}
       <section>
         <div className="flex flex-wrap items-center justify-between mb-3 gap-3">
-          <h2 className="text-xl font-semibold">Every pick, ever</h2>
-          <div className="flex gap-2">
-            <select
-              className="bg-bg-dark border border-bg-border rounded px-2 py-1 text-sm"
-              value={leagueFilter}
-              onChange={(e) => setLeagueFilter(e.target.value)}
-            >
-              <option value="all">All leagues</option>
-              {leagues.map((l) => (
-                <option key={l} value={l}>{l}</option>
-              ))}
-            </select>
-            <div className="flex bg-bg-card border border-bg-border rounded overflow-hidden text-sm">
-              {(["all", "wins", "losses"] as const).map((f) => (
-                <button key={f}
-                  onClick={() => setFilter(f)}
-                  className={`px-3 py-1 ${filter === f ? "bg-ng-green text-white" : "text-neutral-400"}`}>
-                  {f}
-                </button>
-              ))}
-            </div>
+          <h2 className="text-xl font-semibold">Every pick in the current filter</h2>
+          <div className="flex bg-surface-raised border border-outline-subtle rounded-lg overflow-hidden text-caption">
+            {(["all", "wins", "losses"] as const).map((f) => (
+              <button key={f}
+                onClick={() => setFilter(f)}
+                className={`px-3 py-1.5 capitalize ${
+                  filter === f
+                    ? "bg-gradient-brand text-white font-semibold"
+                    : "text-ink-secondary hover:text-ink-primary"
+                }`}>
+                {f}
+              </button>
+            ))}
           </div>
         </div>
 
         <div className="card overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-bg-dark border-b border-bg-border">
-              <tr className="text-left text-neutral-500">
+            <thead className="bg-surface-hover border-b border-outline-subtle">
+              <tr className="text-left text-ink-tertiary text-caption uppercase tracking-widest">
                 <th className="p-3">Date</th>
                 <th className="p-3">Match</th>
                 <th className="p-3">Pick</th>
-                <th className="p-3 text-right">Prob</th>
+                <th className="p-3">Confidence</th>
                 <th className="p-3 text-right">Odds</th>
                 <th className="p-3">Actual</th>
                 <th className="p-3 text-center">Result</th>
               </tr>
             </thead>
             <tbody>
-              {displayed.slice(0, 100).map((p, i) => (
-                <tr key={`${p.date}-${p.home}-${i}`} className="border-t border-bg-border">
-                  <td className="p-3 text-neutral-500">
-                    {p.date ? new Date(p.date).toISOString().slice(0, 10) : "—"}
-                  </td>
-                  <td className="p-3">{p.flag} {p.home} vs {p.away}</td>
-                  <td className="p-3 font-semibold">{p.pick_team}</td>
-                  <td className="p-3 text-right">{Math.round(p.pick_prob * 100)}%</td>
-                  <td className="p-3 text-right">{p.fair_odds}</td>
-                  <td className="p-3 font-mono text-neutral-400">
-                    {p.actual_score ? `${p.actual_score.home}–${p.actual_score.away}` : "—"}
-                  </td>
-                  <td className="p-3 text-center">{p.correct ? "✅" : "❌"}</td>
-                </tr>
-              ))}
+              {displayed.slice(0, 100).map((p, i) => {
+                const band = confidenceBand(p.pick_prob);
+                return (
+                  <tr key={`${p.date}-${p.home}-${i}`} className="border-t border-outline-subtle">
+                    <td className="p-3 text-ink-tertiary tabular-nums">
+                      {p.date ? new Date(p.date).toISOString().slice(0, 10) : "—"}
+                    </td>
+                    <td className="p-3 text-ink-primary">{p.flag} {p.home} vs {p.away}</td>
+                    <td className="p-3 font-semibold text-ink-primary">{p.pick_team}</td>
+                    <td className="p-3">
+                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-caption font-semibold border ${band.fg} ${band.bg} ${band.border}`}>
+                        <span className="tabular-nums">{Math.round(p.pick_prob * 100)}%</span>
+                        <span className="opacity-75">·</span>
+                        <span>{band.label}</span>
+                      </span>
+                    </td>
+                    <td className="p-3 text-right tabular-nums text-ink-secondary">{p.fair_odds}</td>
+                    <td className="p-3 font-mono text-ink-tertiary">
+                      {p.actual_score ? `${p.actual_score.home}–${p.actual_score.away}` : "—"}
+                    </td>
+                    <td className="p-3 text-center">{p.correct ? "✅" : "❌"}</td>
+                  </tr>
+                );
+              })}
               {displayed.length === 0 && (
-                <tr><td colSpan={7} className="p-6 text-center text-neutral-500">
-                  No picks match this filter.
+                <tr><td colSpan={7} className="p-6 text-center text-ink-tertiary">
+                  No picks match this filter. Try widening the range above.
                 </td></tr>
               )}
             </tbody>
           </table>
         </div>
         {displayed.length > 100 && (
-          <div className="text-neutral-500 text-xs mt-2 text-right">
+          <div className="text-ink-tertiary text-caption mt-2 text-right">
             Showing first 100 of {displayed.length}. Full archive downloadable at{" "}
-            <a className="text-ng-green-light" href="/data/picks-backtest.json">
+            <a className="text-ng-green-light hover:underline" href="/data/picks-backtest.json">
               /data/picks-backtest.json
             </a>
           </div>
@@ -269,6 +428,68 @@ function WindowCard({ label, m }: { label: string; m: ReturnType<typeof computeM
           {m.total_units >= 0 ? "+" : ""}{m.total_units.toFixed(2)}u
         </span>
         <span className="text-neutral-500"> · ROI {(m.roi_per_bet * 100).toFixed(1)}%</span>
+      </div>
+    </div>
+  );
+}
+
+function MonthlyChart({ data }: { data: import("@/lib/trackRecord").MonthlyPoint[] }) {
+  // Two bars per month: hit-rate (blue) and profit-in-units (green/red).
+  // Independent scales so a small profit doesn't get lost next to a big win-rate bar.
+  const maxProfitAbs = Math.max(1, ...data.map((d) => Math.abs(d.profit_units)));
+  const monthLabel = (m: string) => {
+    const [y, mo] = m.split("-");
+    const name = new Date(Number(y), Number(mo) - 1, 1)
+      .toLocaleString(undefined, { month: "short" });
+    return `${name}\n${y.slice(2)}`;
+  };
+  return (
+    <div className="card p-5">
+      <div className="flex items-center gap-4 text-caption text-ink-tertiary mb-4">
+        <span className="flex items-center gap-1.5">
+          <span className="w-3 h-3 rounded bg-ng-green-light" /> Hit rate
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="w-3 h-3 rounded bg-gold" /> Profit / loss (units)
+        </span>
+      </div>
+      <div className="overflow-x-auto">
+        <div className="flex items-end gap-3 min-h-[180px]" style={{ minWidth: `${data.length * 60}px` }}>
+          {data.map((d) => {
+            const profitPct = (Math.abs(d.profit_units) / maxProfitAbs) * 100;
+            const profitPositive = d.profit_units >= 0;
+            return (
+              <div key={d.month} className="flex-1 flex flex-col items-center gap-1 min-w-[52px]">
+                <div className="w-full h-[160px] flex items-end gap-1">
+                  <div className="flex-1 bg-surface-hover rounded-t relative overflow-hidden" title={`Hit rate: ${(d.hit_rate * 100).toFixed(1)}% (${d.hits}/${d.total})`}>
+                    <div
+                      className="absolute bottom-0 left-0 right-0 bg-ng-green-light transition-all"
+                      style={{ height: `${d.hit_rate * 100}%` }}
+                    />
+                    <div className="absolute top-1 left-0 right-0 text-center text-[10px] font-bold text-ink-primary z-10">
+                      {(d.hit_rate * 100).toFixed(0)}%
+                    </div>
+                  </div>
+                  <div className="flex-1 bg-surface-hover rounded-t relative overflow-hidden" title={`P&L: ${d.profit_units.toFixed(2)}u`}>
+                    <div
+                      className={`absolute left-0 right-0 transition-all ${profitPositive ? "bottom-0 bg-gold" : "top-1/2 bg-danger"}`}
+                      style={{ height: `${profitPct / 2}%` }}
+                    />
+                    <div className="absolute top-1 left-0 right-0 text-center text-[10px] font-bold text-ink-primary z-10">
+                      {d.profit_units >= 0 ? "+" : ""}{d.profit_units.toFixed(1)}
+                    </div>
+                  </div>
+                </div>
+                <div className="text-[10px] text-ink-tertiary text-center whitespace-pre leading-tight">
+                  {monthLabel(d.month)}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <div className="text-caption text-ink-tertiary mt-3">
+        Each month shows the hit rate on graded picks (left bar) and the profit or loss at 1u flat stake (right bar).
       </div>
     </div>
   );
