@@ -38,7 +38,12 @@ export default function AccumulatorPage() {
   const [copied, setCopied] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabKey>("aggressive");
   const [dreamPayout, setDreamPayout] = useState<number>(DREAM_DEFAULT_PAYOUT);
-  const [userTier, setUserTier] = useState<string>("waitlist");
+  // null = tier fetch still in-flight for a signed-in user. Anything else
+  // (including "waitlist") = we've resolved and can safely gate on it.
+  // Starting at "waitlist" caused a Diamond user to see the paywall for
+  // ~200ms until /me resolved — a hard refresh 'fixed' it because by then
+  // the fetch had a chance to run before the paywall JSX rendered.
+  const [userTier, setUserTier] = useState<string | null>(null);
 
   const { user } = useSession();
 
@@ -66,7 +71,10 @@ export default function AccumulatorPage() {
   const isDiamond = userTier === "diamond";
   const isPaidTier = userTier === "silver" || userTier === "gold" || userTier === "diamond";
   const isAnonymous = !user?.email;
-  const isLocked = isAnonymous || !isPaidTier;
+  // For signed-in users, wait for /me to resolve before deciding to gate.
+  // Anonymous users lock immediately (no fetch pending).
+  const tierResolved = isAnonymous || userTier !== null;
+  const isLocked = tierResolved && (isAnonymous || !isPaidTier);
 
   const [dateFilter, setDateFilter] = useFixtureDateFilter("all");
 
