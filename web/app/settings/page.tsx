@@ -145,7 +145,7 @@ export default function SettingsPage() {
       <section className="card p-6">
         <h2 className="text-xl font-semibold mb-1">Favourite leagues</h2>
         <p className="text-neutral-500 text-sm mb-4">
-          Pick any — leave empty to see picks from all 24 leagues.
+          Pick any — leave empty to see picks from all 34 leagues.
         </p>
         <div className="flex flex-wrap gap-2">
           {leagues.map((l) => {

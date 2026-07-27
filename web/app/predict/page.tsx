@@ -188,7 +188,7 @@ export default function PredictPage() {
           </h2>
           <p className="text-ink-secondary text-body-sm max-w-md mx-auto">
             Loved that? <b className="text-ink-primary">Silver</b> unlocks
-            unlimited predictions across all 24 leagues, plus the full 40+
+            unlimited predictions across all 34 leagues, plus the full 40+
             market grid (BTTS, Over/Under, handicaps, halftime, correct scores).
           </p>
           <div className="pt-2 flex flex-wrap gap-2 justify-center">

@@ -99,8 +99,9 @@ export default function Home() {
             See the game<br />before it plays
           </h1>
           <p className="mt-5 text-ink-secondary text-body-lg leading-relaxed max-w-xl">
-            AI football picks across 24 top leagues — each priced against real
-            bookmaker odds and explained in plain English. Verified track record.
+            AI football picks across 34 leagues — top flights plus European
+            second and third tiers — each priced against real bookmaker odds
+            and explained in plain English. Verified track record.
             No black boxes, no gut feels.
           </p>
           <div className="mt-8 grid grid-cols-3 gap-6 max-w-md">
@@ -110,7 +111,7 @@ export default function Home() {
                 : <>—</>}
               label="Last matchday · correct"
             />
-            <Stat num={<AnimatedCount value={24} />} label="Leagues covered" />
+            <Stat num={<AnimatedCount value={34} />} label="Leagues covered" />
             <Stat num={<>3<span className="text-body-lg text-ink-tertiary">/day</span></>} label="Free predictions" />
           </div>
           <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -216,7 +217,7 @@ export default function Home() {
           <h2 className="font-display text-h1 font-bold mb-6">How it works</h2>
           <div className="grid md:grid-cols-3 gap-4">
             {[
-              { t: "Data goes in", d: "80,000+ matches across 24 top leagues. Elo, attack/defence, form, streaks, xG proxy, and market odds — updated every matchday." },
+              { t: "Data goes in", d: "100,000+ matches across 34 leagues (top flights + European second and third tiers). Elo, attack/defence, form, streaks, xG proxy, and market odds — updated every matchday." },
               { t: "AI ranks picks", d: "XGBoost + LightGBM ensemble scores every fixture on confidence AND edge vs bookmakers. Only the top 10 make the weekly drop." },
               { t: "You get the code", d: "Picks land on WhatsApp/Telegram Friday evening — confidence, expected score, and a plain-English reason for each. Code ready." },
             ].map((c, i) => (

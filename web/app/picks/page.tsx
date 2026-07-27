@@ -111,7 +111,7 @@ export default function PicksPage() {
 
   const prefSummary =
     prefs.favourite_leagues.length === 0 && prefs.favourite_teams.length === 0
-      ? `${band.label} risk · all 24 leagues`
+      ? `${band.label} risk · all 34 leagues`
       : [
           `${band.label} risk`,
           prefs.favourite_leagues.length > 0
