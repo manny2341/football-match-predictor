@@ -350,6 +350,29 @@ export default function PicksPage() {
         )}
       </div>
 
+      {/* Transparency strip — raw pool vs personalised count. Answers 'is the
+          model struggling?' with real numbers: whether the low count is a
+          quiet-week reality or a filter that's chopping too hard. */}
+      {rawPicks != null && rawPicks.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-caption text-ink-tertiary">
+          <span>
+            Showing <b className="text-ink-primary tabular-nums">{picks.length}</b> of
+            <b className="text-ink-secondary tabular-nums"> {rawPicks.length}</b> in your pool
+            {filtersActive && (
+              <span> · <b className="text-ink-tertiary tabular-nums">{rawPicks.length - (filteredRaw?.length ?? 0)}</b> hidden by filters</span>
+            )}
+          </span>
+          {picks.length < 10 && rawPicks.length > picks.length && filtersActive && (
+            <button
+              onClick={clearFilters}
+              className="text-caption text-ng-green-light hover:underline font-semibold"
+            >
+              Clear filters to see all →
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Feed */}
       {rawPicks == null ? (
         <PickListSkeleton count={5} />

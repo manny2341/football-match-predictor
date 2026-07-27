@@ -400,7 +400,7 @@ def _pool_backtest(n_per_league: int = 8, max_age_days: int = 30) -> list[dict]:
     return rows
 
 
-def _pool_upcoming(n_per_league: int = 15, horizon_days: int = 30) -> list[dict]:
+def _pool_upcoming(n_per_league: int = 25, horizon_days: int = 30) -> list[dict]:
     """
     Upcoming pool built from real fixtures where available.
 
@@ -576,7 +576,10 @@ def rank_multi_market(n: int = 10, mode: str = "backtest",
     value.sort(key=lambda x: -x["value_score"])
     fallback.sort(key=lambda x: -x["confidence"])
 
-    per_league_cap = max(6, n // 2)
+    # Loosened from max(6, n // 2) → max(8, n // 2 + 2). With n=25 (Diamond
+    # cap) old formula gave 12 per league; new gives 14 so a big league week
+    # (all 5 EPL matches active) doesn't get chopped down.
+    per_league_cap = max(8, n // 2 + 2)
     kept: list[dict] = []
     match_family_used: dict[tuple, set] = {}
     league_count: dict[str, int] = {}
