@@ -24,9 +24,13 @@ let apiUpCache: boolean | null = null;
 async function isApiUp(): Promise<boolean> {
   if (apiUpCache !== null) return apiUpCache;
   try {
+    // Railway free-tier cold starts routinely take 5-8s. 2s was pinning the
+    // cache to `false` on first load, which flipped the whole app to the
+    // static JSON fallback (with its stale synthetic 'TBD' picks). 8s gives
+    // the API a fair chance to wake up before we call it dead.
     const r = await fetch(`${API_BASE}/`, {
       cache: "no-store",
-      signal: AbortSignal.timeout(2000),
+      signal: AbortSignal.timeout(8000),
     });
     apiUpCache = r.ok;
   } catch {
@@ -59,7 +63,12 @@ async function tryApiThenStatic<T>(
     } catch { /* fall through to static */ }
   }
   const r = await fetch(staticPath, { cache: "no-store" });
-  if (!r.ok) throw new Error(`Static fallback missing: ${staticPath}`);
+  if (!r.ok) {
+    // Static fallback intentionally removed (e.g. picks-upcoming.json used
+    // to contain stale synthetic 'TBD' fixtures) → return a shape the
+    // caller can treat as 'no picks' rather than throwing an error.
+    return ([] as unknown) as T;
+  }
   return r.json();
 }
 
