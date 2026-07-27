@@ -353,26 +353,21 @@ export default function Home() {
           </div>
         ) : (
           <form action={submit} className="card p-6 grid md:grid-cols-2 gap-4">
-            <Field label="Name*"      name="name"     placeholder="e.g. Chidi Okafor" />
             <Field label="Email*"     name="email"    placeholder="you@example.com" type="email" />
             <Field label="WhatsApp*"  name="whatsapp" placeholder="+234 …" />
-            <Field label="State"      name="state"    placeholder="Lagos, Abuja, …" />
-            <Field label="Fav team"   name="team"     placeholder="Man United" />
-            <div>
+            <div className="md:col-span-2">
               <label className="block text-ink-secondary text-caption mb-1.5 uppercase tracking-wide">Tier interest</label>
               <select
                 name="tier"
                 className="w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-2.5 text-body-sm text-ink-primary focus:border-ng-green transition-colors"
               >
                 <option value="">Not sure yet</option>
-                <option value="Free">Free</option>
-                <option value="Silver">Silver</option>
-                <option value="Gold">Gold</option>
-                <option value="Diamond">Diamond</option>
+                <option value="Free">Free — 3 predictions/day</option>
+                <option value="Silver">Silver — ₦1,500/mo · unlimited</option>
+                <option value="Gold">Gold — ₦3,500/mo · 10 daily picks</option>
+                <option value="Diamond">Diamond — ₦10,000/mo · 25 picks + Coach</option>
               </select>
             </div>
-            <Field label="How did you hear about us?" name="source" placeholder="Twitter / WhatsApp / Friend" />
-            <Field label="Invite code (optional)"     name="invite" placeholder="Get Gold trial access" />
             <label className="md:col-span-2 flex items-start gap-2 text-body-sm text-ink-secondary mt-1">
               <input type="checkbox" required className="mt-1 accent-ng-green" />
               I'm 18+ and understand this is for education and entertainment, not financial advice.
@@ -383,6 +378,9 @@ export default function Home() {
             >
               Join the waitlist  💰
             </button>
+            <p className="md:col-span-2 text-caption text-ink-tertiary text-center">
+              Takes 10 seconds. We'll ask a few more questions after you sign up.
+            </p>
             {signup.error && (
               <div className="md:col-span-2 text-danger text-body-sm">{signup.error}</div>
             )}

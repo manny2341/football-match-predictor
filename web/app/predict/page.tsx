@@ -13,6 +13,15 @@ interface LimitInfo {
   upgrade_url: string;
 }
 
+interface MeQuota {
+  tier: string;
+  tier_label: string;
+  predicts_today: number;
+  predicts_daily_limit: number | null;
+}
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
+
 export default function PredictPage() {
   const { user } = useSession();
   const [leagues, setLeagues] = useState<League[]>([]);
@@ -26,8 +35,19 @@ export default function PredictPage() {
   const [limitInfo, setLimitInfo] = useState<LimitInfo | null>(null);
   const [injuries, setInjuries] = useState<{ home: InjuryEntry[]; away: InjuryEntry[] } | null>(null);
   const [scorers, setScorers] = useState<{ home: {name: string; prob: number; per90: number}[]; away: {name: string; prob: number; per90: number}[] } | null>(null);
+  const [meQuota, setMeQuota] = useState<MeQuota | null>(null);
 
   useEffect(() => { api.leagues().then(setLeagues).catch(() => {}); }, []);
+
+  // Pre-submit quota check — fetch once when the user is known, and re-fetch
+  // after each successful predict so the counter stays accurate.
+  useEffect(() => {
+    if (!user?.email) { setMeQuota(null); return; }
+    fetch(`${API_BASE}/me?email=${encodeURIComponent(user.email)}`, { cache: "no-store" })
+      .then((r) => r.ok ? r.json() : null)
+      .then((d) => { if (d) setMeQuota(d); })
+      .catch(() => {});
+  }, [user?.email, pred]);
   useEffect(() => {
     if (!league) return;
     // Don't try to load teams for placeholder leagues — no data exists yet.
@@ -129,12 +149,42 @@ export default function PredictPage() {
       )}
       {error && <div className="mt-4 text-red-400 text-sm">{error}</div>}
 
+      {/* Pre-submit quota banner — free-tier only. Sets expectations before
+          the user hits the paywall mid-flow. */}
+      {meQuota && meQuota.predicts_daily_limit != null && (() => {
+        const left = Math.max(0, meQuota.predicts_daily_limit - meQuota.predicts_today);
+        const exhausted = left === 0;
+        return (
+          <div className={`mt-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-lg border text-body-sm ${
+            exhausted
+              ? "bg-danger/10 border-danger/40 text-danger"
+              : left === 1
+                ? "bg-gold/10 border-gold/40 text-gold"
+                : "bg-ng-green/10 border-ng-green/30 text-ink-primary"
+          }`}>
+            <div>
+              <b className="font-semibold">{meQuota.tier_label} plan</b>
+              <span className="opacity-80"> · </span>
+              {exhausted
+                ? <>Daily limit reached — resets at midnight WAT.</>
+                : <><b>{left}</b> of {meQuota.predicts_daily_limit} free prediction{meQuota.predicts_daily_limit === 1 ? "" : "s"} left today.</>}
+            </div>
+            <Link
+              href="/subscribe/silver"
+              className="text-caption bg-gradient-brand text-white px-3 py-1.5 rounded-lg font-semibold hover:brightness-110 transition-all"
+            >
+              Unlock unlimited
+            </Link>
+          </div>
+        );
+      })()}
+
       {/* Free-tier limit reached — paywall overlay */}
       {limitInfo && (
         <div className="mt-6 card p-8 border-2 border-dashed border-ng-green/40 bg-gradient-glow text-center space-y-4 animate-slide-up">
           <div className="text-5xl">🔒</div>
           <h2 className="font-display text-h1 font-bold text-ink-primary">
-            You've used your {limitInfo.daily_limit} free prediction today
+            You've used all {limitInfo.daily_limit} free prediction{limitInfo.daily_limit === 1 ? "" : "s"} today
           </h2>
           <p className="text-ink-secondary text-body-sm max-w-md mx-auto">
             Loved that? <b className="text-ink-primary">Silver</b> unlocks

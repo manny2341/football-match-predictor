@@ -217,8 +217,10 @@ class PredictRequest(BaseModel):
     email: str | None = None
 
 
-# Free tier gets 1 predict/day + 1X2 only. Silver+ gets unlimited + full markets.
-FREE_PREDICT_DAILY_LIMIT = 1
+# Free tier gets 3 predicts/day + 1X2 only. Silver+ gets unlimited + full markets.
+# Bumped from 1 → 3 so new users can actually experience the product before
+# hitting the paywall — one prediction is too punitive to build habit.
+FREE_PREDICT_DAILY_LIMIT = 3
 PAID_TIERS = {"silver", "gold", "diamond"}
 
 
@@ -247,7 +249,7 @@ def predict(request: Request, req: PredictRequest) -> dict:
                 status_code=429,
                 detail={
                     "error": "predict_limit_reached",
-                    "message": f"Free tier is limited to {FREE_PREDICT_DAILY_LIMIT} prediction per day. Upgrade to Silver for unlimited predictions.",
+                    "message": f"Free tier is limited to {FREE_PREDICT_DAILY_LIMIT} predictions per day. Upgrade to Silver for unlimited predictions.",
                     "tier": tier,
                     "used_today": used_today,
                     "daily_limit": FREE_PREDICT_DAILY_LIMIT,
@@ -723,21 +725,20 @@ def admin_refresh(
 @app.get("/me")
 def me(email: str) -> dict:
     """Look up a user by their Supabase-auth email. Returns tier + referral
-    info; the client uses this to render the /account page badges."""
+    info + free-tier daily quota so the client can render badges and
+    proactively surface remaining predictions before the user submits."""
     u = get_user_by_email(email)
-    if not u:
-        return {
-            "exists":          False,
-            "tier":            "free",
-            "tier_expires_at": None,
-            "referral_code":   None,
-        }
+    tier = (u.get("tier") if u else None) or ("free" if not u else "waitlist")
+    is_paid = tier in PAID_TIERS
+    used_today = 0 if is_paid else count_events_today(email=email, event_type="predict_call")
     return {
-        "exists":          True,
-        "tier":            u.get("tier") or "waitlist",
-        "tier_label":      TIER_LABEL.get(u.get("tier") or "waitlist", "Waitlist"),
-        "tier_expires_at": u.get("tier_expires_at"),
-        "referral_code":   u.get("referral_code"),
+        "exists":            u is not None,
+        "tier":              tier,
+        "tier_label":        TIER_LABEL.get(tier, "Waitlist"),
+        "tier_expires_at":   u.get("tier_expires_at") if u else None,
+        "referral_code":     u.get("referral_code") if u else None,
+        "predicts_today":    used_today,
+        "predicts_daily_limit": None if is_paid else FREE_PREDICT_DAILY_LIMIT,
     }
 
 
