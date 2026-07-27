@@ -7,7 +7,6 @@ import "./globals.css";
 import { Nav } from "@/components/Nav";
 import { MobileTabBar } from "@/components/MobileTabBar";
 import { Footer } from "@/components/Footer";
-import { PrototypeBanner } from "@/components/PrototypeBanner";
 import { FeedbackModal } from "@/components/FeedbackModal";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
@@ -120,7 +119,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="author" content="Ovowero Itoje" />
       </head>
       <body className="font-sans antialiased">
-        <PrototypeBanner />
         <Nav />
         <ErrorBoundary>
           <main className="min-h-screen pb-tabbar md:pb-0">{children}</main>
