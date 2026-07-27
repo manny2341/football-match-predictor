@@ -93,6 +93,9 @@ interface CoachRequestBody {
     league?: string;
     home?: string;
     away?: string;
+    market?: string;
+    pickLabel?: string;
+    pickProb?: number;
   };
 }
 
@@ -145,9 +148,24 @@ export async function POST(req: Request) {
   }
 
   // Compose a context preamble if the modal was opened from a specific match.
-  const contextPreamble = matchContext?.home && matchContext?.away && matchContext?.league
-    ? `\n\nCONTEXT: user is asking about ${matchContext.home} vs ${matchContext.away} in ${matchContext.league}. Prefer calling get_team_form on both teams and get_h2h on the pairing before answering.`
-    : "";
+  // Prepended (not appended) so it sits above the long rulebook — Haiku
+  // otherwise ignored it and asked users "which two teams?" mid-conversation.
+  let contextPreamble = "";
+  if (matchContext?.home && matchContext?.away && matchContext?.league) {
+    const pickLines: string[] = [];
+    if (matchContext.market) pickLines.push(`Market: ${matchContext.market}`);
+    if (matchContext.pickLabel) pickLines.push(`Selection: ${matchContext.pickLabel}`);
+    if (typeof matchContext.pickProb === "number") {
+      pickLines.push(`Model confidence: ${Math.round(matchContext.pickProb * 100)}%`);
+    }
+    const pickBlock = pickLines.length ? `\nBankerAI pick under discussion:\n- ${pickLines.join("\n- ")}` : "";
+    contextPreamble =
+      `ACTIVE MATCH CONTEXT (authoritative — do NOT ask the user for team/league info; it is already known):\n` +
+      `- Match: ${matchContext.home} vs ${matchContext.away}\n` +
+      `- League code: ${matchContext.league}` +
+      pickBlock +
+      `\n\nAll of the user's questions in this conversation refer to this match unless they explicitly change the subject. When they ask "why does the model back this" or similar, explain THIS selection at the stated confidence. Prefer calling get_team_form on both teams and get_h2h on the pairing to ground the answer.\n\n`;
+  }
 
   const modelMessages = await convertToModelMessages(messages);
 
@@ -155,7 +173,7 @@ export async function POST(req: Request) {
     // Direct Anthropic API (bypasses Vercel AI Gateway free-tier rate limits).
     // Uses ANTHROPIC_API_KEY env var — must be set on Vercel for production.
     model: anthropic("claude-haiku-4-5-20251001"),
-    system: SYSTEM_PROMPT + contextPreamble,
+    system: contextPreamble + SYSTEM_PROMPT,
     messages: modelMessages,
     // Allow the model to loop: call a tool, receive the result, call another
     // if needed, then write the final text answer. Without this, streamText
