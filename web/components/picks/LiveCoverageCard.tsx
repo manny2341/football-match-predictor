@@ -21,6 +21,21 @@ interface LiveLeaguesResponse {
   all: LiveLeague[];
 }
 
+/** Range like "12 Aug → 25 Oct" from the earliest+latest across live leagues.
+ *  Returns null when data is empty so callers can hide the strip. */
+function computeFixtureWindow(live: LiveLeague[]): string | null {
+  const dates: number[] = [];
+  for (const l of live) {
+    if (l.earliest) { const t = new Date(l.earliest).getTime(); if (!Number.isNaN(t)) dates.push(t); }
+    if (l.latest)   { const t = new Date(l.latest).getTime();   if (!Number.isNaN(t)) dates.push(t); }
+  }
+  if (dates.length < 1) return null;
+  const min = new Date(Math.min(...dates));
+  const max = new Date(Math.max(...dates));
+  const fmt = (d: Date) => d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  return `${fmt(min)} → ${fmt(max)}`;
+}
+
 export function LiveCoverageCard() {
   const [data, setData] = useState<LiveLeaguesResponse | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -36,67 +51,116 @@ export function LiveCoverageCard() {
   if (data.live_count === data.total_count) return null;   // nothing to explain
 
   const live = data.live;
-  const shown = expanded ? live : live.slice(0, 7);
+  const shown = expanded ? live : live.slice(0, 8);
   const progress = data.total_count ? (data.live_count / data.total_count) * 100 : 0;
+  const totalFixtures = live.reduce((s, l) => s + (l.fixture_count || 0), 0);
+  const window = computeFixtureWindow(live);
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-ng-green/25 bg-gradient-to-br from-ng-green/10 via-transparent to-transparent p-4 space-y-3.5">
-      {/* Top row: LIVE badge + progress numbers */}
-      <div className="flex items-center gap-2.5">
-        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-danger/15 border border-danger/40 text-danger text-[10px] font-bold uppercase tracking-widest">
-          <span className="w-1.5 h-1.5 rounded-full bg-danger animate-pulse" aria-hidden="true" />
-          LIVE
-        </span>
-        <div className="flex-1 text-body-sm text-ink-primary font-semibold">
-          <span className="tabular-nums font-display font-extrabold text-ng-green-light text-lg leading-none">
-            {data.live_count}
-          </span>
-          <span className="text-ink-tertiary"> / </span>
-          <span className="tabular-nums font-display font-extrabold text-lg leading-none">
-            {data.total_count}
-          </span>
-          <span className="text-ink-tertiary text-caption ml-1.5">Leagues available</span>
+    <div className="relative overflow-hidden rounded-3xl border border-ng-green/25 bg-gradient-to-br from-ng-green/12 via-surface-raised to-surface-hover p-5 shadow-xl">
+      {/* Ambient glows */}
+      <div className="absolute -top-16 -right-14 w-52 h-52 rounded-full bg-ng-green opacity-15 blur-3xl pointer-events-none" aria-hidden="true" />
+      <div className="absolute -bottom-20 -left-10 w-52 h-52 rounded-full bg-info opacity-10 blur-3xl pointer-events-none" aria-hidden="true" />
+
+      <div className="relative">
+        {/* Header row: avatar tile + title + LIVE badge */}
+        <div className="flex items-start gap-4">
+          <div className="shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-ng-green via-emerald-500 to-emerald-700 grid place-items-center text-2xl text-white shadow-glow-brand">
+            📡
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-danger/40 bg-danger/15 text-danger text-[10px] font-bold uppercase tracking-widest">
+                <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-danger opacity-70 animate-ping" />
+                  <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-danger" />
+                </span>
+                Live
+              </span>
+              <span className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold">
+                Coverage
+              </span>
+            </div>
+            <h3 className="font-display text-lg font-extrabold text-ink-primary leading-tight mt-1">
+              <span className="tabular-nums text-ng-green-light">{data.live_count}</span>
+              <span className="text-ink-tertiary font-normal"> / </span>
+              <span className="tabular-nums">{data.total_count}</span>
+              <span className="text-body-sm text-ink-secondary font-semibold ml-1.5">leagues available</span>
+            </h3>
+            <p className="text-caption text-ink-secondary mt-0.5">
+              Only real, verified fixtures — never synthetic pairings.
+            </p>
+          </div>
         </div>
-      </div>
 
-      {/* Progress bar */}
-      <div className="h-1.5 w-full rounded-full bg-outline-subtle overflow-hidden">
-        <div
-          className="h-full rounded-full bg-gradient-to-r from-ng-green to-ng-green-light transition-all duration-700 ease-out"
-          style={{ width: `${progress}%` }}
-        />
-      </div>
+        {/* Progress bar */}
+        <div className="mt-4 h-1.5 w-full rounded-full bg-outline-subtle overflow-hidden">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-ng-green via-emerald-400 to-ng-green-light transition-all duration-700 ease-out"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
 
-      {/* League chips */}
-      <div className="flex flex-wrap gap-1.5">
-        {shown.map((l) => (
+        {/* Mini-stat strip */}
+        <div className="mt-4 pt-4 border-t border-outline-subtle/60 grid grid-cols-3 gap-3">
+          <MiniStat label="Live" value={String(data.live_count)} hint="leagues" />
+          <MiniStat label="Fixtures" value={String(totalFixtures)} hint="loaded" />
+          <MiniStat label="Window" value={window ?? "—"} hint="upcoming" />
+        </div>
+
+        {/* League chips */}
+        <div className="mt-4 pt-4 border-t border-outline-subtle/60">
+          <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold mb-2">
+            Available now
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {shown.map((l) => (
+              <span
+                key={l.code}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-outline-subtle bg-surface-base/70 backdrop-blur-sm text-body-sm text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary transition-colors"
+              >
+                <span aria-hidden="true">{l.flag}</span>
+                <span className="font-medium">{l.name}</span>
+                <span className="text-caption text-ink-tertiary tabular-nums">· {l.fixture_count}</span>
+              </span>
+            ))}
+            {live.length > 8 && (
+              <button
+                onClick={() => setExpanded((v) => !v)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-ng-green/40 bg-ng-green/10 text-body-sm text-ng-green-light font-semibold hover:bg-ng-green/20 active:scale-[0.96] transition-all"
+              >
+                {expanded ? "Collapse ↑" : `View all ${live.length} →`}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Info tip */}
+        <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-info/8 border border-info/25 p-3">
           <span
-            key={l.code}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-full border border-outline-subtle bg-surface-base/70 text-body-sm text-ink-secondary"
+            className="shrink-0 w-6 h-6 rounded-lg bg-info/15 border border-info/30 grid place-items-center text-info text-caption font-bold"
+            aria-hidden="true"
           >
-            <span aria-hidden="true">{l.flag}</span>
-            <span className="font-medium">{l.name}</span>
-            <span className="text-caption text-ink-tertiary tabular-nums">· {l.fixture_count}</span>
+            ⓘ
           </span>
-        ))}
-        {live.length > 7 && (
-          <button
-            onClick={() => setExpanded((v) => !v)}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-full border border-ng-green/40 bg-ng-green/8 text-body-sm text-ng-green-light font-semibold hover:bg-ng-green/15 transition-colors"
-          >
-            {expanded ? "Collapse" : `View all ${live.length} leagues →`}
-          </button>
-        )}
-      </div>
-
-      {/* Info tip — replaces the huge paragraph */}
-      <div className="flex items-start gap-2 rounded-xl bg-surface-hover/50 border border-outline-subtle/60 p-2.5">
-        <span className="shrink-0 text-info text-body-sm mt-0.5" aria-hidden="true">ⓘ</span>
-        <div className="text-caption text-ink-secondary leading-relaxed">
-          European leagues are in pre-season. Fixtures appear automatically once officially released.
-          We only display <b className="text-ink-primary">verified real fixtures</b> — no synthetic hypotheticals.
+          <div className="text-caption text-ink-secondary leading-relaxed">
+            European leagues are in pre-season — fixtures appear automatically the moment they publish.
+            We only ever display <b className="text-ink-primary">verified real fixtures</b>, never synthetic hypotheticals.
+          </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function MiniStat({ label, value, hint }: { label: string; value: string; hint: string }) {
+  return (
+    <div className="min-w-0">
+      <div className="text-[10px] text-ink-tertiary uppercase tracking-widest font-semibold">{label}</div>
+      <div className="font-display text-lg font-extrabold text-ink-primary tabular-nums mt-0.5 truncate">
+        {value}
+      </div>
+      <div className="text-caption text-ink-tertiary mt-0.5">{hint}</div>
     </div>
   );
 }
