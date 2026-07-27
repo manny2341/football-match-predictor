@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import type { NavBadge } from "@/lib/nav";
 
 /* ------------------------------------------------------------------ Badge */
@@ -64,13 +65,16 @@ interface MenuItemProps {
   desc?: string;
   badge?: NavBadge;
   onClick?: () => void;
+  /** Fires alongside href navigation. Lets the parent sheet close even when
+   *  Next Link skips the router push (same-path taps). */
+  onNavigate?: () => void;
   href?: string;
   emphasise?: boolean;
 }
 
 /** A single tappable row in the sheet. 48px+ hit target, rounded 18px card,
  *  200ms transition, ripple-adjacent active state via active:scale. */
-export function MenuItem({ icon, title, desc, badge, onClick, href, emphasise }: MenuItemProps) {
+export function MenuItem({ icon, title, desc, badge, onClick, onNavigate, href, emphasise }: MenuItemProps) {
   const cls = [
     "group flex items-center gap-3.5 p-3.5 rounded-2xl border w-full text-left",
     "transition-all duration-200 ease-out",
@@ -110,13 +114,10 @@ export function MenuItem({ icon, title, desc, badge, onClick, href, emphasise }:
   );
 
   if (href) {
-    // Rendered as a plain <a> by Link caller — MenuItem only handles onClick
-    // + button semantics. When href is passed we render an <a> here so the
-    // whole row is clickable via keyboard focus.
     return (
-      <a href={href} className={cls}>
+      <Link href={href} onClick={onNavigate} className={cls}>
         {content}
-      </a>
+      </Link>
     );
   }
   return (

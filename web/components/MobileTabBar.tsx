@@ -124,7 +124,11 @@ export function MobileTabBar() {
               {loading ? (
                 <div className="h-32 bg-surface-hover/60 rounded-3xl animate-pulse" />
               ) : user ? (
-                <ProfileCard email={user.email || ""} onSignOut={signOut} />
+                <ProfileCard
+                  email={user.email || ""}
+                  onSignOut={signOut}
+                  onNavigate={() => setMoreOpen(false)}
+                />
               ) : (
                 <div className="rounded-3xl border border-outline-subtle bg-gradient-to-br from-ng-green/10 via-surface-hover to-surface-hover p-5 space-y-3">
                   <div>
@@ -168,6 +172,7 @@ export function MobileTabBar() {
                     <MenuItem
                       key={l.href}
                       href={l.href}
+                      onNavigate={() => setMoreOpen(false)}
                       title={l.label}
                       desc={l.desc}
                       badge={l.badge}

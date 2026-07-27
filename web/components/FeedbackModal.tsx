@@ -23,17 +23,20 @@ const PAGE_OPTIONS = [
   "Settings / preferences",
 ];
 
+// Leagues we DON'T yet cover — the ones we'd genuinely want signal on for
+// whether to prioritise adding. MLS / Turkish / Scottish / Belgian removed
+// after they went live in the model; leaving them in was misleading users
+// into upvoting leagues that had already shipped.
 const LEAGUE_OPTIONS = [
   { key: "NPFL",              label: "🇳🇬 NPFL (Nigerian Premier League)" },
-  { key: "UCL",               label: "🏆 UEFA Champions League" },
-  { key: "UEL",               label: "🥈 UEFA Europa League" },
+  { key: "UCL",               label: "🏆 UEFA Champions League (full)" },
+  { key: "UEL",               label: "🥈 UEFA Europa League (full)" },
   { key: "AFCON",             label: "🌍 AFCON (Africa Cup of Nations)" },
   { key: "CAF_CL",            label: "🌍 CAF Champions League" },
   { key: "SAUDI",             label: "🇸🇦 Saudi Pro League" },
-  { key: "MLS",               label: "🇺🇸 MLS" },
-  { key: "TURKISH",           label: "🇹🇷 Turkish Süper Lig" },
-  { key: "SCOTTISH",          label: "🏴 Scottish Premiership" },
-  { key: "BELGIAN",           label: "🇧🇪 Belgian Pro League" },
+  { key: "CHINESE",           label: "🇨🇳 Chinese Super League" },
+  { key: "AUSTRALIAN",        label: "🇦🇺 Australian A-League" },
+  { key: "GREEK",             label: "🇬🇷 Greek Super League" },
   { key: "WORLD_QUALIFIERS",  label: "🌐 World Cup qualifiers" },
 ];
 

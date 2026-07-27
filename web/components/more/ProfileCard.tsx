@@ -16,9 +16,14 @@ const TIER_META: Record<string, { label: string; color: string; ring: string; ge
 interface Props {
   email: string;
   onSignOut: () => void;
+  /** Fired on tap of Manage Account so the sheet can close before Link
+   *  navigates. Without this, same-path taps (user already on /account)
+   *  leave the sheet mounted with no route change to trigger cleanup —
+   *  the button appears dead on second tap. */
+  onNavigate?: () => void;
 }
 
-export function ProfileCard({ email, onSignOut }: Props) {
+export function ProfileCard({ email, onSignOut, onNavigate }: Props) {
   const [tier, setTier] = useState<string | null>(null);
 
   useEffect(() => {
@@ -66,6 +71,7 @@ export function ProfileCard({ email, onSignOut }: Props) {
       <div className="relative mt-4 pt-4 border-t border-outline-subtle/70 flex items-center gap-2">
         <Link
           href="/account"
+          onClick={onNavigate}
           className="flex-1 text-center bg-gradient-brand text-white text-body-sm font-semibold py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 active:scale-[0.98] transition-all duration-200"
         >
           Manage Account →
