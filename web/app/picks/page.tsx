@@ -184,24 +184,31 @@ export default function PicksPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 sm:py-8 space-y-6">
-      {/* Hero */}
-      <header className="space-y-2">
-        <div className="flex items-center gap-2 flex-wrap">
-          <h1 className="font-display text-h1 font-extrabold text-ink-primary">
-            🔥 {modeLabel}
-          </h1>
-          {freshness && (
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-ng-green/10 border border-ng-green/30 text-ng-green-light text-caption font-semibold">
-              <span className="w-1.5 h-1.5 rounded-full bg-ng-green-light animate-pulse" aria-hidden="true" />
-              Updated {freshness}
-              {/* Force React to re-render on tick so the label stays fresh. */}
-              <span className="sr-only" data-tick={freshnessTick} />
-            </span>
-          )}
+      {/* Hero — premium glass header */}
+      <header className="relative overflow-hidden rounded-3xl border border-ng-green/20 bg-gradient-to-br from-ng-green/8 via-surface-raised to-surface-hover p-5 sm:p-6 shadow-xl">
+        <div className="absolute -top-12 -right-8 w-44 h-44 rounded-full bg-ng-green opacity-10 blur-3xl pointer-events-none" aria-hidden="true" />
+        <div className="relative flex items-center gap-4">
+          <div className="shrink-0 w-12 h-12 rounded-2xl bg-gradient-brand grid place-items-center text-white text-2xl shadow-glow-brand">
+            🔥
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="font-display text-hero font-extrabold text-ink-primary leading-tight">
+                {modeLabel}
+              </h1>
+              {freshness && (
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-ng-green/10 border border-ng-green/30 text-ng-green-light text-caption font-semibold">
+                  <span className="w-1.5 h-1.5 rounded-full bg-ng-green-light animate-pulse" aria-hidden="true" />
+                  Updated {freshness}
+                  <span className="sr-only" data-tick={freshnessTick} />
+                </span>
+              )}
+            </div>
+            <p className="text-body-sm text-ink-secondary mt-1 leading-relaxed">
+              Personalised predictions based on your risk profile, favourite leagues and AI confidence scores.
+            </p>
+          </div>
         </div>
-        <p className="text-body-sm text-ink-secondary max-w-2xl leading-relaxed">
-          Personalised predictions based on your selected risk profile, favourite leagues and AI confidence scores.
-        </p>
       </header>
 
       {/* Tier + Live Coverage cards */}

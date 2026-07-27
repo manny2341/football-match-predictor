@@ -61,18 +61,27 @@ export default function LeaderboardPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 sm:py-10 space-y-8">
-      {/* Hero */}
-      <header className="space-y-2">
-        <div className="flex items-center gap-2 flex-wrap">
-          <h1 className="font-display text-h1 font-extrabold text-ink-primary">🏆 Leaderboard</h1>
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-info/10 border border-info/30 text-info text-caption font-semibold">
-            {sourceLabel}
-          </span>
+      {/* Hero — premium glass card, same visual language as Accumulator */}
+      <header className="relative overflow-hidden rounded-3xl border border-gold/20 bg-gradient-to-br from-gold/8 via-surface-raised to-surface-hover p-5 sm:p-6 shadow-xl">
+        <div className="absolute -top-16 -right-10 w-48 h-48 rounded-full bg-gold opacity-10 blur-3xl pointer-events-none" aria-hidden="true" />
+        <div className="absolute -bottom-20 -left-8 w-48 h-48 rounded-full bg-ng-green opacity-8 blur-3xl pointer-events-none" aria-hidden="true" />
+        <div className="relative flex items-start gap-4">
+          <div className="shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-amber-300 via-gold to-amber-500 grid place-items-center text-white text-2xl shadow-glow-gold">
+            🏆
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap mb-1">
+              <h1 className="font-display text-hero font-extrabold text-ink-primary leading-tight">Leaderboard</h1>
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-info/10 border border-info/30 text-info text-caption font-semibold">
+                {sourceLabel}
+              </span>
+            </div>
+            <p className="text-body-sm text-ink-secondary max-w-2xl leading-relaxed">
+              Per-league accuracy for every league the model covers. Every scored pick
+              joins automatically as fixtures finish — no cherry-picking, no deleted rows.
+            </p>
+          </div>
         </div>
-        <p className="text-body-sm text-ink-secondary max-w-2xl leading-relaxed">
-          Per-league accuracy for every league the model covers. Every scored pick
-          joins automatically as fixtures finish — no cherry-picking, no deleted rows.
-        </p>
       </header>
 
       {/* Headline metrics */}

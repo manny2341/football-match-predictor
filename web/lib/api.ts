@@ -51,13 +51,16 @@ async function tryApiThenStatic<T>(
   apiPath: string,
   staticPath: string,
   init?: RequestInit,
+  timeoutMs?: number,
 ): Promise<T> {
   if (await isApiUp()) {
     try {
+      const signal = timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined;
       const r = await fetch(`${API_BASE}${apiPath}`, {
         ...init,
         headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
         cache: "no-store",
+        ...(signal ? { signal } : {}),
       });
       if (r.ok) return r.json();
     } catch { /* fall through to static */ }
@@ -282,7 +285,7 @@ export const api = {
                  if (params.email) q.set("email", params.email);
                  const staticFile = "/data/picks-upcoming.json";
                  const raw = await tryApiThenStatic<PicksEnvelope | Pick[]>(
-                   `/picks/pool?${q.toString()}`, staticFile,
+                   `/picks/pool?${q.toString()}`, staticFile, undefined, 25_000,
                  );
                  const envelope = Array.isArray(raw)
                    ? {
