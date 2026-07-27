@@ -65,16 +65,20 @@ export default function PicksPage() {
   const [dateFilter, setDateFilter] = useFixtureDateFilter("all");
 
   // Filter the raw pool BEFORE personalisation runs so filters have real effect.
+  // Date-filter chips (Today/Tomorrow/Weekend/All) only make sense for upcoming
+  // fixtures — applying "Weekend" to backtest picks rejects every past match,
+  // producing an empty Recent results page with no way to recover (the chips
+  // are hidden on backtest mode). Skip the date filter entirely in backtest.
   const filteredRaw = useMemo(() => {
     if (rawPicks == null) return null;
     return rawPicks.filter((p) => {
-      if (!matchesFixtureDateFilter(p.date, dateFilter)) return false;
+      if (mode === "upcoming" && !matchesFixtureDateFilter(p.date, dateFilter)) return false;
       if (p.pick_prob * 100 < minConfidence) return false;
       if (!matchesMarketFamilies(p, activeMarkets)) return false;
       if (activeLeagues.length > 0 && !activeLeagues.includes(p.league)) return false;
       return true;
     });
-  }, [rawPicks, dateFilter, minConfidence, activeMarkets, activeLeagues]);
+  }, [rawPicks, mode, dateFilter, minConfidence, activeMarkets, activeLeagues]);
 
   // Count how many picks match each date filter — used to grey out empty chips.
   const dateFilterCounts = useMemo(() => {
