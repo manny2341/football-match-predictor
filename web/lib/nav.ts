@@ -21,7 +21,8 @@ export const ROUTES = {
   // "My Picks" so it's no longer confused with "Bet Tracker" (the user's own
   // logged bets), which was previously "My Bets".
   picks:       { href: "/picks",        label: "Today's Picks", short: "Picks" },
-  predict:     { href: "/predict",      label: "Predict" },
+  predict:     { href: "/predict",      label: "Predict",
+                 desc: "Custom H2H — get a rated tip for any matchup" },
   accumulator: { href: "/accumulator",  label: "Accumulator",   short: "Acca" },
   coach:       { href: "/coach",        label: "Coach" },
   tracker:     { href: "/tracker",      label: "Bet Tracker",   short: "Tracker",
@@ -52,10 +53,18 @@ export const DESKTOP_MORE: NavRoute[] = [
 export const MOBILE_PRIMARY: NavRoute[] = [
   ROUTES.home, ROUTES.picks, ROUTES.coach, ROUTES.accumulator,
 ];
-export const MOBILE_MORE: NavRoute[] = [
-  ROUTES.predict, ROUTES.tracker, ROUTES.injuries,
-  ROUTES.trackRecord, ROUTES.leaderboard, ROUTES.about, ROUTES.settings,
+
+// Grouped into sections so a 7-item menu doesn't feel like a wall of tiles.
+// Tools = things the user does. Insights = things the user reads. Account =
+// settings + meta. Sheet renders these with section labels above each group.
+export const MOBILE_MORE_SECTIONS: { title: string; items: NavRoute[] }[] = [
+  { title: "Tools",    items: [ROUTES.predict, ROUTES.tracker, ROUTES.injuries] },
+  { title: "Insights", items: [ROUTES.trackRecord, ROUTES.leaderboard] },
+  { title: "Account",  items: [ROUTES.about, ROUTES.settings] },
 ];
+
+// Flat list preserved for anywhere that still consumes it.
+export const MOBILE_MORE: NavRoute[] = MOBILE_MORE_SECTIONS.flatMap((s) => s.items);
 
 // Emoji shown next to each destination in the mobile "More" sheet, keyed by href.
 export const MOBILE_MORE_EMOJI: Record<string, string> = {
