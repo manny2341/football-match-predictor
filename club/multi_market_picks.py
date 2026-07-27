@@ -363,21 +363,31 @@ def _extract_markets(pred: dict, home: str, away: str) -> list[dict]:
 # ---------------------------------------------------------------------------
 # Pool
 # ---------------------------------------------------------------------------
-def _pool_backtest(n_per_league: int = 8) -> list[dict]:
-    """Leak-free backtest pool: the last N matches per league, carried as FULL
-    parquet rows (pre-match feature columns + actual result + bookmaker odds).
+def _pool_backtest(n_per_league: int = 8, max_age_days: int = 30) -> list[dict]:
+    """Leak-free backtest pool: the last N matches per league (within the
+    last `max_age_days` window), carried as FULL parquet rows (pre-match
+    feature columns + actual result + bookmaker odds).
 
     Returning whole rows lets `rank_multi_market` score each fixture with
     `predict_from_row`, which uses only pre-kickoff features — instead of
     `predict_match`, whose team snapshot has already absorbed the result. That
     snapshot leak is what made the old backtest 'track record' look better than
-    live performance."""
+    live performance.
+
+    The `max_age_days` cutoff prevents end-of-season stale rows (e.g. May EPL
+    when we're serving in July) from crowding out fresh in-season leagues in
+    the global rank. Landing page's 'last matchday' section wants recent
+    results, not a 2-month cross-section."""
     rows: list[dict] = []
+    cutoff = pd.Timestamp.utcnow().tz_localize(None) - pd.Timedelta(days=max_age_days)
     for code in all_codes():
         parquet = league_data_dir(code, ROOT) / "processed.parquet"
         if not parquet.exists():
             continue
-        df = pd.read_parquet(parquet).sort_values("Date").tail(n_per_league)
+        df = pd.read_parquet(parquet)
+        df["Date"] = pd.to_datetime(df["Date"], errors="coerce")
+        df = df[df["Date"].notna() & (df["Date"] >= cutoff)]
+        df = df.sort_values("Date").tail(n_per_league)
         for rec in df.to_dict("records"):
             rec["league"] = code
             rec["date"] = rec.get("Date")

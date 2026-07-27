@@ -375,6 +375,11 @@ def picks(
         if u and u.get("tier"):
             tier = u["tier"]
     limit = TIER_PICK_LIMIT.get(tier, 3)
+    # Backtest is historical marketing content — no competitive reason to
+    # cap it at 3 for anonymous visitors. Lift to at least 10 so the landing
+    # 'last matchday' section can show a real slate of results.
+    if mode == "backtest":
+        limit = max(limit, 10)
     actual_n = min(n, limit)
 
     # Route to the multi-market ranker so users see variety (1X2, BTTS,

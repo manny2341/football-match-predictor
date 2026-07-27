@@ -210,14 +210,21 @@ def _reason_bullets(pred: dict, home: str, away: str, pick_label: str) -> list[s
 # -----------------------------------------------------------------------------
 # Pool builders
 # -----------------------------------------------------------------------------
-def _pool_backtest(n_per_league: int = 12) -> pd.DataFrame:
-    """Latest N matches per league (from the test window we've already seen)."""
+def _pool_backtest(n_per_league: int = 12, max_age_days: int = 30) -> pd.DataFrame:
+    """Latest N matches per league from the last `max_age_days` window.
+
+    The age cutoff excludes end-of-season Euro dead data (e.g. May EPL when
+    we're serving in July) so the global rank isn't dominated by stale rows —
+    fresh in-season leagues (BRA/ARG/MLS/SWE/NOR/MEX) surface instead."""
     rows = []
+    cutoff = pd.Timestamp.utcnow().tz_localize(None) - pd.Timedelta(days=max_age_days)
     for code in all_codes():
         parquet = league_data_dir(code, ROOT) / "processed.parquet"
         if not parquet.exists():
             continue
         df = pd.read_parquet(parquet)
+        df["Date"] = pd.to_datetime(df["Date"], errors="coerce")
+        df = df[df["Date"].notna() & (df["Date"] >= cutoff)]
         df = df.sort_values("Date").tail(n_per_league)
         for r in df.itertuples(index=False):
             rows.append({

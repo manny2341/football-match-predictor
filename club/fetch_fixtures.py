@@ -40,6 +40,15 @@ ESPN_LEAGUE_PATHS = {
     "JPN": "jpn.1",         # J1 League
     "SWE": "swe.1",         # Allsvenskan
     "NOR": "nor.1",         # Eliteserien
+    # European top-5 — added because football-data.co.uk's fixtures bundle
+    # doesn't publish next-season fixtures until a week before kickoff.
+    # ESPN carries the pre-season schedules earlier, so users can see
+    # August-onwards fixtures for E0/D1/SP1/I1/F1 as soon as they're drawn.
+    "E0":  "eng.1",         # English Premier League
+    "D1":  "ger.1",         # German Bundesliga
+    "SP1": "esp.1",         # Spanish La Liga
+    "I1":  "ita.1",         # Italian Serie A
+    "F1":  "fra.1",         # French Ligue 1
 }
 
 # ESPN uses full official team names ("Inter Miami CF", "Chicago Fire FC")
@@ -141,6 +150,59 @@ ESPN_TEAM_ALIASES: dict[str, dict[str, str]] = {
         "Viking FK":             "Viking",
         "Vålerenga":             "Valerenga",
     },
+    # ---- Euro top-5 ----
+    # football-data.co.uk uses shorter names; ESPN uses full official names.
+    # Unmapped teams (e.g. newly promoted with no history in our parquet) fall
+    # through unchanged and will be silently skipped by the predictor if we
+    # have no features for them — better than crashing the fixture load.
+    "E0": {
+        "AFC Bournemouth":       "Bournemouth",
+        "Brighton & Hove Albion":"Brighton",
+        "Coventry City":         "Coventry",
+        "Hull City":             "Hull",
+        "Ipswich Town":          "Ipswich",
+        "Leeds United":          "Leeds",
+        "Manchester City":       "Man City",
+        "Manchester United":     "Man United",
+        "Newcastle United":      "Newcastle",
+        "Nottingham Forest":     "Nott'm Forest",
+        "Tottenham Hotspur":     "Tottenham",
+    },
+    "D1": {
+        "1. FC Union Berlin":    "Union Berlin",
+        "Bayer Leverkusen":      "Leverkusen",
+        "Borussia Dortmund":     "Dortmund",
+        "Borussia Mönchengladbach": "M'gladbach",
+        "Eintracht Frankfurt":   "Ein Frankfurt",
+        "FC Augsburg":           "Augsburg",
+        "FC Cologne":            "FC Koln",
+        "Hamburg SV":            "Hamburg",
+        "SC Freiburg":           "Freiburg",
+        "TSG Hoffenheim":        "Hoffenheim",
+        "VfB Stuttgart":         "Stuttgart",
+    },
+    "SP1": {
+        "Alavés":                "Alaves",
+        "Athletic Club":         "Ath Bilbao",
+        "Atlético Madrid":       "Ath Madrid",
+        "Celta Vigo":            "Celta",
+        "Espanyol":              "Espanol",
+        "Rayo Vallecano":        "Vallecano",
+        "Real Betis":            "Betis",
+        "Real Sociedad":         "Sociedad",
+    },
+    "I1": {
+        "AC Milan":              "Milan",
+        "AS Roma":               "Roma",
+        "Internazionale":        "Inter",
+    },
+    "F1": {
+        "AJ Auxerre":            "Auxerre",
+        "AS Monaco":             "Monaco",
+        "Le Havre AC":           "Le Havre",
+        "Paris Saint-Germain":   "Paris SG",
+        "Stade Rennais":         "Rennes",
+    },
 }
 
 
@@ -207,15 +269,26 @@ def split_and_save(bundle: pd.DataFrame, code: str) -> Path | None:
     return out_path
 
 
-def fetch_espn_fixtures(code: str, days_ahead: int = 14) -> Path | None:
-    """Pull next `days_ahead` days of fixtures for a league from ESPN's free
-    scoreboard API. Used for non-European leagues (MLS today; easy to extend
-    with more `ESPN_LEAGUE_PATHS` entries later — Liga MX, Copa Libertadores,
-    Saudi Pro League etc. all follow the same URL scheme).
+
+# Per-league lookahead override. Americas + Nordics play weekly year-round so
+# 14 days is plenty; Euro top-5 needs a longer horizon to catch pre-season
+# fixtures released well before the August kickoff (EPL 26-27 kicks Aug 21).
+ESPN_DAYS_AHEAD_BY_LEAGUE: dict[str, int] = {
+    "E0": 90, "D1": 90, "SP1": 90, "I1": 90, "F1": 90,
+}
+
+
+def fetch_espn_fixtures(code: str, days_ahead: int | None = None) -> Path | None:
+    """Pull next N days of fixtures for a league from ESPN's free scoreboard
+    API. Window defaults to 14 days but is overridden by
+    ESPN_DAYS_AHEAD_BY_LEAGUE for leagues whose fixtures are drawn months in
+    advance (Euro top-5).
     """
     path = ESPN_LEAGUE_PATHS.get(code)
     if not path:
         return None
+    if days_ahead is None:
+        days_ahead = ESPN_DAYS_AHEAD_BY_LEAGUE.get(code, 14)
     today = pd.Timestamp.utcnow().normalize()
     end = today + pd.Timedelta(days=days_ahead)
     date_range = f"{today.strftime('%Y%m%d')}-{end.strftime('%Y%m%d')}"
@@ -351,16 +424,21 @@ def fetch_all_fixtures() -> dict:
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--league", default=None,
-                   help="Filter to one league (E0/SP1/D1/I1/F1)")
+                   help="Filter to one league (e.g. E0/SP1/D1/I1/F1/MLS/BRA)")
     args = p.parse_args()
 
-    bundle = download_bundle()
-    if bundle is None:
-        return
-
-    codes = [args.league] if args.league else all_codes()
-    for c in codes:
-        split_and_save(bundle, c)
+    if args.league:
+        # Single-league mode: pick the right source and run just that one.
+        code = args.league
+        if code in ESPN_LEAGUE_PATHS:
+            fetch_espn_fixtures(code)
+        else:
+            bundle = download_bundle()
+            if bundle is not None:
+                split_and_save(bundle, code)
+    else:
+        # All-league mode: bundle for European (non-ESPN) + ESPN for the rest.
+        fetch_all_fixtures()
 
     print("\n→ Next: python -m club.simulate_season --league <code>")
 
