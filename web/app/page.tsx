@@ -86,44 +86,47 @@ export default function Home() {
 
   return (
     <div className="max-w-6xl mx-auto px-4">
-      {/* Hero */}
+      {/* Hero — proof-led. One primary CTA (see today's picks), one soft
+          secondary (login/join). Stats row leads with the actual last-matchday
+          hit rate so visitors see the product working, not marketing puffery. */}
       <section className="hero-glow grid md:grid-cols-[1.4fr_1fr] gap-8 py-12 md:py-20">
         <div>
-          <span className="inline-flex items-center gap-2 bg-ng-green/10 text-ng-green-light border border-ng-green/30 px-3 py-1.5 rounded-full text-caption font-bold tracking-widest uppercase animate-pulse-glow">
-            <span className="w-1.5 h-1.5 rounded-full bg-ng-green-light" />
-            LAUNCHING · {days ?? "…"} DAYS TO KICKOFF
+          <span className="inline-flex items-center gap-2 bg-ng-green/10 text-ng-green-light border border-ng-green/30 px-3 py-1.5 rounded-full text-caption font-bold tracking-widest uppercase">
+            <span className="w-1.5 h-1.5 rounded-full bg-ng-green-light animate-pulse" />
+            LIVE · FREE TIER OPEN · NO CARD REQUIRED
           </span>
           <h1 className="mt-5 font-display text-hero md:text-hero-lg font-extrabold leading-[1.02] hero-gradient">
             See the game<br />before it plays
           </h1>
           <p className="mt-5 text-ink-secondary text-body-lg leading-relaxed max-w-xl">
-            Data-driven football tips from Naija. AI picks across 24 top leagues,
-            each backed by four plain-English reasons.
+            AI football picks across 24 top leagues — each priced against real
+            bookmaker odds and explained in plain English. Verified track record.
+            No black boxes, no gut feels.
           </p>
           <div className="mt-8 grid grid-cols-3 gap-6 max-w-md">
-            <Stat num={<AnimatedCount value={24} />}                           label="Top leagues" />
-            <Stat num={<><AnimatedCount value={correctCount} />/10</>}         label="Backtest hits" />
-            <Stat num={<>₦<AnimatedCount value={0} /></>}                       label="To join" />
+            <Stat
+              num={picks && picks.length > 0
+                ? <><AnimatedCount value={correctCount} />/{picks.length}</>
+                : <>—</>}
+              label="Last matchday · correct"
+            />
+            <Stat num={<AnimatedCount value={24} />} label="Leagues covered" />
+            <Stat num={<>3<span className="text-body-lg text-ink-tertiary">/day</span></>} label="Free predictions" />
           </div>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <a
-              href="/#signup"
-              className="inline-flex items-center gap-2 bg-gradient-brand px-5 py-3 rounded-xl text-body font-semibold text-white shadow-glow-brand hover:brightness-110 transition-all"
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Link
+              href="/picks"
+              className="inline-flex items-center gap-2 bg-gradient-brand px-6 py-3.5 rounded-xl text-body font-bold text-white shadow-glow-brand hover:brightness-110 transition-all"
             >
-              🚀 Join the waitlist
-            </a>
-            <a
-              href="/predict"
-              className="inline-flex items-center gap-2 bg-surface-raised border border-outline-strong px-5 py-3 rounded-xl text-body font-semibold text-ink-primary hover:bg-surface-hover transition-colors"
+              🎯 See today's picks
+              <span aria-hidden="true">→</span>
+            </Link>
+            <Link
+              href="/login"
+              className="text-body-sm text-ink-secondary font-semibold hover:text-ink-primary transition-colors px-2 py-2"
             >
-              🎯 Try the predictor
-            </a>
-            <a
-              href="/coach"
-              className="inline-flex items-center gap-2 bg-gradient-premium text-surface-base px-5 py-3 rounded-xl text-body font-bold shadow-glow-gold hover:brightness-110 transition-all"
-            >
-              🤖 Ask the Coach
-            </a>
+              or sign up free →
+            </Link>
           </div>
         </div>
 
@@ -139,8 +142,8 @@ export default function Home() {
                 <span className="text-body-lg text-ink-tertiary font-normal ml-2">days</span>
               </div>
               <div className="text-ink-secondary text-body-sm mt-3 leading-relaxed">
-                Get your seat before the whistle blows. First 500 signups keep
-                Silver tier free for 3 months.
+                Opening weekend fixtures already loaded and priced.
+                Sign up now and your feed's ready before the whistle blows.
               </div>
             </div>
             <div className="pt-5 border-t border-outline-subtle relative">
@@ -150,12 +153,12 @@ export default function Home() {
                 Tell us how many legs + target odds. We build the slip from the
                 week's strongest picks — WhatsApp ready.
               </div>
-              <a
+              <Link
                 href="/accumulator"
                 className="inline-flex mt-3 bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold px-3 py-1.5 rounded-lg text-caption font-bold transition-colors"
               >
                 Try the builder →
-              </a>
+              </Link>
             </div>
           </div>
         </Reveal>
@@ -186,7 +189,7 @@ export default function Home() {
           ) : (
             <div className="space-y-3">
               <span className="inline-flex items-center gap-2 bg-gold/10 text-gold border border-gold/40 px-3 py-1.5 rounded-full text-caption font-bold tracking-wide">
-                🎯 <AnimatedCount value={correctCount} />/10 CORRECT
+                🎯 <AnimatedCount value={correctCount} />/{picks.length} CORRECT
               </span>
               {picks.map((p, i) => (
                 <MatchCard
