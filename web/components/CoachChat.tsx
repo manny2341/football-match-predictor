@@ -382,7 +382,7 @@ export function CoachChat({
           <div className="bg-gradient-to-br from-gold/15 to-gold/5 border border-gold/40 rounded-lg p-4 space-y-2">
             <div className="text-gold font-bold text-body-sm">💎 The Coach is a Silver+ perk</div>
             <div className="text-ink-secondary text-body-sm">
-              Upgrade to unlock 10–200 questions per day, with priority answers on Diamond.
+              Upgrade to unlock 10–110 questions per day, with priority answers on Diamond.
             </div>
             <Link
               href="/#pricing"

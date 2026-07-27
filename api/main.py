@@ -603,7 +603,7 @@ class QuotaRequest(BaseModel):
 # Per-tier daily quotas for LLM-backed features. Enforced server-side so
 # clients can't bypass by lying about their tier.
 LLM_QUOTAS: dict[str, dict[str, int]] = {
-    "coach_call":      {"waitlist": 0, "free": 0, "silver": 10, "gold": 30, "diamond": 200},
+    "coach_call":      {"waitlist": 0, "free": 0, "silver": 10, "gold": 30, "diamond": 110},
     "audit_call":      {"waitlist": 0, "free": 0, "silver": 5,  "gold": 20, "diamond": 100},
     "transcribe_call": {"waitlist": 0, "free": 0, "silver": 10, "gold": 30, "diamond": 200},
 }

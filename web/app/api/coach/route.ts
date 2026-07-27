@@ -30,7 +30,7 @@ const TIER_DAILY_LIMIT: Record<string, number> = {
   free:     0,
   silver:   10,
   gold:     30,
-  diamond:  200,
+  diamond:  110,
 };
 
 const SYSTEM_PROMPT = `You are "The Coach" — BankerAI's football pundit for Nigerian punters.
@@ -143,7 +143,7 @@ export async function POST(req: Request) {
     const quota = await checkAndIncrementQuota(userEmail, "coach_call");
     if (!quota.ok) {
       const tierUpgradeCopy = quota.tier === "waitlist" || quota.tier === "free"
-        ? "The Coach is a Silver+ perk. Upgrade to unlock 10–200 questions per day."
+        ? "The Coach is a Silver+ perk. Upgrade to unlock 10–110 questions per day."
         : `Daily quota reached (${quota.used}/${quota.limit} for ${quota.tier}). Quota resets at 00:00 UTC.`;
       return Response.json(
         {
