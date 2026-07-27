@@ -1,0 +1,58 @@
+{
+  "league_code": "E2",
+  "league_name": "EFL League One",
+  "bookmaker_baseline": {
+    "accuracy": 0.505464480874317,
+    "log_loss": 1.0160604665880688,
+    "f1_macro": 0.367880644429317,
+    "n": 1098
+  },
+  "xgb": {
+    "accuracy": 0.4990892531876138,
+    "log_loss": 1.0190970396026224,
+    "f1_macro": 0.36337504882215627
+  },
+  "lgb": {
+    "accuracy": 0.4854280510018215,
+    "log_loss": 1.0303343194087364,
+    "f1_macro": 0.3397706411383214
+  },
+  "blend": {
+    "accuracy": 0.4918032786885246,
+    "log_loss": 1.020289467456334,
+    "f1_macro": 0.35626826131981965
+  },
+  "poisson": {
+    "mae_home_goals": 0.9432160966166164,
+    "mae_away_goals": 0.818167062947876
+  },
+  "aux_poisson": {
+    "poisson_ht_home": {
+      "mae": 0.6712481408279884
+    },
+    "poisson_ht_away": {
+      "mae": 0.6060198055264728
+    },
+    "poisson_corners_h": {
+      "mae": 2.1997847198788585
+    },
+    "poisson_corners_a": {
+      "mae": 2.051569287894202
+    },
+    "poisson_cards_h": {
+      "mae": 1.025810393370783
+    },
+    "poisson_cards_a": {
+      "mae": 1.0425638033175513
+    }
+  },
+  "blend_weight_xgb": 0.8,
+  "optimal_draw_boost": 1.4,
+  "dixon_coles_rho": -0.03,
+  "calibrated": false,
+  "test_seasons": [
+    "2024-2025",
+    "2025-2026"
+  ],
+  "test_n": 1098
+}

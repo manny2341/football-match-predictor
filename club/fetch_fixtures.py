@@ -49,6 +49,18 @@ ESPN_LEAGUE_PATHS = {
     "SP1": "esp.1",         # Spanish La Liga
     "I1":  "ita.1",         # Italian Serie A
     "F1":  "fra.1",         # French Ligue 1
+    # Second- and third-tier European leagues — ESPN covers them all.
+    "E1":  "eng.2",         # EFL Championship
+    "E2":  "eng.3",         # EFL League One
+    "E3":  "eng.4",         # EFL League Two
+    "EC":  "eng.5",         # National League
+    "D2":  "ger.2",         # 2. Bundesliga
+    "SP2": "esp.2",         # Segunda División
+    "I2":  "ita.2",         # Serie B
+    "F2":  "fra.2",         # Ligue 2
+    "SC1": "sco.2",         # Scottish Championship
+    "SC2": "sco.3",         # Scottish League One
+    "SC3": "sco.4",         # Scottish League Two
 }
 
 # ESPN uses full official team names ("Inter Miami CF", "Chicago Fire FC")
@@ -275,6 +287,10 @@ def split_and_save(bundle: pd.DataFrame, code: str) -> Path | None:
 # fixtures released well before the August kickoff (EPL 26-27 kicks Aug 21).
 ESPN_DAYS_AHEAD_BY_LEAGUE: dict[str, int] = {
     "E0": 90, "D1": 90, "SP1": 90, "I1": 90, "F1": 90,
+    # Lower-tier Euro leagues follow the same summer→autumn schedule.
+    "E1": 90, "E2": 90, "E3": 90, "EC": 90,
+    "D2": 90, "SP2": 90, "I2": 90, "F2": 90,
+    "SC1": 90, "SC2": 90, "SC3": 90,
 }
 
 

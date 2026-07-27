@@ -55,9 +55,8 @@ RULES (non-negotiable):
 6. If asked about a team not in a supported league, say so and suggest the leagues we cover.
 
 Supported league codes (use these when calling tools):
-European domestic:
+European top flights:
 - E0 = English Premier League
-- E1 = English Championship
 - D1 = German Bundesliga
 - I1 = Italian Serie A
 - SP1 = Spanish La Liga
@@ -71,6 +70,18 @@ European domestic:
 - SWZ = Swiss Super League
 - AUT = Austrian Bundesliga
 - DNK = Danish Superliga
+Second and third tiers (English pyramid + big-5 second flights + Scottish lower):
+- E1 = EFL Championship (English 2nd tier)
+- E2 = EFL League One (English 3rd tier)
+- E3 = EFL League Two (English 4th tier)
+- EC = National League (English 5th tier)
+- D2 = 2. Bundesliga (German 2nd tier)
+- SP2 = Segunda División (Spanish 2nd tier)
+- I2 = Serie B (Italian 2nd tier)
+- F2 = Ligue 2 (French 2nd tier)
+- SC1 = Scottish Championship
+- SC2 = Scottish League One
+- SC3 = Scottish League Two
 Americas + Asia + Nordics:
 - MLS = Major League Soccer (USA)
 - BRA = Brasileirão Série A

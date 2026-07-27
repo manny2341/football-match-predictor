@@ -1,0 +1,58 @@
+{
+  "league_code": "SC1",
+  "league_name": "Scottish Championship",
+  "bookmaker_baseline": {
+    "accuracy": 0.46518105849582175,
+    "log_loss": 1.033129093429202,
+    "f1_macro": 0.34960747039427503,
+    "n": 359
+  },
+  "xgb": {
+    "accuracy": 0.44846796657381616,
+    "log_loss": 1.0534795057960762,
+    "f1_macro": 0.41314254695087405
+  },
+  "lgb": {
+    "accuracy": 0.45125348189415043,
+    "log_loss": 1.0514249838643284,
+    "f1_macro": 0.4171770124455938
+  },
+  "blend": {
+    "accuracy": 0.44846796657381616,
+    "log_loss": 1.0534795057960762,
+    "f1_macro": 0.41314254695087405
+  },
+  "poisson": {
+    "mae_home_goals": 0.9826431764201533,
+    "mae_away_goals": 0.8762699138155222
+  },
+  "aux_poisson": {
+    "poisson_ht_home": {
+      "mae": 0.7001859434467836
+    },
+    "poisson_ht_away": {
+      "mae": 0.6229183953618604
+    },
+    "poisson_corners_h": {
+      "mae": 2.3647938113358693
+    },
+    "poisson_corners_a": {
+      "mae": 2.116980722023584
+    },
+    "poisson_cards_h": {
+      "mae": 1.1108912727626918
+    },
+    "poisson_cards_a": {
+      "mae": 1.1486522905673822
+    }
+  },
+  "blend_weight_xgb": 1.0,
+  "optimal_draw_boost": 1.65,
+  "dixon_coles_rho": -0.010000000000000009,
+  "calibrated": false,
+  "test_seasons": [
+    "2024-2025",
+    "2025-2026"
+  ],
+  "test_n": 359
+}

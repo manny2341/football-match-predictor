@@ -1,0 +1,58 @@
+{
+  "league_code": "SP2",
+  "league_name": "Segunda Divisi\u00f3n",
+  "bookmaker_baseline": {
+    "accuracy": 0.4924078091106291,
+    "log_loss": 1.0239569245752882,
+    "f1_macro": 0.3417590349345904,
+    "n": 922
+  },
+  "xgb": {
+    "accuracy": 0.46963123644251625,
+    "log_loss": 1.0439982700823398,
+    "f1_macro": 0.2830030920678993
+  },
+  "lgb": {
+    "accuracy": 0.455531453362256,
+    "log_loss": 1.055307958709163,
+    "f1_macro": 0.2113124484100468
+  },
+  "blend": {
+    "accuracy": 0.45878524945770066,
+    "log_loss": 1.0474871977912834,
+    "f1_macro": 0.23107472316387967
+  },
+  "poisson": {
+    "mae_home_goals": 0.9090639352798462,
+    "mae_away_goals": 0.8004984259605408
+  },
+  "aux_poisson": {
+    "poisson_ht_home": {
+      "mae": 0.6535000965613347
+    },
+    "poisson_ht_away": {
+      "mae": 0.5749080483023877
+    },
+    "poisson_corners_h": {
+      "mae": 2.1569616282580992
+    },
+    "poisson_corners_a": {
+      "mae": 1.8889813549865093
+    },
+    "poisson_cards_h": {
+      "mae": 1.2626764678644773
+    },
+    "poisson_cards_a": {
+      "mae": 1.2664741691436272
+    }
+  },
+  "blend_weight_xgb": 0.6000000000000001,
+  "optimal_draw_boost": 1.45,
+  "dixon_coles_rho": -0.06,
+  "calibrated": true,
+  "test_seasons": [
+    "2024-2025",
+    "2025-2026"
+  ],
+  "test_n": 922
+}

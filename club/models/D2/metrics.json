@@ -1,0 +1,58 @@
+{
+  "league_code": "D2",
+  "league_name": "2. Bundesliga",
+  "bookmaker_baseline": {
+    "accuracy": 0.46885245901639344,
+    "log_loss": 1.0444811978415203,
+    "f1_macro": 0.33721959600600204,
+    "n": 610
+  },
+  "xgb": {
+    "accuracy": 0.4344262295081967,
+    "log_loss": 1.0577844304876833,
+    "f1_macro": 0.2896884344450606
+  },
+  "lgb": {
+    "accuracy": 0.45737704918032784,
+    "log_loss": 1.0607625211729983,
+    "f1_macro": 0.337886018437616
+  },
+  "blend": {
+    "accuracy": 0.4344262295081967,
+    "log_loss": 1.0575793276042142,
+    "f1_macro": 0.29180434254332144
+  },
+  "poisson": {
+    "mae_home_goals": 1.0193054676055908,
+    "mae_away_goals": 0.9346727728843689
+  },
+  "aux_poisson": {
+    "poisson_ht_home": {
+      "mae": 0.7131231074939008
+    },
+    "poisson_ht_away": {
+      "mae": 0.647025804759049
+    },
+    "poisson_corners_h": {
+      "mae": 2.215688361887072
+    },
+    "poisson_corners_a": {
+      "mae": 2.054036688413776
+    },
+    "poisson_cards_h": {
+      "mae": 1.1174149476113866
+    },
+    "poisson_cards_a": {
+      "mae": 1.2251761178501317
+    }
+  },
+  "blend_weight_xgb": 0.65,
+  "optimal_draw_boost": 1.35,
+  "dixon_coles_rho": -0.1,
+  "calibrated": true,
+  "test_seasons": [
+    "2024-2025",
+    "2025-2026"
+  ],
+  "test_n": 610
+}

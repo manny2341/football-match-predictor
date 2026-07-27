@@ -1,0 +1,52 @@
+{
+  "league_code": "EC",
+  "league_name": "National League",
+  "bookmaker_baseline": {
+    "accuracy": 0.5009208103130756,
+    "log_loss": 1.0097885276637275,
+    "f1_macro": 0.3693132741030681,
+    "n": 1086
+  },
+  "xgb": {
+    "accuracy": 0.4890710382513661,
+    "log_loss": 1.0263248875988331,
+    "f1_macro": 0.3523753902324522
+  },
+  "lgb": {
+    "accuracy": 0.4890710382513661,
+    "log_loss": 1.0321808585942276,
+    "f1_macro": 0.3519828068690476
+  },
+  "blend": {
+    "accuracy": 0.4890710382513661,
+    "log_loss": 1.0263248875988331,
+    "f1_macro": 0.3523753902324522
+  },
+  "poisson": {
+    "mae_home_goals": 1.0027674239515607,
+    "mae_away_goals": 0.8589807702652527
+  },
+  "aux_poisson": {
+    "poisson_ht_home": {
+      "mae": 0.6837510892167986
+    },
+    "poisson_ht_away": {
+      "mae": 0.6252170869290069
+    },
+    "poisson_cards_h": {
+      "mae": 1.0496888558069866
+    },
+    "poisson_cards_a": {
+      "mae": 1.0809745412923817
+    }
+  },
+  "blend_weight_xgb": 1.0,
+  "optimal_draw_boost": 1.85,
+  "dixon_coles_rho": 0.009999999999999981,
+  "calibrated": false,
+  "test_seasons": [
+    "2024-2025",
+    "2025-2026"
+  ],
+  "test_n": 1098
+}

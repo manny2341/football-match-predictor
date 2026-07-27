@@ -225,6 +225,82 @@ LEAGUES: dict[str, dict] = {
         "source": "new_leagues_single_file",
         "source_url": "https://www.football-data.co.uk/new/ROU.csv",
     },
+    # --- Second- and third-tier European leagues ---
+    # football-data.co.uk covers all English tiers down to Conference, plus the
+    # second tiers of the big-5 European nations and Scotland's full pyramid.
+    # Lower divisions have less bookmaker coverage so some edge/EV columns
+    # will be sparser, but the base model (Elo + Poisson + xG proxy) trains
+    # normally on them.
+    "E2": {
+        "name": "EFL League One",
+        "country": "England",
+        "flag": "🏴󠁧󠁢󠁥󠁮󠁧󠁿",
+        "seasons": COMMON_SEASONS,
+        "teams_per_season": 24,
+    },
+    "E3": {
+        "name": "EFL League Two",
+        "country": "England",
+        "flag": "🏴󠁧󠁢󠁥󠁮󠁧󠁿",
+        "seasons": COMMON_SEASONS,
+        "teams_per_season": 24,
+    },
+    "EC": {
+        "name": "National League",
+        "country": "England",
+        "flag": "🏴󠁧󠁢󠁥󠁮󠁧󠁿",
+        "seasons": COMMON_SEASONS,
+        "teams_per_season": 24,
+    },
+    "D2": {
+        "name": "2. Bundesliga",
+        "country": "Germany",
+        "flag": "🇩🇪",
+        "seasons": COMMON_SEASONS,
+        "teams_per_season": 18,
+    },
+    "SP2": {
+        "name": "Segunda División",
+        "country": "Spain",
+        "flag": "🇪🇸",
+        "seasons": COMMON_SEASONS,
+        "teams_per_season": 22,
+    },
+    "I2": {
+        "name": "Serie B",
+        "country": "Italy",
+        "flag": "🇮🇹",
+        "seasons": COMMON_SEASONS,
+        "teams_per_season": 20,
+    },
+    "F2": {
+        "name": "Ligue 2",
+        "country": "France",
+        "flag": "🇫🇷",
+        "seasons": COMMON_SEASONS,
+        "teams_per_season": 20,
+    },
+    "SC1": {
+        "name": "Scottish Championship",
+        "country": "Scotland",
+        "flag": "🏴󠁧󠁢󠁳󠁣󠁴󠁿",
+        "seasons": COMMON_SEASONS,
+        "teams_per_season": 10,
+    },
+    "SC2": {
+        "name": "Scottish League One",
+        "country": "Scotland",
+        "flag": "🏴󠁧󠁢󠁳󠁣󠁴󠁿",
+        "seasons": COMMON_SEASONS,
+        "teams_per_season": 10,
+    },
+    "SC3": {
+        "name": "Scottish League Two",
+        "country": "Scotland",
+        "flag": "🏴󠁧󠁢󠁳󠁣󠁴󠁿",
+        "seasons": COMMON_SEASONS,
+        "teams_per_season": 10,
+    },
 }
 
 DEFAULT_LEAGUE = "E0"
