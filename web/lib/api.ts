@@ -16,7 +16,7 @@ const API_BASE =
  *  dropped so the product doesn't oversell certainty. Applied centrally in
  *  api.picks() so every consumer respects the same band. */
 export const CONFIDENCE_MIN = 0.45;
-export const CONFIDENCE_MAX = 0.90;
+export const CONFIDENCE_MAX = 0.99;
 
 // Cache the "is API up?" answer for one page-load.
 let apiUpCache: boolean | null = null;
