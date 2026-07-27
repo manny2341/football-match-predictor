@@ -38,17 +38,29 @@ export function personalizePicks(
 ): PersonalizedPick[] {
   const band = RISK_BANDS[prefs.risk_tolerance];
 
-  const filtered = picks.filter((p) => {
-    if (p.pick_prob < band.min || p.pick_prob > band.max) return false;
-    if (prefs.favourite_leagues.length > 0 &&
-        !prefs.favourite_leagues.includes(p.league)) return false;
-    // Respect preferred markets (empty allowed = all)
-    if (prefs.preferred_markets.length > 0) {
-      const marketKey = normaliseMarket(p.market);
-      if (marketKey && !prefs.preferred_markets.includes(marketKey)) return false;
-    }
-    return true;
-  });
+  const passesLeagues = (p: Pick) =>
+    prefs.favourite_leagues.length === 0 || prefs.favourite_leagues.includes(p.league);
+  const passesMarkets = (p: Pick) => {
+    if (prefs.preferred_markets.length === 0) return true;
+    const marketKey = normaliseMarket(p.market);
+    return !marketKey || prefs.preferred_markets.includes(marketKey);
+  };
+  const passesBand = (p: Pick) =>
+    p.pick_prob >= band.min && p.pick_prob <= band.max;
+
+  // Tiered fallback: never return empty when the pool has picks. Off-season
+  // leagues + narrow risk bands used to blank the page; broaden silently so
+  // the user always sees best-available picks.
+  let filtered = picks.filter((p) => passesBand(p) && passesLeagues(p) && passesMarkets(p));
+  if (filtered.length === 0) {
+    filtered = picks.filter((p) => passesLeagues(p) && passesMarkets(p));
+  }
+  if (filtered.length === 0) {
+    filtered = picks.filter(passesMarkets);
+  }
+  if (filtered.length === 0) {
+    filtered = [...picks];
+  }
 
   const scored = filtered.map<PersonalizedPick>((p) => {
     let score = p.confidence;
