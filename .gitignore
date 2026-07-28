@@ -27,3 +27,6 @@ models/model.joblib
 !club/data/global_team_elos.json
 !club/models/**/model.joblib
 !club/models/**/best_params.json
+
+# Next/TS build artefact — regenerated on every build, never useful in git
+web/tsconfig.tsbuildinfo
