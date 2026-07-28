@@ -1310,6 +1310,130 @@ def admin_sweep_expired_subs(x_admin_token: str = Header(default="")) -> dict:
     return {"ok": True, "downgraded": len(downgraded), "emails": downgraded[:20]}
 
 
+@app.get("/admin/stats")
+def admin_stats(x_admin_token: str = Header(default="")) -> dict:
+    """Who is actually on the list, by tier.
+
+    The waitlist form mirrors each signup to Formspree, but that's a backup
+    notification channel — the system of record is the `users` table here.
+    Counting inbox emails would double-count resubmissions and miss anyone
+    whose Formspree call failed after the DB write succeeded.
+    """
+    expected = os.getenv("ADMIN_TOKEN", "").strip()
+    if not expected:
+        raise HTTPException(500, detail="ADMIN_TOKEN not configured")
+    if x_admin_token != expected:
+        raise HTTPException(401, detail="invalid admin token")
+
+    from datetime import datetime, timezone
+    from nigeria.db import count_users, get_conn, IS_POSTGRES
+
+    tiers = ["waitlist", "free", "silver", "gold", "diamond"]
+    by_tier = {t: count_users(t) for t in tiers}
+    now_iso = datetime.now(timezone.utc).isoformat()
+    with get_conn() as c:
+        ph = "%s" if IS_POSTGRES else "?"
+        on_trial = c.execute(
+            f"SELECT COUNT(*) AS n FROM users WHERE tier_expires_at IS NOT NULL "
+            f"AND tier_expires_at > {ph}", (now_iso,),
+        ).fetchone()
+        n_trial = on_trial["n"] if hasattr(on_trial, "keys") else on_trial[0]
+    return {
+        "total": count_users(),
+        "by_tier": by_tier,
+        "with_future_expiry": int(n_trial),
+        "as_of": now_iso,
+    }
+
+
+@app.post("/admin/grant_trial")
+def admin_grant_trial(
+    x_admin_token: str = Header(default=""),
+    tier: Literal["silver", "gold", "diamond"] = "silver",
+    days: int = 30,
+    limit: int = 500,
+    dry_run: bool = True,
+) -> dict:
+    """Give waitlist signups a free run of a paid tier.
+
+    Sets `tier` + `tier_expires_at`, which is the same mechanism Paystack uses,
+    so /admin/sweep_expired_subs drops them back to waitlist automatically when
+    the trial ends. No subscription is created and no card is charged — the
+    grant simply lapses.
+
+    Safety rails, because this mutates real accounts in bulk:
+      * dry_run defaults to TRUE — you get the preview and the count, and
+        nothing is written until you pass dry_run=false explicitly.
+      * Only users currently on 'waitlist' or 'free' are touched. A paying
+        Silver/Gold/Diamond customer can never be overwritten or downgraded
+        by this, which is the failure that would actually cost you money.
+      * Anyone who already has a future tier_expires_at is skipped, so running
+        it twice doesn't stack or extend an existing trial.
+    """
+    expected = os.getenv("ADMIN_TOKEN", "").strip()
+    if not expected:
+        raise HTTPException(500, detail="ADMIN_TOKEN not configured")
+    if x_admin_token != expected:
+        raise HTTPException(401, detail="invalid admin token")
+    if days < 1 or days > 365:
+        raise HTTPException(400, detail="days must be 1..365")
+
+    from datetime import datetime, timedelta, timezone
+    from nigeria.db import update_user_tier, get_conn, IS_POSTGRES
+
+    now = datetime.now(timezone.utc)
+    now_iso = now.isoformat()
+    expires_at = (now + timedelta(days=days)).isoformat()
+
+    with get_conn() as c:
+        ph = "%s" if IS_POSTGRES else "?"
+        rows = c.execute(
+            f"SELECT email, name, tier FROM users "
+            f"WHERE tier IN ('waitlist','free') "
+            f"AND (tier_expires_at IS NULL OR tier_expires_at < {ph}) "
+            f"ORDER BY created_at ASC LIMIT {ph}",
+            (now_iso, limit),
+        ).fetchall()
+
+    targets = [
+        (r["email"] if hasattr(r, "keys") else r[0],
+         r["name"] if hasattr(r, "keys") else r[1])
+        for r in rows
+    ]
+
+    if dry_run:
+        return {
+            "ok": True,
+            "dry_run": True,
+            "would_grant": len(targets),
+            "tier": tier,
+            "days": days,
+            "expires_at": expires_at,
+            "sample": [e for e, _ in targets[:20]],
+            "note": "Nothing was written. Re-run with dry_run=false to apply.",
+        }
+
+    granted = []
+    for email, _name in targets:
+        try:
+            update_user_tier(email=email, tier=tier, tier_expires_at=expires_at)
+            log_event(email=email, event_type="trial_granted",
+                      event_data=f'{{"tier":"{tier}","days":{days},"expires_at":"{expires_at}"}}')
+            granted.append(email)
+        except Exception as e:
+            print(f"! grant failed for {email}: {e}")
+
+    return {
+        "ok": True,
+        "dry_run": False,
+        "granted": len(granted),
+        "tier": tier,
+        "days": days,
+        "expires_at": expires_at,
+        "sample": granted[:20],
+    }
+
+
 @app.post("/admin/send_renewal_reminders")
 def admin_send_renewal_reminders(x_admin_token: str = Header(default="")) -> dict:
     """Email USDT-tier users whose expiry is 6-8 days away so they can top up
