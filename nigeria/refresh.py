@@ -80,6 +80,12 @@ def refresh_upcoming_picks(n: int = 20) -> int:
             date_str = ""
             if p.get("date") is not None and not pd.isna(p["date"]):
                 date_str = p["date"].isoformat() if hasattr(p["date"], "isoformat") else str(p["date"])
+                # Store the calendar date only. The same fixture reaches us with
+                # two shapes — '2026-07-26T19:00:00+00:00' from the fixture feed
+                # and '2026-07-26T00:00:00' from the model rows — and keeping the
+                # time made the unique key treat one match as two, storing the
+                # pick twice. 30 production rows were really 21 picks.
+                date_str = date_str[:10]
 
             # A pick with no kickoff date can never be graded: backfill selects
             # on `match_date < today AND match_date != ''`, so an empty date is

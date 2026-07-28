@@ -86,7 +86,7 @@ CREATE TABLE IF NOT EXISTS picks_history (
     actual_a        INTEGER,
     correct         INTEGER,
     created_at      TEXT NOT NULL,
-    UNIQUE(match_date, league, home, away)
+    UNIQUE(match_date, league, home, away, pick_label)
 );
 CREATE INDEX IF NOT EXISTS idx_picks_league ON picks_history (league);
 CREATE INDEX IF NOT EXISTS idx_picks_correct ON picks_history (correct);
@@ -195,7 +195,7 @@ CREATE TABLE IF NOT EXISTS picks_history (
     actual_a        INTEGER,
     correct         INTEGER,
     created_at      TEXT NOT NULL,
-    UNIQUE(match_date, league, home, away)
+    UNIQUE(match_date, league, home, away, pick_label)
 );
 CREATE INDEX IF NOT EXISTS idx_picks_league ON picks_history (league);
 CREATE INDEX IF NOT EXISTS idx_picks_correct ON picks_history (correct);
@@ -388,6 +388,119 @@ def ensure_schema() -> None:
                 if col not in existing:
                     c.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
 
+        _migrate_picks_history_key(c)
+
+
+# ---- picks_history uniqueness migration ------------------------------------
+# The original key was UNIQUE(match_date, league, home, away), with match_date
+# holding a full timestamp. That was wrong in two ways that cancelled each
+# other out badly:
+#
+#   * The same fixture arrived with two date formats — '2026-07-26T19:00:00+00:00'
+#     from the fixture feed and '2026-07-26T00:00:00' from the model rows — so
+#     the key saw two different matches and stored the pick twice. 30 rows in
+#     production were really 21 picks, which would have double-counted ~40% of
+#     the track record.
+#   * The key omits pick_label, so the multi-market ranker's several picks on
+#     one fixture collide and overwrite each other. They only survived at all
+#     *because* the timestamps differed.
+#
+# Fixing the dates without widening the key would have silently destroyed the
+# extra markets, so both change together: normalise match_date to a plain date
+# and key on the market too.
+PICKS_UNIQUE_COLS = ("match_date", "league", "home", "away", "pick_label")
+
+
+def _migrate_picks_history_key(c) -> None:
+    """Idempotent. Normalises match_date to YYYY-MM-DD, collapses duplicates,
+    and widens the unique key to include pick_label."""
+    if IS_POSTGRES:
+        already = c.execute(
+            "SELECT 1 FROM pg_indexes WHERE tablename = 'picks_history' "
+            "AND indexname = 'uq_picks_history_fixture_market'"
+        ).fetchone()
+        if already:
+            return
+    else:
+        row = c.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='picks_history'"
+        ).fetchone()
+        if row is None or "pick_label)" in (row["sql"] or ""):
+            return
+
+    # Order matters: normalising dates first would collide under the OLD key
+    # (that's the whole point — two rows become one fixture), so the old
+    # constraint has to be gone before the data is touched.
+    #
+    # Keeps a graded row over an ungraded one, then the lowest id.
+    DEDUPE_RANK = """
+        SELECT id, ROW_NUMBER() OVER (
+            PARTITION BY substr(match_date, 1, 10), league, home, away, pick_label
+            ORDER BY (correct IS NULL), id
+        ) AS rn
+        FROM picks_history
+    """
+
+    if IS_POSTGRES:
+        old = c.execute(
+            "SELECT conname FROM pg_constraint WHERE conrelid = 'picks_history'::regclass "
+            "AND contype = 'u'"
+        ).fetchall()
+        for r in old:
+            name = r["conname"] if not isinstance(r, tuple) else r[0]
+            c.execute(f'ALTER TABLE picks_history DROP CONSTRAINT IF EXISTS "{name}"')
+
+        c.execute(f"DELETE FROM picks_history WHERE id IN "
+                  f"(SELECT id FROM ({DEDUPE_RANK}) t WHERE t.rn > 1)")
+        c.execute("UPDATE picks_history SET match_date = substr(match_date, 1, 10) "
+                  "WHERE length(match_date) > 10")
+        c.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_picks_history_fixture_market "
+            "ON picks_history (match_date, league, home, away, pick_label)"
+        )
+    else:
+        # SQLite can't drop a table-level UNIQUE, so rebuild. Normalising and
+        # deduping happen inside the copy, which never trips the old key.
+        c.executescript(
+            f"""
+            CREATE TABLE picks_history_new (
+                id              INTEGER PRIMARY KEY AUTOINCREMENT,
+                match_date      TEXT NOT NULL,
+                league          TEXT NOT NULL,
+                home            TEXT NOT NULL,
+                away            TEXT NOT NULL,
+                pick_label      TEXT NOT NULL,
+                pick_team       TEXT NOT NULL,
+                pick_prob       REAL NOT NULL,
+                confidence      REAL NOT NULL,
+                fair_odds       REAL,
+                edge_vs_book    REAL,
+                expected_h      INTEGER,
+                expected_a      INTEGER,
+                actual_h        INTEGER,
+                actual_a        INTEGER,
+                correct         INTEGER,
+                created_at      TEXT NOT NULL,
+                UNIQUE(match_date, league, home, away, pick_label)
+            );
+            INSERT INTO picks_history_new
+                (id, match_date, league, home, away, pick_label, pick_team,
+                 pick_prob, confidence, fair_odds, edge_vs_book, expected_h,
+                 expected_a, actual_h, actual_a, correct, created_at)
+            SELECT id, substr(match_date, 1, 10), league, home, away, pick_label,
+                   pick_team, pick_prob, confidence, fair_odds, edge_vs_book,
+                   expected_h, expected_a, actual_h, actual_a, correct, created_at
+            FROM picks_history
+            WHERE id NOT IN (SELECT id FROM ({DEDUPE_RANK}) t WHERE t.rn > 1);
+            DROP TABLE picks_history;
+            ALTER TABLE picks_history_new RENAME TO picks_history;
+            CREATE INDEX IF NOT EXISTS idx_picks_league  ON picks_history (league);
+            CREATE INDEX IF NOT EXISTS idx_picks_correct ON picks_history (correct);
+            CREATE INDEX IF NOT EXISTS idx_picks_date    ON picks_history (match_date);
+            """
+        )
+    print("✓ picks_history: dates normalised, duplicates collapsed, key now includes pick_label")
+
 
 # ---- Helpers ---------------------------------------------------------------
 def new_referral_code(prefix: str = "BK") -> str:
@@ -571,7 +684,7 @@ def record_pick(*, match_date: str, league: str, home: str, away: str,
                     confidence, fair_odds, edge_vs_book, expected_h, expected_a,
                     actual_h, actual_a, correct, created_at)
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                   ON CONFLICT (match_date, league, home, away) DO UPDATE SET
+                   ON CONFLICT (match_date, league, home, away, pick_label) DO UPDATE SET
                      pick_label = EXCLUDED.pick_label,
                      pick_team  = EXCLUDED.pick_team,
                      pick_prob  = EXCLUDED.pick_prob,
