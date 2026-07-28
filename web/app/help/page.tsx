@@ -40,6 +40,26 @@ export default function HelpPage() {
         </p>
       </div>
 
+      {/* Handbook — full walkthrough of the platform as a downloadable PDF */}
+      <a
+        href="/bankerai-handbook.pdf"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="group flex items-center gap-4 p-4 rounded-2xl border border-gold/40 bg-gold/10 hover:bg-gold/20 active:scale-[0.99] transition-all min-h-[48px]"
+      >
+        <span className="shrink-0 w-11 h-11 rounded-xl bg-gold/20 border border-gold/40 grid place-items-center text-2xl" aria-hidden="true">
+          📖
+        </span>
+        <span className="flex-1 min-w-0">
+          <span className="block font-display font-bold text-ink-primary">BankerAI Handbook</span>
+          <span className="block text-body-sm text-ink-secondary">
+            How the model works — data, expected goals, value detection &amp; our public track
+            record. Opens as a PDF.
+          </span>
+        </span>
+        <span className="shrink-0 text-gold font-semibold group-hover:translate-x-0.5 transition-transform" aria-hidden="true">↓</span>
+      </a>
+
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <a
           href={`mailto:${SUPPORT_EMAIL}`}
