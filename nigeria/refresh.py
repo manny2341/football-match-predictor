@@ -74,11 +74,22 @@ def refresh_upcoming_picks(n: int = 20) -> int:
         return 0
 
     written = 0
+    skipped_undated = 0
     for p in picks:
         try:
             date_str = ""
             if p.get("date") is not None and not pd.isna(p["date"]):
                 date_str = p["date"].isoformat() if hasattr(p["date"], "isoformat") else str(p["date"])
+
+            # A pick with no kickoff date can never be graded: backfill selects
+            # on `match_date < today AND match_date != ''`, so an empty date is
+            # excluded forever. It also collides on the UNIQUE(match_date,
+            # league, home, away) key, letting one undated fixture overwrite
+            # another. Dropping it beats storing a row that only ever pollutes
+            # the record — 34 of 88 production rows were in this state.
+            if not date_str:
+                skipped_undated += 1
+                continue
 
             # expected_score is a (home, away) tuple from the Poisson output.
             expected = p.get("expected_score")
@@ -112,6 +123,8 @@ def refresh_upcoming_picks(n: int = 20) -> int:
             print(f"! skip {p.get('home')} vs {p.get('away')}: {e}")
 
     print(f"✓ upserted {written} of {len(picks)} picks into picks_history")
+    if skipped_undated:
+        print(f"  ! skipped {skipped_undated} undated picks (no kickoff date — ungradable)")
     return written
 
 
