@@ -74,8 +74,16 @@ const PLAN_UI: Record<string, { tagline: string; cta: string; highlights: string
 
 import Link from "next/link";
 import { TIERS as TIER_CATALOG } from "@/lib/tiers";
+import { useSession } from "@/lib/useSession";
 
 export default function Home() {
+  // The landing page had no session awareness at all, so a signed-in customer
+  // was still told to "Start free · No card required" on their own home page.
+  // `loading` matters as much as `user`: asserting the logged-out CTA while the
+  // session restores is what produces the wrong-state flash.
+  const { user, loading: sessionLoading } = useSession();
+  const signedIn = !sessionLoading && !!user;
+
   const [days, setDays] = useState<number | null>(null);
   const [picks, setPicks] = useState<Pick[] | null>(null);
   const [signup, setSignup] = useState<{ code?: string; error?: string }>({});
@@ -149,7 +157,10 @@ export default function Home() {
         <div>
           <span className="inline-flex items-center gap-2 bg-ng-green/10 text-ng-green-light border border-ng-green/30 px-3 py-1.5 rounded-full text-caption font-bold tracking-widest uppercase">
             <span className="w-1.5 h-1.5 rounded-full bg-ng-green-light animate-pulse" />
-            Live · Free tier open · No card required
+            {/* "Free tier open · No card required" is an acquisition line. It
+                reads as an error to someone who already pays, so signed-in
+                users get the product status instead. */}
+            {signedIn ? "Live · 34 leagues · Updated every matchday" : "Live · Free tier open · No card required"}
           </span>
           <h1 className="mt-5 font-display text-hero md:text-hero-lg font-extrabold leading-[1.02] text-ink-primary">
             Smarter football predictions.
@@ -212,13 +223,34 @@ export default function Home() {
               🎯 See today's picks
               <span aria-hidden="true">→</span>
             </Link>
-            <Link
-              href="/login"
-              className="inline-flex flex-col items-start gap-0 border border-outline-strong px-5 py-3 rounded-xl hover:border-ng-green/40 hover:bg-surface-hover active:scale-[0.97] transition-all"
-            >
-              <span className="text-body font-bold text-ink-primary">Start free</span>
-              <span className="text-caption text-ink-tertiary leading-tight">No card required</span>
-            </Link>
+            {/* Secondary CTA depends on who's reading. While the session is
+                still restoring we render a same-size placeholder rather than
+                guess — guessing is what showed a paying customer a signup
+                prompt, and it also keeps the row from reflowing. */}
+            {sessionLoading ? (
+              <div
+                className="h-[58px] w-[188px] rounded-xl border border-outline-subtle bg-surface-hover/40 animate-pulse"
+                aria-hidden="true"
+              />
+            ) : signedIn ? (
+              <Link
+                href="/accumulator"
+                className="inline-flex flex-col items-start gap-0 border border-outline-strong px-5 py-3 rounded-xl hover:border-ng-green/40 hover:bg-surface-hover active:scale-[0.97] transition-all"
+              >
+                <span className="text-body font-bold text-ink-primary">Build an accumulator</span>
+                <span className="text-caption text-ink-tertiary leading-tight">
+                  Safe, balanced or go big
+                </span>
+              </Link>
+            ) : (
+              <Link
+                href="/login"
+                className="inline-flex flex-col items-start gap-0 border border-outline-strong px-5 py-3 rounded-xl hover:border-ng-green/40 hover:bg-surface-hover active:scale-[0.97] transition-all"
+              >
+                <span className="text-body font-bold text-ink-primary">Start free</span>
+                <span className="text-caption text-ink-tertiary leading-tight">No card required</span>
+              </Link>
+            )}
           </div>
 
           {/* Social proof */}
@@ -762,8 +794,42 @@ export default function Home() {
         </section>
       </Reveal>
 
-      {/* Signup */}
+      {/* Signup — acquisition only. Asking an existing customer to "join the
+          waitlist" for a product they already pay for is the same defect as the
+          hero CTA, so signed-in users get a next-step panel instead. The
+          section keeps its #signup anchor either way, because the pricing
+          cards' "Start Free" button links to it. */}
       <section id="signup" className="py-14 border-t border-outline-subtle">
+        {signedIn ? (
+          <div className="card p-6 sm:p-8">
+            <h2 className="font-display text-h1 font-bold">You&apos;re all set 👋</h2>
+            <p className="text-ink-secondary text-body-sm mt-2 max-w-xl leading-relaxed">
+              Your picks are refreshed every matchday. Jump straight in, or check how the
+              model has been performing lately.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                href="/picks"
+                className="inline-flex items-center gap-2 bg-gradient-brand px-5 py-3 rounded-xl text-body-sm font-bold text-white shadow-glow-brand hover:brightness-110 active:scale-[0.97] transition-all"
+              >
+                🎯 Today&apos;s picks <span aria-hidden="true">→</span>
+              </Link>
+              <Link
+                href="/track-record"
+                className="inline-flex items-center gap-2 border border-outline-strong px-5 py-3 rounded-xl text-body-sm font-semibold text-ink-primary hover:border-ng-green/40 hover:bg-surface-hover active:scale-[0.97] transition-all"
+              >
+                📈 Track record
+              </Link>
+              <Link
+                href="/account"
+                className="inline-flex items-center gap-2 border border-outline-strong px-5 py-3 rounded-xl text-body-sm font-semibold text-ink-primary hover:border-ng-green/40 hover:bg-surface-hover active:scale-[0.97] transition-all"
+              >
+                ⚙️ Manage plan
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <>
         <h2 className="font-display text-h1 font-bold">🚀 Join the launch waitlist</h2>
         <p className="text-ink-secondary text-body-sm mb-6">
           First 500 signups get 3 months of Silver tier free. Data stays in Nigeria.
@@ -846,6 +912,8 @@ export default function Home() {
               <div className="md:col-span-2 text-danger text-body-sm">{signup.error}</div>
             )}
           </form>
+        )}
+          </>
         )}
       </section>
     </div>
