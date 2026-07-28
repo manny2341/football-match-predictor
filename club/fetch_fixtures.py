@@ -286,8 +286,18 @@ def split_and_save(bundle: pd.DataFrame, code: str) -> Path | None:
         played_frames.append(played[["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR"]])
         print(f"  · merging {len(played)} already-played matches from {played_path.name}")
 
+    # Carry the pre-match odds through. The football-data fixtures bundle ships
+    # B365/Pinnacle/Avg prices at ~100% coverage for upcoming matches, but this
+    # used to select only Date/HomeTeam/AwayTeam, so every upcoming pick reached
+    # the ranker with no market to price against — edge, EV and Kelly all pinned
+    # at 0, and picks ranked on raw model confidence instead of value.
+    ODDS_COLS = ["B365H", "B365D", "B365A", "PSH", "PSD", "PSA",
+                 "AvgH", "AvgD", "AvgA", "MaxH", "MaxD", "MaxA"]
     fixtures_only_cols = ["Date", "HomeTeam", "AwayTeam"]
-    unplayed_frames = [sub[fixtures_only_cols]]
+    keep_odds = [c for c in ODDS_COLS if c in sub.columns]
+    unplayed_frames = [sub[fixtures_only_cols + keep_odds]]
+    if keep_odds:
+        print(f"  · carrying {len(keep_odds)} odds column(s) into fixtures.csv")
 
     out_df = pd.concat(unplayed_frames + played_frames, ignore_index=True).sort_values("Date")
     out_df = out_df.drop_duplicates(subset=["Date", "HomeTeam", "AwayTeam"], keep="first")

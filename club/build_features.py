@@ -75,6 +75,107 @@ def resolve_prior_elo(team: str, target_league: str, registry: dict) -> float | 
     return best_elo + shift
 
 
+# Odds column families in the football-data feeds, sharpest first. A trailing
+# "C" means CLOSING (the last price before kickoff); no "C" means the earlier
+# pre-match price.
+#
+#   PSC*  Pinnacle closing   — sharpest public line, the right CLV benchmark
+#   AvgC* market average closing — widest coverage, closest to an obtainable price
+#   MaxC* best price across books
+#   B365C* Bet365 closing
+_CLOSING_FAMILIES = ["PSC", "AvgC", "MaxC", "B365C"]
+_PREMATCH_FAMILIES = ["PS", "Avg", "B365"]
+
+
+def _coverage(df: pd.DataFrame, fam: str) -> float:
+    """Fraction of rows where this family has a complete H/D/A triple."""
+    cols = [f"{fam}H", f"{fam}D", f"{fam}A"]
+    if not all(c in df.columns for c in cols):
+        return 0.0
+    return float(df[cols].notna().all(axis=1).mean())
+
+
+def _first_available(df: pd.DataFrame, families: list[str], min_cov: float = 0.5) -> str | None:
+    """First family in preference order that covers at least `min_cov` of rows.
+
+    Presence alone is not enough: B365C exists in the new-league feeds but only
+    from Aug 2025 (~7% of rows), so a naive "first non-empty" pick would hand
+    back a mostly-empty column and leave EV dead for the other 93%.
+    """
+    for fam in families:
+        if _coverage(df, fam) >= min_cov:
+            return fam
+    return None
+
+
+def _best_covered(df: pd.DataFrame, families: list[str]) -> str | None:
+    """Family with the widest coverage; list order breaks ties."""
+    best, best_cov = None, 0.0
+    for fam in families:
+        cov = _coverage(df, fam)
+        if cov > best_cov:
+            best, best_cov = fam, cov
+    return best if best_cov > 0 else None
+
+
+def normalise_odds(df: pd.DataFrame) -> pd.DataFrame:
+    """Give every league the same odds columns, whatever feed it came from.
+
+    The 13 'new leagues' (ARG, BRA, MEX, MLS, NOR, SWE, JPN, ROU, POL, RUS,
+    DNK, AUT, SWZ) were treated as having no bookmaker data at all, so their
+    picks were ranked on raw model confidence with edge/EV/Kelly pinned at 0 —
+    i.e. the whole value premise was inert on exactly the leagues that are in
+    season over the summer. Their raw CSVs carry odds the whole time; load_raw
+    just never mapped the column names, so nothing downstream found them.
+
+    Produces:
+      close_h/d/a  — sharpest closing price available (Pinnacle preferred).
+                     This is the CLV benchmark: beating it is the only honest
+                     evidence of edge.
+      B365H/D/A    — the price EV/Kelly are computed against. Left untouched
+                     where it already exists; otherwise filled from the best
+                     available family so downstream code works unchanged.
+    """
+    # Built as one block and concatenated — assigning columns one at a time to
+    # a wide frame fragments it and pandas warns.
+    new: dict[str, pd.Series] = {}
+
+    # Sharpest closing line for the CLV benchmark. Preference order matters
+    # more than raw coverage here: Pinnacle at 95% beats a market average at
+    # 100%, because sharpness is the point.
+    close_fam = _first_available(df, _CLOSING_FAMILIES)
+    if close_fam:
+        for src, dst in zip("HDA", ("close_h", "close_d", "close_a")):
+            new[dst] = pd.to_numeric(df[f"{close_fam}{src}"], errors="coerce")
+
+    # The EV/Kelly price. Here coverage is what matters — a sharper column that
+    # only covers 7% of rows leaves value dead on the rest — so take the widest.
+    # Never overwrite a real Bet365 price with a market average.
+    fill_fam = None
+    if _coverage(df, "B365") < 0.5:
+        fill_fam = _best_covered(df, ["B365C", "AvgC", "MaxC", "PSC"])
+        if fill_fam:
+            for src, dst in zip("HDA", ("B365H", "B365D", "B365A")):
+                new[dst] = pd.to_numeric(df[f"{fill_fam}{src}"], errors="coerce")
+
+    # Pre-match price, kept so closing-line MOVEMENT is derivable. Only the
+    # European feeds carry both; where they don't, movement is simply absent.
+    pre_fam = _first_available(df, _PREMATCH_FAMILIES)
+    if pre_fam and close_fam:
+        for src, dst in zip("HDA", ("open_h", "open_d", "open_a")):
+            new[dst] = pd.to_numeric(df[f"{pre_fam}{src}"], errors="coerce")
+
+    if new:
+        df = pd.concat([df.drop(columns=[c for c in new if c in df.columns]),
+                        pd.DataFrame(new, index=df.index)], axis=1)
+    # Set after the concat — pd.concat does not carry .attrs across.
+    if close_fam:
+        df.attrs["closing_odds_source"] = close_fam
+    if fill_fam:
+        df.attrs["b365_filled_from"] = fill_fam
+    return df
+
+
 def load_raw(code: str) -> pd.DataFrame:
     data_dir = league_data_dir(code, ROOT)
     info = league_info(code)
@@ -90,9 +191,12 @@ def load_raw(code: str) -> pd.DataFrame:
             "Home": "HomeTeam", "Away": "AwayTeam",
             "HG": "FTHG", "AG": "FTAG", "Res": "FTR",
         })
+        # Some feeds ship a BOM on the first header cell.
+        df.columns = [c.replace("\ufeff", "").strip() for c in df.columns]
         df["season"] = df["Season"].astype(str)
         df["Date"] = pd.to_datetime(df["Date"], dayfirst=True, errors="coerce")
         df = df.dropna(subset=["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR"])
+        df = normalise_odds(df)
         return df.sort_values("Date").reset_index(drop=True)
 
     frames = []
@@ -108,6 +212,7 @@ def load_raw(code: str) -> pd.DataFrame:
     df = pd.concat(frames, ignore_index=True)
     df["Date"] = pd.to_datetime(df["Date"], dayfirst=True, errors="coerce")
     df = df.dropna(subset=["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR"])
+    df = normalise_odds(df)
     df = df.sort_values("Date").reset_index(drop=True)
     return df
 
@@ -460,6 +565,13 @@ def build_league(code: str, prior_registry: dict | None = None) -> None:
         # Raw decimal odds (vig-inclusive) — kept so the pick engine can compute
         # true expected value and Kelly stakes, not just a de-vigged edge.
         "B365H", "B365D", "B365A", "B365>2.5", "B365<2.5",
+        # Sharpest CLOSING price (Pinnacle where available). This is the CLV
+        # benchmark — the only honest test of edge is beating the closing line,
+        # so it has to survive into the parquet for the backtest to score it.
+        "close_h", "close_d", "close_a",
+        # Earlier pre-match price, where the feed carries both. Gives us
+        # closing-line MOVEMENT (open -> close) as a future feature.
+        "open_h", "open_d", "open_a",
         "market_elo_diff",
         # Raw target columns for HT/corners/cards Poisson training
         "HTHG", "HTAG", "HC", "AC", "HY", "AY",
