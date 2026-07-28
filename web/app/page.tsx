@@ -14,6 +14,63 @@ import {
 const LAUNCH = new Date("2026-08-15T12:30:00Z").getTime();
 const SIGNUP_FORMSPREE_URL = "https://formspree.io/f/xpqvanqa";
 
+/**
+ * Presentation copy for the pricing cards — CTA wording, a one-line position,
+ * and a trimmed benefit list.
+ *
+ * Deliberately NOT in lib/tiers.ts. That file mirrors nigeria/paystack.py's
+ * TIER_* and is the single source of truth for prices and limits, so it stays
+ * untouched; the cards still read `price_display` and `picks_per_day` straight
+ * from it and no amount is duplicated here.
+ *
+ * The cards previously rendered every `features` entry verbatim, which made
+ * Diamond three lines taller than Free and buried the differences. Each plan
+ * now shows at most four benefits, each phrased to answer "what do I get that
+ * the tier below doesn't".
+ */
+const PLAN_UI: Record<string, { tagline: string; cta: string; highlights: string[] }> = {
+  free: {
+    tagline: "Try the model",
+    cta: "Start Free",
+    highlights: [
+      "3 AI picks every day",
+      "Plain-English reason for every pick",
+      "Community WhatsApp channel",
+      "Full track record access",
+    ],
+  },
+  silver: {
+    tagline: "For regular punters",
+    cta: "Upgrade to Silver",
+    highlights: [
+      "10 picks daily",
+      "All markets — BTTS, O/U, correct score",
+      "WhatsApp VIP group",
+      "Ad-free dashboard",
+    ],
+  },
+  gold: {
+    tagline: "Best value",
+    cta: "Choose Gold",
+    highlights: [
+      "25 picks daily",
+      "Accumulator builder + booking codes",
+      "Odds-movement alerts",
+      "Telegram VIP access",
+    ],
+  },
+  diamond: {
+    tagline: "Maximum edge",
+    cta: "Go Diamond",
+    highlights: [
+      "Everything in Gold",
+      "Dream Payout Builder (₦50k → ₦1M)",
+      "Monthly 1-on-1 strategy call",
+      "Private direct line to the founder",
+    ],
+  },
+};
+
 import Link from "next/link";
 import { TIERS as TIER_CATALOG } from "@/lib/tiers";
 
@@ -573,73 +630,125 @@ export default function Home() {
       {/* Tiers */}
       <Reveal>
         <section className="py-14 border-t border-outline-subtle">
-          <h2 className="font-display text-h1 font-bold">Pricing built for Naira wallets</h2>
-          <p className="text-ink-secondary text-body-sm mb-4">
-            Free forever tier. Paid tiers unlock more markets and live channels.
-          </p>
-
-          {/* Licence + business-model disclosure. Reduces registrar flagging
-              (Nigerian .ng monitors treat any AI+finance+recent-domain combo
-              as a potential 419 scheme unless legitimacy is spelled out). */}
-          <div className="mb-6 rounded-xl border border-outline-strong bg-surface-base/50 p-4 text-body-sm text-ink-secondary leading-relaxed">
-            <b className="text-ink-primary">You&apos;re paying for information, not bets.</b>{" "}
-            BankerAI is a subscription content service — we publish AI-generated
-            match probabilities. We are <b>not a bookmaker</b>, do not hold
-            gambling licences (none required), and never accept or process
-            wagers. Payments processed by Paystack in Nigerian Naira. Cancel
-            anytime.{" "}
-            <a href="/about" className="text-ng-green-light underline">Read more →</a>
+          <div className="text-center max-w-2xl mx-auto">
+            <h2 className="font-display text-h1 font-bold">Pricing built for Naira wallets</h2>
+            <p className="text-ink-secondary text-body-sm mt-2">
+              Free forever tier. Paid plans unlock more markets and live channels.
+            </p>
           </div>
 
-          <div id="pricing" className="grid md:grid-cols-4 gap-4">
-            {TIER_CATALOG.map((t) => (
-              <div
-                key={t.key}
-                className={`card p-6 relative flex flex-col ${
-                  t.featured
-                    ? "border-ng-green/50 shadow-glow-brand"
-                    : ""
-                }`}
+          {/* Trust strip. The full licence disclosure used to sit here as a
+              four-line paragraph and dominated the section — it now reads as a
+              reassurance line instead of a legal wall, with the detail one tap
+              away on /about. Still states the not-a-bookmaker position, which
+              is what keeps .ng registrar monitors comfortable. */}
+          <div className="mt-6 mb-9 flex flex-col items-center gap-3">
+            <p className="text-center text-body-sm text-ink-secondary max-w-xl leading-relaxed">
+              BankerAI provides AI-generated football insights,{" "}
+              <b className="text-ink-primary">not betting services</b>.{" "}
+              <a
+                href="/about"
+                className="whitespace-nowrap text-ng-green-light underline underline-offset-2"
               >
-                {t.featured && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-premium text-surface-base text-[10px] font-black tracking-widest px-3 py-1 rounded-full">
-                    ⭐ MOST POPULAR
+                How it works →
+              </a>
+            </p>
+            <ul className="flex flex-wrap items-center justify-center gap-x-2 gap-y-2 text-caption text-ink-tertiary">
+              {[
+                { icon: "🔒", label: "Pay securely with Paystack" },
+                { icon: "↩️", label: "Cancel anytime" },
+                { icon: "🇳🇬", label: "Prices in Nigerian Naira" },
+              ].map((c) => (
+                <li
+                  key={c.label}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-outline-subtle bg-surface-raised/60 px-3 py-1.5"
+                >
+                  <span aria-hidden="true">{c.icon}</span>
+                  {c.label}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* pt-5 leaves room for the featured card's badge to sit above the
+              card edge without ever overlapping the plan name — including when
+              the grid collapses to one column on mobile. */}
+          <div
+            id="pricing"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 pt-5 items-stretch"
+          >
+            {TIER_CATALOG.map((t) => {
+              const ui = PLAN_UI[t.key];
+              return (
+                <div
+                  key={t.key}
+                  className={`card relative flex h-full flex-col p-6 transition-all duration-200 ${
+                    t.featured
+                      ? "border-ng-green/60 ring-1 ring-ng-green/40 shadow-glow-brand lg:-translate-y-2 bg-gradient-to-b from-ng-green/[0.07] to-transparent"
+                      : "hover:border-outline-strong"
+                  }`}
+                >
+                  {t.featured && (
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-brand px-3.5 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-white shadow-glow-brand">
+                      Most popular
+                    </div>
+                  )}
+
+                  {/* Plan name + one-line positioning */}
+                  <div className={t.featured ? "mt-1.5" : ""}>
+                    <h3 className="font-display text-h3 font-bold text-ink-primary">{t.label}</h3>
+                    <p className="mt-0.5 text-caption text-ink-tertiary">{ui.tagline}</p>
                   </div>
-                )}
-                <div className="font-display text-h2 font-bold">{t.label}</div>
-                <div className="text-brand-gradient font-display text-3xl font-extrabold my-2">{t.price_display}</div>
-                <div className="text-ink-tertiary text-caption">{t.picks_per_day}</div>
-                <ul className="mt-4 space-y-1.5 text-ink-primary text-body-sm flex-1">
-                  {t.features.map((f) => (
-                    <li key={f} className="pl-5 relative">
-                      <span className="absolute left-0 text-ng-green-light">✓</span>
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-5">
-                  {t.key === "free" ? (
-                    <Link
-                      href="/#signup"
-                      className="block text-center border border-outline-strong text-ink-primary font-semibold py-2.5 rounded-lg hover:bg-surface-hover transition-colors"
-                    >
-                      Join free
-                    </Link>
-                  ) : (
-                    <Link
-                      href={`/subscribe/${t.key}`}
-                      className={`block text-center font-semibold py-2.5 rounded-lg transition-all ${
-                        t.featured
-                          ? "bg-gradient-brand text-white shadow-glow-brand hover:brightness-110"
-                          : "bg-surface-base border border-outline-strong text-ink-primary hover:border-ng-green"
+
+                  {/* Price — the anchor of the card, so it gets the most weight */}
+                  <div className="mt-5 flex items-baseline gap-1.5">
+                    <span
+                      className={`font-display text-[34px] leading-none font-extrabold tracking-tight ${
+                        t.featured ? "text-brand-gradient" : "text-ink-primary"
                       }`}
                     >
-                      Subscribe → {t.price_display}
-                    </Link>
-                  )}
+                      {t.price_display.replace("/mo", "")}
+                    </span>
+                    <span className="text-caption text-ink-tertiary">
+                      {t.price_naira === 0 ? "forever" : "/month"}
+                    </span>
+                  </div>
+
+                  {/* Allowance — the number people actually compare on */}
+                  <div className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-lg border border-outline-subtle bg-surface-base/60 px-2.5 py-1.5 text-caption font-semibold text-ink-secondary">
+                    <span className="h-1.5 w-1.5 rounded-full bg-ng-green-light" aria-hidden="true" />
+                    {t.picks_per_day}
+                  </div>
+
+                  {/* Benefits — trimmed to the few that actually differentiate.
+                      flex-1 keeps every card the same height whatever the count. */}
+                  <ul className="mt-5 flex-1 space-y-2.5 text-[13px] leading-snug text-ink-secondary">
+                    {ui.highlights.map((f) => (
+                      <li key={f} className="relative pl-5">
+                        <span
+                          className="absolute left-0 top-[1px] text-ng-green-light"
+                          aria-hidden="true"
+                        >
+                          ✓
+                        </span>
+                        {f}
+                      </li>
+                    ))}
+                  </ul>
+
+                  <Link
+                    href={t.key === "free" ? "/#signup" : `/subscribe/${t.key}`}
+                    className={`mt-6 block w-full rounded-xl py-3 text-center text-body-sm font-semibold transition-all active:scale-[0.98] ${
+                      t.featured
+                        ? "bg-gradient-brand text-white shadow-glow-brand hover:brightness-110"
+                        : "border border-outline-strong text-ink-primary hover:border-ng-green/60 hover:bg-surface-hover"
+                    }`}
+                  >
+                    {ui.cta}
+                  </Link>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       </Reveal>
