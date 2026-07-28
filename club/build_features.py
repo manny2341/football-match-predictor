@@ -140,13 +140,27 @@ def normalise_odds(df: pd.DataFrame) -> pd.DataFrame:
     # a wide frame fragments it and pandas warns.
     new: dict[str, pd.Series] = {}
 
-    # Sharpest closing line for the CLV benchmark. Preference order matters
-    # more than raw coverage here: Pinnacle at 95% beats a market average at
-    # 100%, because sharpness is the point.
-    close_fam = _first_available(df, _CLOSING_FAMILIES)
-    if close_fam:
+    # Sharpest closing line available PER ROW, not per league.
+    #
+    # Picking one family for the whole league looked right — Pinnacle is the
+    # sharpest line, so prefer it — and was quietly wrong: PSC stops in this
+    # feed around late 2025 (MLS's last Pinnacle price is 232 days before its
+    # last match) while AvgC and B365C stay current to the day. Choosing PSC
+    # league-wide therefore left close_* null on every recent fixture, i.e.
+    # exactly the ones anyone wants to price.
+    #
+    # Coalescing keeps Pinnacle wherever it exists and falls back per row, so
+    # the column is both as sharp as possible AND complete.
+    close_used = [f for f in _CLOSING_FAMILIES if _coverage(df, f) > 0]
+    if close_used:
         for src, dst in zip("HDA", ("close_h", "close_d", "close_a")):
-            new[dst] = pd.to_numeric(df[f"{close_fam}{src}"], errors="coerce")
+            col = pd.to_numeric(df[f"{close_used[0]}{src}"], errors="coerce")
+            for fam in close_used[1:]:
+                col = col.fillna(pd.to_numeric(df[f"{fam}{src}"], errors="coerce"))
+            new[dst] = col
+        close_fam = "+".join(close_used)
+    else:
+        close_fam = None
 
     # The EV/Kelly price. Here coverage is what matters — a sharper column that
     # only covers 7% of rows leaves value dead on the rest — so take the widest.
