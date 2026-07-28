@@ -69,12 +69,15 @@ interface MenuItemProps {
    *  Next Link skips the router push (same-path taps). */
   onNavigate?: () => void;
   href?: string;
+  /** Static file / off-site link — plain <a> in a new tab, since next/link
+   *  can't client-route to something that isn't a route. */
+  external?: boolean;
   emphasise?: boolean;
 }
 
 /** A single tappable row in the sheet. 48px+ hit target, rounded 18px card,
  *  200ms transition, ripple-adjacent active state via active:scale. */
-export function MenuItem({ icon, title, desc, badge, onClick, onNavigate, href, emphasise }: MenuItemProps) {
+export function MenuItem({ icon, title, desc, badge, onClick, onNavigate, href, external, emphasise }: MenuItemProps) {
   const cls = [
     "group flex items-center gap-3.5 p-3.5 rounded-2xl border w-full text-left",
     "transition-all duration-200 ease-out",
@@ -113,6 +116,19 @@ export function MenuItem({ icon, title, desc, badge, onClick, onNavigate, href, 
     </>
   );
 
+  if (href && external) {
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={onNavigate}
+        className={cls}
+      >
+        {content}
+      </a>
+    );
+  }
   if (href) {
     return (
       <Link href={href} onClick={onNavigate} className={cls}>

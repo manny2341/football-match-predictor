@@ -258,6 +258,7 @@ export function MobileTabBar() {
                     <MenuItem
                       key={l.href}
                       href={l.href}
+                      external={l.external}
                       onNavigate={() => setMoreOpen(false)}
                       title={l.label}
                       desc={l.desc}

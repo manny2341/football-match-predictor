@@ -393,13 +393,29 @@ export default function PicksPage() {
             ctaLabel="Clear all filters"
           />
         ) : (
-          <EmptyState
-            kind="picks"
-            title="No predictions today"
-            subtitle="Your leagues are between seasons. Personalise your feed to unlock the active competitions."
-            ctaHref="/settings"
-            ctaLabel="Personalise feed"
-          />
+          <>
+            <EmptyState
+              kind="picks"
+              title="No predictions today"
+              subtitle="Your leagues are between seasons. Personalise your feed to unlock the active competitions."
+              ctaHref="/settings"
+              ctaLabel="Personalise feed"
+            />
+            {/* An empty feed is where new users assume something is broken. The
+                handbook explains the season gate and why we withhold picks. */}
+            <p className="mt-4 text-center text-body-sm text-ink-tertiary">
+              New to BankerAI?{" "}
+              <a
+                href="/bankerai-handbook.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-gold underline underline-offset-2 hover:text-gold/80"
+              >
+                Read the handbook
+              </a>{" "}
+              to see how picks are chosen — and why we hold them back when there&apos;s no value.
+            </p>
+          </>
         )
       ) : (
         <div className="space-y-3">

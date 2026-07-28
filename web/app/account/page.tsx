@@ -81,6 +81,27 @@ export default function AccountPage() {
   // rendering under a paid user while their tier is still loading.
   const [meState, setMeState] = useState<"pending" | "ok" | "error">("pending");
 
+  // Every magic-link signin lands here (auth/callback defaults `next` to
+  // /account), so this is the first screen a new user sees. Show the handbook
+  // once, then remember the dismissal. Starts false so SSR and the first client
+  // render agree — the effect below reveals it only if it hasn't been dismissed.
+  const [showWelcome, setShowWelcome] = useState(false);
+  useEffect(() => {
+    try {
+      setShowWelcome(localStorage.getItem("bankerai:handbook-dismissed") !== "1");
+    } catch {
+      /* private mode / storage blocked — just leave it hidden */
+    }
+  }, []);
+  const dismissWelcome = () => {
+    setShowWelcome(false);
+    try {
+      localStorage.setItem("bankerai:handbook-dismissed", "1");
+    } catch {
+      /* non-fatal — the card simply reappears next visit */
+    }
+  };
+
   useEffect(() => {
     if (!loading && !user) router.replace("/login?next=/account");
   }, [loading, user, router]);
@@ -256,6 +277,42 @@ export default function AccountPage() {
           </div>
         )}
       </header>
+
+      {/* First-run pointer to the handbook. This is the landing screen after a
+          magic-link signin, so it's the last moment before someone starts
+          using the product with no idea how picks are chosen. */}
+      {showWelcome && (
+        <div className="relative flex items-start gap-4 p-4 rounded-2xl border border-gold/40 bg-gold/10">
+          <span className="shrink-0 w-11 h-11 rounded-xl bg-gold/20 border border-gold/40 grid place-items-center text-2xl" aria-hidden="true">
+            📖
+          </span>
+          <div className="flex-1 min-w-0 pr-6">
+            <div className="font-display font-bold text-ink-primary">
+              New here? Start with the handbook
+            </div>
+            <p className="text-body-sm text-ink-secondary mt-0.5 leading-relaxed">
+              A 5-minute read on how BankerAI models a match, prices every market and only
+              flags a pick when the bookmaker&apos;s price is wrong.
+            </p>
+            <a
+              href="/bankerai-handbook.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 mt-2.5 text-gold font-semibold text-body-sm hover:text-gold/80 transition-colors"
+            >
+              Read the handbook <span aria-hidden="true">→</span>
+            </a>
+          </div>
+          <button
+            type="button"
+            onClick={dismissWelcome}
+            aria-label="Dismiss handbook tip"
+            className="absolute top-3 right-3 w-8 h-8 grid place-items-center rounded-lg text-ink-tertiary hover:text-ink-primary hover:bg-surface-hover active:scale-95 transition-all"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* Membership card — tier variant drives its own visual identity */}
       <MembershipCard

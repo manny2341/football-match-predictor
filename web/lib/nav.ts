@@ -14,6 +14,9 @@ export interface NavRoute {
   short?: string;   // compact label for the mobile bottom bar
   desc?: string;    // one-liner for the mobile "More" sheet
   badge?: NavBadge;
+  /** Static file or off-site destination — rendered as a plain <a> in a new
+   *  tab rather than a next/link, which can't client-route to a non-route. */
+  external?: boolean;
 }
 
 export const ROUTES = {
@@ -45,6 +48,11 @@ export const ROUTES = {
                    badge: "NEW" as NavBadge },
   help:        { href: "/help",         label: "Help Centre",
                  desc: "FAQs, tutorials and customer support." },
+  // The 16-page explainer deck. New users otherwise only meet it in the Help
+  // Centre or the footer — i.e. after they're already lost — so it earns a
+  // permanent slot in both navs.
+  handbook:    { href: "/bankerai-handbook.pdf", label: "Handbook", external: true,
+                 desc: "How the model works, start to finish. Opens as a PDF." },
 } satisfies Record<string, NavRoute>;
 
 // Desktop: the logo links Home, so primary tabs skip it. Capped at 5 to avoid
@@ -53,7 +61,8 @@ export const DESKTOP_PRIMARY: NavRoute[] = [
   ROUTES.picks, ROUTES.predict, ROUTES.accumulator, ROUTES.coach, ROUTES.tracker,
 ];
 export const DESKTOP_MORE: NavRoute[] = [
-  ROUTES.injuries, ROUTES.trackRecord, ROUTES.leaderboard, ROUTES.about, ROUTES.settings,
+  ROUTES.injuries, ROUTES.trackRecord, ROUTES.leaderboard, ROUTES.about,
+  ROUTES.handbook, ROUTES.settings,
 ];
 
 // Mobile: Home leads the bottom bar (thumb-reach landing); the 5th slot opens
@@ -68,7 +77,7 @@ export const MOBILE_PRIMARY: NavRoute[] = [
 export const MOBILE_MORE_SECTIONS: { title: string; items: NavRoute[] }[] = [
   { title: "Tools",    items: [ROUTES.predict, ROUTES.tracker, ROUTES.injuries] },
   { title: "Insights", items: [ROUTES.trackRecord, ROUTES.leaderboard] },
-  { title: "Account",  items: [ROUTES.notifications, ROUTES.settings, ROUTES.help, ROUTES.about] },
+  { title: "Account",  items: [ROUTES.notifications, ROUTES.settings, ROUTES.help, ROUTES.handbook, ROUTES.about] },
 ];
 
 // Flat list preserved for anywhere that still consumes it.
@@ -86,6 +95,7 @@ export const MOBILE_MORE_EMOJI: Record<string, string> = {
   "/notifications": "🔔",
   "/settings":      "⚙️",
   "/help":          "💬",
+  "/bankerai-handbook.pdf": "📖",
   "/about":         "ℹ️",
 };
 
@@ -100,5 +110,6 @@ export const MOBILE_MORE_TILE_HUE: Record<string, "violet" | "cyan" | "gold" | "
   "/notifications": "gold",
   "/settings":      "gold",
   "/help":          "gold",
+  "/bankerai-handbook.pdf": "gold",
   "/about":         "gold",
 };

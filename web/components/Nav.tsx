@@ -85,16 +85,25 @@ export function Nav() {
               <div className="absolute right-0 mt-2 w-48 bg-surface-raised border border-outline-strong rounded-lg shadow-card-hover py-1 z-50">
                 {MORE_LINKS.map((l) => {
                   const active = path === l.href;
-                  return (
-                    <Link
+                  const cls = `block px-4 py-2 text-body-sm transition-colors ${
+                    active
+                      ? "text-ink-primary bg-surface-hover"
+                      : "text-ink-secondary hover:text-ink-primary hover:bg-surface-hover"
+                  }`;
+                  // Static files (the handbook PDF) aren't routes, so next/link
+                  // can't client-navigate to them.
+                  return l.external ? (
+                    <a
                       key={l.href}
                       href={l.href}
-                      className={`block px-4 py-2 text-body-sm transition-colors ${
-                        active
-                          ? "text-ink-primary bg-surface-hover"
-                          : "text-ink-secondary hover:text-ink-primary hover:bg-surface-hover"
-                      }`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={cls}
                     >
+                      {l.label}
+                    </a>
+                  ) : (
+                    <Link key={l.href} href={l.href} className={cls}>
                       {l.label}
                     </Link>
                   );
