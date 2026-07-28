@@ -292,6 +292,30 @@ export const api = {
                  return envelope;
                },
 
+  /** Picks we actually published, graded after kickoff.
+   *
+   *  This is the real record, as opposed to `picks({mode:"backtest"})` which
+   *  recomputes the model over historical fixtures. Returns an empty list
+   *  (never throws) while live history is still filling up, so callers can
+   *  fall back to the backtest without special-casing errors. No static
+   *  fallback file — a stale snapshot of "our real results" would be worse
+   *  than showing nothing. */
+  picksHistory: async (params: { n?: number } = {}) => {
+                 const q = new URLSearchParams();
+                 if (params.n) q.set("n", String(params.n));
+                 try {
+                   const r = await fetch(`${API_BASE}/picks/history?${q.toString()}`, {
+                     signal: AbortSignal.timeout(12_000),
+                   });
+                   if (!r.ok) return { picks: [] as Pick[], graded: 0, hits: 0, hit_rate: 0 };
+                   return await r.json() as {
+                     picks: Pick[]; graded: number; hits: number; hit_rate: number;
+                   };
+                 } catch {
+                   return { picks: [] as Pick[], graded: 0, hits: 0, hit_rate: 0 };
+                 }
+               },
+
   /** Diverse pool for the accumulator builder — mixes bankers + value picks
    *  so the "Go big" tier has high-odds candidates to draw from. Silver+ only
    *  on the server; anonymous callers fall back to /picks. */

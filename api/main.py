@@ -438,6 +438,79 @@ def picks(
 
 
 # ---------------------------------------------------------------------------
+# Real published picks, graded after the fact
+# ---------------------------------------------------------------------------
+def _market_from_label(label: str) -> str:
+    """Best-effort market name from a stored pick_label.
+
+    picks_history predates the multi-market ranker, so it only keeps the label
+    ('H', 'BTTS_Y', 'O2.5', 'CS_2-1'…) and not the market that produced it.
+    """
+    l = (label or "").upper()
+    if l.startswith("BTTS"):            return "BTTS"
+    if l.startswith(("O", "U")) and any(ch.isdigit() for ch in l):
+                                        return "Over/Under"
+    if l.startswith("CS_"):             return "Correct Score"
+    if l in {"1X", "X2", "12"}:         return "Double Chance"
+    if l in {"H", "D", "A"}:            return "1X2"
+    return "Other"
+
+
+@app.get("/picks/history")
+def picks_history(n: int = 100, graded_only: bool = True) -> dict:
+    """Picks we actually published, with their real outcome.
+
+    This is the honest record — every row here was shown to users before
+    kickoff and graded afterwards by backfill_results(). Distinct from
+    /picks?mode=backtest, which *recomputes* the model over historical
+    fixtures and so can't tell you how the live product performed.
+
+    The Track Record page reads both: this first, backtest as the fallback
+    while live history is still filling up.
+    """
+    rows = all_picks()
+    if graded_only:
+        rows = [r for r in rows if r.get("correct") is not None]
+    rows = rows[: max(1, min(n, 500))]
+
+    picks = []
+    for r in rows:
+        lg = r.get("league") or ""
+        meta = LEAGUES.get(lg, {})
+        exp_h, exp_a = r.get("expected_h"), r.get("expected_a")
+        act_h, act_a = r.get("actual_h"), r.get("actual_a")
+        picks.append({
+            "league": lg,
+            "league_name": meta.get("name", lg),
+            "flag": meta.get("flag", ""),
+            "date": r.get("match_date") or None,
+            "home": r.get("home"), "away": r.get("away"),
+            "pick_team": r.get("pick_team"), "pick_label": r.get("pick_label"),
+            "market": _market_from_label(r.get("pick_label", "")),
+            "selection": r.get("pick_label"),
+            "pick_prob": r.get("pick_prob"),
+            "fair_odds": r.get("fair_odds"),
+            "book_odds": None,          # not captured at publish time
+            "edge": r.get("edge_vs_book"),
+            "confidence": r.get("confidence"),
+            "expected_score": {"home": exp_h, "away": exp_a} if exp_h is not None else {"home": 1, "away": 1},
+            "actual_score": {"home": act_h, "away": act_a} if act_h is not None else None,
+            "correct": None if r.get("correct") is None else bool(r["correct"]),
+            "reasons": [],
+        })
+
+    graded = [p for p in picks if p["correct"] is not None]
+    hits = sum(1 for p in graded if p["correct"])
+    return {
+        "returned": len(picks),
+        "graded": len(graded),
+        "hits": hits,
+        "hit_rate": (hits / len(graded)) if graded else 0.0,
+        "picks": picks,
+    }
+
+
+# ---------------------------------------------------------------------------
 # Diverse pool — for the accumulator builder specifically
 # ---------------------------------------------------------------------------
 @app.get("/picks/pool")

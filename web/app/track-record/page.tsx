@@ -26,9 +26,29 @@ export default function TrackRecordPage() {
   const [leagueFilter, setLeagueFilter] = useState<string>("all");
   const [dateRange, setDateRange] = useState<DateRangeKey>("all");
   const [allLeagues, setAllLeagues] = useState<League[]>([]);
+  // Whether the numbers above come from picks we actually published, or from
+  // the backtest standing in while live history fills up. Surfaced to the user
+  // — claiming a backtest is a live record would be dishonest.
+  const [source, setSource] = useState<"live" | "backtest">("backtest");
 
   useEffect(() => {
-    api.picks({ mode: "backtest", n: 100 }).then((r) => setScoredPicks(r.picks)).catch(() => {});
+    // Prefer the real published record; fall back to the backtest only when we
+    // haven't graded any live picks yet. Previously this page read the backtest
+    // unconditionally, so real results could never appear here no matter how
+    // many picks had settled.
+    api.picksHistory({ n: 200 }).then((live) => {
+      if (live.picks.length > 0) {
+        setScoredPicks(live.picks);
+        setSource("live");
+        return;
+      }
+      return api.picks({ mode: "backtest", n: 100 })
+        .then((r) => { setScoredPicks(r.picks); setSource("backtest"); });
+    }).catch(() => {
+      api.picks({ mode: "backtest", n: 100 })
+        .then((r) => { setScoredPicks(r.picks); setSource("backtest"); })
+        .catch(() => {});
+    });
     api.picks({ mode: "upcoming", n: 25 }).then(async (r) => {
       setUpcomingPicks(r.picks);
       setCommitmentHash(await computeCommitmentHash(r.picks));
@@ -98,11 +118,32 @@ export default function TrackRecordPage() {
       {/* Header */}
       <div>
         <h1 className="text-3xl font-bold">🔍 Track record — nothing hidden</h1>
-        <p className="text-neutral-400 mt-2 max-w-3xl">
-          Every pick we've published, with its actual outcome. Wins <b>and</b> losses.
-          Numbers refresh as new matches finish. Below you can verify tomorrow's
-          picks are committed to <b>before</b> kickoff.
-        </p>
+        {/* The copy has to match the data actually on screen. Describing a
+            backtest as "every pick we've published" would be a false claim. */}
+        {source === "live" ? (
+          <p className="text-neutral-400 mt-2 max-w-3xl">
+            Every pick we've published, with its actual outcome. Wins <b>and</b> losses.
+            Numbers refresh as new matches finish. Below you can verify tomorrow's
+            picks are committed to <b>before</b> kickoff.
+          </p>
+        ) : (
+          <>
+            <p className="text-neutral-400 mt-2 max-w-3xl">
+              We haven't graded enough live picks to publish a real record yet, so the
+              figures below come from a <b>backtest</b> — the current model replayed
+              against completed fixtures it was not trained on. Below you can verify
+              tomorrow's picks are committed to <b>before</b> kickoff.
+            </p>
+            <div className="mt-3 inline-flex items-start gap-2 rounded-xl border border-gold/40 bg-gold/10 px-3 py-2 text-body-sm text-ink-secondary">
+              <span aria-hidden="true">⚠️</span>
+              <span>
+                <b className="text-ink-primary">Backtest, not live results.</b>{" "}
+                These are simulated outcomes, not money won or lost. They will be
+                replaced by our published record as picks settle.
+              </span>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Since-launch totals — the definitive top-of-page volume stat.

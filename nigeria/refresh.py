@@ -138,8 +138,36 @@ def _latest_csv_for_league(code: str) -> Path | None:
     return csvs[-1] if csvs else None
 
 
-def backfill_results() -> int:
-    """Try to fill in actual scores + correct flag for scored matches."""
+def _refresh_results_csv(code: str) -> bool:
+    """Re-download a league's results CSV from football-data.co.uk.
+
+    Without this, backfill could never grade a recent pick. The results CSVs
+    under club/data/ only moved forward when someone ran the local scrape cron
+    and committed the output, so on Railway they sat frozen at whatever shipped
+    with the last deploy — days behind. backfill_results() would look up
+    yesterday's match, not find it, and skip silently.
+
+    Only called for leagues that actually have picks awaiting a result, so the
+    network cost scales with what's pending rather than all 34 leagues.
+    """
+    try:
+        from club.scrape_data import scrape_league
+        scrape_league(code)
+        return True
+    except Exception as e:
+        # Never fatal: a failed download just means we grade against whatever
+        # CSV we already have, exactly as before.
+        print(f"! {code}: results refresh failed ({e}) — using cached CSV")
+        return False
+
+
+def backfill_results(refresh_csv: bool = True) -> int:
+    """Try to fill in actual scores + correct flag for scored matches.
+
+    `refresh_csv` re-downloads each pending league's results before grading.
+    Pass False to grade against cached CSVs only (useful in tests, or to keep
+    a run inside a tight time budget).
+    """
     ensure_schema()
     today = datetime.now(timezone.utc).date().isoformat()
 
@@ -161,6 +189,10 @@ def backfill_results() -> int:
 
     filled = 0
     for code, group in by_league.items():
+        # Pull fresh results first — the whole point is grading matches that
+        # finished since the last deploy, which the committed CSV won't have.
+        if refresh_csv:
+            _refresh_results_csv(code)
         csv_path = _latest_csv_for_league(code)
         if csv_path is None:
             print(f"! {code}: no CSV cached — cannot backfill ({len(group)} picks)")
@@ -183,7 +215,9 @@ def backfill_results() -> int:
 
         df["Date"] = pd.to_datetime(df["Date"], dayfirst=True, errors="coerce")
 
+        csv_latest = df["Date"].max()
         league_filled = 0
+        unmatched: list[str] = []
         for r in group:
             match_date = pd.to_datetime(r["match_date"], errors="coerce")
             if pd.isna(match_date):
@@ -194,6 +228,10 @@ def backfill_results() -> int:
                 (df["AwayTeam"].apply(lambda x: _team_matches(x, r["away"])))
             ]
             if candidates.empty:
+                # Used to `continue` silently, which is how a completely
+                # ungraded picks_history went unnoticed. Collect these so the
+                # run reports what it couldn't grade, and why.
+                unmatched.append(f"{r['match_date']} {r['home']} v {r['away']}")
                 continue
             m = candidates.iloc[0]
             actual_h = int(m["FTHG"])
@@ -209,6 +247,11 @@ def backfill_results() -> int:
             league_filled += 1
             filled += 1
         print(f"  {code}: filled {league_filled}/{len(group)}")
+        if unmatched:
+            stale = csv_latest.date().isoformat() if pd.notna(csv_latest) else "unknown"
+            print(f"    ! {len(unmatched)} not found in CSV (results run to {stale}): "
+                  + "; ".join(unmatched[:3])
+                  + (f" … +{len(unmatched) - 3} more" if len(unmatched) > 3 else ""))
 
     print(f"✓ backfilled {filled} match results")
     return filled
