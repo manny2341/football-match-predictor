@@ -65,9 +65,9 @@ const PLAN_UI: Record<string, { tagline: string; cta: string; highlights: string
     cta: "Go Diamond",
     highlights: [
       "Everything in Gold",
+      "Top 5 daily performance report",
       "Dream Payout Builder (₦50k → ₦1M)",
       "Monthly 1-on-1 strategy call",
-      "Private direct line to the founder",
     ],
   },
 };

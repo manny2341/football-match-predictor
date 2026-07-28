@@ -9,6 +9,7 @@ import { matchesFixtureDateFilter } from "@/lib/format";
 import { FixtureDateFilter, useFixtureDateFilter } from "@/components/FixtureDateFilter";
 import { PickListSkeleton } from "@/components/Skeleton";
 import { EmptyState } from "@/components/EmptyState";
+import { Top5DailyPanel } from "@/components/Top5DailyPanel";
 import { useSession } from "@/lib/useSession";
 import { LiveCoverageCard } from "@/components/picks/LiveCoverageCard";
 import { StatsBar } from "@/components/picks/StatsBar";
@@ -271,6 +272,11 @@ export default function PicksPage() {
         </div>
         <LiveCoverageCard />
       </div>
+
+      {/* Diamond perk: how the daily Top 5 has actually performed. Gated on the
+          resolved tier, never on the loading state, so it can't flash in for a
+          free user or flash out for a Diamond one mid-restore. */}
+      {tierResolved && tier === "diamond" && <Top5DailyPanel />}
 
       {/* Prompts — only if user needs them */}
       {!user && (

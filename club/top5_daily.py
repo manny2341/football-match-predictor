@@ -167,6 +167,9 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=30)
     ap.add_argument("--top", type=int, default=5)
+    ap.add_argument("--json", default=None,
+                    help="Also write the summary here (the web app reads this; "
+                         "the report is far too heavy to compute per request).")
     args = ap.parse_args()
 
     end = pd.Timestamp.utcnow().tz_localize(None).normalize()
@@ -214,6 +217,33 @@ def main() -> None:
     base["top"] = args.top
     print("-" * 74)
     show(base)
+
+    if args.json:
+        import json
+        from datetime import datetime, timezone
+
+        conf = summarise(pick_top("confidence"), "confidence", args.top)
+        ev = summarise(pick_top("ev"), "ev", args.top)
+        payload = {
+            "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "window_days": args.days,
+            "from": str(cutoff.date()),
+            "to": str(end.date()),
+            "top_n": args.top,
+            "matches_scored": int(len(allrows)),
+            "match_days": int(allrows["date"].nunique()),
+            "leagues": int(allrows["league"].nunique()),
+            "by_confidence": conf,
+            "by_ev": ev,
+            # Carried so the UI can state the sample honestly rather than
+            # implying these rates are settled. At n=70 the ROI confidence
+            # interval spans roughly -24%..+35%.
+            "full_days": conf.get("days", 0),
+        }
+        out = Path(args.json)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(payload, indent=2))
+        print(f"\n→ wrote {out}")
 
 
 if __name__ == "__main__":
