@@ -46,18 +46,22 @@ export default function AccumulatorPage() {
   // the fetch had a chance to run before the paywall JSX rendered.
   const [userTier, setUserTier] = useState<string | null>(null);
 
-  const { user } = useSession();
+  // Same trap as the picks page: a null user during session restore is not a
+  // logged-out user. Fetching the pool early sends no email and returns the
+  // free-tier slate, so a paid user's accumulator was built from 3 picks.
+  const { user, loading: sessionLoading } = useSession();
 
   useEffect(() => {
     // Use the diverse-pool endpoint instead of /picks. /picks sorts by
     // confidence, so its top-N is banker-only — the "Go big" tier can never
     // fill because there are no high-odds picks. /picks/pool mixes bankers
     // (for Safe/Balanced) with high-odds picks (for Go big).
+    if (sessionLoading) return;
     api.picksPool({ mode: "upcoming", email: user?.email })
       .then((r) => setPool(r.picks))
       .catch(() => setPool([]))
       .finally(() => setLoading(false));
-  }, [user?.email]);
+  }, [user?.email, sessionLoading]);
 
   // Look up the current tier so we know whether to gate the Mega tab.
   useEffect(() => {

@@ -61,7 +61,11 @@ function formatFreshness(fetchedAt: Date | null): string | null {
 }
 
 export default function PicksPage() {
-  const { user } = useSession();
+  // `loading` matters as much as `user`. Without it a null user during session
+  // restore is indistinguishable from a logged-out one, so a Diamond account
+  // fetched /picks anonymously, got the genuine waitlist payload back, and
+  // rendered "Waitlist · 3 picks/day" as a resolved answer.
+  const { user, loading: sessionLoading } = useSession();
   const [mode, setMode] = useState<"backtest" | "upcoming">("upcoming");
   const [n, setN] = useState(10);
   const [rawPicks, setRawPicks] = useState<Pick[] | null>(null);
@@ -94,6 +98,10 @@ export default function PicksPage() {
   }, [user?.email]);
 
   useEffect(() => {
+    // Wait for the session before asking for picks. Firing early sends no
+    // email, and the backend correctly answers with the 3-pick waitlist slate —
+    // so a paid user briefly saw a free user's feed and tier.
+    if (sessionLoading) return;
     setRawPicks(null);
     api.picks({
       mode,
@@ -106,7 +114,7 @@ export default function PicksPage() {
         setFetchedAt(new Date());
       })
       .catch(() => setRawPicks([]));
-  }, [mode, n, user?.email]);
+  }, [mode, n, user?.email, sessionLoading]);
 
   // Re-tick every 30s so the "updated N ago" label stays honest.
   useEffect(() => {
@@ -163,7 +171,12 @@ export default function PicksPage() {
   // picks fetch races the session — that's why a Diamond user was seeing
   // 'Waitlist · 3 picks/day' until the picks call resolved.
   const envelopeTier = envelope?.tier ? envelope.tier.toString().trim().toLowerCase() : null;
-  const tier = meTier?.tier || envelopeTier || (user?.email ? "loading" : "waitlist");
+  // "waitlist" is only the answer once we KNOW there's no session. While it's
+  // still restoring, the honest state is "loading" — showing a downgrade to a
+  // paying customer is worse than showing a spinner.
+  const tier = sessionLoading
+    ? "loading"
+    : meTier?.tier || envelopeTier || (user?.email ? "loading" : "waitlist");
   const tierResolved = tier !== "loading";
   const tierLimit = tier === "diamond" ? 25
     : tier === "gold"    ? 25

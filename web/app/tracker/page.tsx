@@ -18,16 +18,19 @@ export default function TrackerPage() {
   const [picks, setPicks] = useState<Pick[]>([]);
   const [filter, setFilter] = useState<"all" | "pending" | "settled">("all");
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
-  const { user } = useSession();
+  const { user, loading: sessionLoading } = useSession();
 
   useEffect(() => {
     setBets(loadBets());
     setBankroll(loadBankroll());
-    // Pass email so paid tiers get their full 10-25 pick allowance.
+    // Pass email so paid tiers get their full 10-25 pick allowance — but only
+    // once the session has resolved. Firing while it restores sends no email
+    // and silently caps a paid user at the 3-pick free slate.
+    if (sessionLoading) return;
     api.picks({ mode: "upcoming", n: 30, email: user?.email })
       .then((r) => setPicks(r.picks))
       .catch(() => {});
-  }, [user?.email]);
+  }, [user?.email, sessionLoading]);
 
   const stats = useMemo(() => computeStats(bets), [bets]);
   const shadow = useMemo(() => shadowKellyPnL(bets, bankroll, 0.25), [bets, bankroll]);
