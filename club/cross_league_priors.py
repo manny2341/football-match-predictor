@@ -25,20 +25,37 @@ import argparse
 import json
 from pathlib import Path
 
+import pandas as pd
+
 from club.build_features import add_elo, load_raw, PRIORS_PATH
 from club.leagues import all_codes, league_info
 
 
-def harvest_league(code: str) -> dict[str, float]:
-    """Run the Elo pipeline on one league's raw data and return the final
-    Elo per team. Uses no priors — this is the "raw" per-league state.
+def harvest_league(code: str, as_of: str | None = None) -> dict[str, float]:
+    """Elo per team for one league, using only matches played before `as_of`.
+
+    LEAKAGE NOTE. This used to run over the *entire* history and return the
+    final Elo — a team's rating as of today. `add_elo()` then used that value
+    to seed the same team's cold start at an earlier date, so a club promoted
+    in 2021 was seeded with strength derived from matches that had not been
+    played yet. That is lookahead straight into the training features.
+
+    `as_of` bounds the harvest. Callers building features for a point in time
+    should pass that time; the registry is then honest for any row at or after
+    it. Left as None only for the "current state" registry used for LIVE
+    prediction, where using all history is correct — nothing is in the future
+    relative to a fixture that hasn't kicked off.
     """
     df = load_raw(code)
+    if as_of is not None:
+        df = df[df["Date"] < pd.Timestamp(as_of)]
+        if df.empty:
+            return {}
     df = add_elo(df)   # no league/prior_registry — pure per-league run
     return df.attrs.get("final_elos", {})
 
 
-def build_registry(codes: list[str]) -> dict[str, dict[str, float]]:
+def build_registry(codes: list[str], as_of: str | None = None) -> dict[str, dict[str, float]]:
     """Merge per-league final Elos into a `{team: {league: elo}}` registry.
     A team that appears in multiple leagues (rare but possible — cup ties,
     renamed clubs, promoted/relegated squads) gets one entry per league.
@@ -47,7 +64,7 @@ def build_registry(codes: list[str]) -> dict[str, dict[str, float]]:
     for code in codes:
         info = league_info(code)
         try:
-            elos = harvest_league(code)
+            elos = harvest_league(code, as_of=as_of)
         except FileNotFoundError as e:
             print(f"  ! {code}: skipped ({e})")
             continue
@@ -70,10 +87,15 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--print", action="store_true", help="dump JSON to stdout instead of saving")
     p.add_argument("--dry-run", action="store_true", help="show diff summary without saving")
+    p.add_argument("--as-of", default=None,
+                   help="Only use matches before this date (YYYY-MM-DD). Required when "
+                        "building priors for a historical point — without it the registry "
+                        "carries today's ratings backwards and leaks the future into "
+                        "training features.")
     args = p.parse_args()
 
     print("Harvesting Elo across all leagues…")
-    registry = build_registry(all_codes())
+    registry = build_registry(all_codes(), as_of=args.as_of)
     print(f"\nRegistry: {len(registry)} unique team(s) across "
           f"{len({lg for entries in registry.values() for lg in entries})} league(s)")
 

@@ -356,20 +356,29 @@ def train_league(code: str) -> None:
                 if ll < best_ll:
                     best_ll, best_T = float(ll), float(T)
 
-            # Only save the calibrator if it actually helps on val AND doesn't
-            # regress test log-loss by more than 1% (a small margin lets us
-            # accept a barely-worse test result that likely improves ECE).
-            p_cal_te = _apply_T(log_p_te, best_T)
-            m_cal = eval_probs(p_cal_te, y_te)
-            regression = m_cal["log_loss"] - m_blend["log_loss"]
-            if abs(best_T - 1.0) > 1e-6 and regression <= max(0.01, 0.01 * m_blend["log_loss"]):
+            # Keep/discard is decided on VAL only.
+            #
+            # This previously read test log-loss to decide whether to ship the
+            # calibrator ("doesn't regress test log-loss by more than 1%").
+            # Fitting T on val and then selecting on test is model-selection
+            # leakage: the test set stops being a clean holdout and every
+            # reported test metric is optimistically biased. The choice of
+            # temperature scaling over isotonic was made the same way.
+            #
+            # The val improvement is the honest criterion, with a small margin
+            # so we don't ship a calibrator for a rounding-error gain. Test
+            # numbers are still printed — but only ever as a report, never as
+            # an input to the decision.
+            val_gain = log_loss(y_v, p_blend_v, labels=[0, 1, 2]) - best_ll
+            if abs(best_T - 1.0) > 1e-6 and val_gain > max(1e-4, 0.001 * best_ll):
                 calibrator = {"temperature": best_T}
-                print(f"  Calibrated T={best_T:.2f}  Acc {m_cal['accuracy']:.3f}  "
-                      f"LogLoss {m_cal['log_loss']:.3f}  (was {m_blend['log_loss']:.3f}, "
-                      f"Δ {regression:+.3f})")
+                m_cal = eval_probs(_apply_T(log_p_te, best_T), y_te)
+                print(f"  Calibrated T={best_T:.2f}  (val log-loss {val_gain:+.4f})  "
+                      f"→ test Acc {m_cal['accuracy']:.3f} LogLoss {m_cal['log_loss']:.3f} "
+                      f"[reported only, not used to decide]")
             else:
-                print(f"  Calibration skipped — best T={best_T:.2f} regresses test "
-                      f"log-loss by {regression:+.3f}")
+                print(f"  Calibration skipped — best T={best_T:.2f} gains only "
+                      f"{val_gain:+.4f} log-loss on val")
         except Exception as e:
             print(f"  ! calibration failed: {e}")
             calibrator = None
