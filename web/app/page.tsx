@@ -7,6 +7,7 @@ import { Reveal } from "@/components/Reveal";
 import { MatchCard } from "@/components/MatchCard";
 import { PickListSkeleton } from "@/components/Skeleton";
 import { EmptyState } from "@/components/EmptyState";
+import { NotificationFeed } from "@/components/NotificationFeed";
 import {
   getReferredBy, setMyReferralCode, buildReferralLink, buildWhatsAppShare,
 } from "@/lib/referrals";
@@ -561,7 +562,10 @@ export default function Home() {
               subtitle="No graded picks to show right now — check back after the next matchday."
             />
           ) : (
-            <div className="space-y-3">
+            /* Results land one at a time, newest first — the model reporting
+               back after the whistle. The summary pill arrives first, the way
+               a grouped notification heads the stack. */
+            <NotificationFeed className="space-y-3">
               <span className="inline-flex items-center gap-2 bg-gold/10 text-gold border border-gold/40 px-3 py-1.5 rounded-full text-caption font-bold tracking-wide">
                 🎯 <AnimatedCount value={correctCount} />/{picks.length} CORRECT
               </span>
@@ -579,7 +583,7 @@ export default function Home() {
                   correct={p.correct}
                 />
               ))}
-            </div>
+            </NotificationFeed>
           )}
         </section>
       </Reveal>
@@ -653,9 +657,14 @@ export default function Home() {
                 How it works →
               </a>
             </p>
+            {/* Both payment rails are live (Paystack card/transfer, and USDT
+                TRC-20 via CryptAPI) but the page only ever mentioned Paystack,
+                so crypto-first users had no way to know they were catered for
+                until they reached checkout. */}
             <ul className="flex flex-wrap items-center justify-center gap-x-2 gap-y-2 text-caption text-ink-tertiary">
               {[
-                { icon: "🔒", label: "Pay securely with Paystack" },
+                { icon: "🔒", label: "Card & transfer via Paystack" },
+                { icon: "₮", label: "Or pay with USDT (TRC-20)" },
                 { icon: "↩️", label: "Cancel anytime" },
                 { icon: "🇳🇬", label: "Prices in Nigerian Naira" },
               ].map((c) => (
