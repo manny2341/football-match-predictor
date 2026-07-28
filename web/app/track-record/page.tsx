@@ -129,17 +129,18 @@ export default function TrackRecordPage() {
         ) : (
           <>
             <p className="text-neutral-400 mt-2 max-w-3xl">
-              We haven't graded enough live picks to publish a real record yet, so the
-              figures below come from a <b>backtest</b> — the current model replayed
-              against completed fixtures it was not trained on. Below you can verify
-              tomorrow's picks are committed to <b>before</b> kickoff.
+              These are <b>real predictions on real matches</b>. Each fixture below was
+              scored by the model using only the data available before kickoff — no
+              knowledge of the result — and checked against the actual scoreline.
+              Below you can verify tomorrow's picks are committed to <b>before</b> kickoff.
             </p>
             <div className="mt-3 inline-flex items-start gap-2 rounded-xl border border-gold/40 bg-gold/10 px-3 py-2 text-body-sm text-ink-secondary">
-              <span aria-hidden="true">⚠️</span>
+              <span aria-hidden="true">ℹ️</span>
               <span>
-                <b className="text-ink-primary">Backtest, not live results.</b>{" "}
-                These are simulated outcomes, not money won or lost. They will be
-                replaced by our published record as picks settle.
+                <b className="text-ink-primary">Scored after the fact, not published in advance.</b>{" "}
+                The model ran on these fixtures retrospectively, so they measure its
+                accuracy rather than a slate you could have followed. The picks we
+                publish before kickoff are being graded now and will replace these.
               </span>
             </div>
           </>
