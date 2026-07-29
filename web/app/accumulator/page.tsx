@@ -16,6 +16,7 @@ import {
 import type { RiskTolerance } from "@/lib/preferences";
 import { TeamLogo } from "@/components/TeamLogo";
 import { SlipAuditButton } from "@/components/SlipAuditButton";
+import { AccaExplainer } from "@/components/accumulator/AccaExplainer";
 import { LiveCoverageCard } from "@/components/picks/LiveCoverageCard";
 import { SectionHeader } from "@/components/more/primitives";
 import { useSession } from "@/lib/useSession";
@@ -242,6 +243,12 @@ export default function AccumulatorPage() {
           </div>
         </section>
       )}
+
+      {/* Risk framing renders for everyone, above the paywall.
+          It was briefly inside the {!isLocked} branch, which hid the
+          compounding warning from exactly the people deciding whether to pay
+          for the builder — the worst possible audience to hide it from. */}
+      <AccaExplainer />
 
       {/* Paywall gate — Silver+ only. Bankers preview above stays visible so
           users can see what the tool would give them, but the slip builder
@@ -508,30 +515,48 @@ export default function AccumulatorPage() {
       <div className={`space-y-6 ${activeTab === "mega" ? "hidden" : ""}`}>
         {activeSlips.map((slip, i) => (
           <div key={i} className="card p-6">
-            <div className="flex flex-wrap justify-between items-baseline gap-3 mb-4">
-              <div>
-                <div className="text-ink-tertiary text-caption uppercase tracking-widest">
-                  Option {i + 1} · {slip.label}
-                </div>
-                <div className="font-display text-h1 font-bold mt-1 tabular-nums">
-                  {slip.total_odds.toFixed(2)}
-                  <span className="text-ink-tertiary text-body-lg font-normal ml-2">total odds</span>
-                </div>
+            {/* Hierarchy inverted deliberately.
+                This card used to lead with total odds and payout at 32px in
+                bright green, with hit chance as a small chip in default ink —
+                so the LEAST likely outcome was the loudest thing on screen.
+                The chance of the slip landing now leads at the same weight as
+                the payout, and the payout is explicitly conditional. */}
+            <div className="mb-4">
+              <div className="text-ink-tertiary text-caption uppercase tracking-widest">
+                Option {i + 1} · {slip.label}
               </div>
-              <div className="text-right">
-                <div className="text-ink-tertiary text-caption">₦{stake.toLocaleString()} stake →</div>
-                <div className="text-ng-green-light font-display text-h1 font-bold tabular-nums">
-                  ₦{Math.round(slip.total_odds * stake).toLocaleString()}
+              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-outline-strong bg-surface-base/60 p-3">
+                  <div className="text-ink-tertiary text-caption uppercase tracking-widest">
+                    Chance all {slip.legs.length} legs land
+                  </div>
+                  <div className={`font-display text-h1 font-bold mt-1 tabular-nums ${
+                    slip.combined_prob < 0.25 ? "text-danger"
+                      : slip.combined_prob < 0.5 ? "text-gold"
+                      : "text-ink-primary"
+                  }`}>
+                    {Math.round(slip.combined_prob * 100)}%
+                  </div>
+                  <div className="text-caption text-ink-tertiary mt-1">
+                    so it loses about {Math.round((1 - slip.combined_prob) * 100)} times in 100
+                  </div>
                 </div>
-                <div className="text-caption text-ink-tertiary mt-1">
-                  if all {slip.legs.length} legs hit
+                <div className="rounded-xl border border-outline-subtle p-3">
+                  <div className="text-ink-tertiary text-caption uppercase tracking-widest">
+                    Returns {slip.total_odds.toFixed(2)}× — only if it does
+                  </div>
+                  <div className="text-ng-green-light font-display text-h1 font-bold mt-1 tabular-nums">
+                    ₦{Math.round(slip.total_odds * stake).toLocaleString()}
+                  </div>
+                  <div className="text-caption text-ink-tertiary mt-1">
+                    from a ₦{stake.toLocaleString()} stake
+                  </div>
                 </div>
               </div>
             </div>
 
             {/* Chip row — hit chance now shows adjusted with a note on naive */}
             <div className="flex flex-wrap gap-3 mb-4">
-              <HitChanceChip slip={slip} />
               <Chip
                 label="Expected value"
                 value={`${slip.ev_percent >= 0 ? "+" : ""}${slip.ev_percent}%`}
@@ -698,16 +723,6 @@ function AccumulatorSkeleton() {
       <div className="text-center text-ink-tertiary text-caption">
         Warming up the model… first load can take a minute, then it&apos;s instant.
       </div>
-    </div>
-  );
-}
-
-function HitChanceChip({ slip }: { slip: AccumulatorSlip }) {
-  const adjustedPct = Math.round(slip.combined_prob * 100);
-  return (
-    <div className="bg-surface-base border border-outline-subtle rounded-md px-3 py-2 min-w-[110px]">
-      <div className="text-ink-tertiary text-caption uppercase tracking-widest">Hit chance</div>
-      <div className="text-body font-bold text-ink-primary">{adjustedPct}%</div>
     </div>
   );
 }
