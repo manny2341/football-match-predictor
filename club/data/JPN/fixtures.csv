@@ -1,11 +1,11 @@
-Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams
-2026-08-07 10:25:00+00:00,Yokohama F. Marinos,Kashima Antlers,True,
-2026-08-07 10:30:00+00:00,Gamba Osaka,Urawa Reds,True,
-2026-08-08 10:00:00+00:00,Avispa Fukuoka,Vissel Kobe,True,
-2026-08-08 10:00:00+00:00,Cerezo Osaka,Okayama,True,
-2026-08-08 10:00:00+00:00,FC Tokyo,Machida,True,
-2026-08-08 10:00:00+00:00,Kashiwa Reysol,Mito Hollyhock,False,Mito Hollyhock
-2026-08-08 10:00:00+00:00,Nagoya Grampus,Shimizu S-Pulse,True,
-2026-08-08 10:15:00+00:00,Sanfrecce Hiroshima,JEF United Ichihara-Chiba,False,JEF United Ichihara-Chiba
-2026-08-09 09:00:00+00:00,Tokyo Verdy 1969,Kawasaki Frontale,False,Tokyo Verdy 1969
-2026-08-09 10:00:00+00:00,V-Varen Nagasaki,Kyoto,True,
+Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams,Provisional
+2026-08-07 10:25:00+00:00,Yokohama F. Marinos,Kashima Antlers,True,,
+2026-08-07 10:30:00+00:00,Gamba Osaka,Urawa Reds,True,,
+2026-08-08 10:00:00+00:00,Avispa Fukuoka,Vissel Kobe,True,,
+2026-08-08 10:00:00+00:00,Cerezo Osaka,Okayama,True,,
+2026-08-08 10:00:00+00:00,FC Tokyo,Machida,True,,
+2026-08-08 10:00:00+00:00,Kashiwa Reysol,Mito Hollyhock,False,Mito Hollyhock,
+2026-08-08 10:00:00+00:00,Nagoya Grampus,Shimizu S-Pulse,True,,
+2026-08-08 10:15:00+00:00,Sanfrecce Hiroshima,JEF United Ichihara-Chiba,False,JEF United Ichihara-Chiba,
+2026-08-09 09:00:00+00:00,Tokyo Verdy 1969,Kawasaki Frontale,False,Tokyo Verdy 1969,
+2026-08-09 10:00:00+00:00,V-Varen Nagasaki,Kyoto,True,,

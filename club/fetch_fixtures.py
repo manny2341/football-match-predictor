@@ -605,6 +605,17 @@ def fetch_espn_fixtures(code: str, days_ahead: int | None = None) -> Path | None
     except Exception:
         known_teams = set()
 
+    def _borrowable(name: str | None) -> bool:
+        """Can this club be priced from a lower division? Cold-start fixtures
+        are offered in the manual predictor, flagged, and excluded from picks."""
+        if not name or name in known_teams:
+            return False
+        try:
+            from club.predict import borrow_team_state
+            return borrow_team_state(name, code) is not None
+        except Exception:
+            return False
+
     rows: list[dict] = []
     # club name -> every ESPN spelling that resolved onto it. More than one
     # means the shortening merged two real clubs (the failure mode that would
@@ -656,6 +667,11 @@ def fetch_espn_fixtures(code: str, days_ahead: int | None = None) -> Path | None
                 (r or n) for n, r in ((home_espn, home), (away_espn, away))
                 if not r or (known_teams and r not in known_teams)
             ),
+            # Priceable only via a lower-division record. Stays out of
+            # Predictable so the automated picks are untouched.
+            "Provisional": "; ".join(
+                r for r in (home, away) if _borrowable(r)
+            ),
         })
 
     if not rows:
@@ -690,7 +706,8 @@ def fetch_espn_fixtures(code: str, days_ahead: int | None = None) -> Path | None
               f"— no model history for: {', '.join(names[:6])}"
               + (f" … +{len(names) - 6} more" if len(names) > 6 else ""))
 
-    df = df[["Date", "HomeTeam", "AwayTeam", "Predictable", "UnpricedTeams"]].drop_duplicates(
+    df = df[["Date", "HomeTeam", "AwayTeam", "Predictable",
+             "UnpricedTeams", "Provisional"]].drop_duplicates(
         subset=["Date", "HomeTeam", "AwayTeam"]
     )
 

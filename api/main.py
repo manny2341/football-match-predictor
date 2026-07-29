@@ -218,6 +218,9 @@ def fixtures(request: Request, league: str, team: str | None = None,
         # predictable so a stale file doesn't grey out a whole league.
         pred = r.get("Predictable", True)
         unpriced = r.get("UnpricedTeams")
+        prov = r.get("Provisional")
+        prov_list = ([t for t in str(prov).split("; ") if t]
+                     if prov is not None and pd.notna(prov) else [])
         out.append({
             "date": r["Date"].isoformat(),
             "home": r["HomeTeam"],
@@ -232,6 +235,10 @@ def fixtures(request: Request, league: str, team: str | None = None,
                 [t for t in str(unpriced).split("; ") if t]
                 if unpriced is not None and pd.notna(unpriced) else []
             ),
+            # Club(s) priceable only from a lower division. The fixture can be
+            # predicted on request but the result is an estimate, and it never
+            # enters the automated picks.
+            "provisional_teams": prov_list,
             # Present only where the feed carries them (European bundle).
             # Absent is absent — no placeholder.
             "book_home": _odds(r, "B365H"),
@@ -382,6 +389,10 @@ def predict(request: Request, req: PredictRequest) -> dict:
         "tier_label": TIER_LABEL.get(tier, tier.title()),
         "used_today": used_today if not is_paid else None,
         "daily_limit": FREE_PREDICT_DAILY_LIMIT if not is_paid else None,
+        # Non-empty when a side has no matches in this competition and was
+        # priced from its record one division down. Must be shown: these
+        # numbers are indistinguishable from a grounded prediction and aren't.
+        "provisional_teams": r.get("provisional_teams") or [],
     }
 
     # ---- Paid users get the full 40+ market grid; free users get 1X2 only ----

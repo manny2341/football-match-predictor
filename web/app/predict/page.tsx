@@ -289,6 +289,22 @@ export default function PredictPage() {
             </div>
           )}
 
+          {/* Cold start: a side with no matches in this competition was rated
+              from the division it came up from. The numbers below look exactly
+              like a grounded prediction, so the caveat has to be adjacent to
+              them rather than tucked away. */}
+          {!!pred.provisional_teams?.length && (
+            <div className="rounded-ds-md border border-ds-border bg-ds-raised px-4 py-3 text-ds-sm text-ds-muted">
+              <b className="text-ds-fg">Provisional prediction.</b>{" "}
+              {pred.provisional_teams.join(" and ")}{" "}
+              {pred.provisional_teams.length > 1 ? "have" : "has"} not played in this
+              competition yet, so {pred.provisional_teams.length > 1 ? "their" : "its"}{" "}
+              rating is carried over from last season&apos;s division and adjusted.
+              Treat this as an estimate — it is excluded from the daily picks for
+              the same reason, and firms up after a few matches.
+            </div>
+          )}
+
           {/* Free-tier tier badge + usage counter */}
           {pred.markets_locked && pred.daily_limit != null && (
             <div className="card p-3 flex flex-wrap items-center justify-between gap-2 border-info/30">

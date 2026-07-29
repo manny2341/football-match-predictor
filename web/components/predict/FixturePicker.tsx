@@ -139,10 +139,11 @@ export function FixturePicker({
             {list.fixtures.map((f) => {
               const k = kickoff(f.date);
               const isSel = selected?.date === f.date && selected?.home === f.home;
-              // A real fixture the model can't price. Listing it is right —
-              // the schedule is the schedule — but it must not offer a
-              // prediction it cannot make.
-              const unpriceable = f.predictable === false;
+              // Three states, not two. A fixture can be fully grounded,
+              // priceable only from a lower division (offered, flagged), or
+              // genuinely unpriceable (listed, locked).
+              const provisional = (f.provisional_teams?.length ?? 0) > 0;
+              const unpriceable = f.predictable === false && !provisional;
               return (
                 <li key={`${f.date}-${f.home}`}>
                   <button
@@ -176,6 +177,12 @@ export function FixturePicker({
                           {f.unpriced_teams?.length
                             ? `No ${list.league_name ?? "league"} history for ${f.unpriced_teams.join(" or ")}`
                             : "Not enough history in this competition to price"}
+                        </span>
+                      )}
+                      {provisional && (
+                        <span className="block text-ds-xs text-ds-subtle mt-0.5">
+                          Provisional — {f.provisional_teams?.join(" and ")} rated from
+                          {" "}last season&apos;s division
                         </span>
                       )}
                     </span>

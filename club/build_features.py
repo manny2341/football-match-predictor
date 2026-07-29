@@ -42,6 +42,21 @@ CROSS_LEAGUE_ADJUST = {
     # extend as we add lower-tier data for other leagues
 }
 
+# Attack/defence equivalents of the Elo shift above, for pricing a team that
+# has NO matches in the target league at all (a promoted side on opening day).
+#
+# Derived, not guessed: of the 26 clubs currently rated in both E0 and E1,
+# the median change on moving up is att -0.132 and def +0.150 (def is negative
+# = better, so a positive shift means conceding more). The same estimator on
+# the same 26 clubs gives an Elo median of -80.4, which reproduces the -80
+# above — that agreement is the reason to trust the method.
+#
+# n=26 with sd ~0.27, so these are directionally sound and individually noisy.
+# Anything priced through them is flagged provisional and stays out of the
+# automated picks.
+CROSS_LEAGUE_ATT_ADJUST = {("E1", "E0"): -0.132, ("E0", "E1"): +0.132}
+CROSS_LEAGUE_DEF_ADJUST = {("E1", "E0"): +0.150, ("E0", "E1"): -0.150}
+
 
 def load_global_priors() -> dict:
     """Load the {team: {league: elo}} registry if it exists; else empty."""

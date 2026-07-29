@@ -158,6 +158,10 @@ export interface Fixture {
   predictable?: boolean;
   /** The specific club(s) with no history in this competition. */
   unpriced_teams?: string[];
+  /** Club(s) priceable only from a lower division. The fixture can be
+   *  predicted on request, but the result is an estimate and is excluded
+   *  from the automated picks. */
+  provisional_teams?: string[];
 }
 
 export interface FixtureList {
@@ -209,6 +213,9 @@ export interface Prediction {
   top_scores: { h: number; a: number; p: number }[];
   markets?: PredictionMarkets;         // Silver+ only
   markets_locked?: boolean;             // True when the caller is Free tier
+  /** Club(s) with no matches in this competition, priced from a lower
+   *  division. Non-empty means these numbers are an estimate. */
+  provisional_teams?: string[];
   tier?: string;                        // Free / Silver / Gold / Diamond
   tier_label?: string;
   used_today?: number | null;           // Null for paid tiers (no cap)

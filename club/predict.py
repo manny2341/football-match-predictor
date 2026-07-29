@@ -17,6 +17,12 @@ import numpy as np
 import pandas as pd
 from scipy.stats import poisson
 
+from club.build_features import (
+    CROSS_LEAGUE_ADJUST,
+    CROSS_LEAGUE_ATT_ADJUST,
+    CROSS_LEAGUE_DEF_ADJUST,
+    load_global_priors,
+)
 from club.leagues import DEFAULT_LEAGUE, league_info, league_models_dir
 
 ROOT = Path(__file__).resolve().parent
@@ -68,11 +74,89 @@ def _market_elo_diff_from_odds(book_odds: tuple[float, float, float] | None,
         return float(elo_diff_fallback)
 
 
+def borrow_team_state(team: str, target_league: str) -> dict | None:
+    """Team state for a club with no matches in `target_league`, sourced from a
+    league it HAS played in and shifted for the division gap.
+
+    The cold-start case: a promoted side on opening day has no rating in the
+    competition it's about to play in, so the fixture could not be priced at
+    all. Its record one division down is a weak but real signal, and much
+    better than refusing to answer.
+
+    Returns None when the club is genuinely new to us, or when we have no
+    calibrated shift between the two divisions — an unadjusted rating from a
+    different standard of football would be worse than admitting we can't say.
+    """
+    registry = load_global_priors()
+    entries = registry.get(team) or {}
+    for src in sorted(entries, key=lambda k: -float(entries[k])):
+        if src == target_league:
+            continue
+        key = (src, target_league)
+        if key not in CROSS_LEAGUE_ADJUST:
+            continue
+        try:
+            sa = load_artifacts(src)
+        except Exception:
+            continue
+        if team not in sa.get("elo_latest", {}) or team not in sa.get("form_latest", {}):
+            continue
+        return {
+            "elo":  float(sa["elo_latest"][team]) + CROSS_LEAGUE_ADJUST[key],
+            "att":  float(sa["att_latest"][team]) + CROSS_LEAGUE_ATT_ADJUST.get(key, 0.0),
+            "def":  float(sa["def_latest"][team]) + CROSS_LEAGUE_DEF_ADJUST.get(key, 0.0),
+            # Form is deliberately NOT carried over. A promoted club's recent
+            # record is a winning one earned against weaker opposition, and
+            # importing it rated Coventry's form above Chelsea's — which made
+            # Arsenal likelier to beat Chelsea than a promoted side. We have no
+            # evidence about their form at this level, so the honest input is
+            # the league's average, leaving the division-adjusted Elo, attack
+            # and defence to carry the signal.
+            "form": _league_average_form(target_league),
+            "source_league": src,
+        }
+    return None
+
+
+@lru_cache(maxsize=32)
+def _league_average_form(league: str) -> dict:
+    """Mean of every rated team's form in `league`, with streaks zeroed.
+
+    The no-information prior for a club yet to play in this competition.
+    """
+    forms = list((load_artifacts(league).get("form_latest") or {}).values())
+    if not forms:
+        return {"gf5": 1.3, "ga5": 1.3, "pts5": 1.3, "gf10": 1.3, "ga10": 1.3, "pts10": 1.3}
+    keys = set().union(*(f.keys() for f in forms))
+    avg = {}
+    for k in keys:
+        if k in ("streak_unbeaten", "streak_wins"):
+            avg[k] = 0          # no run to speak of at this level
+            continue
+        vals = [float(f[k]) for f in forms if k in f and f[k] is not None]
+        avg[k] = sum(vals) / len(vals) if vals else 0.0
+    return avg
+
+
 def _row(home: str, away: str, league: str,
          book_odds: tuple[float, float, float] | None = None) -> pd.DataFrame:
     a = load_artifacts(league)
-    elo = a["elo_latest"]; att = a["att_latest"]; dfn = a["def_latest"]
-    form = a["form_latest"]
+    elo = dict(a["elo_latest"]); att = dict(a["att_latest"])
+    dfn = dict(a["def_latest"]); form = dict(a["form_latest"])
+
+    # Fill any cold-start side from a lower division before giving up.
+    provisional: list[str] = []
+    sources: dict[str, str] = {}
+    for t in (home, away):
+        if t in elo:
+            continue
+        st = borrow_team_state(t, league)
+        if st is None:
+            continue
+        elo[t], att[t], dfn[t], form[t] = st["elo"], st["att"], st["def"], st["form"]
+        provisional.append(t)
+        sources[t] = st["source_league"]
+
     if home not in elo or away not in elo:
         raise KeyError(f"[{league}] Unknown team(s): {home if home not in elo else away}")
     h, w = form[home], form[away]
@@ -128,7 +212,12 @@ def _row(home: str, away: str, league: str,
         "form_diff_ga5": h["ga5"] - w["ga5"],
         "h2h_home_pts": 1.5,
     }
-    return pd.DataFrame([r])[a["feature_cols"]]
+    X = pd.DataFrame([r])[a["feature_cols"]]
+    # Ride along on the frame so _assemble_prediction can label the result
+    # without changing every signature between here and there.
+    X.attrs["provisional_teams"] = provisional
+    X.attrs["provisional_sources"] = sources
+    return X
 
 
 def _score_grid(lam_h: float, lam_a: float, rho: float = 0.0) -> np.ndarray:
@@ -341,6 +430,11 @@ def _assemble_prediction(a: dict, X: pd.DataFrame, home: str, away: str,
         "ah_away_plus_0_5":  p_away + p_draw,
         # Calibration / aux-model presence (useful for downstream sanity checks)
         "calibrated": bool(a.get("calibrator")),
+        # Non-empty when a side had no matches in this competition and was
+        # priced from a lower division. Consumers must surface this: the
+        # numbers look identical to a grounded prediction and are not.
+        "provisional_teams": list(X.attrs.get("provisional_teams") or []),
+        "provisional_sources": dict(X.attrs.get("provisional_sources") or {}),
         "aux_markets": {
             "ht": ht_lambdas is not None,
             "corners": corners_lambdas is not None,
