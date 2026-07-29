@@ -273,11 +273,11 @@ export default function Home() {
       <Reveal>
         <section className="grid gap-3 sm:grid-cols-2 pb-4">
           <div className="rounded-2xl border border-outline-subtle bg-gradient-to-br from-ng-green/10 via-surface-raised to-surface-hover p-5 flex items-center gap-4">
-            <div className="shrink-0 w-14 h-14 rounded-2xl bg-gradient-brand grid place-items-center text-white text-2xl shadow-glow-brand">
+            <div className="shrink-0 w-12 h-12 rounded-ds-md border border-ds-border bg-ds-inset grid place-items-center text-ds-fg">
               ⏰
             </div>
             <div className="flex-1 min-w-0">
-              <div className="text-caption text-ng-green-light font-bold tracking-widest uppercase">
+              <div className="text-caption text-ds-accent font-bold tracking-widest uppercase">
                 EPL 2026/27 kickoff
               </div>
               <div className="font-display font-extrabold text-3xl text-ink-primary tabular-nums leading-none mt-1">
@@ -290,7 +290,7 @@ export default function Home() {
             </div>
           </div>
           <div className="rounded-2xl border border-gold/25 bg-gradient-to-br from-gold/10 via-surface-raised to-surface-hover p-5 flex items-center gap-4">
-            <div className="shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-300 via-gold to-amber-500 grid place-items-center text-white text-2xl shadow-glow-gold"><Ticket size={16} strokeWidth={2} aria-hidden="true" /></div>
+            <div className="shrink-0 w-12 h-12 rounded-ds-md border border-ds-border bg-ds-inset grid place-items-center text-ds-fg"><Ticket size={16} strokeWidth={2} aria-hidden="true" /></div>
             <div className="flex-1 min-w-0">
               <div className="text-caption text-gold font-bold tracking-widest uppercase">
                 Built for Naija
@@ -317,7 +317,7 @@ export default function Home() {
       <Reveal>
         <section className="py-14 md:py-20 border-t border-outline-subtle">
           <SectionAnchor label="Coverage" />
-          <h2 className="font-display text-h1 font-extrabold text-ink-primary text-center mt-3">
+          <h2 className="font-display text-ds-xl font-bold text-ds-fg mt-2">
             34 leagues, 4 continents
           </h2>
           <p className="text-body-sm text-ink-secondary text-center mt-2 max-w-xl mx-auto">
@@ -348,10 +348,10 @@ export default function Home() {
             ].map((group) => (
               <div
                 key={group.title}
-                className="rounded-2xl border border-outline-subtle bg-surface-raised/60 backdrop-blur-sm p-4 hover:border-ng-green/30 transition-colors"
+                className="rounded-ds-lg border border-ds-border bg-ds-raised p-4"
               >
                 <div className="flex items-baseline justify-between mb-2.5">
-                  <span className="text-caption text-ng-green-light uppercase tracking-widest font-bold">
+                  <span className="text-caption text-ds-accent uppercase tracking-widest font-bold">
                     {group.title}
                   </span>
                   <span className="font-display text-body font-extrabold text-ink-primary tabular-nums">
@@ -372,7 +372,7 @@ export default function Home() {
             ))}
           </div>
           <div className="text-caption text-ink-tertiary text-center mt-4">
-            <Link href="/settings" className="text-ng-green-light hover:underline font-semibold">See every league →</Link>
+            <Link href="/settings" className="text-ds-accent hover:underline font-semibold">See every league →</Link>
           </div>
         </section>
       </Reveal>
@@ -381,7 +381,7 @@ export default function Home() {
       <Reveal>
         <section className="py-14 md:py-20 border-t border-outline-subtle">
           <SectionAnchor label="How it works" />
-          <h2 className="font-display text-h1 font-extrabold text-ink-primary text-center mt-3">
+          <h2 className="font-display text-ds-xl font-bold text-ds-fg mt-2">
             From data to your feed in three steps
           </h2>
           <p className="text-body-sm text-ink-secondary text-center mt-2 max-w-xl mx-auto">
@@ -405,21 +405,21 @@ export default function Home() {
                 body: "You get the top picks with a confidence score and a plain-English reason for each — never a black box, never a maybe.",
               },
             ].map((s, i) => (
-              <div key={s.step} className="group relative rounded-2xl border border-outline-subtle bg-surface-raised/60 backdrop-blur-sm p-5 hover:border-ng-green/30 hover:shadow-lg transition-all">
-                <div className="absolute -top-3 -left-3 w-10 h-10 rounded-xl bg-gradient-brand grid place-items-center text-white font-display font-extrabold text-caption shadow-glow-brand">
+              <div key={s.step} className="relative rounded-ds-lg border border-ds-border bg-ds-raised p-5">
+                <div className="absolute -top-3 -left-3 w-9 h-9 rounded-ds-md bg-ds-accent grid place-items-center text-ds-accent-fg font-display font-bold text-ds-xs">
                   {s.step}
                 </div>
                 <div className="mb-3 mt-2 text-ink-tertiary"><s.icon size={26} strokeWidth={2} aria-hidden="true" /></div>
                 <div className="font-display font-bold text-lg text-ink-primary">{s.title}</div>
                 {s.metricDynamic ? (
-                  <div className="mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-ng-green/10 border border-ng-green/30 text-ng-green-light text-caption font-bold tabular-nums">
+                  <div className="mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-ng-green/10 border border-ng-green/30 text-ds-accent text-caption font-bold tabular-nums">
                     {picks && picks.length > 0
                       ? `${Math.round((correctCount / picks.length) * 100)}% accuracy · last matchday`
                       : "Live accuracy · updated after each matchday"}
                   </div>
                 ) : (
                   <div className="mt-1.5">
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-ng-green/10 border border-ng-green/30 text-ng-green-light text-caption font-bold">
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-ng-green/10 border border-ng-green/30 text-ds-accent text-caption font-bold">
                       {s.metric}
                     </span>
                     <span className="text-caption text-ink-tertiary ml-1.5">{s.metricHint}</span>
@@ -428,10 +428,10 @@ export default function Home() {
                 <div className="text-body-sm text-ink-secondary leading-relaxed mt-3">{s.body}</div>
                 {i < 2 && (
                   <>
-                    <div className="hidden md:flex absolute top-1/2 -right-4 -translate-y-1/2 w-8 h-8 rounded-full bg-surface-raised border border-ng-green/30 items-center justify-center text-ng-green-light shadow-md z-10" aria-hidden="true">
+                    <div className="hidden md:flex absolute top-1/2 -right-4 -translate-y-1/2 w-8 h-8 rounded-full bg-surface-raised border border-ng-green/30 items-center justify-center text-ds-accent shadow-md z-10" aria-hidden="true">
                       →
                     </div>
-                    <div className="md:hidden flex justify-center py-2 text-ng-green-light" aria-hidden="true">↓</div>
+                    <div className="md:hidden flex justify-center py-2 text-ds-accent" aria-hidden="true">↓</div>
                   </>
                 )}
               </div>
@@ -445,7 +445,7 @@ export default function Home() {
       <Reveal>
         <section className="py-14 md:py-20 border-t border-outline-subtle">
           <SectionAnchor label="Under the hood" tone="info" />
-          <h2 className="font-display text-h1 font-extrabold text-ink-primary text-center mt-3">
+          <h2 className="font-display text-ds-xl font-bold text-ds-fg mt-2">
             What our AI actually reads
           </h2>
           <p className="text-body-sm text-ink-secondary text-center mt-2 max-w-2xl mx-auto leading-relaxed">
@@ -490,11 +490,11 @@ export default function Home() {
       <Reveal>
         <section className="py-14 md:py-20 border-t border-outline-subtle">
           <SectionAnchor label="Why BankerAI" tone="gold" />
-          <h2 className="font-display text-h1 font-extrabold text-ink-primary text-center mt-3">
+          <h2 className="font-display text-ds-xl font-bold text-ds-fg mt-2">
             What sets us apart
           </h2>
           <p className="text-body-sm text-ink-secondary text-center mt-2 max-w-xl mx-auto">
-            Every column below is either verifiable on <Link href="/track-record" className="text-ng-green-light underline underline-offset-2">/track-record</Link> or falsifiable in a court of law.
+            Every column below is either verifiable on <Link href="/track-record" className="text-ds-accent underline underline-offset-2">/track-record</Link> or falsifiable in a court of law.
           </p>
 
           {(() => {
@@ -509,12 +509,12 @@ export default function Home() {
             return (
               <>
                 {/* Desktop table */}
-                <div className="hidden md:block max-w-3xl mx-auto mt-8 rounded-3xl border border-outline-subtle bg-surface-raised/70 backdrop-blur-sm overflow-hidden">
+                <div className="hidden md:block max-w-3xl mx-auto mt-8 rounded-ds-lg border border-ds-border bg-ds-raised overflow-hidden">
                   <div className="grid grid-cols-[1.4fr_1fr_1fr] text-caption uppercase tracking-widest font-bold border-b border-outline-subtle">
                     <div className="p-4 text-ink-tertiary"></div>
                     <div className="p-4 text-center text-ink-tertiary">Typical tipsters</div>
-                    <div className="p-4 text-center bg-ng-green/15 text-ng-green-light border-l border-ng-green/30 relative">
-                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 bg-gradient-brand text-white text-[10px] font-black tracking-widest px-2.5 py-1 rounded-full shadow-glow-brand">
+                    <div className="p-4 text-center bg-ng-green/15 text-ds-accent border-l border-ng-green/30 relative">
+                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 bg-ds-accent text-ds-accent-fg text-[10px] font-bold tracking-wide px-2.5 py-1 rounded-ds-full">
                         <Check size={16} strokeWidth={2} aria-hidden="true" /> BANKERAI
                       </span>
                     </div>
@@ -530,7 +530,7 @@ export default function Home() {
                       <div className="p-4 text-center text-ink-tertiary">
                         <span className="mr-1.5 text-danger/70" aria-hidden="true"><X size={16} strokeWidth={2} aria-hidden="true" /></span>{row.them}
                       </div>
-                      <div className="p-4 text-center bg-ng-green/5 text-ng-green-light font-semibold border-l border-ng-green/20">
+                      <div className="p-4 text-center bg-ng-green/5 text-ds-accent font-semibold border-l border-ng-green/20">
                         <span className="mr-1.5" aria-hidden="true"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>{row.us}
                       </div>
                     </div>
@@ -540,7 +540,7 @@ export default function Home() {
                 {/* Mobile — each row becomes its own card so nothing squeezes. */}
                 <div className="md:hidden mt-8 space-y-3">
                   {rows.map((row) => (
-                    <div key={row.label} className="rounded-2xl border border-outline-subtle bg-surface-raised/60 backdrop-blur-sm overflow-hidden">
+                    <div key={row.label} className="rounded-ds-lg border border-ds-border bg-ds-raised overflow-hidden">
                       <div className="px-4 py-2.5 text-caption text-ink-primary font-bold uppercase tracking-widest border-b border-outline-subtle/60">
                         {row.label}
                       </div>
@@ -553,8 +553,8 @@ export default function Home() {
                           </div>
                         </div>
                         <div className="p-3 bg-ng-green/5">
-                          <div className="text-[10px] uppercase tracking-widest text-ng-green-light font-semibold mb-1">BankerAI</div>
-                          <div className="flex items-start gap-1.5 text-body-sm text-ng-green-light font-semibold">
+                          <div className="text-[10px] uppercase tracking-widest text-ds-accent font-semibold mb-1">BankerAI</div>
+                          <div className="flex items-start gap-1.5 text-body-sm text-ds-accent font-semibold">
                             <span className="mt-0.5" aria-hidden="true"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
                             <span>{row.us}</span>
                           </div>
@@ -573,8 +573,8 @@ export default function Home() {
       <Reveal>
         <section className="py-12 border-t border-outline-subtle">
           <div className="flex flex-wrap items-baseline justify-between mb-2 gap-3">
-            <h2 className="font-display text-h1 font-bold"><BarChart3 size={16} strokeWidth={2} aria-hidden="true" /> Last matchday — how the model actually did</h2>
-            <a href="/track-record" className="text-ng-green-light hover:underline text-body-sm font-semibold">
+            <h2 className="font-display text-ds-xl font-bold text-ds-fg"><BarChart3 size={16} strokeWidth={2} aria-hidden="true" /> Last matchday — how the model actually did</h2>
+            <a href="/track-record" className="text-ds-accent hover:underline text-body-sm font-semibold">
               <Search size={16} strokeWidth={2} aria-hidden="true" /> See full track record →
             </a>
           </div>
@@ -621,7 +621,7 @@ export default function Home() {
       {/* How it works */}
       <Reveal>
         <section className="py-14 border-t border-outline-subtle">
-          <h2 className="font-display text-h1 font-bold mb-6">How it works</h2>
+          <h2 className="font-display text-ds-xl font-bold text-ds-fg mb-5">How it works</h2>
           <div className="grid md:grid-cols-3 gap-4">
             {[
               { t: "Data goes in", d: "100,000+ matches across 34 leagues (top flights + European second and third tiers). Elo, attack/defence, form, streaks, xG proxy, and market odds — updated every matchday." },
@@ -661,7 +661,7 @@ export default function Home() {
       <Reveal>
         <section className="py-14 border-t border-outline-subtle">
           <div className="text-center max-w-2xl mx-auto">
-            <h2 className="font-display text-h1 font-bold">Pricing built for Naira wallets</h2>
+            <h2 className="font-display text-ds-xl font-bold text-ds-fg">Pricing built for Naira wallets</h2>
             <p className="text-ink-secondary text-body-sm mt-2">
               Free forever tier. Paid plans unlock more markets and live channels.
             </p>
@@ -678,7 +678,7 @@ export default function Home() {
               <b className="text-ink-primary">not betting services</b>.{" "}
               <a
                 href="/about"
-                className="whitespace-nowrap text-ng-green-light underline underline-offset-2"
+                className="whitespace-nowrap text-ds-accent underline underline-offset-2"
               >
                 How it works →
               </a>
@@ -719,12 +719,12 @@ export default function Home() {
                   key={t.key}
                   className={`card relative flex h-full flex-col p-6 transition-all duration-200 ${
                     t.featured
-                      ? "border-ng-green/60 ring-1 ring-ng-green/40 shadow-glow-brand lg:-translate-y-2 bg-gradient-to-b from-ng-green/[0.07] to-transparent"
+                      ? "border-ds-accent ring-1 ring-ds-accent/30 lg:-translate-y-2"
                       : "hover:border-outline-strong"
                   }`}
                 >
                   {t.featured && (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-brand px-3.5 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-white shadow-glow-brand">
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-ds-full bg-ds-accent px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-ds-accent-fg">
                       Most popular
                     </div>
                   )}
@@ -761,7 +761,7 @@ export default function Home() {
                     {ui.highlights.map((f) => (
                       <li key={f} className="relative pl-5">
                         <span
-                          className="absolute left-0 top-[1px] text-ng-green-light"
+                          className="absolute left-0 top-[1px] text-ds-accent"
                           aria-hidden="true"
                         ><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
                         {f}
@@ -773,7 +773,7 @@ export default function Home() {
                     href={t.key === "free" ? "/#signup" : `/subscribe/${t.key}`}
                     className={`mt-6 block w-full rounded-xl py-3 text-center text-body-sm font-semibold transition-all active:scale-[0.98] ${
                       t.featured
-                        ? "bg-gradient-brand text-white shadow-glow-brand hover:brightness-110"
+                        ? "bg-ds-accent text-ds-accent-fg hover:brightness-[1.08]"
                         : "border border-outline-strong text-ink-primary hover:border-ng-green/60 hover:bg-surface-hover"
                     }`}
                   >
@@ -794,7 +794,7 @@ export default function Home() {
       <section id="signup" className="py-14 border-t border-outline-subtle">
         {signedIn ? (
           <div className="card p-6 sm:p-8">
-            <h2 className="font-display text-h1 font-bold">You&apos;re all set <Hand size={16} strokeWidth={2} aria-hidden="true" /></h2>
+            <h2 className="font-display text-ds-xl font-bold text-ds-fg">You&apos;re all set <Hand size={16} strokeWidth={2} aria-hidden="true" /></h2>
             <p className="text-ink-secondary text-body-sm mt-2 max-w-xl leading-relaxed">
               Your picks are refreshed every matchday. Jump straight in, or check how the
               model has been performing lately.
@@ -802,7 +802,7 @@ export default function Home() {
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
                 href="/picks"
-                className="inline-flex items-center gap-2 bg-gradient-brand px-5 py-3 rounded-xl text-body-sm font-bold text-white shadow-glow-brand hover:brightness-110 active:scale-[0.97] transition-all"
+                className="inline-flex items-center gap-2 bg-ds-accent text-ds-accent-fg px-5 min-h-[44px] rounded-ds-md text-ds-sm font-semibold hover:brightness-[1.08] transition-[filter] duration-ds"
               >
                 <Target size={16} strokeWidth={2} aria-hidden="true" /> Today&apos;s picks <span aria-hidden="true">→</span>
               </Link>
@@ -822,7 +822,7 @@ export default function Home() {
           </div>
         ) : (
           <>
-        <h2 className="font-display text-h1 font-bold"><Rocket size={16} strokeWidth={2} aria-hidden="true" /> Join the launch waitlist</h2>
+        <h2 className="font-display text-ds-xl font-bold text-ds-fg"><Rocket size={16} strokeWidth={2} aria-hidden="true" /> Join the launch waitlist</h2>
         <p className="text-ink-secondary text-body-sm mb-6">
           First 500 signups get 3 months of Silver tier free. Data stays in Nigeria.
         </p>
@@ -857,7 +857,7 @@ export default function Home() {
                   href={buildWhatsAppShare(signup.code)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="bg-gradient-brand text-white font-semibold px-4 py-2.5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all text-body-sm"
+                  className="bg-ds-accent text-ds-accent-fg font-semibold px-4 min-h-[44px] rounded-ds-md hover:brightness-[1.08] transition-[filter] duration-ds text-ds-sm"
                 >
                   <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Share on WhatsApp
                 </a>
@@ -894,7 +894,7 @@ export default function Home() {
             </label>
             <button
               type="submit"
-              className="md:col-span-2 bg-gradient-brand text-white font-semibold py-3 rounded-xl mt-2 shadow-glow-brand hover:brightness-110 transition-all"
+              className="md:col-span-2 bg-ds-accent text-ds-accent-fg font-semibold min-h-[48px] rounded-ds-md mt-2 hover:brightness-[1.08] transition-[filter] duration-ds"
             >
               Join the waitlist  <Wallet size={16} strokeWidth={2} aria-hidden="true" />
             </button>
@@ -916,7 +916,7 @@ export default function Home() {
 function Stat({ num, label }: { num: React.ReactNode; label: string }) {
   return (
     <div>
-      <div className="font-display text-3xl font-extrabold text-gold">{num}</div>
+      <div className="font-display text-ds-xl font-bold text-ds-fg tabular-nums">{num}</div>
       <div className="text-ink-tertiary text-caption">{label}</div>
     </div>
   );
@@ -924,18 +924,15 @@ function Stat({ num, label }: { num: React.ReactNode; label: string }) {
 
 /** Small tinted chip that sits above every new section title — creates
  *  a shared visual rhythm so sections don't feel arbitrarily started. */
-function SectionAnchor({ label, tone = "green" }: { label: string; tone?: "green" | "info" | "gold" }) {
-  const cls = tone === "info"
-    ? "bg-info/12 border-info/30 text-info"
-    : tone === "gold"
-      ? "bg-gold/12 border-gold/30 text-gold"
-      : "bg-ng-green/12 border-ng-green/30 text-ng-green-light";
+function SectionAnchor({ label }: { label: string; tone?: "green" | "info" | "gold" }) {
+  // Was a centred, colour-coded pill repeated above every section — the
+  // "centred hero + pill badge" pattern, three times over, in three different
+  // accents. An eyebrow label does the same job: it names the section without
+  // competing with the heading beneath it. `tone` is kept in the signature so
+  // callers don't all need editing, but it no longer changes anything.
   return (
-    <div className="text-center">
-      <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-caption font-bold uppercase tracking-widest ${cls}`}>
-        <span className="w-1 h-1 rounded-full bg-current" aria-hidden="true" />
-        {label}
-      </span>
+    <div className="text-ds-xs font-medium uppercase tracking-wide text-ds-subtle">
+      {label}
     </div>
   );
 }
@@ -945,24 +942,18 @@ interface FeatureItem { icon: LucideIcon; label: string; hint: string }
 function FeatureGroup({ tone, header, features }: {
   tone: "green" | "info"; header: string; features: FeatureItem[];
 }) {
-  const cls = tone === "info"
-    ? "border-info/25 from-info/8"
-    : "border-ng-green/25 from-ng-green/8";
-  const accent = tone === "info" ? "text-info" : "text-ng-green-light";
   return (
-    <div className={`rounded-3xl border ${cls} bg-gradient-to-br via-surface-raised to-surface-hover backdrop-blur-sm p-5 space-y-3`}>
-      <div className={`text-caption uppercase tracking-widest font-bold ${accent}`}>
+    <div className="rounded-ds-lg border border-ds-border bg-ds-raised p-5 space-y-3">
+      <div className="text-ds-xs uppercase tracking-wide font-medium text-ds-subtle">
         {header}
       </div>
       <ul className="grid gap-2">
         {features.map((f) => (
-          <li key={f.label} className="flex items-center gap-3 rounded-xl border border-outline-subtle bg-surface-base/50 p-2.5">
-            <span className="shrink-0 w-9 h-9 rounded-lg bg-surface-hover border border-outline-subtle grid place-items-center text-ink-tertiary" aria-hidden="true">
-              <f.icon size={16} strokeWidth={2} />
-            </span>
+          <li key={f.label} className="flex items-center gap-3 py-2 border-b border-ds-border last:border-0">
+            <f.icon size={16} strokeWidth={2} aria-hidden="true" className="shrink-0 text-ds-subtle" />
             <div className="min-w-0">
-              <div className="text-body-sm text-ink-primary font-semibold leading-tight">{f.label}</div>
-              <div className="text-caption text-ink-tertiary leading-tight mt-0.5">{f.hint}</div>
+              <div className="text-ds-sm text-ds-fg font-medium leading-tight">{f.label}</div>
+              <div className="text-ds-xs text-ds-subtle leading-tight mt-0.5">{f.hint}</div>
             </div>
           </li>
         ))}
@@ -974,7 +965,7 @@ function FeatureGroup({ tone, header, features }: {
 function TrustCheck({ children }: { children: React.ReactNode }) {
   return (
     <li className="flex items-start gap-2 text-body-sm text-ink-primary leading-relaxed">
-      <span className="shrink-0 mt-0.5 w-4 h-4 rounded-full bg-ng-green/20 border border-ng-green/40 grid place-items-center text-ng-green-light text-[10px] font-bold" aria-hidden="true"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
+      <span className="shrink-0 mt-0.5 w-4 h-4 rounded-full bg-ng-green/20 border border-ng-green/40 grid place-items-center text-ds-accent text-[10px] font-bold" aria-hidden="true"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
       <span>{children}</span>
     </li>
   );
@@ -989,11 +980,11 @@ interface HeroStatProps {
 
 function HeroStat({ icon, value, label, accent }: HeroStatProps) {
   const accentCls =
-    accent === "green" ? "text-ng-green-light"
+    accent === "green" ? "text-ds-accent"
     : accent === "gold"  ? "text-gold"
     : "text-[#7dd3fc]";
   return (
-    <div className="rounded-2xl border border-outline-subtle bg-surface-raised/60 backdrop-blur-sm p-3.5">
+    <div className="rounded-ds-lg border border-ds-border bg-ds-raised p-3.5">
       <div className="flex items-center gap-1.5">
         <span className={`text-body ${accentCls}`} aria-hidden="true">{icon}</span>
         <span className={`font-display text-2xl font-extrabold tabular-nums ${accentCls}`}>{value}</span>
