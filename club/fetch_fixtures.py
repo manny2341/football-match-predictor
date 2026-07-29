@@ -29,6 +29,31 @@ FIXTURES_URL = "https://www.football-data.co.uk/fixtures.csv"
 # ESPN unofficial scoreboard API. Free, no key required, well-maintained.
 # Used for leagues that football-data.co.uk's bundle doesn't cover (MLS).
 # Path segment maps to competition: "usa.1" = MLS, "mex.1" = Liga MX, etc.
+# LICENSING — known and accepted risk, reviewed 2026-07-29.
+#
+# This is ESPN's undocumented internal scoreboard endpoint. It supplies fixtures
+# for 25 of our 34 leagues, and there is no agreement covering commercial use.
+#
+# Why it stays, for now:
+#   · What we take is factual — kick-off times and team names. Facts are not
+#     copyrightable in the UK, US or Nigeria, so the exposure is a possible
+#     breach of ESPN's Terms of Use, not IP infringement. That is a
+#     cease-and-desist risk, not a damages one. This is materially different
+#     from the club crests we removed, which were copyrighted images AND
+#     registered trademarks.
+#   · No FREE licensed alternative covers the leagues we actually publish from.
+#     football-data.org's free tier is ~12 top competitions; of our in-season
+#     summer leagues it carries Brasileirao only — ARG, MEX, MLS, NOR, SWE, JPN,
+#     RUS, AUT, DNK, ROU, POL and SWZ are all paid-tier or absent.
+#
+# Exit path when this is revisited:
+#   1. Email daniel@football-data.org — one-person project, invites custom
+#      packages. Ask (a) does a paid plan permit commercial use in a paid
+#      subscription product, (b) price for the 12 leagues listed above.
+#   2. Price API-Football (api-football.com) — likely covers all 34, terms are
+#      documented, but the pricing page blocks automated fetching.
+# Replace fetch_espn_fixtures() and cross_league.py's ESPN_SCOREBOARD together;
+# they use the same endpoint.
 ESPN_SCOREBOARD_URL = (
     "http://site.api.espn.com/apis/site/v2/sports/soccer/{path}/scoreboard?dates={date_range}"
 )
