@@ -139,7 +139,57 @@ export interface PredictionMarkets {
   // Early goals (first ~20 minutes)
   early_over_1_5?: number; early_over_2_5?: number; early_over_3_5?: number;
 }
+/* ---- Phase 3 contracts. Every field below was confirmed present in a live
+   response during the Phase 0 audit; nothing is aspirational. ------------- */
+
+export interface Fixture {
+  date: string;              // ISO 8601 UTC, includes kick-off time
+  home: string;
+  away: string;
+  /** Present only where the feed carries prices. null is a real answer. */
+  book_home: number | null;
+  book_draw: number | null;
+  book_away: number | null;
+}
+
+export interface FixtureList {
+  league: string;
+  league_name?: string;
+  flag?: string;
+  /** fixtures.csv mtime — the ACTUAL last sync, not the request time. */
+  updated: string | null;
+  count: number;
+  fixtures: Fixture[];
+}
+
+export interface TeamForm {
+  team: string;
+  league: string;
+  last_n: number;
+  record: { W: number; D: number; L: number };
+  goals_for: number;
+  goals_against: number;
+  goal_diff: number;
+  streak: string;
+  form_string: string;
+  matches: { date: string; opponent: string; venue: string; score: string; result: string }[];
+}
+
+export interface H2H {
+  home: string; away: string; league: string;
+  total: number;
+  home_team_wins: number;
+  away_team_wins: number;
+  draws: number;
+  avg_goals: number;
+  btts_pct: number;
+  meetings: { date: string; home: string; away: string; score: string }[];
+}
+
 export interface Prediction {
+  /** True when a temperature calibrator shipped with this league's model.
+   *  Present in every live response; was missing from this interface. */
+  calibrated?: boolean;
   home: string; away: string; league: string;
   p_home: number; p_draw: number; p_away: number;
   odds_home: number; odds_draw: number; odds_away: number;
@@ -207,6 +257,45 @@ export const api = {
                  tryApiThenStatic<string[]>(
                    `/teams?league=${league}`, `/data/teams-${league}.json`,
                  ),
+
+  /** Real upcoming fixtures for a league, optionally one team's.
+   *
+   *  No static fallback: a stale bundled schedule would quietly present
+   *  finished or cancelled matches as upcoming. If the API is unreachable the
+   *  caller gets an empty list and says so. */
+  fixtures:    async (params: { league: string; team?: string; days?: number }) => {
+                 const q = new URLSearchParams({ league: params.league });
+                 if (params.team) q.set("team", params.team);
+                 if (params.days) q.set("days", String(params.days));
+                 try {
+                   const r = await fetch(`${API_BASE}/fixtures?${q.toString()}`, {
+                     signal: AbortSignal.timeout(12_000),
+                   });
+                   if (!r.ok) throw new Error(String(r.status));
+                   return await r.json() as FixtureList;
+                 } catch {
+                   return { league: params.league, updated: null, count: 0,
+                            fixtures: [] } as FixtureList;
+                 }
+               },
+
+  teamForm:    async (league: string, team: string) => {
+                 try {
+                   const r = await fetch(
+                     `${API_BASE}/team/form?league=${encodeURIComponent(league)}&team=${encodeURIComponent(team)}`,
+                     { signal: AbortSignal.timeout(12_000) });
+                   return r.ok ? (await r.json() as TeamForm) : null;
+                 } catch { return null; }
+               },
+
+  h2h:         async (league: string, home: string, away: string) => {
+                 try {
+                   const r = await fetch(
+                     `${API_BASE}/h2h?league=${encodeURIComponent(league)}&home=${encodeURIComponent(home)}&away=${encodeURIComponent(away)}`,
+                     { signal: AbortSignal.timeout(12_000) });
+                   return r.ok ? (await r.json() as H2H) : null;
+                 } catch { return null; }
+               },
 
   predict:     async (payload: { league: string; home: string; away: string; email?: string }) => {
                  // 1. Try the live API

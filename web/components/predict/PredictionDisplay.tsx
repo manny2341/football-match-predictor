@@ -1,0 +1,167 @@
+"use client";
+
+import type { Fixture, Prediction } from "@/lib/api";
+import { Card, CardHeader } from "@/components/ui/Card";
+import { kickoff } from "@/components/predict/FixturePicker";
+import { Target } from "lucide-react";
+
+/**
+ * The prediction itself, stated unambiguously.
+ *
+ * Design notes, all of them corrections to the previous screen:
+ *  · The outcome is named in words ("Draw most likely, 43%") before any bar or
+ *    number. A 43/31/26 split shown only as three bars leaves the reader to
+ *    infer the call.
+ *  · All three probabilities are always visible. Showing only the favourite
+ *    hides that the model is close to a coin-flip on many fixtures.
+ *  · The most likely SCORELINE is shown with its own probability, because
+ *    "1-1" at 14% is routinely misread as a confident forecast.
+ *  · Model fair odds are labelled as such and never presented as a price you
+ *    can get. Where the fixture carries real book odds they sit beside them,
+ *    clearly attributed; where it doesn't, that row is absent.
+ */
+const pct = (v: number) => `${(v * 100).toFixed(0)}%`;
+
+function OutcomeBar({ h, d, a, home, away }: { h: number; d: number; a: number; home: string; away: string }) {
+  const seg = [
+    { k: "h", v: h, label: `${home} win`, cls: "bg-ds-accent" },
+    { k: "d", v: d, label: "Draw", cls: "bg-ds-push" },
+    { k: "a", v: a, label: `${away} win`, cls: "bg-ds-info" },
+  ];
+  return (
+    <div>
+      <div
+        className="flex h-2.5 rounded-ds-full overflow-hidden bg-ds-inset"
+        role="img"
+        aria-label={`${home} win ${pct(h)}, draw ${pct(d)}, ${away} win ${pct(a)}`}
+      >
+        {seg.map((s) => (
+          <div key={s.k} className={s.cls} style={{ width: `${s.v * 100}%` }} />
+        ))}
+      </div>
+      <dl className="mt-3 grid grid-cols-3 gap-2">
+        {seg.map((s) => (
+          <div key={s.k}>
+            <dt className="flex items-center gap-1.5 text-ds-xs text-ds-subtle truncate">
+              <span className={`w-2 h-2 rounded-ds-sm shrink-0 ${s.cls}`} aria-hidden="true" />
+              {s.label}
+            </dt>
+            <dd className="mt-0.5 text-ds-lg font-bold tabular-nums text-ds-fg">{pct(s.v)}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+export function PredictionDisplay({
+  fixture,
+  leagueName,
+  pred,
+}: {
+  fixture: Fixture;
+  leagueName: string;
+  pred: Prediction;
+}) {
+  const k = kickoff(fixture.date);
+  const outcomes: [string, number][] = [
+    [`${pred.home} to win`, pred.p_home],
+    ["Draw", pred.p_draw],
+    [`${pred.away} to win`, pred.p_away],
+  ];
+  const [topLabel, topProb] = outcomes.reduce((a, b) => (b[1] > a[1] ? b : a));
+  const score = pred.most_likely_score;
+  const scoreProb = pred.top_scores?.find((s) => s.h === score.home && s.a === score.away)?.p;
+
+  return (
+    <Card as="section">
+      <CardHeader
+        title="Model prediction"
+        icon={Target}
+        meta={pred.calibrated ? "calibrated" : undefined}
+      />
+
+      {/* Restate the fixture in full. The sticky bar can scroll under a
+          browser chrome on mobile, and this block is what gets screenshotted
+          and shared — it has to stand alone. */}
+      <p className="text-ds-xs text-ds-subtle">
+        {leagueName} · {k.full} kick-off
+      </p>
+      <h3 className="mt-0.5 text-ds-lg font-semibold text-ds-fg">
+        {fixture.home} <span className="text-ds-subtle font-normal">v</span> {fixture.away}
+      </h3>
+
+      <div className="mt-4 rounded-ds-md border border-ds-border bg-ds-inset p-4">
+        <div className="text-ds-xs font-medium uppercase tracking-wide text-ds-subtle">
+          Most likely outcome
+        </div>
+        <div className="mt-1 flex items-baseline gap-2 flex-wrap">
+          <span className="text-ds-xl font-bold text-ds-fg">{topLabel}</span>
+          <span className="text-ds-lg font-bold tabular-nums text-ds-accent">{pct(topProb)}</span>
+        </div>
+        <p className="mt-1.5 text-ds-xs text-ds-subtle">
+          {/* Spelling out the complement is the single most useful sentence on
+              this screen: it converts a percentage into an expectation. */}
+          That means it does <b>not</b> happen roughly {Math.round((1 - topProb) * 100)} times in 100.
+        </p>
+      </div>
+
+      <div className="mt-4">
+        <OutcomeBar
+          h={pred.p_home}
+          d={pred.p_draw}
+          a={pred.p_away}
+          home={pred.home}
+          away={pred.away}
+        />
+      </div>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="rounded-ds-md border border-ds-border p-3">
+          <div className="text-ds-xs font-medium uppercase tracking-wide text-ds-subtle">
+            Most likely scoreline
+          </div>
+          <div className="mt-1 flex items-baseline gap-2">
+            <span className="text-ds-lg font-bold tabular-nums text-ds-fg">
+              {score.home}–{score.away}
+            </span>
+            {scoreProb !== undefined && (
+              <span className="text-ds-xs text-ds-subtle tabular-nums">{pct(scoreProb)} likely</span>
+            )}
+          </div>
+          <div className="mt-1 text-ds-xs text-ds-subtle tabular-nums">
+            Expected goals {pred.lambda_home.toFixed(2)} – {pred.lambda_away.toFixed(2)}
+          </div>
+        </div>
+
+        <div className="rounded-ds-md border border-ds-border p-3">
+          <div className="text-ds-xs font-medium uppercase tracking-wide text-ds-subtle">
+            Model fair odds
+          </div>
+          <div className="mt-1 grid grid-cols-3 gap-2 text-ds-sm tabular-nums text-ds-fg">
+            <span>{pred.odds_home.toFixed(2)}</span>
+            <span>{pred.odds_draw.toFixed(2)}</span>
+            <span>{pred.odds_away.toFixed(2)}</span>
+          </div>
+          {fixture.book_home && fixture.book_draw && fixture.book_away ? (
+            <>
+              <div className="mt-2 text-ds-xs text-ds-subtle">Bookmaker close</div>
+              <div className="mt-0.5 grid grid-cols-3 gap-2 text-ds-sm tabular-nums text-ds-muted">
+                <span>{fixture.book_home.toFixed(2)}</span>
+                <span>{fixture.book_draw.toFixed(2)}</span>
+                <span>{fixture.book_away.toFixed(2)}</span>
+              </div>
+            </>
+          ) : (
+            <div className="mt-2 text-ds-xs text-ds-subtle">
+              No bookmaker price in our feed for this fixture.
+            </div>
+          )}
+          <p className="mt-2 text-ds-xs text-ds-subtle">
+            Fair odds are 1 ÷ probability. They are not a price you can bet at.
+          </p>
+        </div>
+      </div>
+    </Card>
+  );
+}

@@ -2,7 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { api, PredictLimitReachedError, type League, type Prediction } from "@/lib/api";
+import { api, PredictLimitReachedError, type League, type Prediction,
+         type Fixture, type FixtureList, type TeamForm, type H2H } from "@/lib/api";
+import { eloFor, type EloPair } from "@/lib/elo";
+import { FixturePicker, SelectedFixtureBar } from "@/components/predict/FixturePicker";
+import { PredictionDisplay } from "@/components/predict/PredictionDisplay";
+import { ReasoningPanel } from "@/components/predict/ReasoningPanel";
+import { Button } from "@/components/ui/Button";
 import { teamInjuries, goalscorerProbs, type InjuryEntry } from "@/lib/playerProps";
 import { useSession } from "@/lib/useSession";
 
@@ -36,6 +42,18 @@ export default function PredictPage() {
   const [injuries, setInjuries] = useState<{ home: InjuryEntry[]; away: InjuryEntry[] } | null>(null);
   const [scorers, setScorers] = useState<{ home: {name: string; prob: number; per90: number}[]; away: {name: string; prob: number; per90: number}[] } | null>(null);
   const [meQuota, setMeQuota] = useState<MeQuota | null>(null);
+  // Phase 3: selection is now grounded in real scheduled fixtures.
+  const [teamFilter, setTeamFilter] = useState("");
+  const [fixtureList, setFixtureList] = useState<FixtureList | null>(null);
+  const [fixturesLoading, setFixturesLoading] = useState(false);
+  const [fixture, setFixture] = useState<Fixture | null>(null);
+  // Reasoning inputs — each independently nullable so a missing one is simply
+  // not rendered rather than blocking the panel.
+  const [homeForm, setHomeForm] = useState<TeamForm | null>(null);
+  const [awayForm, setAwayForm] = useState<TeamForm | null>(null);
+  const [h2h, setH2h] = useState<H2H | null>(null);
+  const [elo, setElo] = useState<EloPair | null>(null);
+  const [reasonLoading, setReasonLoading] = useState(false);
 
   useEffect(() => { api.leagues().then(setLeagues).catch(() => {}); }, []);
 
@@ -63,15 +81,49 @@ export default function PredictPage() {
     }).catch(() => setTeams([]));
   }, [league, leagues]);
 
+  // Load real fixtures whenever the league or team filter changes. Clearing
+  // the selection is deliberate: a fixture from the previous league must never
+  // stay pinned while a different competition's list is on screen.
+  useEffect(() => {
+    if (!league) return;
+    const meta = leagues.find((l) => l.code === league);
+    if (meta?.coming_soon) { setFixtureList(null); return; }
+    setFixturesLoading(true);
+    setFixture(null); setPred(null);
+    api.fixtures({ league, team: teamFilter || undefined, days: 30 })
+      .then(setFixtureList)
+      .finally(() => setFixturesLoading(false));
+  }, [league, teamFilter, leagues]);
+
+  // Reasoning inputs for the chosen fixture. Each settles independently so one
+  // failure (e.g. a league with no Elo export) doesn't blank the whole panel.
+  useEffect(() => {
+    if (!fixture) {
+      setHomeForm(null); setAwayForm(null); setH2h(null); setElo(null);
+      return;
+    }
+    setReasonLoading(true);
+    Promise.allSettled([
+      api.teamForm(league, fixture.home),
+      api.teamForm(league, fixture.away),
+      api.h2h(league, fixture.home, fixture.away),
+      eloFor(league, fixture.home, fixture.away),
+    ]).then(([hf, af, hh, el]) => {
+      setHomeForm(hf.status === "fulfilled" ? hf.value : null);
+      setAwayForm(af.status === "fulfilled" ? af.value : null);
+      setH2h(hh.status === "fulfilled" ? hh.value : null);
+      setElo(el.status === "fulfilled" ? el.value : null);
+    }).finally(() => setReasonLoading(false));
+  }, [fixture, league]);
+
   const selectedMeta = leagues.find((l) => l.code === league);
   const isComingSoon = !!selectedMeta?.coming_soon;
   const availableLeagues = leagues.filter((l) => !l.coming_soon);
   const upcomingLeagues = leagues.filter((l) => l.coming_soon);
 
   async function predict() {
-    if (!home || !away || home === away) {
-      setError("Pick two different teams."); return;
-    }
+    if (!fixture) { setError("Choose a fixture first."); return; }
+    const home = fixture.home, away = fixture.away;
     setLoading(true); setError(null); setLimitInfo(null); setInjuries(null); setScorers(null);
     try {
       const p = await api.predict({ league, home, away, email: user?.email });
@@ -100,51 +152,49 @@ export default function PredictPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold mb-1">🎯 Match Predictor</h1>
-      <p className="text-neutral-400 text-sm mb-6">
-        {availableLeagues.length} leagues live · {upcomingLeagues.length} more on the roadmap.
-      </p>
+    <div className="max-w-3xl mx-auto px-4 py-8 space-y-5">
+      {/* The chosen fixture stays pinned while everything below is read or
+          re-run, so the user can never lose track of which match this is. */}
+      {fixture && (
+        <SelectedFixtureBar
+          fixture={fixture}
+          leagueName={selectedMeta?.name || league}
+          flag={selectedMeta?.flag}
+          onChange={() => { setFixture(null); setPred(null); }}
+        />
+      )}
 
-      <div className="card p-6 grid md:grid-cols-4 gap-3">
-        <select value={league} onChange={(e) => setLeague(e.target.value)}
-          className="bg-bg-dark border border-bg-border rounded-md px-3 py-2 text-sm">
-          <optgroup label="Available now">
-            {availableLeagues.map((l) => (
-              <option key={l.code} value={l.code}>{l.flag} {l.name}</option>
-            ))}
-          </optgroup>
-          {upcomingLeagues.length > 0 && (
-            <optgroup label="🚧 Coming soon — vote via feedback">
-              {upcomingLeagues.map((l) => (
-                <option key={l.code} value={l.code}>{l.flag} {l.name} · coming soon</option>
-              ))}
-            </optgroup>
-          )}
-        </select>
-        <select value={home} onChange={(e) => setHome(e.target.value)}
-          disabled={isComingSoon}
-          className="bg-bg-dark border border-bg-border rounded-md px-3 py-2 text-sm disabled:opacity-50">
-          {teams.length > 0
-            ? teams.map((t) => (<option key={t} value={t}>{t}</option>))
-            : <option>{isComingSoon ? "Coming soon" : "—"}</option>}
-        </select>
-        <select value={away} onChange={(e) => setAway(e.target.value)}
-          disabled={isComingSoon}
-          className="bg-bg-dark border border-bg-border rounded-md px-3 py-2 text-sm disabled:opacity-50">
-          {teams.length > 0
-            ? teams.map((t) => (<option key={t} value={t}>{t}</option>))
-            : <option>{isComingSoon ? "Coming soon" : "—"}</option>}
-        </select>
-        <button onClick={predict}
-          disabled={isComingSoon || loading}
-          className="bg-ng-green hover:bg-ng-green-light font-semibold rounded-md disabled:bg-surface-hover disabled:text-ink-tertiary disabled:cursor-not-allowed">
-          {loading ? "…" : "Predict"}
-        </button>
-      </div>
+      <header>
+        <h1 className="text-ds-xl font-bold text-ds-fg">Match predictor</h1>
+        <p className="mt-1 text-ds-sm text-ds-muted">
+          Pick a scheduled fixture and see what the model makes of it.
+        </p>
+      </header>
+
+      {!fixture && (
+        <FixturePicker
+          leagues={availableLeagues}
+          league={league}
+          onLeague={setLeague}
+          teams={teams}
+          team={teamFilter}
+          onTeam={setTeamFilter}
+          list={fixtureList}
+          loading={fixturesLoading}
+          onSelect={(f) => { setFixture(f); setPred(null); setError(null); }}
+          selected={fixture}
+        />
+      )}
+
+      {fixture && !pred && (
+        <Button variant="primary" size="lg" fullWidth onClick={predict} disabled={loading}>
+          {loading ? "Running the model…" : `Predict ${fixture.home} v ${fixture.away}`}
+        </Button>
+      )}
+
       {isComingSoon && (
-        <div className="mt-4 bg-gold/10 border border-gold/40 text-gold text-sm px-4 py-3 rounded-lg">
-          🚧 <b>{selectedMeta?.name}</b> isn't live yet — vote for it in the feedback form and I'll prioritise it.
+        <div className="rounded-ds-md border border-ds-warn/40 bg-ds-warn/10 px-4 py-3 text-ds-sm text-ds-fg">
+          <b>{selectedMeta?.name}</b> isn&apos;t live yet — vote for it in the feedback form.
         </div>
       )}
       {error && <div className="mt-4 text-red-400 text-sm">{error}</div>}
@@ -237,25 +287,31 @@ export default function PredictPage() {
               </Link>
             </div>
           )}
-          <div className="grid md:grid-cols-3 gap-3">
-            <MetricCard label={`${pred.home} win`} value={pct(pred.p_home)} sub={`@ ${pred.odds_home}`} />
-            <MetricCard label="Draw" value={pct(pred.p_draw)} sub={`@ ${pred.odds_draw}`} />
-            <MetricCard label={`${pred.away} win`} value={pct(pred.p_away)} sub={`@ ${pred.odds_away}`} />
-          </div>
+          <PredictionDisplay
+            fixture={fixture!}
+            leagueName={selectedMeta?.name || league}
+            pred={pred}
+          />
 
-          <div className="card p-4 text-center">
-            Most likely score: <span className="font-bold text-lg">
-              {pred.home} {pred.most_likely_score.home}–{pred.most_likely_score.away} {pred.away}
-            </span>
-          </div>
+          <ReasoningPanel
+            homeName={pred.home}
+            awayName={pred.away}
+            homeForm={homeForm}
+            awayForm={awayForm}
+            h2h={h2h}
+            elo={elo}
+            loading={reasonLoading}
+          />
 
+          {/* Correct-score distribution kept — top_scores is confirmed data. */}
           <section>
-            <h3 className="text-lg font-semibold mb-2">🎯 Top 5 correct scores</h3>
-            <div className="grid grid-cols-5 gap-2 text-sm">
-              {pred.top_scores.map((s) => (
-                <div key={`${s.h}-${s.a}`} className="card p-3 text-center">
-                  <div className="font-mono text-lg">{s.h}–{s.a}</div>
-                  <div className="text-neutral-500 text-xs">{pct(s.p)}</div>
+            <h3 className="text-ds-sm font-semibold text-ds-fg mb-2">Most likely scorelines</h3>
+            <div className="grid grid-cols-5 gap-2">
+              {pred.top_scores.map((sc) => (
+                <div key={`${sc.h}-${sc.a}`}
+                     className="rounded-ds-md border border-ds-border bg-ds-raised p-3 text-center">
+                  <div className="text-ds-base font-bold tabular-nums text-ds-fg">{sc.h}–{sc.a}</div>
+                  <div className="text-ds-xs text-ds-subtle tabular-nums">{pct(sc.p)}</div>
                 </div>
               ))}
             </div>

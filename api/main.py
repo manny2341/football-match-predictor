@@ -147,6 +147,87 @@ def leagues() -> list[dict]:
     ]
 
 
+@app.get("/fixtures")
+@limiter.limit("120/minute")
+def fixtures(request: Request, league: str, team: str | None = None,
+             days: int = 30, limit: int = 60) -> dict:
+    """Upcoming fixtures for a league, optionally filtered to one team.
+
+    Added for the fixture-selection flow. Nothing exposed a real fixture list
+    before: /picks returns the model's tier-limited SELECTIONS, not the
+    schedule, so a user could only ever predict on pairings the ranker had
+    already chosen — or on arbitrary team-vs-team combinations that may not be
+    scheduled at all.
+
+    `updated` is the fixtures.csv modification time, i.e. the actual last sync
+    with the upstream feed. It is deliberately not "now" and not a build
+    constant: a freshness label that always reads "just now" is worse than
+    none, because it tells the user data is current when it may be days old.
+
+    Reads a file the ingest pipeline already writes. No prediction logic here.
+    """
+    from pathlib import Path
+    from datetime import datetime, timezone
+    from club.leagues import league_data_dir
+
+    code = league.strip().upper()
+    if code not in LEAGUES:
+        raise HTTPException(404, detail=f"unknown league {code}")
+
+    club_root = Path(__file__).resolve().parents[1] / "club"
+    path = league_data_dir(code, club_root) / "fixtures.csv"
+    if not path.exists():
+        return {"league": code, "updated": None, "count": 0, "fixtures": [],
+                "reason": "no fixture feed for this league yet"}
+
+    updated = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).isoformat(timespec="seconds")
+    try:
+        df = pd.read_csv(path)
+    except Exception as e:
+        raise HTTPException(500, detail=f"could not read fixtures: {e}")
+    if df.empty or "Date" not in df.columns:
+        return {"league": code, "updated": updated, "count": 0, "fixtures": []}
+
+    df["Date"] = pd.to_datetime(df["Date"], errors="coerce", utc=True)
+    now = pd.Timestamp.utcnow()
+    horizon = now + pd.Timedelta(days=max(1, min(days, 120)))
+    df = df[df["Date"].notna() & (df["Date"] >= now.normalize()) & (df["Date"] <= horizon)]
+    # Already-played rows carry a score; the fixture list must exclude them.
+    if "FTHG" in df.columns:
+        df = df[df["FTHG"].isna()]
+    if team:
+        t = team.strip().lower()
+        df = df[(df["HomeTeam"].astype(str).str.lower() == t)
+                | (df["AwayTeam"].astype(str).str.lower() == t)]
+    df = df.sort_values("Date").head(max(1, min(limit, 200)))
+
+    def _odds(row, k):
+        v = row.get(k)
+        try:
+            f = float(v)
+            return f if f > 0 else None
+        except (TypeError, ValueError):
+            return None
+
+    out = []
+    for _, r in df.iterrows():
+        out.append({
+            "date": r["Date"].isoformat(),
+            "home": r["HomeTeam"],
+            "away": r["AwayTeam"],
+            # Present only where the feed carries them (European bundle).
+            # Absent is absent — no placeholder.
+            "book_home": _odds(r, "B365H"),
+            "book_draw": _odds(r, "B365D"),
+            "book_away": _odds(r, "B365A"),
+        })
+    info = LEAGUES[code]
+    return {
+        "league": code, "league_name": info["name"], "flag": info["flag"],
+        "updated": updated, "count": len(out), "fixtures": out,
+    }
+
+
 @app.get("/leagues/live")
 @limiter.limit("120/minute")   # cheap endpoint but banner polls it on every page load
 def leagues_live(request: Request) -> dict:
