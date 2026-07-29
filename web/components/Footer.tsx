@@ -130,6 +130,24 @@ export function Footer() {
             performance does not predict future results. Any bet you place is your
             own decision and your own risk.
           </p>
+          {/* Data attribution. football-data.co.uk imposes no usage terms and
+              publishes none, but it acknowledges its own sources by convention
+              and supplies the entire historical dataset behind this product —
+              crediting it is the norm and costs nothing. */}
+          <p>
+            <b className="text-ink-secondary">Data.</b>{" "}
+            Historical results and bookmaker odds from{" "}
+            <a
+              href="https://www.football-data.co.uk/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-ng-green-light underline underline-offset-2"
+            >
+              Football-Data.co.uk
+            </a>
+            . Player availability from the Fantasy Premier League API. Neither is
+            affiliated with, nor endorses, BankerAI.
+          </p>
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="inline-flex items-center gap-1.5 font-semibold text-ink-secondary">
               <ShieldAlert size={13} strokeWidth={2} aria-hidden="true" />
