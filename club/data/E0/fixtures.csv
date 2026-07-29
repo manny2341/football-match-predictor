@@ -1,81 +1,81 @@
-Date,HomeTeam,AwayTeam,Predictable
-2026-08-21 19:00:00+00:00,Arsenal,Coventry,False
-2026-08-22 11:30:00+00:00,Hull,Man United,True
-2026-08-22 14:00:00+00:00,Everton,Crystal Palace,True
-2026-08-22 14:00:00+00:00,Ipswich,Sunderland,True
-2026-08-22 14:00:00+00:00,Nott'm Forest,Leeds,True
-2026-08-22 16:30:00+00:00,Brentford,Tottenham,True
-2026-08-23 13:00:00+00:00,Brighton,Aston Villa,True
-2026-08-23 13:00:00+00:00,Man City,Bournemouth,True
-2026-08-23 15:30:00+00:00,Newcastle,Liverpool,True
-2026-08-24 19:00:00+00:00,Fulham,Chelsea,True
-2026-08-28 19:00:00+00:00,Crystal Palace,Man City,True
-2026-08-29 11:30:00+00:00,Liverpool,Nott'm Forest,True
-2026-08-29 14:00:00+00:00,Bournemouth,Everton,True
-2026-08-29 14:00:00+00:00,Coventry,Hull,False
-2026-08-29 16:30:00+00:00,Tottenham,Newcastle,True
-2026-08-30 13:00:00+00:00,Chelsea,Brighton,True
-2026-08-30 13:00:00+00:00,Leeds,Brentford,True
-2026-08-30 13:00:00+00:00,Sunderland,Fulham,True
-2026-08-30 15:30:00+00:00,Man United,Ipswich,True
-2026-08-31 19:00:00+00:00,Aston Villa,Arsenal,True
-2026-09-04 19:00:00+00:00,Ipswich,Liverpool,True
-2026-09-05 11:30:00+00:00,Newcastle,Bournemouth,True
-2026-09-05 14:00:00+00:00,Brentford,Sunderland,True
-2026-09-05 14:00:00+00:00,Brighton,Leeds,True
-2026-09-05 14:00:00+00:00,Fulham,Crystal Palace,True
-2026-09-05 14:00:00+00:00,Man City,Coventry,False
-2026-09-05 14:00:00+00:00,Nott'm Forest,Tottenham,True
-2026-09-05 16:30:00+00:00,Hull,Aston Villa,True
-2026-09-06 13:00:00+00:00,Everton,Man United,True
-2026-09-06 15:30:00+00:00,Arsenal,Chelsea,True
-2026-09-12 14:00:00+00:00,Bournemouth,Brentford,True
-2026-09-12 14:00:00+00:00,Aston Villa,Nott'm Forest,True
-2026-09-12 14:00:00+00:00,Chelsea,Hull,True
-2026-09-12 14:00:00+00:00,Crystal Palace,Ipswich,True
-2026-09-12 14:00:00+00:00,Liverpool,Fulham,True
-2026-09-12 16:30:00+00:00,Tottenham,Everton,True
-2026-09-12 19:00:00+00:00,Sunderland,Arsenal,True
-2026-09-13 13:00:00+00:00,Coventry,Brighton,False
-2026-09-13 15:30:00+00:00,Man United,Man City,True
-2026-09-14 19:00:00+00:00,Leeds,Newcastle,True
-2026-09-18 19:00:00+00:00,Brentford,Chelsea,True
-2026-09-19 11:30:00+00:00,Tottenham,Aston Villa,True
-2026-09-19 14:00:00+00:00,Brighton,Arsenal,True
-2026-09-19 14:00:00+00:00,Everton,Ipswich,True
-2026-09-19 14:00:00+00:00,Leeds,Crystal Palace,True
-2026-09-19 14:00:00+00:00,Man City,Sunderland,True
-2026-09-19 14:00:00+00:00,Newcastle,Hull,True
-2026-09-19 16:30:00+00:00,Nott'm Forest,Coventry,False
-2026-09-20 13:00:00+00:00,Bournemouth,Liverpool,True
-2026-09-20 15:30:00+00:00,Fulham,Man United,True
-2026-10-10 14:00:00+00:00,Man United,Tottenham,True
-2026-10-10 14:00:00+00:00,Liverpool,Man City,True
-2026-10-10 14:00:00+00:00,Ipswich,Fulham,True
-2026-10-10 14:00:00+00:00,Hull,Everton,True
-2026-10-10 14:00:00+00:00,Sunderland,Brighton,True
-2026-10-10 14:00:00+00:00,Coventry,Newcastle,False
-2026-10-10 14:00:00+00:00,Chelsea,Bournemouth,True
-2026-10-10 14:00:00+00:00,Aston Villa,Brentford,True
-2026-10-10 14:00:00+00:00,Arsenal,Leeds,True
-2026-10-10 14:00:00+00:00,Crystal Palace,Nott'm Forest,True
-2026-10-17 14:00:00+00:00,Tottenham,Coventry,False
-2026-10-17 14:00:00+00:00,Nott'm Forest,Arsenal,True
-2026-10-17 14:00:00+00:00,Man City,Ipswich,True
-2026-10-17 14:00:00+00:00,Leeds,Man United,True
-2026-10-17 14:00:00+00:00,Newcastle,Aston Villa,True
-2026-10-17 14:00:00+00:00,Everton,Chelsea,True
-2026-10-17 14:00:00+00:00,Brighton,Crystal Palace,True
-2026-10-17 14:00:00+00:00,Brentford,Liverpool,True
-2026-10-17 14:00:00+00:00,Bournemouth,Sunderland,True
-2026-10-17 14:00:00+00:00,Fulham,Hull,True
-2026-10-24 14:00:00+00:00,Man United,Bournemouth,True
-2026-10-24 14:00:00+00:00,Arsenal,Everton,True
-2026-10-24 14:00:00+00:00,Aston Villa,Man City,True
-2026-10-24 14:00:00+00:00,Chelsea,Tottenham,True
-2026-10-24 14:00:00+00:00,Coventry,Fulham,False
-2026-10-24 14:00:00+00:00,Crystal Palace,Newcastle,True
-2026-10-24 14:00:00+00:00,Hull,Brentford,True
-2026-10-24 14:00:00+00:00,Ipswich,Nott'm Forest,True
-2026-10-24 14:00:00+00:00,Liverpool,Brighton,True
-2026-10-24 14:00:00+00:00,Sunderland,Leeds,True
+Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams
+2026-08-21 19:00:00+00:00,Arsenal,Coventry,False,Coventry
+2026-08-22 11:30:00+00:00,Hull,Man United,True,
+2026-08-22 14:00:00+00:00,Everton,Crystal Palace,True,
+2026-08-22 14:00:00+00:00,Ipswich,Sunderland,True,
+2026-08-22 14:00:00+00:00,Nott'm Forest,Leeds,True,
+2026-08-22 16:30:00+00:00,Brentford,Tottenham,True,
+2026-08-23 13:00:00+00:00,Brighton,Aston Villa,True,
+2026-08-23 13:00:00+00:00,Man City,Bournemouth,True,
+2026-08-23 15:30:00+00:00,Newcastle,Liverpool,True,
+2026-08-24 19:00:00+00:00,Fulham,Chelsea,True,
+2026-08-28 19:00:00+00:00,Crystal Palace,Man City,True,
+2026-08-29 11:30:00+00:00,Liverpool,Nott'm Forest,True,
+2026-08-29 14:00:00+00:00,Bournemouth,Everton,True,
+2026-08-29 14:00:00+00:00,Coventry,Hull,False,Coventry
+2026-08-29 16:30:00+00:00,Tottenham,Newcastle,True,
+2026-08-30 13:00:00+00:00,Chelsea,Brighton,True,
+2026-08-30 13:00:00+00:00,Leeds,Brentford,True,
+2026-08-30 13:00:00+00:00,Sunderland,Fulham,True,
+2026-08-30 15:30:00+00:00,Man United,Ipswich,True,
+2026-08-31 19:00:00+00:00,Aston Villa,Arsenal,True,
+2026-09-04 19:00:00+00:00,Ipswich,Liverpool,True,
+2026-09-05 11:30:00+00:00,Newcastle,Bournemouth,True,
+2026-09-05 14:00:00+00:00,Brentford,Sunderland,True,
+2026-09-05 14:00:00+00:00,Brighton,Leeds,True,
+2026-09-05 14:00:00+00:00,Fulham,Crystal Palace,True,
+2026-09-05 14:00:00+00:00,Man City,Coventry,False,Coventry
+2026-09-05 14:00:00+00:00,Nott'm Forest,Tottenham,True,
+2026-09-05 16:30:00+00:00,Hull,Aston Villa,True,
+2026-09-06 13:00:00+00:00,Everton,Man United,True,
+2026-09-06 15:30:00+00:00,Arsenal,Chelsea,True,
+2026-09-12 14:00:00+00:00,Bournemouth,Brentford,True,
+2026-09-12 14:00:00+00:00,Aston Villa,Nott'm Forest,True,
+2026-09-12 14:00:00+00:00,Chelsea,Hull,True,
+2026-09-12 14:00:00+00:00,Crystal Palace,Ipswich,True,
+2026-09-12 14:00:00+00:00,Liverpool,Fulham,True,
+2026-09-12 16:30:00+00:00,Tottenham,Everton,True,
+2026-09-12 19:00:00+00:00,Sunderland,Arsenal,True,
+2026-09-13 13:00:00+00:00,Coventry,Brighton,False,Coventry
+2026-09-13 15:30:00+00:00,Man United,Man City,True,
+2026-09-14 19:00:00+00:00,Leeds,Newcastle,True,
+2026-09-18 19:00:00+00:00,Brentford,Chelsea,True,
+2026-09-19 11:30:00+00:00,Tottenham,Aston Villa,True,
+2026-09-19 14:00:00+00:00,Brighton,Arsenal,True,
+2026-09-19 14:00:00+00:00,Everton,Ipswich,True,
+2026-09-19 14:00:00+00:00,Leeds,Crystal Palace,True,
+2026-09-19 14:00:00+00:00,Man City,Sunderland,True,
+2026-09-19 14:00:00+00:00,Newcastle,Hull,True,
+2026-09-19 16:30:00+00:00,Nott'm Forest,Coventry,False,Coventry
+2026-09-20 13:00:00+00:00,Bournemouth,Liverpool,True,
+2026-09-20 15:30:00+00:00,Fulham,Man United,True,
+2026-10-10 14:00:00+00:00,Man United,Tottenham,True,
+2026-10-10 14:00:00+00:00,Liverpool,Man City,True,
+2026-10-10 14:00:00+00:00,Ipswich,Fulham,True,
+2026-10-10 14:00:00+00:00,Hull,Everton,True,
+2026-10-10 14:00:00+00:00,Sunderland,Brighton,True,
+2026-10-10 14:00:00+00:00,Coventry,Newcastle,False,Coventry
+2026-10-10 14:00:00+00:00,Chelsea,Bournemouth,True,
+2026-10-10 14:00:00+00:00,Aston Villa,Brentford,True,
+2026-10-10 14:00:00+00:00,Arsenal,Leeds,True,
+2026-10-10 14:00:00+00:00,Crystal Palace,Nott'm Forest,True,
+2026-10-17 14:00:00+00:00,Tottenham,Coventry,False,Coventry
+2026-10-17 14:00:00+00:00,Nott'm Forest,Arsenal,True,
+2026-10-17 14:00:00+00:00,Man City,Ipswich,True,
+2026-10-17 14:00:00+00:00,Leeds,Man United,True,
+2026-10-17 14:00:00+00:00,Newcastle,Aston Villa,True,
+2026-10-17 14:00:00+00:00,Everton,Chelsea,True,
+2026-10-17 14:00:00+00:00,Brighton,Crystal Palace,True,
+2026-10-17 14:00:00+00:00,Brentford,Liverpool,True,
+2026-10-17 14:00:00+00:00,Bournemouth,Sunderland,True,
+2026-10-17 14:00:00+00:00,Fulham,Hull,True,
+2026-10-24 14:00:00+00:00,Man United,Bournemouth,True,
+2026-10-24 14:00:00+00:00,Arsenal,Everton,True,
+2026-10-24 14:00:00+00:00,Aston Villa,Man City,True,
+2026-10-24 14:00:00+00:00,Chelsea,Tottenham,True,
+2026-10-24 14:00:00+00:00,Coventry,Fulham,False,Coventry
+2026-10-24 14:00:00+00:00,Crystal Palace,Newcastle,True,
+2026-10-24 14:00:00+00:00,Hull,Brentford,True,
+2026-10-24 14:00:00+00:00,Ipswich,Nott'm Forest,True,
+2026-10-24 14:00:00+00:00,Liverpool,Brighton,True,
+2026-10-24 14:00:00+00:00,Sunderland,Leeds,True,

@@ -1,91 +1,91 @@
-Date,HomeTeam,AwayTeam,Predictable
-2026-08-08 18:45:00+00:00,Boulogne,Nancy,True
-2026-08-08 18:45:00+00:00,Clermont,Reims,True
-2026-08-08 18:45:00+00:00,Dunkerque,Grenoble,True
-2026-08-08 18:45:00+00:00,Metz,Guingamp,True
-2026-08-08 18:45:00+00:00,Montpellier,Dijon,True
-2026-08-08 18:45:00+00:00,Nantes,Red Star,False
-2026-08-08 18:45:00+00:00,Pau FC,Annecy,True
-2026-08-08 18:45:00+00:00,Rodez,Laval,True
-2026-08-08 18:45:00+00:00,Sochaux,St Etienne,True
-2026-08-14 18:45:00+00:00,Laval,Nantes,False
-2026-08-14 18:45:00+00:00,Reims,Dunkerque,True
-2026-08-14 18:45:00+00:00,St Etienne,Clermont,True
-2026-08-14 18:45:00+00:00,Red Star,Sochaux,True
-2026-08-14 18:45:00+00:00,Annecy,Rodez,True
-2026-08-14 18:45:00+00:00,Grenoble,Metz,True
-2026-08-14 18:45:00+00:00,Dijon,Pau FC,True
-2026-08-14 18:45:00+00:00,Nancy,Montpellier,True
-2026-08-14 18:45:00+00:00,Guingamp,Boulogne,True
-2026-08-21 18:00:00+00:00,Sochaux,Guingamp,True
-2026-08-21 18:00:00+00:00,Dunkerque,Montpellier,True
-2026-08-21 18:00:00+00:00,Pau FC,Nancy,True
-2026-08-21 18:00:00+00:00,Boulogne,Red Star,True
-2026-08-21 18:00:00+00:00,Clermont,Dijon,True
-2026-08-22 12:00:00+00:00,Metz,Laval,True
-2026-08-22 12:00:00+00:00,Nantes,Rodez,False
-2026-08-22 18:00:00+00:00,St Etienne,Grenoble,True
-2026-08-24 18:45:00+00:00,Reims,Annecy,True
-2026-08-28 18:00:00+00:00,Rodez,Pau FC,True
-2026-08-28 18:00:00+00:00,Nancy,Dunkerque,True
-2026-08-28 18:00:00+00:00,Clermont,Sochaux,True
-2026-08-28 18:00:00+00:00,Montpellier,Boulogne,True
-2026-08-28 18:00:00+00:00,Laval,Grenoble,True
-2026-08-29 12:00:00+00:00,Red Star,Reims,True
-2026-08-29 12:00:00+00:00,Annecy,Metz,True
-2026-08-29 18:00:00+00:00,Guingamp,Nantes,False
-2026-08-31 18:45:00+00:00,Dijon,St Etienne,True
-2026-09-04 18:00:00+00:00,Boulogne,Dijon,True
-2026-09-04 18:00:00+00:00,Dunkerque,Clermont,True
-2026-09-04 18:00:00+00:00,Grenoble,Annecy,True
-2026-09-04 18:00:00+00:00,Pau FC,Sochaux,True
-2026-09-04 18:00:00+00:00,Laval,Red Star,True
-2026-09-05 12:00:00+00:00,Reims,Guingamp,True
-2026-09-05 12:00:00+00:00,Metz,Rodez,True
-2026-09-05 18:00:00+00:00,St Etienne,Montpellier,True
-2026-09-07 18:45:00+00:00,Nantes,Nancy,False
-2026-09-11 18:00:00+00:00,Nancy,Reims,True
-2026-09-11 18:00:00+00:00,Clermont,Boulogne,True
-2026-09-11 18:00:00+00:00,Dijon,Laval,True
-2026-09-11 18:00:00+00:00,Montpellier,Pau FC,True
-2026-09-11 18:00:00+00:00,Rodez,Grenoble,True
-2026-09-12 12:00:00+00:00,Guingamp,Annecy,True
-2026-09-12 12:00:00+00:00,Sochaux,Nantes,False
-2026-09-12 18:00:00+00:00,Dunkerque,St Etienne,True
-2026-09-14 18:45:00+00:00,Red Star,Metz,True
-2026-09-18 18:00:00+00:00,Laval,Sochaux,True
-2026-09-18 18:00:00+00:00,Reims,Montpellier,True
-2026-09-18 18:00:00+00:00,Rodez,Nancy,True
-2026-09-18 18:00:00+00:00,Grenoble,Clermont,True
-2026-09-18 18:00:00+00:00,Annecy,Dijon,True
-2026-09-18 18:00:00+00:00,Pau FC,Dunkerque,True
-2026-09-19 12:00:00+00:00,Boulogne,Nantes,False
-2026-09-19 12:00:00+00:00,Guingamp,Red Star,True
-2026-09-19 18:00:00+00:00,Metz,St Etienne,True
-2026-10-09 18:00:00+00:00,Pau FC,Laval,True
-2026-10-09 18:00:00+00:00,Sochaux,Boulogne,True
-2026-10-09 18:00:00+00:00,St Etienne,Rodez,True
-2026-10-09 18:00:00+00:00,Nantes,Reims,False
-2026-10-09 18:00:00+00:00,Montpellier,Grenoble,True
-2026-10-09 18:00:00+00:00,Dunkerque,Annecy,True
-2026-10-09 18:00:00+00:00,Dijon,Metz,True
-2026-10-09 18:00:00+00:00,Clermont,Red Star,True
-2026-10-09 18:00:00+00:00,Nancy,Guingamp,True
-2026-10-16 18:00:00+00:00,Laval,Clermont,True
-2026-10-16 18:00:00+00:00,Reims,Dijon,True
-2026-10-16 18:00:00+00:00,Red Star,St Etienne,True
-2026-10-16 18:00:00+00:00,Nantes,Dunkerque,False
-2026-10-16 18:00:00+00:00,Rodez,Montpellier,True
-2026-10-16 18:00:00+00:00,Guingamp,Pau FC,True
-2026-10-16 18:00:00+00:00,Grenoble,Boulogne,True
-2026-10-16 18:00:00+00:00,Annecy,Nancy,True
-2026-10-16 18:00:00+00:00,Metz,Sochaux,True
-2026-10-23 18:00:00+00:00,St Etienne,Nantes,False
-2026-10-23 18:00:00+00:00,Nancy,Laval,True
-2026-10-23 18:00:00+00:00,Boulogne,Reims,True
-2026-10-23 18:00:00+00:00,Clermont,Guingamp,True
-2026-10-23 18:00:00+00:00,Dijon,Rodez,True
-2026-10-23 18:00:00+00:00,Dunkerque,Metz,True
-2026-10-23 18:00:00+00:00,Montpellier,Red Star,True
-2026-10-23 18:00:00+00:00,Pau FC,Grenoble,True
-2026-10-23 18:00:00+00:00,Sochaux,Annecy,True
+Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams
+2026-08-08 18:45:00+00:00,Boulogne,Nancy,True,
+2026-08-08 18:45:00+00:00,Clermont,Reims,True,
+2026-08-08 18:45:00+00:00,Dunkerque,Grenoble,True,
+2026-08-08 18:45:00+00:00,Metz,Guingamp,True,
+2026-08-08 18:45:00+00:00,Montpellier,Dijon,True,
+2026-08-08 18:45:00+00:00,Nantes,Red Star,False,Nantes
+2026-08-08 18:45:00+00:00,Pau FC,Annecy,True,
+2026-08-08 18:45:00+00:00,Rodez,Laval,True,
+2026-08-08 18:45:00+00:00,Sochaux,St Etienne,True,
+2026-08-14 18:45:00+00:00,Laval,Nantes,False,Nantes
+2026-08-14 18:45:00+00:00,Reims,Dunkerque,True,
+2026-08-14 18:45:00+00:00,St Etienne,Clermont,True,
+2026-08-14 18:45:00+00:00,Red Star,Sochaux,True,
+2026-08-14 18:45:00+00:00,Annecy,Rodez,True,
+2026-08-14 18:45:00+00:00,Grenoble,Metz,True,
+2026-08-14 18:45:00+00:00,Dijon,Pau FC,True,
+2026-08-14 18:45:00+00:00,Nancy,Montpellier,True,
+2026-08-14 18:45:00+00:00,Guingamp,Boulogne,True,
+2026-08-21 18:00:00+00:00,Sochaux,Guingamp,True,
+2026-08-21 18:00:00+00:00,Dunkerque,Montpellier,True,
+2026-08-21 18:00:00+00:00,Pau FC,Nancy,True,
+2026-08-21 18:00:00+00:00,Boulogne,Red Star,True,
+2026-08-21 18:00:00+00:00,Clermont,Dijon,True,
+2026-08-22 12:00:00+00:00,Metz,Laval,True,
+2026-08-22 12:00:00+00:00,Nantes,Rodez,False,Nantes
+2026-08-22 18:00:00+00:00,St Etienne,Grenoble,True,
+2026-08-24 18:45:00+00:00,Reims,Annecy,True,
+2026-08-28 18:00:00+00:00,Rodez,Pau FC,True,
+2026-08-28 18:00:00+00:00,Nancy,Dunkerque,True,
+2026-08-28 18:00:00+00:00,Clermont,Sochaux,True,
+2026-08-28 18:00:00+00:00,Montpellier,Boulogne,True,
+2026-08-28 18:00:00+00:00,Laval,Grenoble,True,
+2026-08-29 12:00:00+00:00,Red Star,Reims,True,
+2026-08-29 12:00:00+00:00,Annecy,Metz,True,
+2026-08-29 18:00:00+00:00,Guingamp,Nantes,False,Nantes
+2026-08-31 18:45:00+00:00,Dijon,St Etienne,True,
+2026-09-04 18:00:00+00:00,Boulogne,Dijon,True,
+2026-09-04 18:00:00+00:00,Dunkerque,Clermont,True,
+2026-09-04 18:00:00+00:00,Grenoble,Annecy,True,
+2026-09-04 18:00:00+00:00,Pau FC,Sochaux,True,
+2026-09-04 18:00:00+00:00,Laval,Red Star,True,
+2026-09-05 12:00:00+00:00,Reims,Guingamp,True,
+2026-09-05 12:00:00+00:00,Metz,Rodez,True,
+2026-09-05 18:00:00+00:00,St Etienne,Montpellier,True,
+2026-09-07 18:45:00+00:00,Nantes,Nancy,False,Nantes
+2026-09-11 18:00:00+00:00,Nancy,Reims,True,
+2026-09-11 18:00:00+00:00,Clermont,Boulogne,True,
+2026-09-11 18:00:00+00:00,Dijon,Laval,True,
+2026-09-11 18:00:00+00:00,Montpellier,Pau FC,True,
+2026-09-11 18:00:00+00:00,Rodez,Grenoble,True,
+2026-09-12 12:00:00+00:00,Guingamp,Annecy,True,
+2026-09-12 12:00:00+00:00,Sochaux,Nantes,False,Nantes
+2026-09-12 18:00:00+00:00,Dunkerque,St Etienne,True,
+2026-09-14 18:45:00+00:00,Red Star,Metz,True,
+2026-09-18 18:00:00+00:00,Laval,Sochaux,True,
+2026-09-18 18:00:00+00:00,Reims,Montpellier,True,
+2026-09-18 18:00:00+00:00,Rodez,Nancy,True,
+2026-09-18 18:00:00+00:00,Grenoble,Clermont,True,
+2026-09-18 18:00:00+00:00,Annecy,Dijon,True,
+2026-09-18 18:00:00+00:00,Pau FC,Dunkerque,True,
+2026-09-19 12:00:00+00:00,Boulogne,Nantes,False,Nantes
+2026-09-19 12:00:00+00:00,Guingamp,Red Star,True,
+2026-09-19 18:00:00+00:00,Metz,St Etienne,True,
+2026-10-09 18:00:00+00:00,Pau FC,Laval,True,
+2026-10-09 18:00:00+00:00,Sochaux,Boulogne,True,
+2026-10-09 18:00:00+00:00,St Etienne,Rodez,True,
+2026-10-09 18:00:00+00:00,Nantes,Reims,False,Nantes
+2026-10-09 18:00:00+00:00,Montpellier,Grenoble,True,
+2026-10-09 18:00:00+00:00,Dunkerque,Annecy,True,
+2026-10-09 18:00:00+00:00,Dijon,Metz,True,
+2026-10-09 18:00:00+00:00,Clermont,Red Star,True,
+2026-10-09 18:00:00+00:00,Nancy,Guingamp,True,
+2026-10-16 18:00:00+00:00,Laval,Clermont,True,
+2026-10-16 18:00:00+00:00,Reims,Dijon,True,
+2026-10-16 18:00:00+00:00,Red Star,St Etienne,True,
+2026-10-16 18:00:00+00:00,Nantes,Dunkerque,False,Nantes
+2026-10-16 18:00:00+00:00,Rodez,Montpellier,True,
+2026-10-16 18:00:00+00:00,Guingamp,Pau FC,True,
+2026-10-16 18:00:00+00:00,Grenoble,Boulogne,True,
+2026-10-16 18:00:00+00:00,Annecy,Nancy,True,
+2026-10-16 18:00:00+00:00,Metz,Sochaux,True,
+2026-10-23 18:00:00+00:00,St Etienne,Nantes,False,Nantes
+2026-10-23 18:00:00+00:00,Nancy,Laval,True,
+2026-10-23 18:00:00+00:00,Boulogne,Reims,True,
+2026-10-23 18:00:00+00:00,Clermont,Guingamp,True,
+2026-10-23 18:00:00+00:00,Dijon,Rodez,True,
+2026-10-23 18:00:00+00:00,Dunkerque,Metz,True,
+2026-10-23 18:00:00+00:00,Montpellier,Red Star,True,
+2026-10-23 18:00:00+00:00,Pau FC,Grenoble,True,
+2026-10-23 18:00:00+00:00,Sochaux,Annecy,True,

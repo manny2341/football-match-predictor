@@ -1,61 +1,61 @@
-Date,HomeTeam,AwayTeam,Predictable
-2026-07-31 19:00:00+00:00,Dundee United,Rangers,True
-2026-08-01 14:00:00+00:00,Falkirk,St Mirren,True
-2026-08-01 16:30:00+00:00,Aberdeen,Hearts,True
-2026-08-02 13:00:00+00:00,St Johnstone,Kilmarnock,True
-2026-08-02 15:30:00+00:00,Hibernian,Motherwell,True
-2026-08-03 18:30:00+00:00,Celtic,Dundee,True
-2026-08-08 14:00:00+00:00,Dundee,Aberdeen,True
-2026-08-08 14:00:00+00:00,Motherwell,Falkirk,True
-2026-08-08 14:00:00+00:00,St Mirren,St Johnstone,True
-2026-08-09 12:30:00+00:00,Kilmarnock,Celtic,True
-2026-08-09 14:00:00+00:00,Hearts,Dundee United,True
-2026-08-09 15:00:00+00:00,Rangers,Hibernian,True
-2026-08-22 14:00:00+00:00,St Johnstone,Celtic,True
-2026-08-22 14:00:00+00:00,Rangers,St Mirren,True
-2026-08-22 14:00:00+00:00,Falkirk,Hearts,True
-2026-08-22 14:00:00+00:00,Hibernian,Kilmarnock,True
-2026-08-22 14:00:00+00:00,Motherwell,Aberdeen,True
-2026-08-22 16:45:00+00:00,Dundee United,Dundee,True
-2026-08-29 14:00:00+00:00,Aberdeen,Rangers,True
-2026-08-29 14:00:00+00:00,Celtic,Falkirk,True
-2026-08-29 14:00:00+00:00,Dundee,Hibernian,True
-2026-08-29 14:00:00+00:00,Hearts,St Johnstone,True
-2026-08-29 14:00:00+00:00,Kilmarnock,Dundee United,True
-2026-08-29 14:00:00+00:00,St Mirren,Motherwell,True
-2026-09-02 18:45:00+00:00,Kilmarnock,St Mirren,True
-2026-09-02 18:45:00+00:00,Hibernian,Hearts,True
-2026-09-02 18:45:00+00:00,Motherwell,Dundee United,True
-2026-09-02 18:45:00+00:00,Dundee,St Johnstone,True
-2026-09-02 18:45:00+00:00,Celtic,Aberdeen,True
-2026-09-02 18:45:00+00:00,Falkirk,Rangers,True
-2026-09-05 14:00:00+00:00,St Johnstone,Hibernian,True
-2026-09-05 14:00:00+00:00,Rangers,Motherwell,True
-2026-09-05 14:00:00+00:00,St Mirren,Celtic,True
-2026-09-05 14:00:00+00:00,Dundee United,Falkirk,True
-2026-09-05 14:00:00+00:00,Aberdeen,Kilmarnock,True
-2026-09-05 14:00:00+00:00,Hearts,Dundee,True
-2026-09-19 14:00:00+00:00,Dundee,Motherwell,True
-2026-09-19 14:00:00+00:00,Hibernian,Aberdeen,True
-2026-09-19 14:00:00+00:00,Kilmarnock,Hearts,True
-2026-09-19 14:00:00+00:00,St Johnstone,Falkirk,True
-2026-09-19 14:00:00+00:00,St Mirren,Dundee United,True
-2026-09-20 11:00:00+00:00,Celtic,Rangers,True
-2026-10-10 14:00:00+00:00,Rangers,Kilmarnock,True
-2026-10-10 14:00:00+00:00,Motherwell,Celtic,True
-2026-10-10 14:00:00+00:00,Hearts,St Mirren,True
-2026-10-10 14:00:00+00:00,Dundee United,Hibernian,True
-2026-10-10 14:00:00+00:00,Aberdeen,St Johnstone,True
-2026-10-10 14:00:00+00:00,Falkirk,Dundee,True
-2026-10-17 14:00:00+00:00,Aberdeen,St Mirren,True
-2026-10-17 14:00:00+00:00,Celtic,Hearts,True
-2026-10-17 14:00:00+00:00,Dundee,Rangers,True
-2026-10-17 14:00:00+00:00,Hibernian,Falkirk,True
-2026-10-17 14:00:00+00:00,Kilmarnock,Motherwell,True
-2026-10-17 14:00:00+00:00,St Johnstone,Dundee United,True
-2026-10-24 14:00:00+00:00,Rangers,St Johnstone,True
-2026-10-24 14:00:00+00:00,Dundee United,Aberdeen,True
-2026-10-24 14:00:00+00:00,Falkirk,Kilmarnock,True
-2026-10-24 14:00:00+00:00,Hibernian,Celtic,True
-2026-10-24 14:00:00+00:00,Motherwell,Hearts,True
-2026-10-24 14:00:00+00:00,St Mirren,Dundee,True
+Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams
+2026-07-31 19:00:00+00:00,Dundee United,Rangers,True,
+2026-08-01 14:00:00+00:00,Falkirk,St Mirren,True,
+2026-08-01 16:30:00+00:00,Aberdeen,Hearts,True,
+2026-08-02 13:00:00+00:00,St Johnstone,Kilmarnock,True,
+2026-08-02 15:30:00+00:00,Hibernian,Motherwell,True,
+2026-08-03 18:30:00+00:00,Celtic,Dundee,True,
+2026-08-08 14:00:00+00:00,Dundee,Aberdeen,True,
+2026-08-08 14:00:00+00:00,Motherwell,Falkirk,True,
+2026-08-08 14:00:00+00:00,St Mirren,St Johnstone,True,
+2026-08-09 12:30:00+00:00,Kilmarnock,Celtic,True,
+2026-08-09 14:00:00+00:00,Hearts,Dundee United,True,
+2026-08-09 15:00:00+00:00,Rangers,Hibernian,True,
+2026-08-22 14:00:00+00:00,St Johnstone,Celtic,True,
+2026-08-22 14:00:00+00:00,Rangers,St Mirren,True,
+2026-08-22 14:00:00+00:00,Falkirk,Hearts,True,
+2026-08-22 14:00:00+00:00,Hibernian,Kilmarnock,True,
+2026-08-22 14:00:00+00:00,Motherwell,Aberdeen,True,
+2026-08-22 16:45:00+00:00,Dundee United,Dundee,True,
+2026-08-29 14:00:00+00:00,Aberdeen,Rangers,True,
+2026-08-29 14:00:00+00:00,Celtic,Falkirk,True,
+2026-08-29 14:00:00+00:00,Dundee,Hibernian,True,
+2026-08-29 14:00:00+00:00,Hearts,St Johnstone,True,
+2026-08-29 14:00:00+00:00,Kilmarnock,Dundee United,True,
+2026-08-29 14:00:00+00:00,St Mirren,Motherwell,True,
+2026-09-02 18:45:00+00:00,Kilmarnock,St Mirren,True,
+2026-09-02 18:45:00+00:00,Hibernian,Hearts,True,
+2026-09-02 18:45:00+00:00,Motherwell,Dundee United,True,
+2026-09-02 18:45:00+00:00,Dundee,St Johnstone,True,
+2026-09-02 18:45:00+00:00,Celtic,Aberdeen,True,
+2026-09-02 18:45:00+00:00,Falkirk,Rangers,True,
+2026-09-05 14:00:00+00:00,St Johnstone,Hibernian,True,
+2026-09-05 14:00:00+00:00,Rangers,Motherwell,True,
+2026-09-05 14:00:00+00:00,St Mirren,Celtic,True,
+2026-09-05 14:00:00+00:00,Dundee United,Falkirk,True,
+2026-09-05 14:00:00+00:00,Aberdeen,Kilmarnock,True,
+2026-09-05 14:00:00+00:00,Hearts,Dundee,True,
+2026-09-19 14:00:00+00:00,Dundee,Motherwell,True,
+2026-09-19 14:00:00+00:00,Hibernian,Aberdeen,True,
+2026-09-19 14:00:00+00:00,Kilmarnock,Hearts,True,
+2026-09-19 14:00:00+00:00,St Johnstone,Falkirk,True,
+2026-09-19 14:00:00+00:00,St Mirren,Dundee United,True,
+2026-09-20 11:00:00+00:00,Celtic,Rangers,True,
+2026-10-10 14:00:00+00:00,Rangers,Kilmarnock,True,
+2026-10-10 14:00:00+00:00,Motherwell,Celtic,True,
+2026-10-10 14:00:00+00:00,Hearts,St Mirren,True,
+2026-10-10 14:00:00+00:00,Dundee United,Hibernian,True,
+2026-10-10 14:00:00+00:00,Aberdeen,St Johnstone,True,
+2026-10-10 14:00:00+00:00,Falkirk,Dundee,True,
+2026-10-17 14:00:00+00:00,Aberdeen,St Mirren,True,
+2026-10-17 14:00:00+00:00,Celtic,Hearts,True,
+2026-10-17 14:00:00+00:00,Dundee,Rangers,True,
+2026-10-17 14:00:00+00:00,Hibernian,Falkirk,True,
+2026-10-17 14:00:00+00:00,Kilmarnock,Motherwell,True,
+2026-10-17 14:00:00+00:00,St Johnstone,Dundee United,True,
+2026-10-24 14:00:00+00:00,Rangers,St Johnstone,True,
+2026-10-24 14:00:00+00:00,Dundee United,Aberdeen,True,
+2026-10-24 14:00:00+00:00,Falkirk,Kilmarnock,True,
+2026-10-24 14:00:00+00:00,Hibernian,Celtic,True,
+2026-10-24 14:00:00+00:00,Motherwell,Hearts,True,
+2026-10-24 14:00:00+00:00,St Mirren,Dundee,True,

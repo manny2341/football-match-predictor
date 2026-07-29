@@ -217,6 +217,7 @@ def fixtures(request: Request, league: str, team: str | None = None,
         # Absent column = older feed written before the flag existed; treat as
         # predictable so a stale file doesn't grey out a whole league.
         pred = r.get("Predictable", True)
+        unpriced = r.get("UnpricedTeams")
         out.append({
             "date": r["Date"].isoformat(),
             "home": r["HomeTeam"],
@@ -225,6 +226,12 @@ def fixtures(request: Request, league: str, team: str | None = None,
             # history in this league's model (usually just promoted), so we
             # can show the match and must not price it.
             "predictable": bool(pred) if pd.notna(pred) else True,
+            # The specific club(s) with no history in this competition, so the
+            # UI can name them rather than assert a reason it hasn't checked.
+            "unpriced_teams": (
+                [t for t in str(unpriced).split("; ") if t]
+                if unpriced is not None and pd.notna(unpriced) else []
+            ),
             # Present only where the feed carries them (European bundle).
             # Absent is absent — no placeholder.
             "book_home": _odds(r, "B365H"),

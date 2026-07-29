@@ -1,91 +1,91 @@
-Date,HomeTeam,AwayTeam,Predictable
-2026-08-07 18:00:00+00:00,Cambuur,Excelsior,True
-2026-08-08 14:30:00+00:00,Nijmegen,Telstar,True
-2026-08-08 16:45:00+00:00,Go Ahead Eagles,Willem II,True
-2026-08-08 18:00:00+00:00,PSV Eindhoven,For Sittard,True
-2026-08-08 19:00:00+00:00,AZ Alkmaar,Den Haag,True
-2026-08-09 10:15:00+00:00,Sparta Rotterdam,Feyenoord,True
-2026-08-09 12:30:00+00:00,Groningen,Utrecht,True
-2026-08-09 12:30:00+00:00,Zwolle,Ajax,True
-2026-08-09 14:45:00+00:00,Heerenveen,Twente,True
-2026-08-14 18:00:00+00:00,Telstar,Sparta Rotterdam,True
-2026-08-15 14:30:00+00:00,Willem II,Nijmegen,True
-2026-08-15 16:45:00+00:00,Utrecht,AZ Alkmaar,True
-2026-08-15 18:00:00+00:00,Excelsior,PSV Eindhoven,True
-2026-08-15 19:00:00+00:00,For Sittard,Cambuur,True
-2026-08-16 10:15:00+00:00,Den Haag,Groningen,True
-2026-08-16 12:30:00+00:00,Twente,Zwolle,True
-2026-08-16 12:30:00+00:00,Feyenoord,Go Ahead Eagles,True
-2026-08-16 14:45:00+00:00,Ajax,Heerenveen,True
-2026-08-22 14:30:00+00:00,For Sittard,AZ Alkmaar,True
-2026-08-22 16:45:00+00:00,Sparta Rotterdam,Utrecht,True
-2026-08-22 18:00:00+00:00,Nijmegen,Excelsior,True
-2026-08-22 19:00:00+00:00,Heerenveen,Zwolle,True
-2026-08-23 10:15:00+00:00,Go Ahead Eagles,Den Haag,True
-2026-08-23 12:30:00+00:00,PSV Eindhoven,Groningen,True
-2026-08-23 14:45:00+00:00,Cambuur,Feyenoord,True
-2026-08-28 18:00:00+00:00,Groningen,For Sittard,True
-2026-08-29 14:30:00+00:00,Excelsior,Sparta Rotterdam,True
-2026-08-29 16:45:00+00:00,AZ Alkmaar,Go Ahead Eagles,True
-2026-08-29 19:00:00+00:00,Zwolle,Nijmegen,True
-2026-08-30 10:15:00+00:00,Utrecht,PSV Eindhoven,True
-2026-08-30 12:30:00+00:00,Feyenoord,Den Haag,True
-2026-08-30 12:30:00+00:00,Willem II,Heerenveen,True
-2026-08-30 14:45:00+00:00,Telstar,Ajax,True
-2026-08-30 18:00:00+00:00,Cambuur,Twente,True
-2026-09-04 18:00:00+00:00,Sparta Rotterdam,Zwolle,True
-2026-09-05 14:30:00+00:00,Nijmegen,Feyenoord,True
-2026-09-05 16:45:00+00:00,Utrecht,Go Ahead Eagles,True
-2026-09-05 18:00:00+00:00,Ajax,PSV Eindhoven,True
-2026-09-05 19:00:00+00:00,Willem II,Excelsior,True
-2026-09-06 10:15:00+00:00,Groningen,Twente,True
-2026-09-06 12:30:00+00:00,Heerenveen,AZ Alkmaar,True
-2026-09-06 12:30:00+00:00,Telstar,Cambuur,True
-2026-09-06 14:45:00+00:00,Den Haag,For Sittard,True
-2026-09-09 16:45:00+00:00,Twente,Telstar,True
-2026-09-11 18:00:00+00:00,AZ Alkmaar,Willem II,True
-2026-09-12 14:30:00+00:00,Twente,Den Haag,True
-2026-09-12 16:45:00+00:00,Go Ahead Eagles,Groningen,True
-2026-09-12 18:00:00+00:00,For Sittard,Ajax,True
-2026-09-12 19:00:00+00:00,Heerenveen,Telstar,True
-2026-09-13 10:15:00+00:00,Excelsior,Utrecht,True
-2026-09-13 12:30:00+00:00,PSV Eindhoven,Sparta Rotterdam,True
-2026-09-13 12:30:00+00:00,Cambuur,Nijmegen,True
-2026-09-13 14:45:00+00:00,Zwolle,Feyenoord,True
-2026-09-15 18:00:00+00:00,Ajax,Willem II,True
-2026-09-18 18:00:00+00:00,Groningen,Zwolle,True
-2026-09-19 14:30:00+00:00,Den Haag,Cambuur,True
-2026-09-19 16:45:00+00:00,Sparta Rotterdam,Heerenveen,True
-2026-09-19 18:00:00+00:00,Ajax,Excelsior,True
-2026-09-19 19:00:00+00:00,Willem II,For Sittard,True
-2026-09-20 10:15:00+00:00,Feyenoord,Utrecht,True
-2026-09-20 12:30:00+00:00,AZ Alkmaar,Telstar,True
-2026-09-20 12:30:00+00:00,Nijmegen,Go Ahead Eagles,True
-2026-09-20 14:45:00+00:00,Twente,PSV Eindhoven,True
-2026-10-10 14:30:00+00:00,PSV Eindhoven,Heerenveen,True
-2026-10-10 16:45:00+00:00,Feyenoord,AZ Alkmaar,True
-2026-10-10 16:45:00+00:00,Go Ahead Eagles,Sparta Rotterdam,True
-2026-10-10 19:00:00+00:00,For Sittard,Twente,True
-2026-10-10 19:00:00+00:00,Ajax,Nijmegen,True
-2026-10-11 10:15:00+00:00,Utrecht,Willem II,True
-2026-10-11 12:30:00+00:00,Zwolle,Cambuur,True
-2026-10-11 12:30:00+00:00,Telstar,Den Haag,True
-2026-10-11 14:45:00+00:00,Excelsior,Groningen,True
-2026-10-16 18:00:00+00:00,Heerenveen,Excelsior,True
-2026-10-17 14:30:00+00:00,Den Haag,PSV Eindhoven,True
-2026-10-17 16:45:00+00:00,Nijmegen,For Sittard,True
-2026-10-17 18:00:00+00:00,Telstar,Feyenoord,True
-2026-10-17 19:00:00+00:00,Sparta Rotterdam,Willem II,True
-2026-10-18 10:15:00+00:00,Zwolle,Go Ahead Eagles,True
-2026-10-18 12:30:00+00:00,Cambuur,AZ Alkmaar,True
-2026-10-18 12:30:00+00:00,Twente,Utrecht,True
-2026-10-18 14:45:00+00:00,Groningen,Ajax,True
-2026-10-23 18:00:00+00:00,Go Ahead Eagles,Telstar,True
-2026-10-24 14:30:00+00:00,Utrecht,Zwolle,True
-2026-10-24 16:45:00+00:00,Willem II,Cambuur,True
-2026-10-24 19:00:00+00:00,Den Haag,Heerenveen,True
-2026-10-25 11:15:00+00:00,For Sittard,Excelsior,True
-2026-10-25 13:30:00+00:00,Nijmegen,Groningen,True
-2026-10-25 13:30:00+00:00,PSV Eindhoven,Feyenoord,True
-2026-10-25 15:45:00+00:00,Sparta Rotterdam,Ajax,True
-2026-10-25 19:00:00+00:00,AZ Alkmaar,Twente,True
+Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams
+2026-08-07 18:00:00+00:00,Cambuur,Excelsior,True,
+2026-08-08 14:30:00+00:00,Nijmegen,Telstar,True,
+2026-08-08 16:45:00+00:00,Go Ahead Eagles,Willem II,True,
+2026-08-08 18:00:00+00:00,PSV Eindhoven,For Sittard,True,
+2026-08-08 19:00:00+00:00,AZ Alkmaar,Den Haag,True,
+2026-08-09 10:15:00+00:00,Sparta Rotterdam,Feyenoord,True,
+2026-08-09 12:30:00+00:00,Groningen,Utrecht,True,
+2026-08-09 12:30:00+00:00,Zwolle,Ajax,True,
+2026-08-09 14:45:00+00:00,Heerenveen,Twente,True,
+2026-08-14 18:00:00+00:00,Telstar,Sparta Rotterdam,True,
+2026-08-15 14:30:00+00:00,Willem II,Nijmegen,True,
+2026-08-15 16:45:00+00:00,Utrecht,AZ Alkmaar,True,
+2026-08-15 18:00:00+00:00,Excelsior,PSV Eindhoven,True,
+2026-08-15 19:00:00+00:00,For Sittard,Cambuur,True,
+2026-08-16 10:15:00+00:00,Den Haag,Groningen,True,
+2026-08-16 12:30:00+00:00,Twente,Zwolle,True,
+2026-08-16 12:30:00+00:00,Feyenoord,Go Ahead Eagles,True,
+2026-08-16 14:45:00+00:00,Ajax,Heerenveen,True,
+2026-08-22 14:30:00+00:00,For Sittard,AZ Alkmaar,True,
+2026-08-22 16:45:00+00:00,Sparta Rotterdam,Utrecht,True,
+2026-08-22 18:00:00+00:00,Nijmegen,Excelsior,True,
+2026-08-22 19:00:00+00:00,Heerenveen,Zwolle,True,
+2026-08-23 10:15:00+00:00,Go Ahead Eagles,Den Haag,True,
+2026-08-23 12:30:00+00:00,PSV Eindhoven,Groningen,True,
+2026-08-23 14:45:00+00:00,Cambuur,Feyenoord,True,
+2026-08-28 18:00:00+00:00,Groningen,For Sittard,True,
+2026-08-29 14:30:00+00:00,Excelsior,Sparta Rotterdam,True,
+2026-08-29 16:45:00+00:00,AZ Alkmaar,Go Ahead Eagles,True,
+2026-08-29 19:00:00+00:00,Zwolle,Nijmegen,True,
+2026-08-30 10:15:00+00:00,Utrecht,PSV Eindhoven,True,
+2026-08-30 12:30:00+00:00,Feyenoord,Den Haag,True,
+2026-08-30 12:30:00+00:00,Willem II,Heerenveen,True,
+2026-08-30 14:45:00+00:00,Telstar,Ajax,True,
+2026-08-30 18:00:00+00:00,Cambuur,Twente,True,
+2026-09-04 18:00:00+00:00,Sparta Rotterdam,Zwolle,True,
+2026-09-05 14:30:00+00:00,Nijmegen,Feyenoord,True,
+2026-09-05 16:45:00+00:00,Utrecht,Go Ahead Eagles,True,
+2026-09-05 18:00:00+00:00,Ajax,PSV Eindhoven,True,
+2026-09-05 19:00:00+00:00,Willem II,Excelsior,True,
+2026-09-06 10:15:00+00:00,Groningen,Twente,True,
+2026-09-06 12:30:00+00:00,Heerenveen,AZ Alkmaar,True,
+2026-09-06 12:30:00+00:00,Telstar,Cambuur,True,
+2026-09-06 14:45:00+00:00,Den Haag,For Sittard,True,
+2026-09-09 16:45:00+00:00,Twente,Telstar,True,
+2026-09-11 18:00:00+00:00,AZ Alkmaar,Willem II,True,
+2026-09-12 14:30:00+00:00,Twente,Den Haag,True,
+2026-09-12 16:45:00+00:00,Go Ahead Eagles,Groningen,True,
+2026-09-12 18:00:00+00:00,For Sittard,Ajax,True,
+2026-09-12 19:00:00+00:00,Heerenveen,Telstar,True,
+2026-09-13 10:15:00+00:00,Excelsior,Utrecht,True,
+2026-09-13 12:30:00+00:00,PSV Eindhoven,Sparta Rotterdam,True,
+2026-09-13 12:30:00+00:00,Cambuur,Nijmegen,True,
+2026-09-13 14:45:00+00:00,Zwolle,Feyenoord,True,
+2026-09-15 18:00:00+00:00,Ajax,Willem II,True,
+2026-09-18 18:00:00+00:00,Groningen,Zwolle,True,
+2026-09-19 14:30:00+00:00,Den Haag,Cambuur,True,
+2026-09-19 16:45:00+00:00,Sparta Rotterdam,Heerenveen,True,
+2026-09-19 18:00:00+00:00,Ajax,Excelsior,True,
+2026-09-19 19:00:00+00:00,Willem II,For Sittard,True,
+2026-09-20 10:15:00+00:00,Feyenoord,Utrecht,True,
+2026-09-20 12:30:00+00:00,AZ Alkmaar,Telstar,True,
+2026-09-20 12:30:00+00:00,Nijmegen,Go Ahead Eagles,True,
+2026-09-20 14:45:00+00:00,Twente,PSV Eindhoven,True,
+2026-10-10 14:30:00+00:00,PSV Eindhoven,Heerenveen,True,
+2026-10-10 16:45:00+00:00,Feyenoord,AZ Alkmaar,True,
+2026-10-10 16:45:00+00:00,Go Ahead Eagles,Sparta Rotterdam,True,
+2026-10-10 19:00:00+00:00,For Sittard,Twente,True,
+2026-10-10 19:00:00+00:00,Ajax,Nijmegen,True,
+2026-10-11 10:15:00+00:00,Utrecht,Willem II,True,
+2026-10-11 12:30:00+00:00,Zwolle,Cambuur,True,
+2026-10-11 12:30:00+00:00,Telstar,Den Haag,True,
+2026-10-11 14:45:00+00:00,Excelsior,Groningen,True,
+2026-10-16 18:00:00+00:00,Heerenveen,Excelsior,True,
+2026-10-17 14:30:00+00:00,Den Haag,PSV Eindhoven,True,
+2026-10-17 16:45:00+00:00,Nijmegen,For Sittard,True,
+2026-10-17 18:00:00+00:00,Telstar,Feyenoord,True,
+2026-10-17 19:00:00+00:00,Sparta Rotterdam,Willem II,True,
+2026-10-18 10:15:00+00:00,Zwolle,Go Ahead Eagles,True,
+2026-10-18 12:30:00+00:00,Cambuur,AZ Alkmaar,True,
+2026-10-18 12:30:00+00:00,Twente,Utrecht,True,
+2026-10-18 14:45:00+00:00,Groningen,Ajax,True,
+2026-10-23 18:00:00+00:00,Go Ahead Eagles,Telstar,True,
+2026-10-24 14:30:00+00:00,Utrecht,Zwolle,True,
+2026-10-24 16:45:00+00:00,Willem II,Cambuur,True,
+2026-10-24 19:00:00+00:00,Den Haag,Heerenveen,True,
+2026-10-25 11:15:00+00:00,For Sittard,Excelsior,True,
+2026-10-25 13:30:00+00:00,Nijmegen,Groningen,True,
+2026-10-25 13:30:00+00:00,PSV Eindhoven,Feyenoord,True,
+2026-10-25 15:45:00+00:00,Sparta Rotterdam,Ajax,True,
+2026-10-25 19:00:00+00:00,AZ Alkmaar,Twente,True,

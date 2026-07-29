@@ -1,10 +1,10 @@
-Date,HomeTeam,AwayTeam,Predictable
-2026-08-01 01:00:00+00:00,Puebla,Guadalajara Chivas,True
-2026-08-01 03:00:00+00:00,Atl. San Luis,Club Tijuana,True
-2026-08-01 03:00:00+00:00,Juarez,UNAM Pumas,True
-2026-08-01 23:00:00+00:00,Queretaro,Tigres UANL,True
-2026-08-02 01:00:00+00:00,Atlas,Monterrey,True
-2026-08-02 01:00:00+00:00,Club Leon,Pachuca,True
-2026-08-02 03:00:00+00:00,Cruz Azul,Atlante,True
-2026-08-02 23:00:00+00:00,Club America,Santos Laguna,True
-2026-08-03 01:00:00+00:00,Toluca,Necaxa,True
+Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams
+2026-08-01 01:00:00+00:00,Puebla,Guadalajara Chivas,True,
+2026-08-01 03:00:00+00:00,Atl. San Luis,Club Tijuana,True,
+2026-08-01 03:00:00+00:00,Juarez,UNAM Pumas,True,
+2026-08-01 23:00:00+00:00,Queretaro,Tigres UANL,True,
+2026-08-02 01:00:00+00:00,Atlas,Monterrey,True,
+2026-08-02 01:00:00+00:00,Club Leon,Pachuca,True,
+2026-08-02 03:00:00+00:00,Cruz Azul,Atlante,True,
+2026-08-02 23:00:00+00:00,Club America,Santos Laguna,True,
+2026-08-03 01:00:00+00:00,Toluca,Necaxa,True,

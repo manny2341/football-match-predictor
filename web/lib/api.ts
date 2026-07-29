@@ -156,6 +156,8 @@ export interface Fixture {
    * real and must still be listed; it just cannot be priced.
    */
   predictable?: boolean;
+  /** The specific club(s) with no history in this competition. */
+  unpriced_teams?: string[];
 }
 
 export interface FixtureList {

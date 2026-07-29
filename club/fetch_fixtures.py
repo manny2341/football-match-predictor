@@ -648,8 +648,12 @@ def fetch_espn_fixtures(code: str, days_ahead: int | None = None) -> Path | None
             "Predictable":  (not known_teams) or bool(
                 home and away and home in known_teams and away in known_teams
             ),
-            "_uncovered":   tuple(
-                n for n, r in ((home_espn, home), (away_espn, away))
+            # Which side(s) the model has no history for. Carried through to
+            # the UI so it can name the club instead of guessing a reason —
+            # "newly promoted" is true for Coventry and false for a non-league
+            # cup entrant or an All-Star XI.
+            "UnpricedTeams": "; ".join(
+                (r or n) for n, r in ((home_espn, home), (away_espn, away))
                 if not r or (known_teams and r not in known_teams)
             ),
         })
@@ -679,12 +683,14 @@ def fetch_espn_fixtures(code: str, days_ahead: int | None = None) -> Path | None
     # Keep the row, mark it, and let the pick pipelines filter on the flag.
     unresolved = df[~df["Predictable"]]
     if not unresolved.empty:
-        names = sorted({n for tup in unresolved["_uncovered"] for n in tup})
+        names = sorted({
+            n for s in unresolved["UnpricedTeams"] for n in s.split("; ") if n
+        })
         print(f"  · {len(unresolved)} fixture(s) kept but not predictable "
               f"— no model history for: {', '.join(names[:6])}"
               + (f" … +{len(names) - 6} more" if len(names) > 6 else ""))
 
-    df = df[["Date", "HomeTeam", "AwayTeam", "Predictable"]].drop_duplicates(
+    df = df[["Date", "HomeTeam", "AwayTeam", "Predictable", "UnpricedTeams"]].drop_duplicates(
         subset=["Date", "HomeTeam", "AwayTeam"]
     )
 

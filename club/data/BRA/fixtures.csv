@@ -1,21 +1,21 @@
-Date,HomeTeam,AwayTeam,Predictable
-2026-07-29 18:00:00+00:00,Atletico-MG,Bragantino,True
-2026-07-29 18:00:00+00:00,Botafogo RJ,Gremio,True
-2026-07-29 18:00:00+00:00,Chapecoense-SC,Vasco,True
-2026-07-29 18:00:00+00:00,Sao Paulo,Santos,True
-2026-07-29 22:30:00+00:00,Internacional,Flamengo RJ,True
-2026-07-29 22:30:00+00:00,Mirassol,Remo,True
-2026-07-30 00:30:00+00:00,Fluminense,Bahia,True
-2026-07-30 00:30:00+00:00,Vitoria,Palmeiras,True
-2026-07-30 22:30:00+00:00,Corinthians,Athletico-PR,True
-2026-07-31 00:30:00+00:00,Coritiba,Cruzeiro,True
-2026-08-08 19:00:00+00:00,Gremio,Sao Paulo,True
-2026-08-08 21:30:00+00:00,Remo,Atletico-MG,True
-2026-08-08 23:30:00+00:00,Coritiba,Chapecoense-SC,True
-2026-08-09 00:00:00+00:00,Botafogo RJ,Fluminense,True
-2026-08-09 14:00:00+00:00,Cruzeiro,Mirassol,True
-2026-08-09 19:00:00+00:00,Bahia,Vasco,True
-2026-08-09 19:00:00+00:00,Palmeiras,Internacional,True
-2026-08-09 21:30:00+00:00,Bragantino,Corinthians,True
-2026-08-09 21:30:00+00:00,Santos,Athletico-PR,True
-2026-08-09 22:30:00+00:00,Flamengo RJ,Vitoria,True
+Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams
+2026-07-29 18:00:00+00:00,Atletico-MG,Bragantino,True,
+2026-07-29 18:00:00+00:00,Botafogo RJ,Gremio,True,
+2026-07-29 18:00:00+00:00,Chapecoense-SC,Vasco,True,
+2026-07-29 18:00:00+00:00,Sao Paulo,Santos,True,
+2026-07-29 22:30:00+00:00,Internacional,Flamengo RJ,True,
+2026-07-29 22:30:00+00:00,Mirassol,Remo,True,
+2026-07-30 00:30:00+00:00,Fluminense,Bahia,True,
+2026-07-30 00:30:00+00:00,Vitoria,Palmeiras,True,
+2026-07-30 22:30:00+00:00,Corinthians,Athletico-PR,True,
+2026-07-31 00:30:00+00:00,Coritiba,Cruzeiro,True,
+2026-08-08 19:00:00+00:00,Gremio,Sao Paulo,True,
+2026-08-08 21:30:00+00:00,Remo,Atletico-MG,True,
+2026-08-08 23:30:00+00:00,Coritiba,Chapecoense-SC,True,
+2026-08-09 00:00:00+00:00,Botafogo RJ,Fluminense,True,
+2026-08-09 14:00:00+00:00,Cruzeiro,Mirassol,True,
+2026-08-09 19:00:00+00:00,Bahia,Vasco,True,
+2026-08-09 19:00:00+00:00,Palmeiras,Internacional,True,
+2026-08-09 21:30:00+00:00,Bragantino,Corinthians,True,
+2026-08-09 21:30:00+00:00,Santos,Athletico-PR,True,
+2026-08-09 22:30:00+00:00,Flamengo RJ,Vitoria,True,

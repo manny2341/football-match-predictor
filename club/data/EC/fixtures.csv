@@ -1,101 +1,101 @@
-Date,HomeTeam,AwayTeam,Predictable
-2026-08-08 14:00:00+00:00,Fylde,Wealdstone,True
-2026-08-08 14:00:00+00:00,Woking,Sutton,True
-2026-08-08 14:00:00+00:00,Scunthorpe,Yeovil,True
-2026-08-08 14:00:00+00:00,Hartlepool,Barrow,True
-2026-08-08 14:00:00+00:00,Forest Green,Halifax,True
-2026-08-08 14:00:00+00:00,Eastleigh,Gateshead,True
-2026-08-08 14:00:00+00:00,Harrogate,Solihull,True
-2026-08-08 14:00:00+00:00,Boston Utd,Aldershot,True
-2026-08-08 14:00:00+00:00,Boreham Wood,Tamworth,True
-2026-08-08 14:00:00+00:00,Altrincham,Southend,True
-2026-08-08 14:00:00+00:00,AFC Hornchurch,Kidderminster,False
-2026-08-08 14:00:00+00:00,Carlisle,Worthing,False
-2026-08-15 14:00:00+00:00,Sutton,Altrincham,True
-2026-08-15 14:00:00+00:00,Yeovil,Carlisle,True
-2026-08-15 14:00:00+00:00,Worthing,Forest Green,False
-2026-08-15 14:00:00+00:00,Wealdstone,Harrogate,True
-2026-08-15 14:00:00+00:00,Tamworth,Fylde,True
-2026-08-15 14:00:00+00:00,Southend,Scunthorpe,True
-2026-08-15 14:00:00+00:00,Halifax,Boreham Wood,True
-2026-08-15 14:00:00+00:00,Kidderminster,Eastleigh,True
-2026-08-15 14:00:00+00:00,Gateshead,Woking,True
-2026-08-15 14:00:00+00:00,Barrow,AFC Hornchurch,False
-2026-08-15 14:00:00+00:00,Aldershot,Hartlepool,True
-2026-08-15 14:00:00+00:00,Solihull,Boston Utd,True
-2026-08-22 11:30:00+00:00,Solihull,Southend,True
-2026-08-22 11:30:00+00:00,Yeovil,Gateshead,True
-2026-08-22 11:30:00+00:00,Worthing,Wealdstone,False
-2026-08-22 11:30:00+00:00,Woking,Fylde,True
-2026-08-22 11:30:00+00:00,Sutton,Hartlepool,True
-2026-08-22 11:30:00+00:00,Kidderminster,Aldershot,True
-2026-08-22 11:30:00+00:00,Eastleigh,Scunthorpe,True
-2026-08-22 11:30:00+00:00,Forest Green,Boreham Wood,True
-2026-08-22 11:30:00+00:00,Halifax,Tamworth,True
-2026-08-22 11:30:00+00:00,Carlisle,AFC Hornchurch,False
-2026-08-22 11:30:00+00:00,Boston Utd,Altrincham,True
-2026-08-22 11:30:00+00:00,Harrogate,Barrow,True
-2026-08-28 18:45:00+00:00,Wealdstone,Carlisle,True
-2026-08-28 18:45:00+00:00,Tamworth,Worthing,False
-2026-08-28 18:45:00+00:00,Southend,Kidderminster,True
-2026-08-28 18:45:00+00:00,Scunthorpe,Solihull,True
-2026-08-28 18:45:00+00:00,Hartlepool,Eastleigh,True
-2026-08-28 18:45:00+00:00,Gateshead,Sutton,True
-2026-08-28 18:45:00+00:00,Boreham Wood,Boston Utd,True
-2026-08-28 18:45:00+00:00,Altrincham,Halifax,True
-2026-08-28 18:45:00+00:00,Aldershot,Harrogate,True
-2026-08-28 18:45:00+00:00,AFC Hornchurch,Woking,False
-2026-08-28 18:45:00+00:00,Fylde,Forest Green,True
-2026-08-28 18:45:00+00:00,Barrow,Yeovil,True
-2026-08-31 14:00:00+00:00,Sutton,Wealdstone,True
-2026-08-31 14:00:00+00:00,Yeovil,Tamworth,True
-2026-08-31 14:00:00+00:00,Worthing,Boreham Wood,False
-2026-08-31 14:00:00+00:00,Woking,Southend,True
-2026-08-31 14:00:00+00:00,Solihull,Fylde,True
-2026-08-31 14:00:00+00:00,Carlisle,Scunthorpe,True
-2026-08-31 14:00:00+00:00,Harrogate,Gateshead,True
-2026-08-31 14:00:00+00:00,Forest Green,Altrincham,True
-2026-08-31 14:00:00+00:00,Eastleigh,Aldershot,True
-2026-08-31 14:00:00+00:00,Kidderminster,Barrow,True
-2026-08-31 14:00:00+00:00,Boston Utd,AFC Hornchurch,False
-2026-09-01 18:45:00+00:00,Halifax,Hartlepool,True
-2026-09-04 18:45:00+00:00,Altrincham,Eastleigh,True
-2026-09-05 11:30:00+00:00,Aldershot,Halifax,True
-2026-09-05 11:30:00+00:00,Southend,Yeovil,True
-2026-09-05 14:00:00+00:00,Wealdstone,Kidderminster,True
-2026-09-05 14:00:00+00:00,Tamworth,Boston Utd,True
-2026-09-05 14:00:00+00:00,Scunthorpe,Harrogate,True
-2026-09-05 14:00:00+00:00,Hartlepool,Woking,True
-2026-09-05 14:00:00+00:00,Gateshead,Solihull,True
-2026-09-05 14:00:00+00:00,Barrow,Sutton,True
-2026-09-05 14:00:00+00:00,AFC Hornchurch,Forest Green,False
-2026-09-05 14:00:00+00:00,Fylde,Worthing,False
-2026-09-05 16:30:00+00:00,Boreham Wood,Carlisle,True
-2026-09-11 18:45:00+00:00,Kidderminster,Hartlepool,True
-2026-09-12 11:30:00+00:00,Harrogate,Tamworth,True
-2026-09-12 11:30:00+00:00,Worthing,Barrow,False
-2026-09-12 14:00:00+00:00,Woking,Altrincham,True
-2026-09-12 14:00:00+00:00,Yeovil,Fylde,True
-2026-09-12 14:00:00+00:00,Sutton,Scunthorpe,True
-2026-09-12 14:00:00+00:00,Solihull,Aldershot,True
-2026-09-12 14:00:00+00:00,Eastleigh,Boreham Wood,True
-2026-09-12 14:00:00+00:00,Halifax,AFC Hornchurch,False
-2026-09-12 14:00:00+00:00,Boston Utd,Wealdstone,True
-2026-09-12 14:00:00+00:00,Forest Green,Gateshead,True
-2026-09-12 16:30:00+00:00,Carlisle,Southend,True
-2026-09-15 18:45:00+00:00,Worthing,AFC Hornchurch,False
-2026-09-15 18:45:00+00:00,Wealdstone,Halifax,True
-2026-09-15 18:45:00+00:00,Sutton,Eastleigh,True
-2026-09-15 18:45:00+00:00,Solihull,Barrow,True
-2026-09-15 18:45:00+00:00,Southend,Tamworth,True
-2026-09-15 18:45:00+00:00,Carlisle,Forest Green,True
-2026-09-15 18:45:00+00:00,Boston Utd,Woking,True
-2026-09-15 18:45:00+00:00,Aldershot,Yeovil,True
-2026-09-15 18:45:00+00:00,Harrogate,Fylde,True
-2026-09-16 18:45:00+00:00,Altrincham,Hartlepool,True
-2026-09-16 18:45:00+00:00,Kidderminster,Gateshead,True
-2026-09-16 18:45:00+00:00,Scunthorpe,Boreham Wood,True
-2026-09-18 18:45:00+00:00,Yeovil,Solihull,True
-2026-09-19 11:30:00+00:00,Tamworth,Wealdstone,True
-2026-09-19 11:30:00+00:00,Hartlepool,Worthing,False
-2026-09-19 14:00:00+00:00,Fylde,Altrincham,True
+Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams
+2026-08-08 14:00:00+00:00,Fylde,Wealdstone,True,
+2026-08-08 14:00:00+00:00,Woking,Sutton,True,
+2026-08-08 14:00:00+00:00,Scunthorpe,Yeovil,True,
+2026-08-08 14:00:00+00:00,Hartlepool,Barrow,True,
+2026-08-08 14:00:00+00:00,Forest Green,Halifax,True,
+2026-08-08 14:00:00+00:00,Eastleigh,Gateshead,True,
+2026-08-08 14:00:00+00:00,Harrogate,Solihull,True,
+2026-08-08 14:00:00+00:00,Boston Utd,Aldershot,True,
+2026-08-08 14:00:00+00:00,Boreham Wood,Tamworth,True,
+2026-08-08 14:00:00+00:00,Altrincham,Southend,True,
+2026-08-08 14:00:00+00:00,AFC Hornchurch,Kidderminster,False,AFC Hornchurch
+2026-08-08 14:00:00+00:00,Carlisle,Worthing,False,Worthing
+2026-08-15 14:00:00+00:00,Sutton,Altrincham,True,
+2026-08-15 14:00:00+00:00,Yeovil,Carlisle,True,
+2026-08-15 14:00:00+00:00,Worthing,Forest Green,False,Worthing
+2026-08-15 14:00:00+00:00,Wealdstone,Harrogate,True,
+2026-08-15 14:00:00+00:00,Tamworth,Fylde,True,
+2026-08-15 14:00:00+00:00,Southend,Scunthorpe,True,
+2026-08-15 14:00:00+00:00,Halifax,Boreham Wood,True,
+2026-08-15 14:00:00+00:00,Kidderminster,Eastleigh,True,
+2026-08-15 14:00:00+00:00,Gateshead,Woking,True,
+2026-08-15 14:00:00+00:00,Barrow,AFC Hornchurch,False,AFC Hornchurch
+2026-08-15 14:00:00+00:00,Aldershot,Hartlepool,True,
+2026-08-15 14:00:00+00:00,Solihull,Boston Utd,True,
+2026-08-22 11:30:00+00:00,Solihull,Southend,True,
+2026-08-22 11:30:00+00:00,Yeovil,Gateshead,True,
+2026-08-22 11:30:00+00:00,Worthing,Wealdstone,False,Worthing
+2026-08-22 11:30:00+00:00,Woking,Fylde,True,
+2026-08-22 11:30:00+00:00,Sutton,Hartlepool,True,
+2026-08-22 11:30:00+00:00,Kidderminster,Aldershot,True,
+2026-08-22 11:30:00+00:00,Eastleigh,Scunthorpe,True,
+2026-08-22 11:30:00+00:00,Forest Green,Boreham Wood,True,
+2026-08-22 11:30:00+00:00,Halifax,Tamworth,True,
+2026-08-22 11:30:00+00:00,Carlisle,AFC Hornchurch,False,AFC Hornchurch
+2026-08-22 11:30:00+00:00,Boston Utd,Altrincham,True,
+2026-08-22 11:30:00+00:00,Harrogate,Barrow,True,
+2026-08-28 18:45:00+00:00,Wealdstone,Carlisle,True,
+2026-08-28 18:45:00+00:00,Tamworth,Worthing,False,Worthing
+2026-08-28 18:45:00+00:00,Southend,Kidderminster,True,
+2026-08-28 18:45:00+00:00,Scunthorpe,Solihull,True,
+2026-08-28 18:45:00+00:00,Hartlepool,Eastleigh,True,
+2026-08-28 18:45:00+00:00,Gateshead,Sutton,True,
+2026-08-28 18:45:00+00:00,Boreham Wood,Boston Utd,True,
+2026-08-28 18:45:00+00:00,Altrincham,Halifax,True,
+2026-08-28 18:45:00+00:00,Aldershot,Harrogate,True,
+2026-08-28 18:45:00+00:00,AFC Hornchurch,Woking,False,AFC Hornchurch
+2026-08-28 18:45:00+00:00,Fylde,Forest Green,True,
+2026-08-28 18:45:00+00:00,Barrow,Yeovil,True,
+2026-08-31 14:00:00+00:00,Sutton,Wealdstone,True,
+2026-08-31 14:00:00+00:00,Yeovil,Tamworth,True,
+2026-08-31 14:00:00+00:00,Worthing,Boreham Wood,False,Worthing
+2026-08-31 14:00:00+00:00,Woking,Southend,True,
+2026-08-31 14:00:00+00:00,Solihull,Fylde,True,
+2026-08-31 14:00:00+00:00,Carlisle,Scunthorpe,True,
+2026-08-31 14:00:00+00:00,Harrogate,Gateshead,True,
+2026-08-31 14:00:00+00:00,Forest Green,Altrincham,True,
+2026-08-31 14:00:00+00:00,Eastleigh,Aldershot,True,
+2026-08-31 14:00:00+00:00,Kidderminster,Barrow,True,
+2026-08-31 14:00:00+00:00,Boston Utd,AFC Hornchurch,False,AFC Hornchurch
+2026-09-01 18:45:00+00:00,Halifax,Hartlepool,True,
+2026-09-04 18:45:00+00:00,Altrincham,Eastleigh,True,
+2026-09-05 11:30:00+00:00,Aldershot,Halifax,True,
+2026-09-05 11:30:00+00:00,Southend,Yeovil,True,
+2026-09-05 14:00:00+00:00,Wealdstone,Kidderminster,True,
+2026-09-05 14:00:00+00:00,Tamworth,Boston Utd,True,
+2026-09-05 14:00:00+00:00,Scunthorpe,Harrogate,True,
+2026-09-05 14:00:00+00:00,Hartlepool,Woking,True,
+2026-09-05 14:00:00+00:00,Gateshead,Solihull,True,
+2026-09-05 14:00:00+00:00,Barrow,Sutton,True,
+2026-09-05 14:00:00+00:00,AFC Hornchurch,Forest Green,False,AFC Hornchurch
+2026-09-05 14:00:00+00:00,Fylde,Worthing,False,Worthing
+2026-09-05 16:30:00+00:00,Boreham Wood,Carlisle,True,
+2026-09-11 18:45:00+00:00,Kidderminster,Hartlepool,True,
+2026-09-12 11:30:00+00:00,Harrogate,Tamworth,True,
+2026-09-12 11:30:00+00:00,Worthing,Barrow,False,Worthing
+2026-09-12 14:00:00+00:00,Woking,Altrincham,True,
+2026-09-12 14:00:00+00:00,Yeovil,Fylde,True,
+2026-09-12 14:00:00+00:00,Sutton,Scunthorpe,True,
+2026-09-12 14:00:00+00:00,Solihull,Aldershot,True,
+2026-09-12 14:00:00+00:00,Eastleigh,Boreham Wood,True,
+2026-09-12 14:00:00+00:00,Halifax,AFC Hornchurch,False,AFC Hornchurch
+2026-09-12 14:00:00+00:00,Boston Utd,Wealdstone,True,
+2026-09-12 14:00:00+00:00,Forest Green,Gateshead,True,
+2026-09-12 16:30:00+00:00,Carlisle,Southend,True,
+2026-09-15 18:45:00+00:00,Worthing,AFC Hornchurch,False,Worthing; AFC Hornchurch
+2026-09-15 18:45:00+00:00,Wealdstone,Halifax,True,
+2026-09-15 18:45:00+00:00,Sutton,Eastleigh,True,
+2026-09-15 18:45:00+00:00,Solihull,Barrow,True,
+2026-09-15 18:45:00+00:00,Southend,Tamworth,True,
+2026-09-15 18:45:00+00:00,Carlisle,Forest Green,True,
+2026-09-15 18:45:00+00:00,Boston Utd,Woking,True,
+2026-09-15 18:45:00+00:00,Aldershot,Yeovil,True,
+2026-09-15 18:45:00+00:00,Harrogate,Fylde,True,
+2026-09-16 18:45:00+00:00,Altrincham,Hartlepool,True,
+2026-09-16 18:45:00+00:00,Kidderminster,Gateshead,True,
+2026-09-16 18:45:00+00:00,Scunthorpe,Boreham Wood,True,
+2026-09-18 18:45:00+00:00,Yeovil,Solihull,True,
+2026-09-19 11:30:00+00:00,Tamworth,Wealdstone,True,
+2026-09-19 11:30:00+00:00,Hartlepool,Worthing,False,Worthing
+2026-09-19 14:00:00+00:00,Fylde,Altrincham,True,

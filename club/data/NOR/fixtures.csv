@@ -1,16 +1,16 @@
-Date,HomeTeam,AwayTeam,Predictable
-2026-07-31 17:00:00+00:00,Valerenga,HamKam,True
-2026-07-31 19:00:00+00:00,Bodo/Glimt,Lillestrom,True
-2026-08-01 14:00:00+00:00,Fredrikstad,Sandefjord,True
-2026-08-01 16:00:00+00:00,Start,Viking,True
-2026-08-02 15:00:00+00:00,Aalesund,Tromso,True
-2026-08-02 15:00:00+00:00,KFUM Oslo,Kristiansund,True
-2026-08-02 15:00:00+00:00,Molde,Sarpsborg 08,True
-2026-08-02 17:15:00+00:00,Brann,Rosenborg,True
-2026-08-07 17:00:00+00:00,Sandefjord,KFUM Oslo,True
-2026-08-08 12:00:00+00:00,Valerenga,Bodo/Glimt,True
-2026-08-08 14:00:00+00:00,Viking,Sarpsborg 08,True
-2026-08-08 16:00:00+00:00,Start,Fredrikstad,True
-2026-08-09 12:30:00+00:00,Lillestrom,Rosenborg,True
-2026-08-09 15:00:00+00:00,HamKam,Aalesund,True
-2026-08-09 17:15:00+00:00,Kristiansund,Molde,True
+Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams
+2026-07-31 17:00:00+00:00,Valerenga,HamKam,True,
+2026-07-31 19:00:00+00:00,Bodo/Glimt,Lillestrom,True,
+2026-08-01 14:00:00+00:00,Fredrikstad,Sandefjord,True,
+2026-08-01 16:00:00+00:00,Start,Viking,True,
+2026-08-02 15:00:00+00:00,Aalesund,Tromso,True,
+2026-08-02 15:00:00+00:00,KFUM Oslo,Kristiansund,True,
+2026-08-02 15:00:00+00:00,Molde,Sarpsborg 08,True,
+2026-08-02 17:15:00+00:00,Brann,Rosenborg,True,
+2026-08-07 17:00:00+00:00,Sandefjord,KFUM Oslo,True,
+2026-08-08 12:00:00+00:00,Valerenga,Bodo/Glimt,True,
+2026-08-08 14:00:00+00:00,Viking,Sarpsborg 08,True,
+2026-08-08 16:00:00+00:00,Start,Fredrikstad,True,
+2026-08-09 12:30:00+00:00,Lillestrom,Rosenborg,True,
+2026-08-09 15:00:00+00:00,HamKam,Aalesund,True,
+2026-08-09 17:15:00+00:00,Kristiansund,Molde,True,

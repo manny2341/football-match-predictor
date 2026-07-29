@@ -173,7 +173,9 @@ export function FixturePicker({
                       </span>
                       {unpriceable && (
                         <span className="block text-ds-xs text-ds-subtle mt-0.5">
-                          No model history — newly promoted side
+                          {f.unpriced_teams?.length
+                            ? `No ${list.league_name ?? "league"} history for ${f.unpriced_teams.join(" or ")}`
+                            : "Not enough history in this competition to price"}
                         </span>
                       )}
                     </span>

@@ -1,101 +1,101 @@
-Date,HomeTeam,AwayTeam,Predictable
-2026-08-15 11:30:00+00:00,Notts County,Leicester City,False
-2026-08-15 11:30:00+00:00,Oxford,Milton Keynes Dons,True
-2026-08-15 11:30:00+00:00,Reading,Luton,True
-2026-08-15 14:00:00+00:00,Barnsley,Bromley,False
-2026-08-15 14:00:00+00:00,Blackpool,Wycombe,True
-2026-08-15 14:00:00+00:00,Bradford,Peterboro,True
-2026-08-15 14:00:00+00:00,Burton,Stevenage,True
-2026-08-15 14:00:00+00:00,Cambridge,Wigan,True
-2026-08-15 14:00:00+00:00,Huddersfield,AFC Wimbledon,True
-2026-08-15 14:00:00+00:00,Leyton Orient,Sheffield Weds,True
-2026-08-15 14:00:00+00:00,Mansfield,Doncaster,True
-2026-08-15 14:00:00+00:00,Plymouth,Stockport,True
-2026-08-20 19:00:00+00:00,Sheffield Weds,Bradford,True
-2026-08-22 11:30:00+00:00,Luton,Notts County,True
-2026-08-22 11:30:00+00:00,Doncaster,Barnsley,True
-2026-08-22 14:00:00+00:00,AFC Wimbledon,Reading,True
-2026-08-22 14:00:00+00:00,Bromley,Cambridge,False
-2026-08-22 14:00:00+00:00,Leicester City,Burton,False
-2026-08-22 14:00:00+00:00,Milton Keynes Dons,Huddersfield,True
-2026-08-22 14:00:00+00:00,Peterboro,Mansfield,True
-2026-08-22 14:00:00+00:00,Stevenage,Oxford,True
-2026-08-22 14:00:00+00:00,Stockport,Blackpool,True
-2026-08-22 14:00:00+00:00,Wigan,Leyton Orient,True
-2026-08-22 14:00:00+00:00,Wycombe,Plymouth,True
-2026-08-29 11:30:00+00:00,Blackpool,Peterboro,True
-2026-08-29 11:30:00+00:00,Milton Keynes Dons,Leicester City,False
-2026-08-29 14:00:00+00:00,Sheffield Weds,Bromley,False
-2026-08-29 14:00:00+00:00,Stockport,Wycombe,True
-2026-08-29 14:00:00+00:00,Stevenage,Doncaster,True
-2026-08-29 14:00:00+00:00,Plymouth,Bradford,True
-2026-08-29 14:00:00+00:00,AFC Wimbledon,Wigan,True
-2026-08-29 14:00:00+00:00,Mansfield,Luton,True
-2026-08-29 14:00:00+00:00,Leyton Orient,Barnsley,True
-2026-08-29 14:00:00+00:00,Cambridge,Huddersfield,True
-2026-08-29 14:00:00+00:00,Notts County,Burton,True
-2026-09-01 18:45:00+00:00,Wycombe,Sheffield Weds,True
-2026-09-01 18:45:00+00:00,Wigan,Milton Keynes Dons,True
-2026-09-01 18:45:00+00:00,Peterboro,Stevenage,True
-2026-09-01 18:45:00+00:00,Luton,Stockport,True
-2026-09-01 18:45:00+00:00,Huddersfield,Oxford,True
-2026-09-01 18:45:00+00:00,Leicester City,Plymouth,False
-2026-09-01 18:45:00+00:00,Burton,AFC Wimbledon,True
-2026-09-01 18:45:00+00:00,Bromley,Leyton Orient,False
-2026-09-01 18:45:00+00:00,Bradford,Cambridge,True
-2026-09-01 18:45:00+00:00,Barnsley,Blackpool,True
-2026-09-01 18:45:00+00:00,Doncaster,Notts County,True
-2026-09-01 19:00:00+00:00,Reading,Mansfield,True
-2026-09-05 11:30:00+00:00,Peterboro,Sheffield Weds,True
-2026-09-05 11:30:00+00:00,Wigan,Stockport,True
-2026-09-05 14:00:00+00:00,Luton,Leyton Orient,True
-2026-09-05 14:00:00+00:00,Wycombe,Milton Keynes Dons,True
-2026-09-05 14:00:00+00:00,Reading,Blackpool,True
-2026-09-05 14:00:00+00:00,Leicester City,Oxford,False
-2026-09-05 14:00:00+00:00,Barnsley,Stevenage,True
-2026-09-05 14:00:00+00:00,Doncaster,Plymouth,True
-2026-09-05 14:00:00+00:00,Burton,Cambridge,True
-2026-09-05 14:00:00+00:00,Bradford,Mansfield,True
-2026-09-05 14:00:00+00:00,Huddersfield,Notts County,True
-2026-09-07 19:00:00+00:00,Bromley,AFC Wimbledon,False
-2026-09-08 18:45:00+00:00,Oxford,Reading,True
-2026-09-10 19:00:00+00:00,Stevenage,Luton,True
-2026-09-12 11:30:00+00:00,Leyton Orient,Wycombe,True
-2026-09-12 11:30:00+00:00,Notts County,Bradford,True
-2026-09-12 14:00:00+00:00,Stockport,Leicester City,False
-2026-09-12 14:00:00+00:00,Sheffield Weds,Wigan,True
-2026-09-12 14:00:00+00:00,Plymouth,Barnsley,True
-2026-09-12 14:00:00+00:00,Oxford,Burton,True
-2026-09-12 14:00:00+00:00,Mansfield,Huddersfield,True
-2026-09-12 14:00:00+00:00,Cambridge,Reading,True
-2026-09-12 14:00:00+00:00,Blackpool,Bromley,False
-2026-09-12 14:00:00+00:00,AFC Wimbledon,Doncaster,True
-2026-09-12 14:00:00+00:00,Milton Keynes Dons,Peterboro,True
-2026-09-17 19:00:00+00:00,AFC Wimbledon,Milton Keynes Dons,True
-2026-09-19 11:30:00+00:00,Barnsley,Leicester City,False
-2026-09-19 11:30:00+00:00,Burton,Mansfield,True
-2026-09-19 14:00:00+00:00,Reading,Notts County,True
-2026-09-19 14:00:00+00:00,Sheffield Weds,Stockport,True
-2026-09-19 14:00:00+00:00,Wigan,Wycombe,True
-2026-09-19 14:00:00+00:00,Peterboro,Doncaster,True
-2026-09-19 14:00:00+00:00,Bromley,Huddersfield,False
-2026-09-19 14:00:00+00:00,Luton,Bradford,True
-2026-09-19 14:00:00+00:00,Leyton Orient,Stevenage,True
-2026-09-19 14:00:00+00:00,Blackpool,Plymouth,True
-2026-09-19 14:00:00+00:00,Oxford,Cambridge,True
-2026-09-26 14:00:00+00:00,Wycombe,Reading,True
-2026-09-26 14:00:00+00:00,Stockport,Peterboro,True
-2026-09-26 14:00:00+00:00,Stevenage,Sheffield Weds,True
-2026-09-26 14:00:00+00:00,Plymouth,Burton,True
-2026-09-26 14:00:00+00:00,Notts County,Blackpool,True
-2026-09-26 14:00:00+00:00,Milton Keynes Dons,Bromley,False
-2026-09-26 14:00:00+00:00,Mansfield,Leyton Orient,True
-2026-09-26 14:00:00+00:00,Huddersfield,Luton,True
-2026-09-26 14:00:00+00:00,Doncaster,Oxford,True
-2026-09-26 14:00:00+00:00,Cambridge,AFC Wimbledon,True
-2026-09-26 14:00:00+00:00,Bradford,Barnsley,True
-2026-09-26 14:00:00+00:00,Leicester City,Wigan,False
-2026-10-03 14:00:00+00:00,Blackpool,Leicester City,False
-2026-10-03 14:00:00+00:00,AFC Wimbledon,Stevenage,True
-2026-10-03 14:00:00+00:00,Barnsley,Milton Keynes Dons,True
-2026-10-03 14:00:00+00:00,Bromley,Wycombe,False
+Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams
+2026-08-15 11:30:00+00:00,Notts County,Leicester City,False,Leicester City
+2026-08-15 11:30:00+00:00,Oxford,Milton Keynes Dons,True,
+2026-08-15 11:30:00+00:00,Reading,Luton,True,
+2026-08-15 14:00:00+00:00,Barnsley,Bromley,False,Bromley
+2026-08-15 14:00:00+00:00,Blackpool,Wycombe,True,
+2026-08-15 14:00:00+00:00,Bradford,Peterboro,True,
+2026-08-15 14:00:00+00:00,Burton,Stevenage,True,
+2026-08-15 14:00:00+00:00,Cambridge,Wigan,True,
+2026-08-15 14:00:00+00:00,Huddersfield,AFC Wimbledon,True,
+2026-08-15 14:00:00+00:00,Leyton Orient,Sheffield Weds,True,
+2026-08-15 14:00:00+00:00,Mansfield,Doncaster,True,
+2026-08-15 14:00:00+00:00,Plymouth,Stockport,True,
+2026-08-20 19:00:00+00:00,Sheffield Weds,Bradford,True,
+2026-08-22 11:30:00+00:00,Luton,Notts County,True,
+2026-08-22 11:30:00+00:00,Doncaster,Barnsley,True,
+2026-08-22 14:00:00+00:00,AFC Wimbledon,Reading,True,
+2026-08-22 14:00:00+00:00,Bromley,Cambridge,False,Bromley
+2026-08-22 14:00:00+00:00,Leicester City,Burton,False,Leicester City
+2026-08-22 14:00:00+00:00,Milton Keynes Dons,Huddersfield,True,
+2026-08-22 14:00:00+00:00,Peterboro,Mansfield,True,
+2026-08-22 14:00:00+00:00,Stevenage,Oxford,True,
+2026-08-22 14:00:00+00:00,Stockport,Blackpool,True,
+2026-08-22 14:00:00+00:00,Wigan,Leyton Orient,True,
+2026-08-22 14:00:00+00:00,Wycombe,Plymouth,True,
+2026-08-29 11:30:00+00:00,Blackpool,Peterboro,True,
+2026-08-29 11:30:00+00:00,Milton Keynes Dons,Leicester City,False,Leicester City
+2026-08-29 14:00:00+00:00,Sheffield Weds,Bromley,False,Bromley
+2026-08-29 14:00:00+00:00,Stockport,Wycombe,True,
+2026-08-29 14:00:00+00:00,Stevenage,Doncaster,True,
+2026-08-29 14:00:00+00:00,Plymouth,Bradford,True,
+2026-08-29 14:00:00+00:00,AFC Wimbledon,Wigan,True,
+2026-08-29 14:00:00+00:00,Mansfield,Luton,True,
+2026-08-29 14:00:00+00:00,Leyton Orient,Barnsley,True,
+2026-08-29 14:00:00+00:00,Cambridge,Huddersfield,True,
+2026-08-29 14:00:00+00:00,Notts County,Burton,True,
+2026-09-01 18:45:00+00:00,Wycombe,Sheffield Weds,True,
+2026-09-01 18:45:00+00:00,Wigan,Milton Keynes Dons,True,
+2026-09-01 18:45:00+00:00,Peterboro,Stevenage,True,
+2026-09-01 18:45:00+00:00,Luton,Stockport,True,
+2026-09-01 18:45:00+00:00,Huddersfield,Oxford,True,
+2026-09-01 18:45:00+00:00,Leicester City,Plymouth,False,Leicester City
+2026-09-01 18:45:00+00:00,Burton,AFC Wimbledon,True,
+2026-09-01 18:45:00+00:00,Bromley,Leyton Orient,False,Bromley
+2026-09-01 18:45:00+00:00,Bradford,Cambridge,True,
+2026-09-01 18:45:00+00:00,Barnsley,Blackpool,True,
+2026-09-01 18:45:00+00:00,Doncaster,Notts County,True,
+2026-09-01 19:00:00+00:00,Reading,Mansfield,True,
+2026-09-05 11:30:00+00:00,Peterboro,Sheffield Weds,True,
+2026-09-05 11:30:00+00:00,Wigan,Stockport,True,
+2026-09-05 14:00:00+00:00,Luton,Leyton Orient,True,
+2026-09-05 14:00:00+00:00,Wycombe,Milton Keynes Dons,True,
+2026-09-05 14:00:00+00:00,Reading,Blackpool,True,
+2026-09-05 14:00:00+00:00,Leicester City,Oxford,False,Leicester City
+2026-09-05 14:00:00+00:00,Barnsley,Stevenage,True,
+2026-09-05 14:00:00+00:00,Doncaster,Plymouth,True,
+2026-09-05 14:00:00+00:00,Burton,Cambridge,True,
+2026-09-05 14:00:00+00:00,Bradford,Mansfield,True,
+2026-09-05 14:00:00+00:00,Huddersfield,Notts County,True,
+2026-09-07 19:00:00+00:00,Bromley,AFC Wimbledon,False,Bromley
+2026-09-08 18:45:00+00:00,Oxford,Reading,True,
+2026-09-10 19:00:00+00:00,Stevenage,Luton,True,
+2026-09-12 11:30:00+00:00,Leyton Orient,Wycombe,True,
+2026-09-12 11:30:00+00:00,Notts County,Bradford,True,
+2026-09-12 14:00:00+00:00,Stockport,Leicester City,False,Leicester City
+2026-09-12 14:00:00+00:00,Sheffield Weds,Wigan,True,
+2026-09-12 14:00:00+00:00,Plymouth,Barnsley,True,
+2026-09-12 14:00:00+00:00,Oxford,Burton,True,
+2026-09-12 14:00:00+00:00,Mansfield,Huddersfield,True,
+2026-09-12 14:00:00+00:00,Cambridge,Reading,True,
+2026-09-12 14:00:00+00:00,Blackpool,Bromley,False,Bromley
+2026-09-12 14:00:00+00:00,AFC Wimbledon,Doncaster,True,
+2026-09-12 14:00:00+00:00,Milton Keynes Dons,Peterboro,True,
+2026-09-17 19:00:00+00:00,AFC Wimbledon,Milton Keynes Dons,True,
+2026-09-19 11:30:00+00:00,Barnsley,Leicester City,False,Leicester City
+2026-09-19 11:30:00+00:00,Burton,Mansfield,True,
+2026-09-19 14:00:00+00:00,Reading,Notts County,True,
+2026-09-19 14:00:00+00:00,Sheffield Weds,Stockport,True,
+2026-09-19 14:00:00+00:00,Wigan,Wycombe,True,
+2026-09-19 14:00:00+00:00,Peterboro,Doncaster,True,
+2026-09-19 14:00:00+00:00,Bromley,Huddersfield,False,Bromley
+2026-09-19 14:00:00+00:00,Luton,Bradford,True,
+2026-09-19 14:00:00+00:00,Leyton Orient,Stevenage,True,
+2026-09-19 14:00:00+00:00,Blackpool,Plymouth,True,
+2026-09-19 14:00:00+00:00,Oxford,Cambridge,True,
+2026-09-26 14:00:00+00:00,Wycombe,Reading,True,
+2026-09-26 14:00:00+00:00,Stockport,Peterboro,True,
+2026-09-26 14:00:00+00:00,Stevenage,Sheffield Weds,True,
+2026-09-26 14:00:00+00:00,Plymouth,Burton,True,
+2026-09-26 14:00:00+00:00,Notts County,Blackpool,True,
+2026-09-26 14:00:00+00:00,Milton Keynes Dons,Bromley,False,Bromley
+2026-09-26 14:00:00+00:00,Mansfield,Leyton Orient,True,
+2026-09-26 14:00:00+00:00,Huddersfield,Luton,True,
+2026-09-26 14:00:00+00:00,Doncaster,Oxford,True,
+2026-09-26 14:00:00+00:00,Cambridge,AFC Wimbledon,True,
+2026-09-26 14:00:00+00:00,Bradford,Barnsley,True,
+2026-09-26 14:00:00+00:00,Leicester City,Wigan,False,Leicester City
+2026-10-03 14:00:00+00:00,Blackpool,Leicester City,False,Leicester City
+2026-10-03 14:00:00+00:00,AFC Wimbledon,Stevenage,True,
+2026-10-03 14:00:00+00:00,Barnsley,Milton Keynes Dons,True,
+2026-10-03 14:00:00+00:00,Bromley,Wycombe,False,Bromley

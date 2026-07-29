@@ -1,101 +1,101 @@
-Date,HomeTeam,AwayTeam,Predictable
-2026-08-14 18:30:00+00:00,Sociedad B,Castellon,True
-2026-08-15 15:00:00+00:00,Andorra,Ceuta,True
-2026-08-15 17:00:00+00:00,Cadiz,RC Celta Fortuna,False
-2026-08-15 17:00:00+00:00,Oviedo,Granada,True
-2026-08-15 19:30:00+00:00,Mallorca,Valladolid,True
-2026-08-16 15:00:00+00:00,Eibar,Tenerife,True
-2026-08-16 17:00:00+00:00,Burgos,Cordoba,True
-2026-08-16 17:00:00+00:00,Girona,Leganes,True
-2026-08-16 19:30:00+00:00,Las Palmas,Albacete,True
-2026-08-17 17:00:00+00:00,Sp Gijon,Sabadell,True
-2026-08-17 19:30:00+00:00,Almeria,Eldense,True
-2026-08-21 19:00:00+00:00,Cordoba,Girona,True
-2026-08-22 15:00:00+00:00,Oviedo,Leganes,True
-2026-08-22 17:00:00+00:00,Albacete,Sociedad B,True
-2026-08-22 17:00:00+00:00,Ceuta,Las Palmas,True
-2026-08-22 19:30:00+00:00,Eldense,Cadiz,True
-2026-08-23 15:00:00+00:00,Eibar,Valladolid,True
-2026-08-23 17:00:00+00:00,Castellon,Sabadell,True
-2026-08-23 17:00:00+00:00,Sp Gijon,Burgos,True
-2026-08-23 19:30:00+00:00,Tenerife,Almeria,True
-2026-08-24 17:00:00+00:00,RC Celta Fortuna,Andorra,False
-2026-08-24 19:30:00+00:00,Granada,Mallorca,True
-2026-08-28 19:00:00+00:00,Tenerife,Sp Gijon,True
-2026-08-29 15:00:00+00:00,Sabadell,Almeria,True
-2026-08-29 17:00:00+00:00,Leganes,Eldense,True
-2026-08-29 17:00:00+00:00,Albacete,Oviedo,True
-2026-08-29 19:30:00+00:00,Girona,Las Palmas,True
-2026-08-30 15:00:00+00:00,Andorra,Eibar,True
-2026-08-30 17:00:00+00:00,Cadiz,Valladolid,True
-2026-08-30 17:00:00+00:00,Mallorca,Ceuta,True
-2026-08-30 19:30:00+00:00,Cordoba,Granada,True
-2026-08-31 17:00:00+00:00,Burgos,Sociedad B,True
-2026-08-31 19:30:00+00:00,RC Celta Fortuna,Castellon,False
-2026-09-06 18:00:00+00:00,Sp Gijon,Girona,True
-2026-09-06 18:00:00+00:00,Valladolid,Andorra,True
-2026-09-06 18:00:00+00:00,Sociedad B,Tenerife,True
-2026-09-06 18:00:00+00:00,Oviedo,Burgos,True
-2026-09-06 18:00:00+00:00,Las Palmas,Leganes,True
-2026-09-06 18:00:00+00:00,Eibar,Granada,True
-2026-09-06 18:00:00+00:00,Ceuta,RC Celta Fortuna,False
-2026-09-06 18:00:00+00:00,Sabadell,Cordoba,True
-2026-09-06 18:00:00+00:00,Castellon,Albacete,True
-2026-09-06 18:00:00+00:00,Almeria,Cadiz,True
-2026-09-06 18:00:00+00:00,Eldense,Mallorca,True
-2026-09-13 18:00:00+00:00,RC Celta Fortuna,Eibar,False
-2026-09-13 18:00:00+00:00,Tenerife,Leganes,True
-2026-09-13 18:00:00+00:00,Sp Gijon,Eldense,True
-2026-09-13 18:00:00+00:00,Valladolid,Oviedo,True
-2026-09-13 18:00:00+00:00,Mallorca,Sabadell,True
-2026-09-13 18:00:00+00:00,Granada,Albacete,True
-2026-09-13 18:00:00+00:00,Girona,Castellon,True
-2026-09-13 18:00:00+00:00,Andorra,Sociedad B,True
-2026-09-13 18:00:00+00:00,Cordoba,Almeria,True
-2026-09-13 18:00:00+00:00,Cadiz,Las Palmas,True
-2026-09-13 18:00:00+00:00,Burgos,Ceuta,True
-2026-09-20 18:00:00+00:00,Sociedad B,Mallorca,True
-2026-09-20 18:00:00+00:00,Leganes,Granada,True
-2026-09-20 18:00:00+00:00,Las Palmas,Burgos,True
-2026-09-20 18:00:00+00:00,Andorra,Sp Gijon,True
-2026-09-20 18:00:00+00:00,Eldense,Eibar,True
-2026-09-20 18:00:00+00:00,Ceuta,Valladolid,True
-2026-09-20 18:00:00+00:00,Sabadell,Oviedo,True
-2026-09-20 18:00:00+00:00,Castellon,Tenerife,True
-2026-09-20 18:00:00+00:00,Cadiz,Girona,True
-2026-09-20 18:00:00+00:00,Almeria,RC Celta Fortuna,False
-2026-09-20 18:00:00+00:00,Albacete,Cordoba,True
-2026-09-27 18:00:00+00:00,Tenerife,Cadiz,True
-2026-09-27 18:00:00+00:00,Valladolid,Cordoba,True
-2026-09-27 18:00:00+00:00,RC Celta Fortuna,Sabadell,False
-2026-09-27 18:00:00+00:00,Mallorca,Almeria,True
-2026-09-27 18:00:00+00:00,Leganes,Castellon,True
-2026-09-27 18:00:00+00:00,Oviedo,Sp Gijon,True
-2026-09-27 18:00:00+00:00,Girona,Albacete,True
-2026-09-27 18:00:00+00:00,Eibar,Las Palmas,True
-2026-09-27 18:00:00+00:00,Ceuta,Sociedad B,True
-2026-09-27 18:00:00+00:00,Burgos,Eldense,True
-2026-09-27 18:00:00+00:00,Granada,Andorra,True
-2026-10-04 18:00:00+00:00,Sp Gijon,RC Celta Fortuna,False
-2026-10-04 18:00:00+00:00,Sociedad B,Granada,True
-2026-10-04 18:00:00+00:00,Girona,Mallorca,True
-2026-10-04 18:00:00+00:00,Eldense,Oviedo,True
-2026-10-04 18:00:00+00:00,Cordoba,Tenerife,True
-2026-10-04 18:00:00+00:00,Las Palmas,Valladolid,True
-2026-10-04 18:00:00+00:00,Castellon,Ceuta,True
-2026-10-04 18:00:00+00:00,Cadiz,Leganes,True
-2026-10-04 18:00:00+00:00,Almeria,Burgos,True
-2026-10-04 18:00:00+00:00,Albacete,Eibar,True
-2026-10-04 18:00:00+00:00,Sabadell,Andorra,True
-2026-10-11 18:00:00+00:00,Valladolid,Albacete,True
-2026-10-11 18:00:00+00:00,Oviedo,Eibar,True
-2026-10-11 18:00:00+00:00,RC Celta Fortuna,Sociedad B,False
-2026-10-11 18:00:00+00:00,Mallorca,Las Palmas,True
-2026-10-11 18:00:00+00:00,Andorra,Castellon,True
-2026-10-11 18:00:00+00:00,Ceuta,Sabadell,True
-2026-10-11 18:00:00+00:00,Cadiz,Sp Gijon,True
-2026-10-11 18:00:00+00:00,Burgos,Granada,True
-2026-10-11 18:00:00+00:00,Almeria,Leganes,True
-2026-10-11 18:00:00+00:00,Tenerife,Girona,True
-2026-10-11 18:00:00+00:00,Eldense,Cordoba,True
-2026-10-18 18:00:00+00:00,Burgos,Sabadell,True
+Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams
+2026-08-14 18:30:00+00:00,Sociedad B,Castellon,True,
+2026-08-15 15:00:00+00:00,Andorra,Ceuta,True,
+2026-08-15 17:00:00+00:00,Cadiz,RC Celta Fortuna,False,RC Celta Fortuna
+2026-08-15 17:00:00+00:00,Oviedo,Granada,True,
+2026-08-15 19:30:00+00:00,Mallorca,Valladolid,True,
+2026-08-16 15:00:00+00:00,Eibar,Tenerife,True,
+2026-08-16 17:00:00+00:00,Burgos,Cordoba,True,
+2026-08-16 17:00:00+00:00,Girona,Leganes,True,
+2026-08-16 19:30:00+00:00,Las Palmas,Albacete,True,
+2026-08-17 17:00:00+00:00,Sp Gijon,Sabadell,True,
+2026-08-17 19:30:00+00:00,Almeria,Eldense,True,
+2026-08-21 19:00:00+00:00,Cordoba,Girona,True,
+2026-08-22 15:00:00+00:00,Oviedo,Leganes,True,
+2026-08-22 17:00:00+00:00,Albacete,Sociedad B,True,
+2026-08-22 17:00:00+00:00,Ceuta,Las Palmas,True,
+2026-08-22 19:30:00+00:00,Eldense,Cadiz,True,
+2026-08-23 15:00:00+00:00,Eibar,Valladolid,True,
+2026-08-23 17:00:00+00:00,Castellon,Sabadell,True,
+2026-08-23 17:00:00+00:00,Sp Gijon,Burgos,True,
+2026-08-23 19:30:00+00:00,Tenerife,Almeria,True,
+2026-08-24 17:00:00+00:00,RC Celta Fortuna,Andorra,False,RC Celta Fortuna
+2026-08-24 19:30:00+00:00,Granada,Mallorca,True,
+2026-08-28 19:00:00+00:00,Tenerife,Sp Gijon,True,
+2026-08-29 15:00:00+00:00,Sabadell,Almeria,True,
+2026-08-29 17:00:00+00:00,Leganes,Eldense,True,
+2026-08-29 17:00:00+00:00,Albacete,Oviedo,True,
+2026-08-29 19:30:00+00:00,Girona,Las Palmas,True,
+2026-08-30 15:00:00+00:00,Andorra,Eibar,True,
+2026-08-30 17:00:00+00:00,Cadiz,Valladolid,True,
+2026-08-30 17:00:00+00:00,Mallorca,Ceuta,True,
+2026-08-30 19:30:00+00:00,Cordoba,Granada,True,
+2026-08-31 17:00:00+00:00,Burgos,Sociedad B,True,
+2026-08-31 19:30:00+00:00,RC Celta Fortuna,Castellon,False,RC Celta Fortuna
+2026-09-06 18:00:00+00:00,Sp Gijon,Girona,True,
+2026-09-06 18:00:00+00:00,Valladolid,Andorra,True,
+2026-09-06 18:00:00+00:00,Sociedad B,Tenerife,True,
+2026-09-06 18:00:00+00:00,Oviedo,Burgos,True,
+2026-09-06 18:00:00+00:00,Las Palmas,Leganes,True,
+2026-09-06 18:00:00+00:00,Eibar,Granada,True,
+2026-09-06 18:00:00+00:00,Ceuta,RC Celta Fortuna,False,RC Celta Fortuna
+2026-09-06 18:00:00+00:00,Sabadell,Cordoba,True,
+2026-09-06 18:00:00+00:00,Castellon,Albacete,True,
+2026-09-06 18:00:00+00:00,Almeria,Cadiz,True,
+2026-09-06 18:00:00+00:00,Eldense,Mallorca,True,
+2026-09-13 18:00:00+00:00,RC Celta Fortuna,Eibar,False,RC Celta Fortuna
+2026-09-13 18:00:00+00:00,Tenerife,Leganes,True,
+2026-09-13 18:00:00+00:00,Sp Gijon,Eldense,True,
+2026-09-13 18:00:00+00:00,Valladolid,Oviedo,True,
+2026-09-13 18:00:00+00:00,Mallorca,Sabadell,True,
+2026-09-13 18:00:00+00:00,Granada,Albacete,True,
+2026-09-13 18:00:00+00:00,Girona,Castellon,True,
+2026-09-13 18:00:00+00:00,Andorra,Sociedad B,True,
+2026-09-13 18:00:00+00:00,Cordoba,Almeria,True,
+2026-09-13 18:00:00+00:00,Cadiz,Las Palmas,True,
+2026-09-13 18:00:00+00:00,Burgos,Ceuta,True,
+2026-09-20 18:00:00+00:00,Sociedad B,Mallorca,True,
+2026-09-20 18:00:00+00:00,Leganes,Granada,True,
+2026-09-20 18:00:00+00:00,Las Palmas,Burgos,True,
+2026-09-20 18:00:00+00:00,Andorra,Sp Gijon,True,
+2026-09-20 18:00:00+00:00,Eldense,Eibar,True,
+2026-09-20 18:00:00+00:00,Ceuta,Valladolid,True,
+2026-09-20 18:00:00+00:00,Sabadell,Oviedo,True,
+2026-09-20 18:00:00+00:00,Castellon,Tenerife,True,
+2026-09-20 18:00:00+00:00,Cadiz,Girona,True,
+2026-09-20 18:00:00+00:00,Almeria,RC Celta Fortuna,False,RC Celta Fortuna
+2026-09-20 18:00:00+00:00,Albacete,Cordoba,True,
+2026-09-27 18:00:00+00:00,Tenerife,Cadiz,True,
+2026-09-27 18:00:00+00:00,Valladolid,Cordoba,True,
+2026-09-27 18:00:00+00:00,RC Celta Fortuna,Sabadell,False,RC Celta Fortuna
+2026-09-27 18:00:00+00:00,Mallorca,Almeria,True,
+2026-09-27 18:00:00+00:00,Leganes,Castellon,True,
+2026-09-27 18:00:00+00:00,Oviedo,Sp Gijon,True,
+2026-09-27 18:00:00+00:00,Girona,Albacete,True,
+2026-09-27 18:00:00+00:00,Eibar,Las Palmas,True,
+2026-09-27 18:00:00+00:00,Ceuta,Sociedad B,True,
+2026-09-27 18:00:00+00:00,Burgos,Eldense,True,
+2026-09-27 18:00:00+00:00,Granada,Andorra,True,
+2026-10-04 18:00:00+00:00,Sp Gijon,RC Celta Fortuna,False,RC Celta Fortuna
+2026-10-04 18:00:00+00:00,Sociedad B,Granada,True,
+2026-10-04 18:00:00+00:00,Girona,Mallorca,True,
+2026-10-04 18:00:00+00:00,Eldense,Oviedo,True,
+2026-10-04 18:00:00+00:00,Cordoba,Tenerife,True,
+2026-10-04 18:00:00+00:00,Las Palmas,Valladolid,True,
+2026-10-04 18:00:00+00:00,Castellon,Ceuta,True,
+2026-10-04 18:00:00+00:00,Cadiz,Leganes,True,
+2026-10-04 18:00:00+00:00,Almeria,Burgos,True,
+2026-10-04 18:00:00+00:00,Albacete,Eibar,True,
+2026-10-04 18:00:00+00:00,Sabadell,Andorra,True,
+2026-10-11 18:00:00+00:00,Valladolid,Albacete,True,
+2026-10-11 18:00:00+00:00,Oviedo,Eibar,True,
+2026-10-11 18:00:00+00:00,RC Celta Fortuna,Sociedad B,False,RC Celta Fortuna
+2026-10-11 18:00:00+00:00,Mallorca,Las Palmas,True,
+2026-10-11 18:00:00+00:00,Andorra,Castellon,True,
+2026-10-11 18:00:00+00:00,Ceuta,Sabadell,True,
+2026-10-11 18:00:00+00:00,Cadiz,Sp Gijon,True,
+2026-10-11 18:00:00+00:00,Burgos,Granada,True,
+2026-10-11 18:00:00+00:00,Almeria,Leganes,True,
+2026-10-11 18:00:00+00:00,Tenerife,Girona,True,
+2026-10-11 18:00:00+00:00,Eldense,Cordoba,True,
+2026-10-18 18:00:00+00:00,Burgos,Sabadell,True,

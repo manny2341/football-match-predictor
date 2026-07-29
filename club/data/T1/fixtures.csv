@@ -1,82 +1,82 @@
-Date,HomeTeam,AwayTeam,Predictable
-2026-08-14 18:30:00+00:00,Galatasaray,Çorum FK,False
-2026-08-15 16:00:00+00:00,Kasimpasa,Trabzonspor,True
-2026-08-15 16:00:00+00:00,Konyaspor,Rizespor,True
-2026-08-15 18:30:00+00:00,Gaziantep,Alanyaspor,True
-2026-08-15 18:30:00+00:00,Genclerbirligi,Fenerbahce,True
-2026-08-16 16:00:00+00:00,Buyuksehyr,Kocaelispor,True
-2026-08-16 18:30:00+00:00,Amed SFK,Erzurum BB,False
-2026-08-16 18:30:00+00:00,Besiktas,Eyupspor,True
-2026-08-17 18:30:00+00:00,Samsunspor,Goztep,True
-2026-08-23 18:00:00+00:00,Trabzonspor,Buyuksehyr,True
-2026-08-23 18:00:00+00:00,Kocaelispor,Amed SFK,False
-2026-08-23 18:00:00+00:00,Goztep,Genclerbirligi,True
-2026-08-23 18:00:00+00:00,Fenerbahce,Konyaspor,True
-2026-08-23 18:00:00+00:00,Rizespor,Samsunspor,True
-2026-08-23 18:00:00+00:00,Erzurum BB,Galatasaray,True
-2026-08-23 18:00:00+00:00,Çorum FK,Kasimpasa,False
-2026-08-23 18:00:00+00:00,Alanyaspor,Besiktas,True
-2026-08-23 18:00:00+00:00,Eyupspor,Gaziantep,True
-2026-08-30 18:00:00+00:00,Buyuksehyr,Kasimpasa,True
-2026-08-30 18:00:00+00:00,Samsunspor,Fenerbahce,True
-2026-08-30 18:00:00+00:00,Konyaspor,Kocaelispor,True
-2026-08-30 18:00:00+00:00,Genclerbirligi,Erzurum BB,True
-2026-08-30 18:00:00+00:00,Besiktas,Çorum FK,False
-2026-08-30 18:00:00+00:00,Galatasaray,Goztep,True
-2026-08-30 18:00:00+00:00,Eyupspor,Alanyaspor,True
-2026-08-30 18:00:00+00:00,Amed SFK,Trabzonspor,False
-2026-08-30 18:00:00+00:00,Gaziantep,Rizespor,True
-2026-09-06 18:00:00+00:00,Trabzonspor,Genclerbirligi,True
-2026-09-06 18:00:00+00:00,Kocaelispor,Samsunspor,True
-2026-09-06 18:00:00+00:00,Kasimpasa,Amed SFK,False
-2026-09-06 18:00:00+00:00,Buyuksehyr,Galatasaray,True
-2026-09-06 18:00:00+00:00,Goztep,Gaziantep,True
-2026-09-06 18:00:00+00:00,Erzurum BB,Konyaspor,True
-2026-09-06 18:00:00+00:00,Çorum FK,Eyupspor,False
-2026-09-06 18:00:00+00:00,Rizespor,Alanyaspor,True
-2026-09-06 18:00:00+00:00,Fenerbahce,Besiktas,True
-2026-09-13 18:00:00+00:00,Genclerbirligi,Kasimpasa,True
-2026-09-13 18:00:00+00:00,Samsunspor,Çorum FK,False
-2026-09-13 18:00:00+00:00,Konyaspor,Trabzonspor,True
-2026-09-13 18:00:00+00:00,Gaziantep,Fenerbahce,True
-2026-09-13 18:00:00+00:00,Galatasaray,Kocaelispor,True
-2026-09-13 18:00:00+00:00,Eyupspor,Rizespor,True
-2026-09-13 18:00:00+00:00,Besiktas,Erzurum BB,True
-2026-09-13 18:00:00+00:00,Amed SFK,Buyuksehyr,False
-2026-09-13 18:00:00+00:00,Alanyaspor,Goztep,True
-2026-09-20 18:00:00+00:00,Trabzonspor,Galatasaray,True
-2026-09-20 18:00:00+00:00,Kocaelispor,Gaziantep,True
-2026-09-20 18:00:00+00:00,Kasimpasa,Konyaspor,True
-2026-09-20 18:00:00+00:00,Buyuksehyr,Genclerbirligi,True
-2026-09-20 18:00:00+00:00,Goztep,Rizespor,True
-2026-09-20 18:00:00+00:00,Fenerbahce,Eyupspor,True
-2026-09-20 18:00:00+00:00,Erzurum BB,Samsunspor,True
-2026-09-20 18:00:00+00:00,Çorum FK,Alanyaspor,False
-2026-09-20 18:00:00+00:00,Amed SFK,Besiktas,False
-2026-10-11 18:00:00+00:00,Samsunspor,Trabzonspor,True
-2026-10-11 18:00:00+00:00,Konyaspor,Buyuksehyr,True
-2026-10-11 18:00:00+00:00,Gaziantep,Çorum FK,False
-2026-10-11 18:00:00+00:00,Galatasaray,Kasimpasa,True
-2026-10-11 18:00:00+00:00,Genclerbirligi,Amed SFK,False
-2026-10-11 18:00:00+00:00,Rizespor,Fenerbahce,True
-2026-10-11 18:00:00+00:00,Besiktas,Kocaelispor,True
-2026-10-11 18:00:00+00:00,Alanyaspor,Erzurum BB,True
-2026-10-11 18:00:00+00:00,Eyupspor,Goztep,True
-2026-10-18 18:00:00+00:00,Trabzonspor,Besiktas,True
-2026-10-18 18:00:00+00:00,Kocaelispor,Goztep,True
-2026-10-18 18:00:00+00:00,Buyuksehyr,Gaziantep,True
-2026-10-18 18:00:00+00:00,Genclerbirligi,Galatasaray,True
-2026-10-18 18:00:00+00:00,Kasimpasa,Samsunspor,True
-2026-10-18 18:00:00+00:00,Erzurum BB,Eyupspor,True
-2026-10-18 18:00:00+00:00,Çorum FK,Rizespor,False
-2026-10-18 18:00:00+00:00,Amed SFK,Konyaspor,False
-2026-10-18 18:00:00+00:00,Fenerbahce,Alanyaspor,True
-2026-10-25 18:00:00+00:00,Konyaspor,Genclerbirligi,True
-2026-10-25 18:00:00+00:00,Alanyaspor,Kocaelispor,True
-2026-10-25 18:00:00+00:00,Besiktas,Buyuksehyr,True
-2026-10-25 18:00:00+00:00,Rizespor,Trabzonspor,True
-2026-10-25 18:00:00+00:00,Eyupspor,Kasimpasa,True
-2026-10-25 18:00:00+00:00,Galatasaray,Fenerbahce,True
-2026-10-25 18:00:00+00:00,Gaziantep,Erzurum BB,True
-2026-10-25 18:00:00+00:00,Goztep,Çorum FK,False
-2026-10-25 18:00:00+00:00,Samsunspor,Amed SFK,False
+Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams
+2026-08-14 18:30:00+00:00,Galatasaray,Çorum FK,False,Çorum FK
+2026-08-15 16:00:00+00:00,Kasimpasa,Trabzonspor,True,
+2026-08-15 16:00:00+00:00,Konyaspor,Rizespor,True,
+2026-08-15 18:30:00+00:00,Gaziantep,Alanyaspor,True,
+2026-08-15 18:30:00+00:00,Genclerbirligi,Fenerbahce,True,
+2026-08-16 16:00:00+00:00,Buyuksehyr,Kocaelispor,True,
+2026-08-16 18:30:00+00:00,Amed SFK,Erzurum BB,False,Amed SFK
+2026-08-16 18:30:00+00:00,Besiktas,Eyupspor,True,
+2026-08-17 18:30:00+00:00,Samsunspor,Goztep,True,
+2026-08-23 18:00:00+00:00,Trabzonspor,Buyuksehyr,True,
+2026-08-23 18:00:00+00:00,Kocaelispor,Amed SFK,False,Amed SFK
+2026-08-23 18:00:00+00:00,Goztep,Genclerbirligi,True,
+2026-08-23 18:00:00+00:00,Fenerbahce,Konyaspor,True,
+2026-08-23 18:00:00+00:00,Rizespor,Samsunspor,True,
+2026-08-23 18:00:00+00:00,Erzurum BB,Galatasaray,True,
+2026-08-23 18:00:00+00:00,Çorum FK,Kasimpasa,False,Çorum FK
+2026-08-23 18:00:00+00:00,Alanyaspor,Besiktas,True,
+2026-08-23 18:00:00+00:00,Eyupspor,Gaziantep,True,
+2026-08-30 18:00:00+00:00,Buyuksehyr,Kasimpasa,True,
+2026-08-30 18:00:00+00:00,Samsunspor,Fenerbahce,True,
+2026-08-30 18:00:00+00:00,Konyaspor,Kocaelispor,True,
+2026-08-30 18:00:00+00:00,Genclerbirligi,Erzurum BB,True,
+2026-08-30 18:00:00+00:00,Besiktas,Çorum FK,False,Çorum FK
+2026-08-30 18:00:00+00:00,Galatasaray,Goztep,True,
+2026-08-30 18:00:00+00:00,Eyupspor,Alanyaspor,True,
+2026-08-30 18:00:00+00:00,Amed SFK,Trabzonspor,False,Amed SFK
+2026-08-30 18:00:00+00:00,Gaziantep,Rizespor,True,
+2026-09-06 18:00:00+00:00,Trabzonspor,Genclerbirligi,True,
+2026-09-06 18:00:00+00:00,Kocaelispor,Samsunspor,True,
+2026-09-06 18:00:00+00:00,Kasimpasa,Amed SFK,False,Amed SFK
+2026-09-06 18:00:00+00:00,Buyuksehyr,Galatasaray,True,
+2026-09-06 18:00:00+00:00,Goztep,Gaziantep,True,
+2026-09-06 18:00:00+00:00,Erzurum BB,Konyaspor,True,
+2026-09-06 18:00:00+00:00,Çorum FK,Eyupspor,False,Çorum FK
+2026-09-06 18:00:00+00:00,Rizespor,Alanyaspor,True,
+2026-09-06 18:00:00+00:00,Fenerbahce,Besiktas,True,
+2026-09-13 18:00:00+00:00,Genclerbirligi,Kasimpasa,True,
+2026-09-13 18:00:00+00:00,Samsunspor,Çorum FK,False,Çorum FK
+2026-09-13 18:00:00+00:00,Konyaspor,Trabzonspor,True,
+2026-09-13 18:00:00+00:00,Gaziantep,Fenerbahce,True,
+2026-09-13 18:00:00+00:00,Galatasaray,Kocaelispor,True,
+2026-09-13 18:00:00+00:00,Eyupspor,Rizespor,True,
+2026-09-13 18:00:00+00:00,Besiktas,Erzurum BB,True,
+2026-09-13 18:00:00+00:00,Amed SFK,Buyuksehyr,False,Amed SFK
+2026-09-13 18:00:00+00:00,Alanyaspor,Goztep,True,
+2026-09-20 18:00:00+00:00,Trabzonspor,Galatasaray,True,
+2026-09-20 18:00:00+00:00,Kocaelispor,Gaziantep,True,
+2026-09-20 18:00:00+00:00,Kasimpasa,Konyaspor,True,
+2026-09-20 18:00:00+00:00,Buyuksehyr,Genclerbirligi,True,
+2026-09-20 18:00:00+00:00,Goztep,Rizespor,True,
+2026-09-20 18:00:00+00:00,Fenerbahce,Eyupspor,True,
+2026-09-20 18:00:00+00:00,Erzurum BB,Samsunspor,True,
+2026-09-20 18:00:00+00:00,Çorum FK,Alanyaspor,False,Çorum FK
+2026-09-20 18:00:00+00:00,Amed SFK,Besiktas,False,Amed SFK
+2026-10-11 18:00:00+00:00,Samsunspor,Trabzonspor,True,
+2026-10-11 18:00:00+00:00,Konyaspor,Buyuksehyr,True,
+2026-10-11 18:00:00+00:00,Gaziantep,Çorum FK,False,Çorum FK
+2026-10-11 18:00:00+00:00,Galatasaray,Kasimpasa,True,
+2026-10-11 18:00:00+00:00,Genclerbirligi,Amed SFK,False,Amed SFK
+2026-10-11 18:00:00+00:00,Rizespor,Fenerbahce,True,
+2026-10-11 18:00:00+00:00,Besiktas,Kocaelispor,True,
+2026-10-11 18:00:00+00:00,Alanyaspor,Erzurum BB,True,
+2026-10-11 18:00:00+00:00,Eyupspor,Goztep,True,
+2026-10-18 18:00:00+00:00,Trabzonspor,Besiktas,True,
+2026-10-18 18:00:00+00:00,Kocaelispor,Goztep,True,
+2026-10-18 18:00:00+00:00,Buyuksehyr,Gaziantep,True,
+2026-10-18 18:00:00+00:00,Genclerbirligi,Galatasaray,True,
+2026-10-18 18:00:00+00:00,Kasimpasa,Samsunspor,True,
+2026-10-18 18:00:00+00:00,Erzurum BB,Eyupspor,True,
+2026-10-18 18:00:00+00:00,Çorum FK,Rizespor,False,Çorum FK
+2026-10-18 18:00:00+00:00,Amed SFK,Konyaspor,False,Amed SFK
+2026-10-18 18:00:00+00:00,Fenerbahce,Alanyaspor,True,
+2026-10-25 18:00:00+00:00,Konyaspor,Genclerbirligi,True,
+2026-10-25 18:00:00+00:00,Alanyaspor,Kocaelispor,True,
+2026-10-25 18:00:00+00:00,Besiktas,Buyuksehyr,True,
+2026-10-25 18:00:00+00:00,Rizespor,Trabzonspor,True,
+2026-10-25 18:00:00+00:00,Eyupspor,Kasimpasa,True,
+2026-10-25 18:00:00+00:00,Galatasaray,Fenerbahce,True,
+2026-10-25 18:00:00+00:00,Gaziantep,Erzurum BB,True,
+2026-10-25 18:00:00+00:00,Goztep,Çorum FK,False,Çorum FK
+2026-10-25 18:00:00+00:00,Samsunspor,Amed SFK,False,Amed SFK
