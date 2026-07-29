@@ -59,7 +59,7 @@ const config: Config = {
         // Semantic — theme-stable
         success: "#00A65F",
         warning: "#F0C34A",
-        danger: "#E5484D",
+        danger: "#EE5A60",   // was #E5484D — 4.27:1 worst case, failed AA
         info: "#4E9CFF",
         // Legacy aliases (theme-varying) — every old page inherits the theme.
         bg: {
@@ -82,8 +82,8 @@ const config: Config = {
           500: "rgb(var(--ink-tertiary-rgb) / <alpha-value>)",
         },
         red: {
-          400: "#E5484D",   // → danger
-          500: "#E5484D",
+          400: "#EE5A60",   // → danger (AA-corrected)
+          500: "#EE5A60",
         },
         gold: "#F0C34A",
       },

@@ -66,7 +66,7 @@ export function FixtureDateFilter({ value, onChange, counts, className }: Props)
           >
             {opt.label}
             {n != null && (
-              <span className="ml-1.5 opacity-70 tabular-nums">({n})</span>
+              <span className="ml-1.5 text-ink-tertiary tabular-nums">({n})</span>
             )}
           </button>
         );

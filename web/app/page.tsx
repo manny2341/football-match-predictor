@@ -481,7 +481,7 @@ export default function Home() {
 
           <div className="mt-6 text-center text-caption text-ink-tertiary">
             + 12 more signals in the ensemble ·
-            <Link href="/about" className="text-info hover:underline ml-1 font-semibold">Read the methodology →</Link>
+            <Link href="/about" className="text-info underline underline-offset-2 ml-1 font-semibold">Read the methodology →</Link>
           </div>
         </section>
       </Reveal>
@@ -496,7 +496,7 @@ export default function Home() {
             What sets us apart
           </h2>
           <p className="text-body-sm text-ink-secondary text-center mt-2 max-w-xl mx-auto">
-            Every column below is either verifiable on <Link href="/track-record" className="text-ng-green-light hover:underline">/track-record</Link> or falsifiable in a court of law.
+            Every column below is either verifiable on <Link href="/track-record" className="text-ng-green-light underline underline-offset-2">/track-record</Link> or falsifiable in a court of law.
           </p>
 
           {(() => {
@@ -641,10 +641,8 @@ export default function Home() {
           {/* The handbook is the long-form version of these three cards, so this
               is where curiosity peaks — before signup, not after. */}
           <a
-            href="/bankerai-handbook.pdf"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group mt-4 flex items-center gap-4 p-4 rounded-2xl border border-gold/40 bg-gold/10 hover:bg-gold/20 active:scale-[0.99] transition-all min-h-[48px]"
+            href="/handbook"
+                        className="group mt-4 flex items-center gap-4 p-4 rounded-2xl border border-gold/40 bg-gold/10 hover:bg-gold/20 active:scale-[0.99] transition-all min-h-[48px]"
           >
             <span className="shrink-0 w-11 h-11 rounded-xl bg-gold/20 border border-gold/40 grid place-items-center text-2xl" aria-hidden="true">
               📖
@@ -655,7 +653,7 @@ export default function Home() {
               </span>
               <span className="block text-body-sm text-ink-secondary">
                 All 13 steps — how we model teams, price every market, and find value against
-                the bookmaker. Opens as a PDF.
+                the bookmaker.
               </span>
             </span>
             <span className="shrink-0 text-gold font-semibold group-hover:translate-x-0.5 transition-transform" aria-hidden="true">→</span>
@@ -883,8 +881,9 @@ export default function Home() {
             <Field label="Email*"     name="email"    placeholder="you@example.com" type="email" />
             <Field label="WhatsApp*"  name="whatsapp" placeholder="+234 …" />
             <div className="md:col-span-2">
-              <label className="block text-ink-secondary text-caption mb-1.5 uppercase tracking-wide">Tier interest</label>
+              <label htmlFor="signup-tier" className="block text-ink-secondary text-caption mb-1.5 uppercase tracking-wide">Tier interest</label>
               <select
+                id="signup-tier"
                 name="tier"
                 className="w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-2.5 text-body-sm text-ink-primary focus:border-ng-green transition-colors"
               >

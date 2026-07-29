@@ -84,7 +84,7 @@ export function Footer() {
           <FooterCol title="Company">
             <FooterLink href="/about">About</FooterLink>
             <FooterLink href="/help">Help centre</FooterLink>
-            <FooterLink href="/bankerai-handbook.pdf">Handbook (PDF)</FooterLink>
+            <FooterLink href="/handbook">Handbook</FooterLink>
             <FooterLink href="/leaderboard">Leaderboard</FooterLink>
             <FooterLink href="/#pricing">Pricing</FooterLink>
           </FooterCol>

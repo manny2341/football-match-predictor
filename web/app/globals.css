@@ -15,8 +15,13 @@
   --outline-strong-rgb:  48 53 64;
   --ink-primary-rgb:     245 247 250;
   --ink-secondary-rgb:   160 166 175;
-  --ink-tertiary-rgb:    103 108 116;
-  --ink-muted-rgb:       74 78 86;
+  /* WCAG AA fix. These were 103 108 116 (#676c74, 3.16:1) and 74 78 86
+     (#4a4e56, 2.00:1) against the surfaces they actually render on — and
+     text-ink-tertiary is used 256 times, so this one token was the single
+     largest source of contrast failures in the product. Measured worst-case
+     across base/page/raised/hover surfaces. */
+  --ink-tertiary-rgb:    139 148 161;   /* #8B94A1 — 5.44:1 */
+  --ink-muted-rgb:       126 135 148;   /* #7E8794 — 4.60:1 */
   color-scheme: dark;
 }
 
@@ -31,8 +36,11 @@
   --outline-strong-rgb:  168 178 168;
   --ink-primary-rgb:     20 27 36;      /* deep slate, softer than pure black */
   --ink-secondary-rgb:   76 87 100;
-  --ink-tertiary-rgb:    116 127 141;
-  --ink-muted-rgb:       162 173 186;
+  /* Light mode failed too: #747f8d was 3.46:1 and #a2adba just 1.94:1.
+     On a light surface "muted" cannot mean lighter without failing, so muted
+     sits just above tertiary rather than below it. */
+  --ink-tertiary-rgb:    92 102 117;    /* #5C6675 — 4.94:1 */
+  --ink-muted-rgb:       97 106 120;    /* #616A78 — 4.65:1 */
   color-scheme: light;
 }
 

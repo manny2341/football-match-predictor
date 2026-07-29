@@ -210,8 +210,9 @@ export default function TrackRecordPage() {
           Filter
         </div>
         <div className="flex items-center gap-2">
-          <label className="text-body-sm text-ink-secondary">League:</label>
+          <label htmlFor="tr-league" className="text-body-sm text-ink-secondary">League:</label>
           <select
+            id="tr-league"
             className="bg-surface-base border border-outline-subtle rounded-lg px-3 py-1.5 text-body-sm text-ink-primary focus:border-ng-green transition-colors"
             value={leagueFilter}
             onChange={(e) => setLeagueFilter(e.target.value)}
@@ -238,8 +239,9 @@ export default function TrackRecordPage() {
           </select>
         </div>
         <div className="flex items-center gap-2">
-          <label className="text-body-sm text-ink-secondary">Range:</label>
+          <label htmlFor="tr-range" className="text-body-sm text-ink-secondary">Range:</label>
           <select
+            id="tr-range"
             className="bg-surface-base border border-outline-subtle rounded-lg px-3 py-1.5 text-body-sm text-ink-primary focus:border-ng-green transition-colors"
             value={dateRange}
             onChange={(e) => setDateRange(e.target.value as DateRangeKey)}

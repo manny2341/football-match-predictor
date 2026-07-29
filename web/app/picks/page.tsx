@@ -425,10 +425,8 @@ export default function PicksPage() {
             <p className="mt-4 text-center text-body-sm text-ink-tertiary">
               New to BankerAI?{" "}
               <a
-                href="/bankerai-handbook.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-gold underline underline-offset-2 hover:text-gold/80"
+                href="/handbook"
+                                className="text-gold underline underline-offset-2 hover:text-gold/80"
               >
                 Read the handbook
               </a>{" "}

@@ -295,10 +295,8 @@ export default function AccountPage() {
               flags a pick when the bookmaker&apos;s price is wrong.
             </p>
             <a
-              href="/bankerai-handbook.pdf"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 mt-2.5 text-gold font-semibold text-body-sm hover:text-gold/80 transition-colors"
+              href="/handbook"
+                            className="inline-flex items-center gap-1.5 mt-2.5 text-gold font-semibold text-body-sm hover:text-gold/80 transition-colors"
             >
               Read the handbook <span aria-hidden="true">→</span>
             </a>

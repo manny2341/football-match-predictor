@@ -15,7 +15,7 @@ export function FilterChip({ active, onClick, children, count }: ChipProps) {
       onClick={onClick}
       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-body-sm font-semibold transition-all duration-200 active:scale-[0.96] min-h-[36px] ${
         active
-          ? "bg-ng-green text-white border-ng-green shadow-glow-brand"
+          ? "bg-ng-green-dark text-white border-ng-green-dark"
           : "bg-surface-base/60 text-ink-secondary border-outline-subtle hover:border-ng-green/40 hover:text-ink-primary"
       }`}
     >

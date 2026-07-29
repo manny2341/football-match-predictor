@@ -51,8 +51,8 @@ export const ROUTES = {
   // The 16-page explainer deck. New users otherwise only meet it in the Help
   // Centre or the footer — i.e. after they're already lost — so it earns a
   // permanent slot in both navs.
-  handbook:    { href: "/bankerai-handbook.pdf", label: "Handbook", external: true,
-                 desc: "How the model works, start to finish. Opens as a PDF." },
+  handbook:    { href: "/handbook", label: "Handbook",
+                 desc: "How the model works, what it can't do, and how to read it." },
 } satisfies Record<string, NavRoute>;
 
 // Desktop: the logo links Home, so primary tabs skip it. Capped at 5 to avoid
@@ -95,7 +95,7 @@ export const MOBILE_MORE_EMOJI: Record<string, string> = {
   "/notifications": "🔔",
   "/settings":      "⚙️",
   "/help":          "💬",
-  "/bankerai-handbook.pdf": "📖",
+  "/handbook": "📖",
   "/about":         "ℹ️",
 };
 
@@ -110,6 +110,6 @@ export const MOBILE_MORE_TILE_HUE: Record<string, "violet" | "cyan" | "gold" | "
   "/notifications": "gold",
   "/settings":      "gold",
   "/help":          "gold",
-  "/bankerai-handbook.pdf": "gold",
+  "/handbook": "gold",
   "/about":         "gold",
 };
