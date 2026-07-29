@@ -159,19 +159,19 @@ export default function Home() {
   return (
     <div className="max-w-6xl mx-auto px-4">
       {/* Hero — value-led headline, dual CTA, product mockup on right */}
-      <section className="hero-glow grid md:grid-cols-[1.4fr_1fr] gap-8 py-12 md:py-16">
+      <section className="grid md:grid-cols-[1.4fr_1fr] gap-10 py-14 md:py-20">
         <div>
-          <span className="inline-flex items-center gap-2 bg-ng-green/10 text-ng-green-light border border-ng-green/30 px-3 py-1.5 rounded-full text-caption font-bold tracking-widest uppercase">
-            <span className="w-1.5 h-1.5 rounded-full bg-ng-green-light animate-pulse" />
-            {/* "Free tier open · No card required" is an acquisition line. It
-                reads as an error to someone who already pays, so signed-in
-                users get the product status instead. */}
-            {signedIn ? "Live · 34 leagues · Updated every matchday" : "Live · Free tier open · No card required"}
-          </span>
-          <h1 className="mt-5 font-display text-hero md:text-hero-lg font-extrabold leading-[1.02] text-ink-primary">
+          <div className="flex items-center gap-2 text-ds-xs font-medium text-ds-subtle">
+            <span className="w-1.5 h-1.5 rounded-ds-full bg-ds-accent" aria-hidden="true" />
+            {signedIn ? "Live · 34 leagues · updated every matchday" : "Live · free tier open · no card required"}
+          </div>
+          {/* Two weights, one colour. The second line was a green gradient
+              fill — the clearest "AI landing page" tell on the whole screen,
+              and it made the sentence harder to read, not easier. */}
+          <h1 className="mt-4 font-display text-[40px] md:text-[56px] font-bold leading-[1.05] tracking-[-0.02em] text-ds-fg">
             Smarter football predictions.
             <br />
-            <span className="hero-gradient">Backed by data, not guesswork.</span>
+            <span className="text-ds-muted font-normal">Backed by data, not guesswork.</span>
           </h1>
           <p className="mt-5 text-ink-secondary text-body-lg leading-relaxed max-w-xl">
             AI picks across 34 leagues, priced against real bookmaker odds
@@ -189,42 +189,32 @@ export default function Home() {
             <TrustCheck>Real bookmaker odds — value in plain English</TrustCheck>
           </ul>
 
-          {/* Stat cards — 2 up on phones, 4 up only on real laptops so tiles
-              don't get cramped on small screens. */}
-          <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-2.5 max-w-xl">
-            <HeroStat
-              icon=""
-              value={picks && picks.length > 0
-                ? `${Math.round((correctCount / picks.length) * 100)}%`
-                : "—"}
-              label="Prediction accuracy"
-              accent="green"
-            />
-            <HeroStat
-              icon=""
-              value="34"
-              label="Leagues"
-              accent="cyan"
-            />
-            <HeroStat
-              icon=""
-              value="3"
-              label="Free picks/day"
-              accent="gold"
-            />
-            <HeroStat
-              icon=""
-              value="100K+"
-              label="Matches analysed"
-              accent="green"
-            />
-          </div>
+          {/* One band, not four tiles in four colours.
+              Prediction accuracy sat first and rendered "—" whenever no picks
+              had settled, so the most prominent number on the page was
+              routinely blank. Volume figures are stable and honest, so they
+              lead; accuracy lives on /track-record where it carries its
+              sample size. */}
+          <dl className="mt-8 max-w-xl grid grid-cols-3 divide-x divide-ds-border border-y border-ds-border">
+            {[
+              { v: "34", l: "leagues covered" },
+              { v: "142k", l: "matches analysed" },
+              { v: "3", l: "free picks a day" },
+            ].map((s_) => (
+              <div key={s_.l} className="px-4 py-4 first:pl-0">
+                <dt className="text-ds-xs text-ds-subtle">{s_.l}</dt>
+                <dd className="mt-0.5 font-display text-ds-xl font-bold tabular-nums text-ds-fg">
+                  {s_.v}
+                </dd>
+              </div>
+            ))}
+          </dl>
 
           {/* Dual CTA */}
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
               href="/picks"
-              className="inline-flex items-center gap-2 bg-gradient-brand px-6 py-3.5 rounded-xl text-body font-bold text-white shadow-glow-brand hover:brightness-110 active:scale-[0.97] transition-all"
+              className="inline-flex items-center gap-2 bg-ds-accent text-ds-accent-fg px-5 min-h-[48px] rounded-ds-md text-ds-sm font-semibold hover:brightness-[1.08] active:brightness-95 transition-[filter] duration-ds"
             >
               <Target size={16} strokeWidth={2} aria-hidden="true" /> See today's picks
               <span aria-hidden="true">→</span>
@@ -235,33 +225,37 @@ export default function Home() {
                 prompt, and it also keeps the row from reflowing. */}
             {sessionLoading ? (
               <div
-                className="h-[58px] w-[188px] rounded-xl border border-outline-subtle bg-surface-hover/40 animate-pulse"
+                className="h-[48px] w-[188px] rounded-ds-md border border-ds-border bg-ds-hover/50 animate-pulse"
                 aria-hidden="true"
               />
             ) : signedIn ? (
               <Link
                 href="/accumulator"
-                className="inline-flex flex-col items-start gap-0 border border-outline-strong px-5 py-3 rounded-xl hover:border-ng-green/40 hover:bg-surface-hover active:scale-[0.97] transition-all"
+                className="inline-flex flex-col items-start justify-center gap-0 border border-ds-border-strong px-5 min-h-[48px] rounded-ds-md hover:border-ds-accent hover:bg-ds-hover transition-colors duration-ds"
               >
-                <span className="text-body font-bold text-ink-primary">Build an accumulator</span>
-                <span className="text-caption text-ink-tertiary leading-tight">
+                <span className="text-ds-sm font-semibold text-ds-fg">Build an accumulator</span>
+                <span className="text-ds-xs text-ds-subtle leading-tight">
                   Safe, balanced or go big
                 </span>
               </Link>
             ) : (
               <Link
                 href="/login"
-                className="inline-flex flex-col items-start gap-0 border border-outline-strong px-5 py-3 rounded-xl hover:border-ng-green/40 hover:bg-surface-hover active:scale-[0.97] transition-all"
+                className="inline-flex flex-col items-start justify-center gap-0 border border-ds-border-strong px-5 min-h-[48px] rounded-ds-md hover:border-ds-accent hover:bg-ds-hover transition-colors duration-ds"
               >
-                <span className="text-body font-bold text-ink-primary">Start free</span>
-                <span className="text-caption text-ink-tertiary leading-tight">No card required</span>
+                <span className="text-ds-sm font-semibold text-ds-fg">Start free</span>
+                <span className="text-ds-xs text-ds-subtle leading-tight">No card required</span>
               </Link>
             )}
           </div>
 
-          {/* Social proof */}
-          <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-ink-tertiary">
-            <span className="text-gold" aria-hidden="true"><Star size={16} strokeWidth={2} aria-hidden="true" /><Star size={16} strokeWidth={2} aria-hidden="true" /><Star size={16} strokeWidth={2} aria-hidden="true" /><Star size={16} strokeWidth={2} aria-hidden="true" /><Star size={16} strokeWidth={2} aria-hidden="true" /></span>
+          {/* Social proof.
+              Five gold stars used to sit here. There is no rating behind them —
+              no review platform, no score — so they implied a 5-star average we
+              have never collected. Removed rather than restyled; the same
+              judgement as every other unearned claim on this site. (They were
+              also stacking vertically, because lucide SVGs render display:block.) */}
+          <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-ds-xs text-ds-subtle">
             <span>Growing community of Naija football fans</span>
             <span className="opacity-40" aria-hidden="true">·</span>
             <span>100K+ predictions analysed since 2024</span>
