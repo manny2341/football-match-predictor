@@ -9,6 +9,28 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // ---- Phase 2 design tokens (app/tokens.css) ------------------
+        // The `ds-` prefix keeps them unambiguous while the legacy palette
+        // below is still in use. Legacy names stay so existing pages keep
+        // rendering; they get migrated per-screen, not in one risky sweep.
+        ds: {
+          bg:       "var(--bg)",
+          raised:   "var(--bg-raised)",
+          inset:    "var(--bg-inset)",
+          hover:    "var(--bg-hover)",
+          border:   "var(--border)",
+          "border-strong": "var(--border-strong)",
+          fg:       "var(--fg)",
+          muted:    "var(--fg-muted)",
+          subtle:   "var(--fg-subtle)",
+          accent:   "var(--accent)",
+          "accent-fg": "var(--accent-fg)",
+          win:      "var(--sem-win)",
+          loss:     "var(--sem-loss)",
+          push:     "var(--sem-neutral)",
+          warn:     "var(--sem-warn)",
+          info:     "var(--sem-info)",
+        },
         // Nigerian brand green — refined. Brand colours stay stable across themes.
         ng: {
           green: "#00A65F",
@@ -71,6 +93,14 @@ const config: Config = {
         mono: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       fontSize: {
+        // ---- Phase 2 scale: five sizes, deliberately ------------------
+        // Hierarchy comes from weight/colour/space, not more sizes.
+        "ds-xs":   ["var(--t-xs)",   { lineHeight: "var(--lh-xs)" }],
+        "ds-sm":   ["var(--t-sm)",   { lineHeight: "var(--lh-sm)" }],
+        "ds-base": ["var(--t-base)", { lineHeight: "var(--lh-base)" }],
+        "ds-lg":   ["var(--t-lg)",   { lineHeight: "var(--lh-lg)", letterSpacing: "-0.01em" }],
+        "ds-xl":   ["var(--t-xl)",   { lineHeight: "var(--lh-xl)", letterSpacing: "-0.02em" }],
+        // Legacy scale — kept until each page is migrated.
         // Typography scale
         "caption": ["12px", { lineHeight: "16px", fontWeight: "500", letterSpacing: "0.02em" }],
         "body-sm": ["14px", { lineHeight: "20px" }],
@@ -90,6 +120,8 @@ const config: Config = {
         "gradient-glow":    "radial-gradient(circle at 30% 20%, rgba(47, 204, 127, 0.18), transparent 55%)",
       },
       boxShadow: {
+        "ds-1": "var(--e-1)",
+        "ds-2": "var(--e-2)",
         "card":       "0 1px 2px rgba(0,0,0,0.35), 0 8px 24px rgba(0,0,0,0.25)",
         "card-hover": "0 2px 4px rgba(0,0,0,0.4), 0 16px 40px rgba(0,0,0,0.35)",
         "glow-brand": "0 0 32px rgba(0, 166, 95, 0.35)",
@@ -101,9 +133,15 @@ const config: Config = {
         "safe-top":    "env(safe-area-inset-top)",
       },
       borderRadius: {
+        "ds-sm":   "var(--r-sm)",
+        "ds-md":   "var(--r-md)",
+        "ds-lg":   "var(--r-lg)",
+        "ds-full": "var(--r-full)",
         "xl2": "16px",
         "xl3": "20px",
       },
+      transitionTimingFunction: { "ds": "var(--ease)" },
+      transitionDuration: { "ds-fast": "var(--motion-fast)", "ds": "var(--motion-base)" },
       animation: {
         "shimmer":     "shimmer 1.6s linear infinite",
         "fade-in":     "fadeIn 0.4s ease-out",
