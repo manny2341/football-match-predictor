@@ -169,14 +169,20 @@ export function computeMonthlySeries(picks: Pick[]): MonthlyPoint[] {
 /**
  * Colour band for a confidence % — used on pick badges + row highlights.
  * 5-band scale so radial indicators + list rows can grade at a glance:
- *   95-100 → elite dark green
- *   80-94  → strong green (banker tier)
+ *   95-100 → dark green
+ *   80-94  → green
  *   65-79  → light green
- *   50-64  → yellow (moderate confidence)
- *   <50    → grey (long-shot / value)
+ *   50-64  → yellow
+ *   <50    → grey
+ *
+ * Labels describe the MODEL'S PROBABILITY and nothing else. The 80-94 band was
+ * called "Banker" — in Nigerian betting slang that means a near-certain result,
+ * which is precisely the certainty language this product must not use: an 85%
+ * pick loses roughly one time in seven. Labels are now plainly comparative so
+ * they cannot be read as a promise.
  */
 export function confidenceBand(pickProb: number): {
-  key: "long-shot" | "moderate" | "strong" | "banker" | "elite";
+  key: "long-shot" | "moderate" | "strong" | "high" | "very-high";
   label: string;
   fg: string;      // Tailwind text-* class
   bg: string;      // Tailwind bg-* class
@@ -185,12 +191,12 @@ export function confidenceBand(pickProb: number): {
 } {
   const pct = pickProb * 100;
   if (pct >= 95) return {
-    key: "elite", label: "Elite",
+    key: "very-high", label: "Very high",
     fg: "text-emerald-300", bg: "bg-emerald-500/20", border: "border-emerald-400/50",
     ring: "#10b981",
   };
   if (pct >= 80) return {
-    key: "banker", label: "Banker",
+    key: "high", label: "High",
     fg: "text-ng-green-light", bg: "bg-ng-green/20", border: "border-ng-green/50",
     ring: "#22c55e",
   };

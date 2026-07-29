@@ -1,5 +1,6 @@
 "use client";
 
+import { ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { whatsappLink, SUPPORT_EMAIL, WA_TEMPLATES } from "@/lib/whatsapp";
 
@@ -109,13 +110,44 @@ export function Footer() {
           </FooterCol>
         </div>
 
-        {/* ---- Legal identity strip ---- */}
-        <div className="rounded-2xl border border-outline-subtle bg-surface-raised/40 backdrop-blur-sm p-4 text-caption text-ink-tertiary leading-relaxed">
-          <b className="text-ink-secondary">Not a bookmaker.</b>{" "}
-          We do not accept, hold, or process bets. Not a licensed gambling operator
-          (no NLRC / SGP / LSLGA licence — none required). Not a financial adviser.
-          Payments processed by <b className="text-ink-secondary">Paystack</b>.
-          For entertainment and educational purposes only.
+        {/* ---- Legal identity strip ----
+             Appears on every page via the layout, so the model-output
+             statement and the support link are genuinely site-wide rather
+             than living only on /about where nobody reads them. */}
+        <div className="rounded-2xl border border-outline-subtle bg-surface-raised/40 p-4 text-caption text-ink-tertiary leading-relaxed space-y-2">
+          <p>
+            <b className="text-ink-secondary">Not a bookmaker.</b>{" "}
+            We do not accept, hold, or process bets. Not a licensed gambling operator
+            (no NLRC / SGP / LSLGA licence — none required). Not a financial adviser.
+            Payments processed by <b className="text-ink-secondary">Paystack</b>.
+            For entertainment and educational purposes only.
+          </p>
+          <p>
+            <b className="text-ink-secondary">
+              Everything we publish is the output of a statistical model.
+            </b>{" "}
+            It is not advice, not a tip, and not a guarantee of any outcome. Past
+            performance does not predict future results. Any bet you place is your
+            own decision and your own risk.
+          </p>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-ink-secondary">
+              <ShieldAlert size={13} strokeWidth={2} aria-hidden="true" />
+              18+ only
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              Gambling can be addictive. Free, confidential help:{" "}
+              <a
+                href="https://www.begambleaware.org/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-ng-green-light underline underline-offset-2"
+              >
+                BeGambleAware.org
+              </a>
+            </span>
+          </p>
         </div>
 
         {/* ---- Bottom bar ---- */}

@@ -10,6 +10,7 @@
  *   2. Contextual — mounted inside a modal from a pick card; matchContext
  *      is preloaded so the model calls form + h2h tools right away.
  */
+import { Check, ChevronDown } from "lucide-react";
 import { useState, useRef, useEffect, type FormEvent } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
@@ -694,39 +695,161 @@ const MARKDOWN_COMPONENTS = {
   ),
 };
 
-/** Expandable badge for a tool invocation — shows the tool name inline,
- *  and lets curious users click to reveal the JSON payload. Builds trust
- *  that answers are grounded, not hallucinated. Now with a subtle green
- *  gradient chip so it feels like a "verified" stamp, not a technical dump. */
+/* ---------------------------------------------------------------------------
+   Tool-result rendering.
+
+   This used to expand into `JSON.stringify(output)` inside a <pre>. Raw
+   backend payloads are not evidence to a user — they're noise that reads as a
+   broken screen, and the badge said "Verified" while showing a debug dump.
+   These renderers turn the same payloads into sentences, and use ONLY fields
+   the endpoints actually return (Phase 0 audit): /team/form gives record,
+   goals_for/against, streak, form_string and matches[]; /h2h gives total,
+   wins/draws, avg_goals, btts_pct and meetings[]. Nothing here is invented,
+   and anything absent is simply not rendered.
+--------------------------------------------------------------------------- */
+
+interface FormPayload {
+  team?: string;
+  last_n?: number;
+  record?: { W: number; D: number; L: number };
+  goals_for?: number;
+  goals_against?: number;
+  streak?: string;
+  form_string?: string;
+  matches?: { date: string; opponent: string; venue: string; score: string; result: string }[];
+}
+
+interface H2HPayload {
+  home?: string;
+  away?: string;
+  total?: number;
+  home_team_wins?: number;
+  away_team_wins?: number;
+  draws?: number;
+  avg_goals?: number;
+  btts_pct?: number;
+  meetings?: { date: string; home: string; away: string; score: string }[];
+}
+
+const RESULT_TONE: Record<string, string> = {
+  W: "text-ng-green-light",
+  D: "text-ink-tertiary",
+  L: "text-danger",
+};
+
+function FormSummary({ d }: { d: FormPayload }) {
+  const r = d.record;
+  if (!r) return null;
+  const n = d.last_n ?? (r.W + r.D + r.L);
+  return (
+    <div className="space-y-2">
+      <p className="text-body-sm text-ink-primary">
+        <b>{d.team}</b> in their last {n}: {r.W}W {r.D}D {r.L}L
+        {d.goals_for !== undefined && d.goals_against !== undefined && (
+          <> · {d.goals_for} scored, {d.goals_against} conceded</>
+        )}
+      </p>
+      {d.form_string && (
+        <div className="flex items-center gap-1" aria-label={`Form, most recent first: ${d.form_string}`}>
+          {d.form_string.split("").map((c, i) => (
+            <span
+              key={i}
+              className={`w-5 h-5 grid place-items-center rounded text-[10px] font-bold border border-outline-subtle ${RESULT_TONE[c] ?? "text-ink-secondary"}`}
+            >
+              {c}
+            </span>
+          ))}
+          {d.streak && <span className="ml-1.5 text-caption text-ink-tertiary">on a {d.streak} run</span>}
+        </div>
+      )}
+      {d.matches?.length ? (
+        <ul className="text-caption text-ink-secondary space-y-0.5">
+          {d.matches.slice(0, 5).map((m, i) => (
+            <li key={i} className="flex items-center gap-2">
+              <span className={`w-3 shrink-0 font-bold ${RESULT_TONE[m.result] ?? ""}`}>{m.result}</span>
+              <span className="tabular-nums text-ink-tertiary">{m.date}</span>
+              <span className="truncate">
+                {m.venue === "H" ? "vs" : "away to"} {m.opponent}
+              </span>
+              <span className="ml-auto tabular-nums">{m.score}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+function H2HSummary({ d }: { d: H2HPayload }) {
+  if (!d.total) {
+    return <p className="text-body-sm text-ink-secondary">No previous meetings on record.</p>;
+  }
+  return (
+    <div className="space-y-2">
+      <p className="text-body-sm text-ink-primary">
+        <b>{d.total}</b> previous meeting{d.total === 1 ? "" : "s"}: {d.home_team_wins} to{" "}
+        <b>{d.home}</b>, {d.away_team_wins} to <b>{d.away}</b>, {d.draws} drawn.
+      </p>
+      <p className="text-caption text-ink-secondary">
+        {d.avg_goals !== undefined && <>Averaging {d.avg_goals.toFixed(1)} goals a game</>}
+        {d.btts_pct !== undefined && <> · both teams scored in {d.btts_pct.toFixed(0)}%</>}
+      </p>
+      {d.meetings?.length ? (
+        <ul className="text-caption text-ink-secondary space-y-0.5">
+          {d.meetings.slice(0, 5).map((m, i) => (
+            <li key={i} className="flex items-center gap-2">
+              <span className="tabular-nums text-ink-tertiary">{m.date}</span>
+              <span className="truncate">{m.home} v {m.away}</span>
+              <span className="ml-auto tabular-nums">{m.score}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+/** Expandable badge for a tool invocation. Expands into a readable summary of
+ *  what the model actually looked up — never the raw payload. */
 function ToolCallBadge({ part }: { part: unknown }) {
   const [open, setOpen] = useState(false);
   const p = part as { type: string; input?: unknown; output?: unknown };
   const toolName = p.type.replace(/^tool-/, "");
-  const hasData = p.output !== undefined;
+  const hasData = p.output !== undefined && p.output !== null;
 
   const friendly = toolName === "get_team_form" ? "team form"
                  : toolName === "get_h2h" ? "head-to-head"
                  : toolName;
 
+  // Only claim "checked" for payloads we can actually render. An unknown tool
+  // shape collapses to the label alone rather than falling back to a dump.
+  const renderable =
+    hasData && (toolName === "get_team_form" || toolName === "get_h2h");
+
   return (
-    <div className="inline-flex flex-col max-w-full">
+    <div className="inline-flex flex-col max-w-full w-full">
       <button
         onClick={() => setOpen((o) => !o)}
-        disabled={!hasData}
-        className="self-start text-caption text-ng-green-light bg-ng-green/10 border border-ng-green/30 rounded-full px-2.5 py-1 inline-flex items-center gap-1.5 hover:bg-ng-green/15 hover:border-ng-green/50 transition-colors disabled:opacity-60"
+        disabled={!renderable}
+        aria-expanded={renderable ? open : undefined}
+        className="self-start text-caption text-ng-green-light bg-ng-green/10 border border-ng-green/30 rounded-full px-2.5 py-1 inline-flex items-center gap-1.5 hover:bg-ng-green/15 hover:border-ng-green/50 transition-colors disabled:opacity-60 min-h-[32px]"
       >
-        <span>📊</span>
-        <span className="font-semibold">Verified · {friendly}</span>
-        {hasData && (
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" className={`transition-transform ${open ? "rotate-180" : ""}`}>
-            <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+        <Check size={12} strokeWidth={2.5} aria-hidden="true" />
+        <span className="font-semibold">Checked {friendly}</span>
+        {renderable && (
+          <ChevronDown
+            size={12}
+            aria-hidden="true"
+            className={`transition-transform ${open ? "rotate-180" : ""}`}
+          />
         )}
       </button>
-      {open && hasData && (
-        <pre className="mt-1.5 text-[10px] leading-tight bg-surface-hover border border-outline-subtle rounded-md p-2 overflow-x-auto max-h-40 overflow-y-auto text-ink-secondary font-mono">
-          {JSON.stringify(p.output, null, 2)}
-        </pre>
+      {open && renderable && (
+        <div className="mt-1.5 rounded-md border border-outline-subtle bg-surface-hover p-3 max-w-full overflow-x-auto">
+          {toolName === "get_team_form"
+            ? <FormSummary d={p.output as FormPayload} />
+            : <H2HSummary d={p.output as H2HPayload} />}
+        </div>
       )}
     </div>
   );

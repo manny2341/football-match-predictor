@@ -1087,7 +1087,7 @@ function HeroPickMockup({ pick }: { pick: Pick | undefined }) {
                 : pct >= 65 ? "bg-ng-green/20 text-ng-green-light border border-ng-green/40"
                 : "bg-info/20 text-info border border-info/40"
               }`}>
-                {pct >= 80 ? "Banker" : pct >= 65 ? "Strong" : "Moderate"}
+                {pct >= 80 ? "High" : pct >= 65 ? "Strong" : "Moderate"}
               </span>
             </span>
           </div>
@@ -1105,7 +1105,7 @@ function HeroPickMockup({ pick }: { pick: Pick | undefined }) {
             <span>0</span>
             <span>50%</span>
             <span>65% Strong</span>
-            <span>80% Banker</span>
+            <span>80% High</span>
           </div>
         </div>
 

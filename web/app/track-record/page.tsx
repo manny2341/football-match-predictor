@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { api, type Pick, type League } from "@/lib/api";
+import { Stat, StatRow, StatCell } from "@/components/ui/Stat";
 import {
   computeMetrics, computeSeries, filterByWindow,
   computeCommitmentHash,
@@ -147,47 +148,59 @@ export default function TrackRecordPage() {
         )}
       </div>
 
-      {/* Since-launch totals — the definitive top-of-page volume stat.
-          Never filtered — always the running total the model has published. */}
-      <section className="card p-5 bg-gradient-to-br from-ng-green/10 to-transparent border-ng-green/20">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-          <div>
-            <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold">Since launch</div>
-            <div className="font-display text-3xl font-extrabold text-ink-primary mt-1 tabular-nums">
-              {totalPublished.toLocaleString()}
-            </div>
-            <div className="text-caption text-ink-tertiary mt-1">predictions published</div>
-          </div>
-          <div>
-            <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold">Graded</div>
-            <div className="font-display text-3xl font-extrabold text-ink-primary mt-1 tabular-nums">
-              {totalGraded.toLocaleString()}
-            </div>
-            <div className="text-caption text-ink-tertiary mt-1">
-              {totalPending > 0 ? `${totalPending} pending grade` : "all matches finished"}
-            </div>
-          </div>
-          <div>
-            <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold">Hit rate</div>
-            <div className="font-display text-3xl font-extrabold text-gold mt-1 tabular-nums">
-              {(allTime.hit_rate * 100).toFixed(1)}%
-            </div>
-            <div className="text-caption text-ink-tertiary mt-1">{allTime.hits} of {allTime.total} correct</div>
-          </div>
-          <div>
-            <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold">
-              Profit at 1u stake
-            </div>
-            <div className={`font-display text-3xl font-extrabold mt-1 tabular-nums ${
-              allTime.total_units > 0 ? "text-ng-green-light"
-                : allTime.total_units < 0 ? "text-danger"
-                : "text-ink-primary"
-            }`}>
-              {allTime.total_units >= 0 ? "+" : ""}{allTime.total_units.toFixed(2)}u
-            </div>
-            <div className="text-caption text-ink-tertiary mt-1">ROI {(allTime.roi_per_bet * 100).toFixed(1)}% per bet</div>
-          </div>
+      {/* ---------------------------------------------------------------
+          AGGREGATE FIRST. Never filtered, never cherry-picked, and every
+          figure carries equal visual weight.
+
+          Previously the hit rate was rendered in gold while the loss-making
+          P&L sat in default ink — the emphasis itself did the cherry-picking.
+          Win rate and ROI now share one row, one size and one treatment, so a
+          57% hit rate cannot be read without the negative return beside it.
+          Per-league and per-market breakdowns live BELOW this, never instead
+          of it, and the filter bar does not touch these numbers.
+
+          Each percentage passes its denominator to <Stat>, which requires it.
+      ---------------------------------------------------------------- */}
+      <section aria-labelledby="aggregate-heading" className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="aggregate-heading" className="text-ds-lg font-semibold text-ds-fg">
+            Overall record{source === "backtest" ? " (backtest)" : ""}
+          </h2>
+          <span className="text-ds-xs text-ds-subtle">
+            All published predictions. Not filtered.
+          </span>
         </div>
+
+        <StatRow cols={5}>
+          <StatCell>
+            <Stat label="Published" value={totalPublished} size="lg"
+                  hint={`${totalGraded.toLocaleString()} graded`} />
+          </StatCell>
+          <StatCell>
+            <Stat label="Settled" value={totalGraded} size="lg"
+                  hint={totalPending > 0 ? `${totalPending} awaiting result` : "all finished"} />
+          </StatCell>
+          <StatCell>
+            <Stat label="Win rate" unit="%" value={allTime.hit_rate * 100}
+                  sample={allTime.total} sampleLabel="of" size="lg" />
+          </StatCell>
+          <StatCell>
+            <Stat label="ROI per bet" unit="%" value={allTime.roi_per_bet * 100}
+                  sample={allTime.total} sampleLabel="of" size="lg" signed
+                  tone={allTime.roi_per_bet < 0 ? "loss" : allTime.roi_per_bet > 0 ? "win" : "neutral"}
+                  hint="flat 1u stake" />
+          </StatCell>
+          <StatCell>
+            <Stat label="Profit / loss" unit="u" value={allTime.total_units} size="lg" signed
+                  sample={allTime.total} sampleLabel="from"
+                  tone={allTime.total_units < 0 ? "loss" : allTime.total_units > 0 ? "win" : "neutral"} />
+          </StatCell>
+        </StatRow>
+
+        <p className="text-ds-xs text-ds-subtle">
+          Past performance does not predict future results. Figures are statistical model
+          outputs, not advice or a guarantee of any outcome.
+        </p>
       </section>
 
       {/* Filter bar — controls all downstream sections (except since-launch above

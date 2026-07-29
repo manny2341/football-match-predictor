@@ -70,7 +70,7 @@ const TIER_CONFIG: Record<RiskTolerance, {
 }> = {
   safe: {
     floor: 0.70, minOdds: 1.10, maxOdds: 1.75,
-    label: "Safest bankers", emoji: "🔒",
+    label: "Safest legs", emoji: "🔒",
   },
   balanced: {
     floor: 0.55, minOdds: 1.45, maxOdds: 3.00,
@@ -609,7 +609,7 @@ export function formatSlipForShare(slip: AccumulatorSlip): string {
   const lines: string[] = [];
   lines.push(`🎯 BankerAI ${slip.legs.length}-leg accumulator (${slip.label})`);
   lines.push(`Total odds: ${slip.total_odds}  ·  Hit chance: ${Math.round(slip.combined_prob * 100)}%`);
-  if (slip.banker_legs > 0) lines.push(`🔒 ${slip.banker_legs} banker leg${slip.banker_legs > 1 ? "s" : ""} (75%+ each)`);
+  if (slip.banker_legs > 0) lines.push(`${slip.banker_legs} high-confidence leg${slip.banker_legs > 1 ? "s" : ""} (75%+ each)`);
   lines.push(`If ₦1,000 stake → ₦${(slip.total_odds * 1000).toLocaleString()}`);
   lines.push("");
   slip.legs.forEach((l, i) => {

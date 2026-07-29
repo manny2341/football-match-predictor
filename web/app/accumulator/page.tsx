@@ -27,7 +27,7 @@ type TabKey = RiskTolerance | "mega";
 const TIER_META: { key: RiskTolerance; label: string; emoji: string; desc: string }[] = [
   { key: "aggressive", label: "Go big",   emoji: "🚀", desc: "20-100x payouts. High risk, high reward." },
   { key: "balanced",   label: "Balanced", emoji: "⚖️", desc: "5-20x payouts. Solid picks, decent odds." },
-  { key: "safe",       label: "Safest",   emoji: "🔒", desc: "1.5-4x payouts. Bankers only, minimal risk." },
+  { key: "safe",       label: "Safest",   emoji: "🔒", desc: "1.5-4x payouts. Highest-probability legs only, minimal risk." },
 ];
 
 export default function AccumulatorPage() {
@@ -187,14 +187,14 @@ export default function AccumulatorPage() {
           <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
             <div>
               <div className="text-caption text-ng-green-light font-bold tracking-widest uppercase">
-                🔒 BANKERS THIS WEEK
+                HIGHEST-CONFIDENCE PICKS
               </div>
               <div className="font-display text-h2 font-semibold text-ink-primary mt-1">
-                Model's {bankers.length} highest-confidence picks
+                The model's {bankers.length} highest-probability selections
               </div>
             </div>
             <div className="text-caption text-ink-tertiary">
-              All ≥ {Math.round(BANKER_THRESHOLD * 100)}% probability · the model's ranks these as bankers.
+              All at or above {Math.round(BANKER_THRESHOLD * 100)}% model probability. A pick at that level still loses roughly one time in four.
             </div>
           </div>
           <div className="grid sm:grid-cols-2 gap-3">
@@ -256,7 +256,7 @@ export default function AccumulatorPage() {
             {isAnonymous ? (
               <>The accumulator builder is a paid feature. Sign in to your account, then upgrade to <b className="text-ink-primary">Silver</b> (₦1,500/mo) or higher to build up to 10-leg slips with correlation-adjusted odds, target-payout mode, and WhatsApp-ready copy.</>
             ) : (
-              <>You're on the <b className="text-ink-primary">{userTier === "waitlist" ? "Waitlist" : "Free"}</b> tier. Upgrade to <b className="text-ink-primary">Silver</b> for the full slip builder, target-odds mode, banker-anchor rotation, and copy-to-WhatsApp.</>
+              <>You're on the <b className="text-ink-primary">{userTier === "waitlist" ? "Waitlist" : "Free"}</b> tier. Upgrade to <b className="text-ink-primary">Silver</b> for the full slip builder, target-odds mode, anchor rotation, and copy-to-WhatsApp.</>
             )}
           </p>
           <div className="pt-2 flex flex-wrap gap-2 justify-center">
@@ -545,7 +545,7 @@ export default function AccumulatorPage() {
               />
               {slip.banker_legs > 0 && (
                 <Chip
-                  label={`🔒 Banker legs`}
+                  label={`High-confidence legs`}
                   value={`${slip.banker_legs} of ${slip.legs.length}`}
                   highlight
                 />
@@ -582,7 +582,7 @@ export default function AccumulatorPage() {
                           )}
                           {isBanker && (
                             <span className="text-[10px] uppercase tracking-widest bg-ng-green/15 text-ng-green-light border border-ng-green/40 px-2 py-0.5 rounded-full font-bold">
-                              🔒 Banker
+                              High
                             </span>
                           )}
                         </div>
@@ -938,7 +938,7 @@ function MegaSection({
             />
             {slip.banker_legs > 0 && (
               <Chip
-                label="🔒 Bankers"
+                label="High confidence"
                 value={`${slip.banker_legs} of ${slip.legs.length}`}
                 highlight
               />

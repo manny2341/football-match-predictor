@@ -1,4 +1,5 @@
 {
+  "updated": "2026-07-29T05:53:37+00:00",
   "teams": {
     "Arsenal": [
       {
@@ -71,17 +72,7 @@
         "goals_per_90": 0.647,
         "penalty_taker": false,
         "expected_minutes": 90,
-        "status": "a"
-      },
-      {
-        "name": "Malen",
-        "position": "MID",
-        "goals": 4,
-        "minutes": 640,
-        "goals_per_90": 0.562,
-        "penalty_taker": false,
-        "expected_minutes": 90,
-        "status": "u"
+        "status": "i"
       },
       {
         "name": "Watkins",
@@ -109,78 +100,26 @@
         "goals": 6,
         "minutes": 1753,
         "goals_per_90": 0.308,
-        "penalty_taker": false,
+        "penalty_taker": true,
         "expected_minutes": 83,
         "status": "a"
       },
       {
-        "name": "Rogers",
+        "name": "McGinn",
         "position": "MID",
-        "goals": 10,
-        "minutes": 3280,
-        "goals_per_90": 0.274,
+        "goals": 5,
+        "minutes": 2136,
+        "goals_per_90": 0.211,
         "penalty_taker": false,
-        "expected_minutes": 89,
-        "status": "a"
-      }
-    ],
-    "Burnley": [
-      {
-        "name": "Flemming",
-        "position": "FWD",
-        "goals": 11,
-        "minutes": 1764,
-        "goals_per_90": 0.561,
-        "penalty_taker": true,
-        "expected_minutes": 84,
+        "expected_minutes": 76,
         "status": "a"
       },
       {
-        "name": "Sonne",
-        "position": "DEF",
-        "goals": 1,
-        "minutes": 164,
-        "goals_per_90": 0.549,
-        "penalty_taker": false,
-        "expected_minutes": 90,
-        "status": "u"
-      },
-      {
-        "name": "Anthony",
-        "position": "MID",
-        "goals": 8,
-        "minutes": 2717,
-        "goals_per_90": 0.265,
-        "penalty_taker": false,
-        "expected_minutes": 85,
-        "status": "a"
-      },
-      {
-        "name": "Foster",
-        "position": "FWD",
-        "goals": 3,
-        "minutes": 1361,
-        "goals_per_90": 0.198,
-        "penalty_taker": false,
-        "expected_minutes": 90,
-        "status": "a"
-      },
-      {
-        "name": "Tchaouna",
+        "name": "Onana",
         "position": "MID",
         "goals": 2,
-        "minutes": 1259,
-        "goals_per_90": 0.143,
-        "penalty_taker": false,
-        "expected_minutes": 90,
-        "status": "a"
-      },
-      {
-        "name": "Cullen",
-        "position": "MID",
-        "goals": 2,
-        "minutes": 1513,
-        "goals_per_90": 0.119,
+        "minutes": 1755,
+        "goals_per_90": 0.103,
         "penalty_taker": false,
         "expected_minutes": 84,
         "status": "i"
@@ -189,11 +128,11 @@
     "Bournemouth": [
       {
         "name": "Kroupi.Jr",
-        "position": "FWD",
+        "position": "MID",
         "goals": 13,
         "minutes": 1663,
         "goals_per_90": 0.704,
-        "penalty_taker": false,
+        "penalty_taker": true,
         "expected_minutes": 79,
         "status": "a"
       },
@@ -265,7 +204,7 @@
         "goals": 22,
         "minutes": 3282,
         "goals_per_90": 0.603,
-        "penalty_taker": false,
+        "penalty_taker": true,
         "expected_minutes": 89,
         "status": "a"
       },
@@ -301,7 +240,7 @@
       },
       {
         "name": "Lewis-Potter",
-        "position": "DEF",
+        "position": "MID",
         "goals": 3,
         "minutes": 1960,
         "goals_per_90": 0.138,
@@ -319,7 +258,7 @@
         "goals_per_90": 0.682,
         "penalty_taker": false,
         "expected_minutes": 90,
-        "status": "i"
+        "status": "d"
       },
       {
         "name": "Welbeck",
@@ -327,7 +266,7 @@
         "goals": 13,
         "minutes": 2249,
         "goals_per_90": 0.52,
-        "penalty_taker": false,
+        "penalty_taker": true,
         "expected_minutes": 86,
         "status": "a"
       },
@@ -404,6 +343,16 @@
         "status": "a"
       },
       {
+        "name": "Rogers",
+        "position": "MID",
+        "goals": 10,
+        "minutes": 3280,
+        "goals_per_90": 0.274,
+        "penalty_taker": false,
+        "expected_minutes": 89,
+        "status": "a"
+      },
+      {
         "name": "Est\u00eav\u00e3o",
         "position": "MID",
         "goals": 2,
@@ -411,7 +360,7 @@
         "goals_per_90": 0.215,
         "penalty_taker": false,
         "expected_minutes": 70,
-        "status": "i"
+        "status": "a"
       },
       {
         "name": "Neto",
@@ -422,16 +371,6 @@
         "penalty_taker": false,
         "expected_minutes": 88,
         "status": "a"
-      },
-      {
-        "name": "Acheampong",
-        "position": "DEF",
-        "goals": 1,
-        "minutes": 657,
-        "goals_per_90": 0.137,
-        "penalty_taker": false,
-        "expected_minutes": 82,
-        "status": "a"
       }
     ],
     "Crystal Palace": [
@@ -441,7 +380,7 @@
         "goals": 12,
         "minutes": 2210,
         "goals_per_90": 0.489,
-        "penalty_taker": false,
+        "penalty_taker": true,
         "expected_minutes": 88,
         "status": "a"
       },
@@ -453,7 +392,7 @@
         "goals_per_90": 0.435,
         "penalty_taker": false,
         "expected_minutes": 90,
-        "status": "i"
+        "status": "a"
       },
       {
         "name": "Sarr",
@@ -545,7 +484,7 @@
         "goals_per_90": 0.133,
         "penalty_taker": false,
         "expected_minutes": 90,
-        "status": "i"
+        "status": "a"
       },
       {
         "name": "R\u00f6hl",
@@ -559,36 +498,6 @@
       }
     ],
     "Fulham": [
-      {
-        "name": "Ra\u00fal",
-        "position": "FWD",
-        "goals": 9,
-        "minutes": 2183,
-        "goals_per_90": 0.371,
-        "penalty_taker": true,
-        "expected_minutes": 81,
-        "status": "a"
-      },
-      {
-        "name": "Wilson",
-        "position": "MID",
-        "goals": 10,
-        "minutes": 2674,
-        "goals_per_90": 0.337,
-        "penalty_taker": false,
-        "expected_minutes": 84,
-        "status": "a"
-      },
-      {
-        "name": "Chukwueze",
-        "position": "MID",
-        "goals": 3,
-        "minutes": 1067,
-        "goals_per_90": 0.253,
-        "penalty_taker": false,
-        "expected_minutes": 90,
-        "status": "a"
-      },
       {
         "name": "Cairney",
         "position": "MID",
@@ -611,10 +520,52 @@
       },
       {
         "name": "Sessegnon",
-        "position": "MID",
+        "position": "DEF",
         "goals": 3,
         "minutes": 1816,
         "goals_per_90": 0.149,
+        "penalty_taker": false,
+        "expected_minutes": 90,
+        "status": "a"
+      },
+      {
+        "name": "Smith Rowe",
+        "position": "MID",
+        "goals": 3,
+        "minutes": 1909,
+        "goals_per_90": 0.141,
+        "penalty_taker": false,
+        "expected_minutes": 87,
+        "status": "a"
+      },
+      {
+        "name": "Muniz",
+        "position": "FWD",
+        "goals": 1,
+        "minutes": 987,
+        "goals_per_90": 0.091,
+        "penalty_taker": false,
+        "expected_minutes": 90,
+        "status": "a"
+      },
+      {
+        "name": "Kevin",
+        "position": "MID",
+        "goals": 1,
+        "minutes": 1030,
+        "goals_per_90": 0.087,
+        "penalty_taker": false,
+        "expected_minutes": 90,
+        "status": "a"
+      }
+    ],
+    "Ipswich Town": [
+      {
+        "name": "Diop",
+        "position": "DEF",
+        "goals": 1,
+        "minutes": 812,
+        "goals_per_90": 0.111,
         "penalty_taker": false,
         "expected_minutes": 90,
         "status": "a"
@@ -639,7 +590,7 @@
         "goals_per_90": 0.464,
         "penalty_taker": false,
         "expected_minutes": 82,
-        "status": "i"
+        "status": "a"
       },
       {
         "name": "Calvert-Lewin",
@@ -652,6 +603,16 @@
         "status": "a"
       },
       {
+        "name": "Wilson",
+        "position": "MID",
+        "goals": 10,
+        "minutes": 2674,
+        "goals_per_90": 0.337,
+        "penalty_taker": false,
+        "expected_minutes": 84,
+        "status": "a"
+      },
+      {
         "name": "Stach",
         "position": "MID",
         "goals": 5,
@@ -659,7 +620,7 @@
         "goals_per_90": 0.19,
         "penalty_taker": false,
         "expected_minutes": 85,
-        "status": "i"
+        "status": "a"
       },
       {
         "name": "Longstaff",
@@ -669,16 +630,6 @@
         "goals_per_90": 0.179,
         "penalty_taker": false,
         "expected_minutes": 90,
-        "status": "a"
-      },
-      {
-        "name": "Aaronson",
-        "position": "MID",
-        "goals": 4,
-        "minutes": 2449,
-        "goals_per_90": 0.147,
-        "penalty_taker": false,
-        "expected_minutes": 82,
         "status": "a"
       }
     ],
@@ -709,7 +660,7 @@
         "goals": 3,
         "minutes": 694,
         "goals_per_90": 0.389,
-        "penalty_taker": false,
+        "penalty_taker": true,
         "expected_minutes": 87,
         "status": "a"
       },
@@ -724,16 +675,6 @@
         "status": "a"
       },
       {
-        "name": "M.Salah",
-        "position": "MID",
-        "goals": 7,
-        "minutes": 2144,
-        "goals_per_90": 0.294,
-        "penalty_taker": true,
-        "expected_minutes": 90,
-        "status": "a"
-      },
-      {
         "name": "Gakpo",
         "position": "MID",
         "goals": 7,
@@ -741,6 +682,16 @@
         "goals_per_90": 0.23,
         "penalty_taker": false,
         "expected_minutes": 86,
+        "status": "a"
+      },
+      {
+        "name": "Wirtz",
+        "position": "MID",
+        "goals": 5,
+        "minutes": 2374,
+        "goals_per_90": 0.19,
+        "penalty_taker": false,
+        "expected_minutes": 88,
         "status": "a"
       }
     ],
@@ -767,7 +718,7 @@
       },
       {
         "name": "Marmoush",
-        "position": "MID",
+        "position": "FWD",
         "goals": 3,
         "minutes": 691,
         "goals_per_90": 0.391,
@@ -838,16 +789,6 @@
         "status": "a"
       },
       {
-        "name": "Casemiro",
-        "position": "MID",
-        "goals": 9,
-        "minutes": 2575,
-        "goals_per_90": 0.315,
-        "penalty_taker": false,
-        "expected_minutes": 78,
-        "status": "a"
-      },
-      {
         "name": "Zirkzee",
         "position": "FWD",
         "goals": 2,
@@ -865,6 +806,16 @@
         "goals_per_90": 0.267,
         "penalty_taker": false,
         "expected_minutes": 84,
+        "status": "a"
+      },
+      {
+        "name": "B.Fernandes",
+        "position": "MID",
+        "goals": 9,
+        "minutes": 3065,
+        "goals_per_90": 0.264,
+        "penalty_taker": true,
+        "expected_minutes": 88,
         "status": "a"
       }
     ],
@@ -885,7 +836,7 @@
         "goals": 8,
         "minutes": 1896,
         "goals_per_90": 0.38,
-        "penalty_taker": false,
+        "penalty_taker": true,
         "expected_minutes": 79,
         "status": "a"
       },
@@ -910,16 +861,6 @@
         "status": "a"
       },
       {
-        "name": "Gordon",
-        "position": "MID",
-        "goals": 6,
-        "minutes": 1798,
-        "goals_per_90": 0.3,
-        "penalty_taker": true,
-        "expected_minutes": 75,
-        "status": "a"
-      },
-      {
         "name": "Wissa",
         "position": "FWD",
         "goals": 1,
@@ -927,6 +868,16 @@
         "goals_per_90": 0.174,
         "penalty_taker": false,
         "expected_minutes": 90,
+        "status": "a"
+      },
+      {
+        "name": "J.Murphy",
+        "position": "MID",
+        "goals": 3,
+        "minutes": 1606,
+        "goals_per_90": 0.168,
+        "penalty_taker": false,
+        "expected_minutes": 85,
         "status": "a"
       }
     ],
@@ -937,16 +888,6 @@
         "goals": 4,
         "minutes": 480,
         "goals_per_90": 0.75,
-        "penalty_taker": false,
-        "expected_minutes": 90,
-        "status": "a"
-      },
-      {
-        "name": "Lucca",
-        "position": "FWD",
-        "goals": 1,
-        "minutes": 126,
-        "goals_per_90": 0.714,
         "penalty_taker": false,
         "expected_minutes": 90,
         "status": "a"
@@ -990,6 +931,78 @@
         "penalty_taker": false,
         "expected_minutes": 90,
         "status": "i"
+      },
+      {
+        "name": "Hudson-Odoi",
+        "position": "MID",
+        "goals": 3,
+        "minutes": 1838,
+        "goals_per_90": 0.147,
+        "penalty_taker": false,
+        "expected_minutes": 88,
+        "status": "d"
+      }
+    ],
+    "Tottenham": [
+      {
+        "name": "Davies",
+        "position": "DEF",
+        "goals": 1,
+        "minutes": 136,
+        "goals_per_90": 0.662,
+        "penalty_taker": false,
+        "expected_minutes": 68,
+        "status": "a"
+      },
+      {
+        "name": "Richarlison",
+        "position": "FWD",
+        "goals": 11,
+        "minutes": 1954,
+        "goals_per_90": 0.507,
+        "penalty_taker": false,
+        "expected_minutes": 90,
+        "status": "a"
+      },
+      {
+        "name": "Solanke",
+        "position": "FWD",
+        "goals": 3,
+        "minutes": 997,
+        "goals_per_90": 0.271,
+        "penalty_taker": true,
+        "expected_minutes": 90,
+        "status": "a"
+      },
+      {
+        "name": "Tel",
+        "position": "MID",
+        "goals": 4,
+        "minutes": 1334,
+        "goals_per_90": 0.27,
+        "penalty_taker": false,
+        "expected_minutes": 90,
+        "status": "a"
+      },
+      {
+        "name": "Romero",
+        "position": "DEF",
+        "goals": 4,
+        "minutes": 1869,
+        "goals_per_90": 0.193,
+        "penalty_taker": false,
+        "expected_minutes": 85,
+        "status": "a"
+      },
+      {
+        "name": "P.M.Sarr",
+        "position": "MID",
+        "goals": 2,
+        "minutes": 1388,
+        "goals_per_90": 0.13,
+        "penalty_taker": false,
+        "expected_minutes": 90,
+        "status": "a"
       }
     ],
     "Sunderland": [
@@ -1014,16 +1027,6 @@
         "status": "a"
       },
       {
-        "name": "Mayenda",
-        "position": "FWD",
-        "goals": 2,
-        "minutes": 751,
-        "goals_per_90": 0.24,
-        "penalty_taker": false,
-        "expected_minutes": 90,
-        "status": "a"
-      },
-      {
         "name": "Talbi",
         "position": "MID",
         "goals": 4,
@@ -1031,7 +1034,7 @@
         "goals_per_90": 0.232,
         "penalty_taker": false,
         "expected_minutes": 90,
-        "status": "i"
+        "status": "a"
       },
       {
         "name": "E.Le F\u00e9e",
@@ -1044,198 +1047,22 @@
         "status": "a"
       },
       {
-        "name": "Traor\u00e9",
+        "name": "Adingra",
         "position": "MID",
         "goals": 1,
-        "minutes": 634,
-        "goals_per_90": 0.142,
+        "minutes": 649,
+        "goals_per_90": 0.139,
         "penalty_taker": false,
-        "expected_minutes": 70,
-        "status": "a"
-      }
-    ],
-    "Tottenham": [
-      {
-        "name": "Davies",
-        "position": "DEF",
-        "goals": 1,
-        "minutes": 136,
-        "goals_per_90": 0.662,
-        "penalty_taker": false,
-        "expected_minutes": 68,
-        "status": "i"
-      },
-      {
-        "name": "Richarlison",
-        "position": "FWD",
-        "goals": 11,
-        "minutes": 1954,
-        "goals_per_90": 0.507,
-        "penalty_taker": false,
-        "expected_minutes": 90,
+        "expected_minutes": 72,
         "status": "a"
       },
       {
-        "name": "Solanke",
-        "position": "FWD",
-        "goals": 3,
-        "minutes": 997,
-        "goals_per_90": 0.271,
-        "penalty_taker": false,
-        "expected_minutes": 90,
-        "status": "a"
-      },
-      {
-        "name": "Tel",
-        "position": "MID",
-        "goals": 4,
-        "minutes": 1334,
-        "goals_per_90": 0.27,
-        "penalty_taker": false,
-        "expected_minutes": 90,
-        "status": "a"
-      },
-      {
-        "name": "J.Palhinha",
-        "position": "MID",
-        "goals": 5,
-        "minutes": 2192,
-        "goals_per_90": 0.205,
-        "penalty_taker": false,
-        "expected_minutes": 90,
-        "status": "a"
-      },
-      {
-        "name": "Romero",
-        "position": "DEF",
-        "goals": 4,
-        "minutes": 1869,
-        "goals_per_90": 0.193,
-        "penalty_taker": false,
-        "expected_minutes": 85,
-        "status": "i"
-      }
-    ],
-    "West Ham": [
-      {
-        "name": "Wilson",
-        "position": "FWD",
-        "goals": 7,
-        "minutes": 1234,
-        "goals_per_90": 0.511,
-        "penalty_taker": false,
-        "expected_minutes": 90,
-        "status": "a"
-      },
-      {
-        "name": "Taty",
-        "position": "FWD",
-        "goals": 6,
-        "minutes": 1384,
-        "goals_per_90": 0.39,
-        "penalty_taker": false,
-        "expected_minutes": 81,
-        "status": "a"
-      },
-      {
-        "name": "L.Paquet\u00e1",
-        "position": "MID",
-        "goals": 4,
-        "minutes": 1513,
-        "goals_per_90": 0.238,
-        "penalty_taker": false,
-        "expected_minutes": 84,
-        "status": "u"
-      },
-      {
-        "name": "Bowen",
-        "position": "FWD",
-        "goals": 9,
-        "minutes": 3406,
-        "goals_per_90": 0.238,
-        "penalty_taker": false,
-        "expected_minutes": 90,
-        "status": "a"
-      },
-      {
-        "name": "Sou\u010dek",
-        "position": "MID",
-        "goals": 5,
-        "minutes": 2190,
-        "goals_per_90": 0.205,
-        "penalty_taker": false,
-        "expected_minutes": 90,
-        "status": "a"
-      },
-      {
-        "name": "Summerville",
-        "position": "MID",
-        "goals": 5,
-        "minutes": 2470,
-        "goals_per_90": 0.182,
-        "penalty_taker": false,
-        "expected_minutes": 85,
-        "status": "a"
-      }
-    ],
-    "Wolves": [
-      {
-        "name": "R.Gomes",
-        "position": "DEF",
-        "goals": 3,
-        "minutes": 954,
-        "goals_per_90": 0.283,
-        "penalty_taker": false,
-        "expected_minutes": 90,
-        "status": "a"
-      },
-      {
-        "name": "Tolu",
-        "position": "FWD",
-        "goals": 3,
-        "minutes": 1402,
-        "goals_per_90": 0.193,
-        "penalty_taker": false,
-        "expected_minutes": 90,
-        "status": "a"
-      },
-      {
-        "name": "Armstrong",
-        "position": "FWD",
-        "goals": 2,
-        "minutes": 1141,
-        "goals_per_90": 0.158,
-        "penalty_taker": false,
-        "expected_minutes": 82,
-        "status": "a"
-      },
-      {
-        "name": "Man\u00e9",
-        "position": "FWD",
-        "goals": 3,
-        "minutes": 1787,
-        "goals_per_90": 0.151,
-        "penalty_taker": false,
-        "expected_minutes": 90,
-        "status": "a"
-      },
-      {
-        "name": "Hee Chan",
+        "name": "Diarra",
         "position": "MID",
         "goals": 2,
-        "minutes": 1439,
-        "goals_per_90": 0.125,
-        "penalty_taker": false,
-        "expected_minutes": 80,
-        "status": "a"
-      },
-      {
-        "name": "S.Bueno",
-        "position": "DEF",
-        "goals": 3,
-        "minutes": 2552,
-        "goals_per_90": 0.106,
-        "penalty_taker": false,
+        "minutes": 1403,
+        "goals_per_90": 0.128,
+        "penalty_taker": true,
         "expected_minutes": 90,
         "status": "a"
       }

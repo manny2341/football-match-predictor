@@ -10,7 +10,7 @@ type Channel = "whatsapp" | "email" | "push";
 const CHANNELS: { key: Channel; label: string; desc: string; emoji: string; ready: boolean }[] = [
   { key: "whatsapp", label: "WhatsApp match reminders", desc: "Get today's picks + kickoff nudges on WhatsApp.", emoji: "💬", ready: true },
   { key: "email",    label: "Weekly recap email",         desc: "Every Sunday: hit rate, winners, and the week ahead.", emoji: "✉️", ready: false },
-  { key: "push",     label: "Push notifications",         desc: "Native alerts for banker picks and Coach replies.", emoji: "🔔", ready: false },
+  { key: "push",     label: "Push notifications",         desc: "Native alerts for high-confidence picks and Coach replies.", emoji: "🔔", ready: false },
 ];
 
 export default function NotificationsPage() {

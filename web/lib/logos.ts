@@ -80,9 +80,27 @@ const ESPN_ID: Record<string, string> = {
   "Lens":             "3243",
 };
 
-export function logoUrl(teamName: string): string | null {
-  const id = ESPN_ID[teamName];
-  return id ? `${ESPN_BASE}/${id}.png` : null;
+/**
+ * DISABLED — returns null for every team, so `TeamLogo` renders its initials
+ * tile instead.
+ *
+ * This used to hotlink `a.espncdn.com/i/teamlogos/...`. Two problems, either
+ * one sufficient on its own:
+ *
+ *  1. No licence. ESPN's terms prohibit reproducing content from their
+ *     services commercially, and this was an undocumented internal CDN path,
+ *     not an agreed feed.
+ *  2. Club crests are registered trademarks regardless of who hosts the image.
+ *
+ * BankerAI charges ₦1,500–₦10,000/month, which makes this commercial use of
+ * third-party marks with no agreement — a materially different position from
+ * editorial use. The initials fallback already existed and costs nothing.
+ *
+ * The ID map above is kept, unused, so this is a one-line revert if a licensed
+ * crest feed is ever obtained.
+ */
+export function logoUrl(_teamName: string): string | null {
+  return null;
 }
 
 // Deterministic accent colour based on team name (used for fallback tiles).

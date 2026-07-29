@@ -14,6 +14,7 @@ Endpoint: https://fantasy.premierleague.com/api/bootstrap-static/
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 import requests
@@ -153,13 +154,21 @@ def main() -> None:
     print(f"→ Teams with injuries/news: {sum(1 for v in injuries.values() if v)}")
     print(f"→ Teams with scoring model: {sum(1 for v in scorers.values() if v)}")
 
+    # `updated` used to be assigned data["total_players"] — a player count in a
+    # field every consumer reads as a timestamp. It rendered as 1970, so the
+    # freshness of the only injury feed we have was silently meaningless.
+    # Real ISO-8601 UTC now, with the count kept under its own honest name.
+    fetched_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+
     for out_dir in (WEB_OUT, MOBILE_OUT):
         out_dir.mkdir(parents=True, exist_ok=True)
         with open(out_dir / "fpl-injuries.json", "w") as f:
-            json.dump({"updated": data.get("total_players", 0),
+            json.dump({"updated": fetched_at,
+                       "total_players": data.get("total_players", 0),
+                       "source": "Fantasy Premier League API (EPL clubs only)",
                        "teams": injuries}, f, indent=2)
         with open(out_dir / "fpl-scorers.json", "w") as f:
-            json.dump({"teams": scorers}, f, indent=2)
+            json.dump({"updated": fetched_at, "teams": scorers}, f, indent=2)
 
     print(f"✓ Saved to {WEB_OUT} + {MOBILE_OUT}")
 
