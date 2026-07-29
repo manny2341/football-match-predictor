@@ -1026,22 +1026,20 @@ function HeroPickMockup({ pick }: { pick: Pick | undefined }) {
   const pct = Math.round(p.pick_prob * 100);
   const edge = p.book_odds ? ((p.pick_prob * p.book_odds - 1) * 100).toFixed(0) : "+7";
 
+  // A fixture card, not a light show. Was: gradient surface + backdrop blur +
+  // two blurred colour orbs + shadow-2xl, with gold, green and blue all
+  // competing inside one 400px box. Now a bordered panel — the reference
+  // sports products separate with hairlines, not glow.
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-outline-subtle bg-gradient-to-br from-ng-green/10 via-surface-raised to-surface-hover backdrop-blur-sm p-5 shadow-2xl">
-      <div className="absolute -top-16 -right-14 w-52 h-52 rounded-full bg-gradient-brand opacity-20 blur-3xl pointer-events-none" aria-hidden="true" />
-      <div className="absolute -bottom-20 -left-10 w-52 h-52 rounded-full bg-gold opacity-10 blur-3xl pointer-events-none" aria-hidden="true" />
-
-      <div className="relative">
+    <div className="rounded-ds-lg border border-ds-border bg-ds-raised p-5">
+      <div>
         {/* Header — "Today's AI Pick" tag */}
         <div className="flex items-center justify-between gap-2 mb-3">
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-ng-green/15 border border-ng-green/40 text-ng-green-light text-[10px] font-bold uppercase tracking-widest">
-            <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
-              <span className="absolute inline-flex h-full w-full rounded-full bg-ng-green-light opacity-70 animate-ping" />
-              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-ng-green-light" />
-            </span>
-            Today's AI Pick
+          <span className="inline-flex items-center gap-1.5 text-ds-xs font-medium text-ds-subtle">
+            <span className="w-1.5 h-1.5 rounded-ds-full bg-ds-accent" aria-hidden="true" />
+            Today&apos;s pick
           </span>
-          <span className="text-caption text-ink-tertiary">Live sample</span>
+          <span className="text-ds-xs text-ds-subtle">Sample</span>
         </div>
 
         {/* Match */}
@@ -1056,11 +1054,11 @@ function HeroPickMockup({ pick }: { pick: Pick | undefined }) {
         {/* Prediction badge row */}
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {p.market && (
-            <span className="text-caption uppercase tracking-widest px-2 py-0.5 rounded-full bg-surface-hover border border-outline-subtle text-ink-tertiary font-semibold">
+            <span className="text-ds-xs uppercase tracking-wide px-2 py-0.5 rounded-ds-sm bg-ds-inset border border-ds-border text-ds-subtle font-medium">
               {p.market}
             </span>
           )}
-          <span className="text-body-sm px-2.5 py-1 rounded-full font-bold bg-gradient-brand text-white shadow-glow-brand">
+          <span className="text-ds-sm px-2.5 py-1 rounded-ds-md font-semibold bg-ds-accent text-ds-accent-fg">
             {p.selection || `${p.home} to win`}
           </span>
         </div>
@@ -1070,27 +1068,23 @@ function HeroPickMockup({ pick }: { pick: Pick | undefined }) {
           <div className="flex items-center justify-between text-caption mb-1.5">
             <span className="text-ink-tertiary uppercase tracking-widest font-semibold">AI confidence</span>
             <span className="flex items-center gap-1.5">
-              <span className="text-ng-green-light font-display font-extrabold text-body tabular-nums">
+              <span className="font-display font-bold text-ds-base tabular-nums text-ds-fg">
                 {pct}%
               </span>
-              <span className={`text-[10px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded ${
-                pct >= 80 ? "bg-gold/20 text-gold border border-gold/40"
-                : pct >= 65 ? "bg-ng-green/20 text-ng-green-light border border-ng-green/40"
-                : "bg-info/20 text-info border border-info/40"
-              }`}>
+              <span className="text-ds-xs font-medium uppercase tracking-wide px-1.5 py-0.5 rounded-ds-sm border border-ds-border text-ds-subtle">
                 {pct >= 80 ? "High" : pct >= 65 ? "Strong" : "Moderate"}
               </span>
             </span>
           </div>
-          <div className="relative h-2 w-full rounded-full bg-outline-subtle overflow-hidden">
+          <div className="relative h-1.5 w-full rounded-ds-full bg-ds-inset overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-ng-green via-emerald-400 to-ng-green-light transition-all duration-1000 ease-out"
+              className="h-full rounded-ds-full bg-ds-accent"
               style={{ width: `${pct}%` }}
             />
             {/* Risk-band ticks */}
             <div className="absolute top-0 left-[50%] h-full w-px bg-outline-strong/60" aria-hidden="true" />
             <div className="absolute top-0 left-[65%] h-full w-px bg-outline-strong/60" aria-hidden="true" />
-            <div className="absolute top-0 left-[80%] h-full w-px bg-gold/60" aria-hidden="true" />
+            <div className="absolute top-0 left-[80%] h-full w-px bg-ds-border-strong" aria-hidden="true" />
           </div>
           <div className="flex justify-between text-[9px] text-ink-tertiary mt-1 tabular-nums">
             <span>0</span>
@@ -1103,7 +1097,7 @@ function HeroPickMockup({ pick }: { pick: Pick | undefined }) {
         {/* Value narrative strip — reads as a story: fair → book → edge */}
         <div className="mt-4 flex items-center gap-1.5 flex-wrap rounded-2xl border border-outline-subtle bg-surface-base/50 p-2.5">
           <span className="text-[10px] uppercase tracking-widest font-bold text-ink-tertiary">Fair</span>
-          <span className="font-display font-extrabold text-body tabular-nums text-gold">
+          <span className="font-display font-bold text-ds-base tabular-nums text-ds-fg">
             {p.fair_odds.toFixed(2)}
           </span>
           <span className="text-ink-tertiary text-caption" aria-hidden="true">→</span>
@@ -1112,7 +1106,7 @@ function HeroPickMockup({ pick }: { pick: Pick | undefined }) {
             {p.book_odds ? p.book_odds.toFixed(2) : "—"}
           </span>
           <span className="text-ink-tertiary text-caption" aria-hidden="true">→</span>
-          <span className="ml-auto inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ng-green/15 border border-ng-green/40 text-ng-green-light text-body-sm font-black tabular-nums">
+          <span className="ml-auto inline-flex items-center gap-1 px-2 py-0.5 rounded-ds-sm border border-ds-border text-ds-win text-body-sm font-black tabular-nums">
             +{edge}% edge
           </span>
         </div>
