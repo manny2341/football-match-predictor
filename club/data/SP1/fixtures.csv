@@ -1,72 +1,101 @@
-Date,HomeTeam,AwayTeam
-2026-08-15 17:30:00+00:00,Alaves,Getafe
-2026-08-15 19:30:00+00:00,Sevilla,Vallecano
-2026-08-16 17:00:00+00:00,Espanol,Levante
-2026-08-16 19:30:00+00:00,Celta,Osasuna
-2026-08-20 19:00:00+00:00,Vallecano,Alaves
-2026-08-21 19:00:00+00:00,Betis,Sociedad
-2026-08-22 15:00:00+00:00,Ath Bilbao,Sevilla
-2026-08-22 17:30:00+00:00,Valencia,Celta
-2026-08-22 19:30:00+00:00,Espanol,Real Madrid
-2026-08-23 15:00:00+00:00,Ath Madrid,Villarreal
-2026-08-23 19:30:00+00:00,Elche,Barcelona
-2026-08-24 17:30:00+00:00,Osasuna,Levante
-2026-08-25 19:00:00+00:00,Valencia,Betis
-2026-08-26 19:00:00+00:00,Real Madrid,Sociedad
-2026-08-27 19:00:00+00:00,Barcelona,Ath Bilbao
-2026-08-28 19:30:00+00:00,Alaves,Villarreal
-2026-08-29 15:00:00+00:00,Levante,Betis
-2026-08-29 17:00:00+00:00,Sociedad,Espanol
-2026-08-29 19:30:00+00:00,Sevilla,Ath Madrid
-2026-08-30 19:30:00+00:00,Celta,Ath Bilbao
-2026-08-31 17:30:00+00:00,Osasuna,Getafe
-2026-08-31 19:30:00+00:00,Barcelona,Vallecano
-2026-09-06 18:00:00+00:00,Valencia,Barcelona
-2026-09-06 18:00:00+00:00,Betis,Real Madrid
-2026-09-06 18:00:00+00:00,Elche,Sociedad
-2026-09-06 18:00:00+00:00,Espanol,Sevilla
-2026-09-06 18:00:00+00:00,Ath Bilbao,Ath Madrid
-2026-09-06 18:00:00+00:00,Alaves,Osasuna
-2026-09-06 18:00:00+00:00,Getafe,Celta
-2026-09-13 18:00:00+00:00,Real Madrid,Vallecano
-2026-09-13 18:00:00+00:00,Sevilla,Valencia
-2026-09-13 18:00:00+00:00,Sociedad,Ath Madrid
-2026-09-13 18:00:00+00:00,Villarreal,Betis
-2026-09-13 18:00:00+00:00,Levante,Barcelona
-2026-09-13 18:00:00+00:00,Ath Bilbao,Elche
-2026-09-13 18:00:00+00:00,Osasuna,Espanol
-2026-09-16 18:00:00+00:00,Betis,Getafe
-2026-09-16 18:00:00+00:00,Vallecano,Espanol
-2026-09-16 18:00:00+00:00,Levante,Ath Bilbao
-2026-09-16 18:00:00+00:00,Sociedad,Celta
-2026-09-16 18:00:00+00:00,Ath Madrid,Osasuna
-2026-09-16 18:00:00+00:00,Alaves,Valencia
-2026-09-16 18:00:00+00:00,Elche,Real Madrid
-2026-09-20 18:00:00+00:00,Villarreal,Levante
-2026-09-20 18:00:00+00:00,Valencia,Sociedad
-2026-09-20 18:00:00+00:00,Sevilla,Barcelona
-2026-09-20 18:00:00+00:00,Osasuna,Vallecano
-2026-09-20 18:00:00+00:00,Espanol,Elche
-2026-09-20 18:00:00+00:00,Ath Madrid,Real Madrid
-2026-09-20 18:00:00+00:00,Ath Bilbao,Alaves
-2026-10-11 18:00:00+00:00,Vallecano,Ath Bilbao
-2026-10-11 18:00:00+00:00,Real Madrid,Villarreal
-2026-10-11 18:00:00+00:00,Betis,Osasuna
-2026-10-11 18:00:00+00:00,Elche,Celta
-2026-10-11 18:00:00+00:00,Levante,Sevilla
-2026-10-11 18:00:00+00:00,Barcelona,Getafe
-2026-10-11 18:00:00+00:00,Alaves,Ath Madrid
-2026-10-18 18:00:00+00:00,Villarreal,Elche
-2026-10-18 18:00:00+00:00,Valencia,Ath Bilbao
-2026-10-18 18:00:00+00:00,Betis,Barcelona
-2026-10-18 18:00:00+00:00,Real Madrid,Sevilla
-2026-10-18 18:00:00+00:00,Getafe,Vallecano
-2026-10-18 18:00:00+00:00,Espanol,Ath Madrid
-2026-10-18 18:00:00+00:00,Celta,Alaves
-2026-10-25 18:00:00+00:00,Sevilla,Osasuna
-2026-10-25 18:00:00+00:00,Ath Bilbao,Getafe
-2026-10-25 18:00:00+00:00,Barcelona,Real Madrid
-2026-10-25 18:00:00+00:00,Celta,Betis
-2026-10-25 18:00:00+00:00,Vallecano,Elche
-2026-10-25 18:00:00+00:00,Sociedad,Levante
-2026-10-25 18:00:00+00:00,Valencia,Villarreal
+Date,HomeTeam,AwayTeam,Predictable
+2026-08-15 17:30:00+00:00,Alaves,Getafe,True
+2026-08-15 19:30:00+00:00,Sevilla,Vallecano,True
+2026-08-16 15:00:00+00:00,Racing Santander,Villarreal,False
+2026-08-16 17:00:00+00:00,Espanol,Levante,True
+2026-08-16 19:30:00+00:00,Celta,Osasuna,True
+2026-08-17 19:00:00+00:00,La Coruna,Elche,True
+2026-08-19 19:00:00+00:00,Ath Madrid,Malaga,True
+2026-08-20 19:00:00+00:00,Vallecano,Alaves,True
+2026-08-21 19:00:00+00:00,Betis,Sociedad,True
+2026-08-22 15:00:00+00:00,Ath Bilbao,Sevilla,True
+2026-08-22 17:30:00+00:00,Valencia,Celta,True
+2026-08-22 19:30:00+00:00,Espanol,Real Madrid,True
+2026-08-23 15:00:00+00:00,Ath Madrid,Villarreal,True
+2026-08-23 17:30:00+00:00,Getafe,Racing Santander,False
+2026-08-23 19:30:00+00:00,Elche,Barcelona,True
+2026-08-24 17:30:00+00:00,Osasuna,Levante,True
+2026-08-24 19:30:00+00:00,Malaga,La Coruna,True
+2026-08-25 19:00:00+00:00,Valencia,Betis,True
+2026-08-26 19:00:00+00:00,Real Madrid,Sociedad,True
+2026-08-27 19:00:00+00:00,Barcelona,Ath Bilbao,True
+2026-08-28 17:00:00+00:00,Racing Santander,Elche,False
+2026-08-28 19:30:00+00:00,Alaves,Villarreal,True
+2026-08-29 15:00:00+00:00,Levante,Betis,True
+2026-08-29 17:00:00+00:00,Sociedad,Espanol,True
+2026-08-29 19:30:00+00:00,Sevilla,Ath Madrid,True
+2026-08-30 15:00:00+00:00,Real Madrid,Malaga,True
+2026-08-30 17:30:00+00:00,La Coruna,Valencia,True
+2026-08-30 19:30:00+00:00,Celta,Ath Bilbao,True
+2026-08-31 17:30:00+00:00,Osasuna,Getafe,True
+2026-08-31 19:30:00+00:00,Barcelona,Vallecano,True
+2026-09-06 18:00:00+00:00,Villarreal,La Coruna,True
+2026-09-06 18:00:00+00:00,Valencia,Barcelona,True
+2026-09-06 18:00:00+00:00,Betis,Real Madrid,True
+2026-09-06 18:00:00+00:00,Vallecano,Racing Santander,False
+2026-09-06 18:00:00+00:00,Malaga,Levante,True
+2026-09-06 18:00:00+00:00,Elche,Sociedad,True
+2026-09-06 18:00:00+00:00,Espanol,Sevilla,True
+2026-09-06 18:00:00+00:00,Ath Bilbao,Ath Madrid,True
+2026-09-06 18:00:00+00:00,Alaves,Osasuna,True
+2026-09-06 18:00:00+00:00,Getafe,Celta,True
+2026-09-13 18:00:00+00:00,Real Madrid,Vallecano,True
+2026-09-13 18:00:00+00:00,Sevilla,Valencia,True
+2026-09-13 18:00:00+00:00,Sociedad,Ath Madrid,True
+2026-09-13 18:00:00+00:00,Racing Santander,Alaves,False
+2026-09-13 18:00:00+00:00,Villarreal,Betis,True
+2026-09-13 18:00:00+00:00,Levante,Barcelona,True
+2026-09-13 18:00:00+00:00,Getafe,La Coruna,True
+2026-09-13 18:00:00+00:00,Celta,Malaga,True
+2026-09-13 18:00:00+00:00,Ath Bilbao,Elche,True
+2026-09-13 18:00:00+00:00,Osasuna,Espanol,True
+2026-09-16 18:00:00+00:00,Betis,Getafe,True
+2026-09-16 18:00:00+00:00,Vallecano,Espanol,True
+2026-09-16 18:00:00+00:00,Malaga,Villarreal,True
+2026-09-16 18:00:00+00:00,Levante,Ath Bilbao,True
+2026-09-16 18:00:00+00:00,Sociedad,Celta,True
+2026-09-16 18:00:00+00:00,La Coruna,Sevilla,True
+2026-09-16 18:00:00+00:00,Barcelona,Racing Santander,False
+2026-09-16 18:00:00+00:00,Ath Madrid,Osasuna,True
+2026-09-16 18:00:00+00:00,Alaves,Valencia,True
+2026-09-16 18:00:00+00:00,Elche,Real Madrid,True
+2026-09-20 18:00:00+00:00,Villarreal,Levante,True
+2026-09-20 18:00:00+00:00,Valencia,Sociedad,True
+2026-09-20 18:00:00+00:00,Sevilla,Barcelona,True
+2026-09-20 18:00:00+00:00,Osasuna,Vallecano,True
+2026-09-20 18:00:00+00:00,Getafe,Malaga,True
+2026-09-20 18:00:00+00:00,Espanol,Elche,True
+2026-09-20 18:00:00+00:00,Celta,Racing Santander,False
+2026-09-20 18:00:00+00:00,Ath Madrid,Real Madrid,True
+2026-09-20 18:00:00+00:00,Ath Bilbao,Alaves,True
+2026-09-20 18:00:00+00:00,La Coruna,Betis,True
+2026-10-11 18:00:00+00:00,Vallecano,Ath Bilbao,True
+2026-10-11 18:00:00+00:00,Real Madrid,Villarreal,True
+2026-10-11 18:00:00+00:00,Betis,Osasuna,True
+2026-10-11 18:00:00+00:00,Sociedad,La Coruna,True
+2026-10-11 18:00:00+00:00,Racing Santander,Valencia,False
+2026-10-11 18:00:00+00:00,Elche,Celta,True
+2026-10-11 18:00:00+00:00,Levante,Sevilla,True
+2026-10-11 18:00:00+00:00,Barcelona,Getafe,True
+2026-10-11 18:00:00+00:00,Alaves,Ath Madrid,True
+2026-10-11 18:00:00+00:00,Malaga,Espanol,True
+2026-10-18 18:00:00+00:00,Villarreal,Elche,True
+2026-10-18 18:00:00+00:00,Valencia,Ath Bilbao,True
+2026-10-18 18:00:00+00:00,Betis,Barcelona,True
+2026-10-18 18:00:00+00:00,Osasuna,Racing Santander,False
+2026-10-18 18:00:00+00:00,Real Madrid,Sevilla,True
+2026-10-18 18:00:00+00:00,Getafe,Vallecano,True
+2026-10-18 18:00:00+00:00,Espanol,Ath Madrid,True
+2026-10-18 18:00:00+00:00,La Coruna,Levante,True
+2026-10-18 18:00:00+00:00,Celta,Alaves,True
+2026-10-18 18:00:00+00:00,Malaga,Sociedad,True
+2026-10-25 18:00:00+00:00,Sevilla,Osasuna,True
+2026-10-25 18:00:00+00:00,Alaves,Malaga,True
+2026-10-25 18:00:00+00:00,Ath Bilbao,Getafe,True
+2026-10-25 18:00:00+00:00,Ath Madrid,La Coruna,True
+2026-10-25 18:00:00+00:00,Barcelona,Real Madrid,True
+2026-10-25 18:00:00+00:00,Celta,Betis,True
+2026-10-25 18:00:00+00:00,Racing Santander,Espanol,False
+2026-10-25 18:00:00+00:00,Vallecano,Elche,True
+2026-10-25 18:00:00+00:00,Sociedad,Levante,True
+2026-10-25 18:00:00+00:00,Valencia,Villarreal,True

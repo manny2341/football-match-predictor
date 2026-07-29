@@ -16,6 +16,8 @@ Run once ahead of a season, and again mid-season to refresh played results.
 from __future__ import annotations
 
 import argparse
+import re
+import unicodedata
 from pathlib import Path
 
 import pandas as pd
@@ -84,6 +86,15 @@ ESPN_LEAGUE_PATHS = {
     "I2":  "ita.2",         # Serie B
     "F2":  "fra.2",         # Ligue 2
     "SC1": "sco.2",         # Scottish Championship (ESPN has some coverage)
+    # Top flights that were in LEAGUES (so selectable in the UI) but had no
+    # fixture route at all, and therefore ALWAYS rendered "no scheduled
+    # fixtures" no matter the time of year. All verified live before adding.
+    "N1":  "ned.1",         # Eredivisie             (90 events in next 90d)
+    "P1":  "por.1",         # Primeira Liga          (81)
+    "T1":  "tur.1",         # Turkish Süper Lig      (81)
+    "SC0": "sco.1",         # Scottish Premiership   (60)
+    "B1":  "bel.1",         # Belgian Pro League     (81) — previously stuck on
+                            # a single 31/05/2026 row from the old season.
     # SC2 / SC3 removed — ESPN's sco.3 / sco.4 endpoints return no events
     # for the pre-season window. Fall back to football-data.co.uk's per-season
     # CSV via FD_ONLY_LEAGUES so those tiers auto-populate the moment the
@@ -112,6 +123,70 @@ ESPN_LEAGUE_PATHS = {
 # but our model uses shorter historical names ("Inter Miami", "Chicago Fire")
 # because the training data came from football-data.co.uk's older schema.
 # Map ESPN → model. Missing team = skip that fixture (better than crashing).
+# Tokens that carry no identity and may be dropped when matching an official
+# ESPN name to football-data's short form ("Blackburn Rovers" -> "Blackburn").
+# Deliberately narrow: only generic club-type words. A word that distinguishes
+# two real clubs must never appear here — dropping "Rivadavia" would collapse
+# Independiente Rivadavia onto Independiente, two different clubs.
+_DROPPABLE = {
+    "rovers", "wanderers", "town", "city", "united", "county", "athletic",
+    "albion", "alexandra", "stanley", "harriers", "moors", "argyle",
+    "thistle", "north", "end", "hotspur", "borough", "rangers",
+}
+# Corporate/legal-form prefixes that appear on one side only.
+_NOISE_TOKENS = {
+    "fc", "afc", "sc", "cf", "ac", "as", "sv", "vfb", "vfl", "tsg", "ssc",
+    "us", "ud", "cd", "rc", "sd", "club", "de", "cp", "sk", "if", "bk",
+    "fk", "sfk", "ksv", "kfc", "kaa", "kvc", "kv", "sv",
+}
+
+
+def _norm_name(s: str) -> str:
+    """Casefold, strip accents and punctuation. 'Málaga' -> 'malaga'."""
+    s = unicodedata.normalize("NFKD", str(s)).encode("ascii", "ignore").decode()
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", s.lower())).strip()
+
+
+def _name_tokens(s: str) -> list[str]:
+    return [t for t in _norm_name(s).split() if t not in _NOISE_TOKENS]
+
+
+def resolve_team_name(espn_name: str, known: set[str], aliases: dict) -> str | None:
+    """Map an ESPN display name onto the model's team vocabulary.
+
+    Exists because the explicit alias map could never keep up: every promotion,
+    relegation and rebrand silently dropped fixtures, and a dropped fixture is
+    invisible — the league just looks like it has no matches. Falling back to a
+    structural match means new clubs work without a code change.
+
+    Returns None when there is no confident match. None is a real answer here:
+    guessing wrong attaches a prediction to the wrong club.
+    """
+    if espn_name in aliases:
+        return aliases[espn_name]
+    if espn_name in known:
+        return espn_name
+    by_norm: dict[str, list[str]] = {}
+    for k in known:
+        by_norm.setdefault(_norm_name(k), []).append(k)
+    exact = by_norm.get(_norm_name(espn_name), [])
+    if len(exact) == 1:
+        return exact[0]
+    et = _name_tokens(espn_name)
+    if not et:
+        return None
+    cands = []
+    for k in known:
+        kt = _name_tokens(k)
+        if not kt:
+            continue
+        if kt == et[:len(kt)] and set(et[len(kt):]) <= _DROPPABLE:
+            cands.append(k)
+        elif et == kt[:len(et)] and set(kt[len(et):]) <= _DROPPABLE:
+            cands.append(k)
+    return cands[0] if len(cands) == 1 else None
+
+
 ESPN_TEAM_ALIASES: dict[str, dict[str, str]] = {
     "MLS": {
         "Atlanta United FC":     "Atlanta Utd",
@@ -212,6 +287,67 @@ ESPN_TEAM_ALIASES: dict[str, dict[str, str]] = {
     # Unmapped teams (e.g. newly promoted with no history in our parquet) fall
     # through unchanged and will be silently skipped by the predictor if we
     # have no features for them — better than crashing the fixture load.
+    # Names the structural resolver cannot reach, because football-data's short
+    # form is not a prefix of the official name ("QPR", "Wolves", "Hearts").
+    "E1": {
+        "Queens Park Rangers":   "QPR",
+        "West Bromwich Albion":  "West Brom",
+        "West Ham United":       "West Ham",
+        "Wolverhampton Wanderers": "Wolves",
+    },
+    "E2": {
+        "Peterborough United":   "Peterboro",
+        "Sheffield Wednesday":   "Sheffield Weds",
+    },
+    "E3": {
+        "Bristol Rovers":        "Bristol Rvs",
+    },
+    "EC": {
+        "Boston United":         "Boston Utd",
+    },
+    "SC0": {
+        "Heart of Midlothian":   "Hearts",
+    },
+    "SC1": {
+        "Greenock Morton":            "Morton",
+        "Inverness Caledonian Thistle": "Inverness C",
+        "Queen's Park":               "Queens Park",
+        "Raith Rovers":               "Raith Rvs",
+    },
+    "N1": {
+        "ADO Den Haag":          "Den Haag",
+        "Ajax Amsterdam":        "Ajax",
+        "Feyenoord Rotterdam":   "Feyenoord",
+        "Fortuna Sittard":       "For Sittard",
+        "NEC Nijmegen":          "Nijmegen",
+        "PEC Zwolle":            "Zwolle",
+    },
+    "P1": {
+        "Braga":                 "Sp Braga",
+        "C.D. Nacional":         "Nacional",
+        "Sporting CP":           "Sp Lisbon",
+        "Vitória de Guimaraes":  "Guimaraes",
+    },
+    "T1": {
+        # Başakşehir's football-data name is still the old
+        # İstanbul Büyükşehir Belediyespor spelling.
+        "Istanbul Basaksehir":   "Buyuksehyr",
+        "Caykur Rizespor":       "Rizespor",
+        "Goztepe":               "Goztep",
+    },
+    "B1": {
+        "KAA Gent":              "Gent",
+        "KV Kortrijk":           "Kortrijk",
+        "KV Mechelen":           "Mechelen",
+        "KVC Westerlo":          "Westerlo",
+        "OH Leuven":             "Oud-Heverlee Leuven",
+        "Racing Genk":           "Genk",
+        "Royal Charleroi SC":    "Charleroi",
+        "Sint-Truidense":        "St Truiden",
+        "Standard Liege":        "Standard",
+        "Union St.-Gilloise":    "St. Gilloise",
+        "Zulte-Waregem":         "Waregem",
+    },
     "E0": {
         "AFC Bournemouth":       "Bournemouth",
         "Brighton & Hove Albion":"Brighton",
@@ -247,6 +383,26 @@ ESPN_TEAM_ALIASES: dict[str, dict[str, str]] = {
         "Rayo Vallecano":        "Vallecano",
         "Real Betis":            "Betis",
         "Real Sociedad":         "Sociedad",
+        "Deportivo La Coruña":   "La Coruna",
+    },
+    "SP2": {
+        "Real Oviedo":           "Oviedo",
+        "Real Sociedad II":      "Sociedad B",
+        "Real Valladolid":       "Valladolid",
+        "Sporting Gijón":        "Sp Gijon",
+    },
+    "I2": {
+        "Hellas Verona":         "Verona",
+    },
+    "F2": {
+        "AS Nancy Lorraine":     "Nancy",
+        "Clermont Foot":         "Clermont",
+        "Dijon FCO":             "Dijon",
+        "Red Star FC 93":        "Red Star",
+        "Rodez Aveyron":         "Rodez",
+        "Saint-Étienne":         "St Etienne",
+        "Stade Laval":           "Laval",
+        "Stade de Reims":        "Reims",
     },
     "I1": {
         "AC Milan":              "Milan",
@@ -406,6 +562,8 @@ ESPN_DAYS_AHEAD_BY_LEAGUE: dict[str, int] = {
     "E1": 90, "E2": 90, "E3": 90, "EC": 90,
     "D2": 90, "SP2": 90, "I2": 90, "F2": 90,
     "SC1": 90,
+    # Same summer→autumn calendar as the rest of Europe.
+    "N1": 90, "P1": 90, "T1": 90, "SC0": 90, "B1": 90,
 }
 
 
@@ -439,8 +597,19 @@ def fetch_espn_fixtures(code: str, days_ahead: int | None = None) -> Path | None
         return None
 
     aliases = ESPN_TEAM_ALIASES.get(code, {})
+    # Resolve against the model's vocabulary where it exists, so the structural
+    # fallback can catch promoted clubs the alias map has never seen.
+    try:
+        from club.predict import load_artifacts
+        known_teams = set((load_artifacts(code) or {}).get("elo_latest", {}).keys())
+    except Exception:
+        known_teams = set()
+
     rows: list[dict] = []
-    skipped_unknown: list[str] = []
+    # club name -> every ESPN spelling that resolved onto it. More than one
+    # means the shortening merged two real clubs (the failure mode that would
+    # silently attach Independiente Rivadavia's fixtures to Independiente).
+    resolution_of: dict[str, set[str]] = {}
     for ev in events:
         # Preserve the FULL timezone-aware kickoff timestamp. Truncating to
         # YYYY-MM-DD caused a subtle bug: a Saturday 23:30 UTC MLS kickoff is
@@ -461,50 +630,66 @@ def fetch_espn_fixtures(code: str, days_ahead: int | None = None) -> Path | None
                 away_espn = name
         if not (home_espn and away_espn and date_iso):
             continue
-        home = aliases.get(home_espn, home_espn)
-        away = aliases.get(away_espn, away_espn)
+        home = resolve_team_name(home_espn, known_teams, aliases)
+        away = resolve_team_name(away_espn, known_teams, aliases)
+        for espn_name, resolved in ((home_espn, home), (away_espn, away)):
+            if resolved:
+                resolution_of.setdefault(resolved, set()).add(espn_name)
         rows.append({
             "Date":         pd.to_datetime(date_iso, errors="coerce", utc=True),
-            "HomeTeam":     home,
-            "AwayTeam":     away,
-            "_espn_home":   home_espn,
-            "_espn_away":   away_espn,
+            # Unresolved names keep the ESPN spelling so the fixture is still
+            # readable on the schedule; Predictable marks it unpriceable.
+            "HomeTeam":     home or home_espn,
+            "AwayTeam":     away or away_espn,
+            # Predictability is model COVERAGE, not name resolution. An alias
+            # can give the right label for a club the model has never seen —
+            # Coventry maps cleanly and is still unpriceable in the Premier
+            # League, having just come up.
+            "Predictable":  (not known_teams) or bool(
+                home and away and home in known_teams and away in known_teams
+            ),
+            "_uncovered":   tuple(
+                n for n, r in ((home_espn, home), (away_espn, away))
+                if not r or (known_teams and r not in known_teams)
+            ),
         })
 
     if not rows:
         print(f"  ! {code}: all events dropped after cleaning")
         return None
 
+    collisions = {k: v for k, v in resolution_of.items() if len(v) > 1}
+    if collisions:
+        # Loud, and the affected rows are demoted to schedule-only rather than
+        # being priced against whichever club won the race.
+        for club, spellings in collisions.items():
+            print(f"  ‼ {code}: {sorted(spellings)} all resolved to {club!r} — "
+                  f"add an explicit alias; these fixtures are not predictable")
+        merged = set(collisions)
+        for r in rows:
+            if r["HomeTeam"] in merged or r["AwayTeam"] in merged:
+                r["Predictable"] = False
+
     df = pd.DataFrame(rows).dropna(subset=["Date"]).sort_values("Date")
 
-    # Cross-check names against the trained model so we don't publish a
-    # prediction for a team the model doesn't know (would crash predict).
-    try:
-        from club.predict import load_artifacts
-        known_teams = set((load_artifacts(code) or {}).get("elo_latest", {}).keys())
-        if known_teams:
-            unknown_mask = ~(df["HomeTeam"].isin(known_teams) & df["AwayTeam"].isin(known_teams))
-            for _, row in df[unknown_mask].iterrows():
-                skipped_unknown.append(
-                    f"{row['_espn_home']} vs {row['_espn_away']} (mapped: {row['HomeTeam']} vs {row['AwayTeam']})"
-                )
-            df = df[~unknown_mask]
-    except Exception:
-        pass   # if model isn't trained yet, publish everything
+    # A fixture the model can't price is still a fixture. Dropping those rows
+    # used to delete them from the SCHEDULE too, which is how Arsenal's opener
+    # went missing: newly promoted Coventry isn't in the Premier League model,
+    # so the whole match vanished and the league looked like it had no games.
+    # Keep the row, mark it, and let the pick pipelines filter on the flag.
+    unresolved = df[~df["Predictable"]]
+    if not unresolved.empty:
+        names = sorted({n for tup in unresolved["_uncovered"] for n in tup})
+        print(f"  · {len(unresolved)} fixture(s) kept but not predictable "
+              f"— no model history for: {', '.join(names[:6])}"
+              + (f" … +{len(names) - 6} more" if len(names) > 6 else ""))
 
-    df = df[["Date", "HomeTeam", "AwayTeam"]].drop_duplicates(
+    df = df[["Date", "HomeTeam", "AwayTeam", "Predictable"]].drop_duplicates(
         subset=["Date", "HomeTeam", "AwayTeam"]
     )
 
-    if skipped_unknown:
-        print(f"  ⚠ skipped {len(skipped_unknown)} fixture(s) with unknown team names:")
-        for s in skipped_unknown[:5]:
-            print(f"      {s}")
-        if len(skipped_unknown) > 5:
-            print(f"      … and {len(skipped_unknown) - 5} more")
-
     if df.empty:
-        print(f"  ! {code}: no fixtures survived team-name cross-check")
+        print(f"  ! {code}: no fixtures survived cleaning")
         return None
 
     out_path = league_data_dir(code, ROOT) / "fixtures.csv"

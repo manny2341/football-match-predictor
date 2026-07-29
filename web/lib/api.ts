@@ -150,6 +150,12 @@ export interface Fixture {
   book_home: number | null;
   book_draw: number | null;
   book_away: number | null;
+  /**
+   * False when the match is scheduled but at least one side has no history in
+   * this league's model — almost always a just-promoted club. The fixture is
+   * real and must still be listed; it just cannot be priced.
+   */
+  predictable?: boolean;
 }
 
 export interface FixtureList {
@@ -160,6 +166,9 @@ export interface FixtureList {
   updated: string | null;
   count: number;
   fixtures: Fixture[];
+  /** "no_feed" = we have no schedule source for this league, which is our gap
+   *  rather than a fact about the competition. */
+  reason?: string;
 }
 
 export interface TeamForm {

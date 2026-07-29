@@ -1,35 +1,10 @@
-Date,HomeTeam,AwayTeam
-2026-07-25 03:00:00+00:00,Atlante,Club America
-2026-07-25 03:00:00+00:00,Club Tijuana,Club Leon
-2026-07-25 23:07:00+00:00,Guadalajara Chivas,Juarez
-2026-07-26 03:00:00+00:00,Santos Laguna,Atlas
-2026-07-26 03:00:00+00:00,Tigres UANL,Atl. San Luis
-2026-07-26 23:00:00+00:00,Necaxa,Monterrey
-2026-07-27 01:06:00+00:00,Pachuca,Queretaro
-2026-08-01 01:00:00+00:00,Puebla,Guadalajara Chivas
-2026-08-01 03:00:00+00:00,Atl. San Luis,Club Tijuana
-2026-08-01 03:00:00+00:00,Juarez,UNAM Pumas
-2026-08-01 23:00:00+00:00,Queretaro,Tigres UANL
-2026-08-02 01:00:00+00:00,Atlas,Monterrey
-2026-08-02 01:00:00+00:00,Club Leon,Pachuca
-2026-08-02 03:00:00+00:00,Cruz Azul,Atlante
-2026-08-02 23:00:00+00:00,Club America,Santos Laguna
-2026-08-03 01:00:00+00:00,Toluca,Necaxa
-2026-08-15 23:00:00+00:00,Atlante,Toluca
-2026-08-16 01:00:00+00:00,Monterrey,Juarez
-2026-08-16 03:00:00+00:00,Atlas,Tigres UANL
-2026-08-16 18:00:00+00:00,UNAM Pumas,Queretaro
-2026-08-16 23:00:00+00:00,Club America,Atl. San Luis
-2026-08-17 01:00:00+00:00,Santos Laguna,Guadalajara Chivas
-2026-08-17 03:00:00+00:00,Club Tijuana,Cruz Azul
-2026-08-18 01:00:00+00:00,Necaxa,Club Leon
-2026-08-18 03:00:00+00:00,Pachuca,Puebla
-2026-08-22 01:00:00+00:00,Tigres UANL,Atlante
-2026-08-22 03:00:00+00:00,Juarez,Club America
-2026-08-22 23:00:00+00:00,Queretaro,Toluca
-2026-08-22 23:07:00+00:00,Guadalajara Chivas,Club Tijuana
-2026-08-23 01:00:00+00:00,Club Leon,Monterrey
-2026-08-23 01:00:00+00:00,Puebla,Santos Laguna
-2026-08-23 03:00:00+00:00,Cruz Azul,Atlas
-2026-08-23 23:00:00+00:00,Atl. San Luis,Pachuca
-2026-08-24 01:00:00+00:00,UNAM Pumas,Necaxa
+Date,HomeTeam,AwayTeam,Predictable
+2026-08-01 01:00:00+00:00,Puebla,Guadalajara Chivas,True
+2026-08-01 03:00:00+00:00,Atl. San Luis,Club Tijuana,True
+2026-08-01 03:00:00+00:00,Juarez,UNAM Pumas,True
+2026-08-01 23:00:00+00:00,Queretaro,Tigres UANL,True
+2026-08-02 01:00:00+00:00,Atlas,Monterrey,True
+2026-08-02 01:00:00+00:00,Club Leon,Pachuca,True
+2026-08-02 03:00:00+00:00,Cruz Azul,Atlante,True
+2026-08-02 23:00:00+00:00,Club America,Santos Laguna,True
+2026-08-03 01:00:00+00:00,Toluca,Necaxa,True

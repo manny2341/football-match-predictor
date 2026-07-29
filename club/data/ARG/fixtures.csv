@@ -1,82 +1,42 @@
-Date,HomeTeam,AwayTeam
-2026-07-24 19:45:00+00:00,Gimnasia Mendoza,Central Cordoba
-2026-07-24 22:00:00+00:00,Racing Club,Gimnasia L.P.
-2026-07-24 22:00:00+00:00,Velez Sarsfield,Instituto
-2026-07-25 00:15:00+00:00,Huracan,Banfield
-2026-07-25 00:15:00+00:00,Platense,Union de Santa Fe
-2026-07-25 17:45:00+00:00,Estudiantes Rio Cuarto,Tigre
-2026-07-25 20:00:00+00:00,Newells Old Boys,Talleres Cordoba
-2026-07-25 22:15:00+00:00,River Plate,Barracas Central
-2026-07-26 00:30:00+00:00,Lanus,San Lorenzo
-2026-07-26 20:15:00+00:00,Estudiantes L.P.,Independiente
-2026-07-26 22:30:00+00:00,Dep. Riestra,Boca Juniors
-2026-07-28 22:00:00+00:00,San Lorenzo,Gimnasia Mendoza
-2026-07-28 22:00:00+00:00,Banfield,Sarmiento Junin
-2026-07-29 00:15:00+00:00,Argentinos Jrs,Estudiantes Rio Cuarto
-2026-07-29 00:15:00+00:00,Rosario Central,Racing Club
-2026-07-29 17:30:00+00:00,Barracas Central,Aldosivi
-2026-07-29 20:00:00+00:00,Defensa y Justicia,Dep. Riestra
-2026-07-29 22:15:00+00:00,Gimnasia L.P.,River Plate
-2026-07-30 00:30:00+00:00,Instituto,Platense
-2026-07-30 22:00:00+00:00,Talleres Cordoba,Velez Sarsfield
-2026-07-31 00:15:00+00:00,Central Cordoba,Atl. Tucuman
-2026-07-31 00:15:00+00:00,Independiente,Newells Old Boys
-2026-08-01 18:30:00+00:00,Gimnasia Mendoza,Union de Santa Fe
-2026-08-01 18:30:00+00:00,Estudiantes Rio Cuarto,Banfield
-2026-08-01 21:00:00+00:00,Belgrano,Argentinos Jrs
-2026-08-01 21:00:00+00:00,Estudiantes L.P.,Defensa y Justicia
-2026-08-01 23:30:00+00:00,Racing Club,Tigre
-2026-08-02 17:30:00+00:00,Aldosivi,Gimnasia L.P.
-2026-08-02 17:30:00+00:00,Dep. Riestra,Barracas Central
-2026-08-02 20:00:00+00:00,Newells Old Boys,Boca Juniors
-2026-08-02 22:15:00+00:00,River Plate,Rosario Central
-2026-08-03 00:30:00+00:00,Lanus,Instituto
-2026-08-03 22:00:00+00:00,Platense,Talleres Cordoba
-2026-08-03 22:00:00+00:00,Velez Sarsfield,Independiente
-2026-08-04 00:15:00+00:00,Huracan,Atl. Tucuman
-2026-08-04 00:15:00+00:00,Central Cordoba,San Lorenzo
-2026-08-05 22:00:00+00:00,Boca Juniors,Estudiantes L.P.
-2026-08-06 00:15:00+00:00,Tigre,Belgrano
-2026-08-06 22:00:00+00:00,Union de Santa Fe,Lanus
-2026-08-09 18:00:00+00:00,Union de Santa Fe,Central Cordoba
-2026-08-09 18:00:00+00:00,Tigre,River Plate
-2026-08-09 18:00:00+00:00,Talleres Cordoba,Lanus
-2026-08-09 18:00:00+00:00,San Lorenzo,Huracan
-2026-08-09 18:00:00+00:00,Rosario Central,Aldosivi
-2026-08-09 18:00:00+00:00,Instituto,Gimnasia Mendoza
-2026-08-09 18:00:00+00:00,Atl. Tucuman,Sarmiento Junin
-2026-08-09 18:00:00+00:00,Gimnasia L.P.,Barracas Central
-2026-08-09 18:00:00+00:00,Dep. Riestra,Estudiantes L.P.
-2026-08-09 18:00:00+00:00,Defensa y Justicia,Newells Old Boys
-2026-08-09 18:00:00+00:00,Boca Juniors,Velez Sarsfield
-2026-08-09 18:00:00+00:00,Banfield,Belgrano
-2026-08-09 18:00:00+00:00,Argentinos Jrs,Racing Club
-2026-08-09 18:00:00+00:00,Independiente,Platense
-2026-08-16 18:00:00+00:00,Velez Sarsfield,Defensa y Justicia
-2026-08-16 18:00:00+00:00,Sarmiento Junin,Huracan
-2026-08-16 18:00:00+00:00,San Lorenzo,Union de Santa Fe
-2026-08-16 18:00:00+00:00,Racing Club,Banfield
-2026-08-16 18:00:00+00:00,Platense,Boca Juniors
-2026-08-16 18:00:00+00:00,Newells Old Boys,Dep. Riestra
-2026-08-16 18:00:00+00:00,Lanus,Independiente
-2026-08-16 18:00:00+00:00,River Plate,Argentinos Jrs
-2026-08-16 18:00:00+00:00,Estudiantes Rio Cuarto,Atl. Tucuman
-2026-08-16 18:00:00+00:00,Estudiantes L.P.,Gimnasia L.P.
-2026-08-16 18:00:00+00:00,Central Cordoba,Instituto
-2026-08-16 18:00:00+00:00,Barracas Central,Rosario Central
-2026-08-16 18:00:00+00:00,Aldosivi,Tigre
-2026-08-16 18:00:00+00:00,Gimnasia Mendoza,Talleres Cordoba
-2026-08-23 18:00:00+00:00,Sarmiento Junin,Estudiantes L.P.
-2026-08-23 18:00:00+00:00,River Plate,Velez Sarsfield
-2026-08-23 18:00:00+00:00,Racing Club,Boca Juniors
-2026-08-23 18:00:00+00:00,Newells Old Boys,Banfield
-2026-08-23 18:00:00+00:00,Lanus,Argentinos Jrs
-2026-08-23 18:00:00+00:00,Belgrano,Defensa y Justicia
-2026-08-23 18:00:00+00:00,Gimnasia L.P.,Gimnasia Mendoza
-2026-08-23 18:00:00+00:00,Estudiantes Rio Cuarto,San Lorenzo
-2026-08-23 18:00:00+00:00,Barracas Central,Platense
-2026-08-23 18:00:00+00:00,Atl. Tucuman,Instituto
-2026-08-23 18:00:00+00:00,Aldosivi,Union de Santa Fe
-2026-08-23 18:00:00+00:00,Talleres Cordoba,Rosario Central
-2026-08-23 18:00:00+00:00,Huracan,Dep. Riestra
-2026-08-23 18:00:00+00:00,Tigre,Central Cordoba
+Date,HomeTeam,AwayTeam,Predictable
+2026-07-29 17:30:00+00:00,Barracas Central,Aldosivi,True
+2026-07-29 20:00:00+00:00,Defensa y Justicia,Dep. Riestra,True
+2026-07-29 22:15:00+00:00,Gimnasia L.P.,River Plate,True
+2026-07-30 00:30:00+00:00,Instituto,Platense,True
+2026-07-30 22:00:00+00:00,Independiente Rivadavia,Huracan,False
+2026-07-30 22:00:00+00:00,Talleres Cordoba,Velez Sarsfield,True
+2026-07-31 00:15:00+00:00,Central Cordoba,Atl. Tucuman,True
+2026-07-31 00:15:00+00:00,Independiente,Newells Old Boys,True
+2026-08-01 18:30:00+00:00,Gimnasia Mendoza,Union de Santa Fe,True
+2026-08-01 18:30:00+00:00,Estudiantes Rio Cuarto,Banfield,True
+2026-08-01 21:00:00+00:00,Belgrano,Argentinos Jrs,True
+2026-08-01 21:00:00+00:00,Estudiantes L.P.,Defensa y Justicia,True
+2026-08-01 23:30:00+00:00,Racing Club,Tigre,True
+2026-08-02 17:30:00+00:00,Aldosivi,Gimnasia L.P.,True
+2026-08-02 17:30:00+00:00,Dep. Riestra,Barracas Central,True
+2026-08-02 20:00:00+00:00,Newells Old Boys,Boca Juniors,True
+2026-08-02 22:15:00+00:00,River Plate,Rosario Central,True
+2026-08-03 00:30:00+00:00,Lanus,Instituto,True
+2026-08-03 19:45:00+00:00,Sarmiento Junin,Independiente Rivadavia,False
+2026-08-03 22:00:00+00:00,Velez Sarsfield,Independiente,True
+2026-08-03 22:00:00+00:00,Platense,Talleres Cordoba,True
+2026-08-04 00:15:00+00:00,Central Cordoba,San Lorenzo,True
+2026-08-04 00:15:00+00:00,Huracan,Atl. Tucuman,True
+2026-08-05 22:00:00+00:00,Boca Juniors,Estudiantes L.P.,True
+2026-08-06 00:15:00+00:00,Tigre,Belgrano,True
+2026-08-06 22:00:00+00:00,Union de Santa Fe,Lanus,True
+2026-08-09 18:00:00+00:00,Tigre,River Plate,True
+2026-08-09 18:00:00+00:00,Talleres Cordoba,Lanus,True
+2026-08-09 18:00:00+00:00,San Lorenzo,Huracan,True
+2026-08-09 18:00:00+00:00,Rosario Central,Aldosivi,True
+2026-08-09 18:00:00+00:00,Instituto,Gimnasia Mendoza,True
+2026-08-09 18:00:00+00:00,Independiente Rivadavia,Estudiantes Rio Cuarto,False
+2026-08-09 18:00:00+00:00,Independiente,Platense,True
+2026-08-09 18:00:00+00:00,Defensa y Justicia,Newells Old Boys,True
+2026-08-09 18:00:00+00:00,Dep. Riestra,Estudiantes L.P.,True
+2026-08-09 18:00:00+00:00,Boca Juniors,Velez Sarsfield,True
+2026-08-09 18:00:00+00:00,Banfield,Belgrano,True
+2026-08-09 18:00:00+00:00,Atl. Tucuman,Sarmiento Junin,True
+2026-08-09 18:00:00+00:00,Argentinos Jrs,Racing Club,True
+2026-08-09 18:00:00+00:00,Gimnasia L.P.,Barracas Central,True
+2026-08-09 18:00:00+00:00,Union de Santa Fe,Central Cordoba,True

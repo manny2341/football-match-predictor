@@ -1,23 +1,11 @@
-Date,HomeTeam,AwayTeam
-2026-08-01 16:00:00+00:00,Lyngby,Aarhus
-2026-08-02 12:00:00+00:00,Midtjylland,Horsens
-2026-08-02 12:00:00+00:00,Nordsjaelland,Randers FC
-2026-08-02 14:00:00+00:00,Brondby,Viborg
-2026-08-02 16:00:00+00:00,Silkeborg,FC Copenhagen
-2026-08-03 17:00:00+00:00,Odense,Sonderjyske
-2026-08-07 17:00:00+00:00,Sonderjyske,Viborg
-2026-08-09 14:00:00+00:00,Randers FC,Lyngby
-2026-08-09 16:00:00+00:00,Horsens,Brondby
-2026-08-10 17:00:00+00:00,Silkeborg,Odense
-2026-08-14 17:00:00+00:00,Viborg,Aarhus
-2026-08-16 12:00:00+00:00,Nordsjaelland,Silkeborg
-2026-08-16 12:00:00+00:00,Odense,Horsens
-2026-08-16 14:00:00+00:00,Lyngby,Midtjylland
-2026-08-16 16:00:00+00:00,Randers FC,FC Copenhagen
-2026-08-17 17:00:00+00:00,Brondby,Sonderjyske
-2026-08-21 17:00:00+00:00,Aarhus,Odense
-2026-08-23 10:00:00+00:00,Sonderjyske,Nordsjaelland
-2026-08-23 12:00:00+00:00,Midtjylland,Randers FC
-2026-08-23 14:00:00+00:00,Horsens,Lyngby
-2026-08-23 16:00:00+00:00,Viborg,FC Copenhagen
-2026-08-24 17:00:00+00:00,Brondby,Silkeborg
+Date,HomeTeam,AwayTeam,Predictable
+2026-08-01 16:00:00+00:00,Lyngby,Aarhus,True
+2026-08-02 12:00:00+00:00,Midtjylland,Horsens,True
+2026-08-02 12:00:00+00:00,Nordsjaelland,Randers FC,True
+2026-08-02 14:00:00+00:00,Brondby,Viborg,True
+2026-08-02 16:00:00+00:00,Silkeborg,FC Copenhagen,True
+2026-08-03 17:00:00+00:00,Odense,Sonderjyske,True
+2026-08-07 17:00:00+00:00,Sonderjyske,Viborg,True
+2026-08-09 14:00:00+00:00,Randers FC,Lyngby,True
+2026-08-09 16:00:00+00:00,Horsens,Brondby,True
+2026-08-10 17:00:00+00:00,Silkeborg,Odense,True

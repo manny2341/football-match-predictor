@@ -1,2 +1,82 @@
-Date,HomeTeam,AwayTeam
-2026-05-31,Gent,Genk
+Date,HomeTeam,AwayTeam,Predictable
+2026-08-07 18:45:00+00:00,Club Brugge,Kortrijk,True
+2026-08-08 16:15:00+00:00,Standard,Cercle Brugge,True
+2026-08-08 18:45:00+00:00,Westerlo,St. Gilloise,True
+2026-08-08 18:45:00+00:00,St Truiden,Lommel SK,False
+2026-08-09 11:30:00+00:00,Gent,Mechelen,True
+2026-08-09 14:00:00+00:00,Charleroi,Oud-Heverlee Leuven,True
+2026-08-09 14:00:00+00:00,Waregem,Genk,True
+2026-08-09 16:30:00+00:00,Anderlecht,RAAL La Louviere,True
+2026-08-09 17:15:00+00:00,Antwerp,Waasland-Beveren,True
+2026-08-14 18:45:00+00:00,Cercle Brugge,St Truiden,True
+2026-08-15 14:00:00+00:00,St. Gilloise,Waregem,True
+2026-08-15 16:15:00+00:00,Kortrijk,Antwerp,True
+2026-08-15 18:45:00+00:00,Oud-Heverlee Leuven,Club Brugge,True
+2026-08-15 18:45:00+00:00,Genk,Westerlo,True
+2026-08-16 11:30:00+00:00,Waasland-Beveren,Anderlecht,True
+2026-08-16 14:00:00+00:00,RAAL La Louviere,Gent,True
+2026-08-16 16:30:00+00:00,Mechelen,Standard,True
+2026-08-16 17:15:00+00:00,Lommel SK,Charleroi,False
+2026-08-21 18:45:00+00:00,Standard,RAAL La Louviere,True
+2026-08-22 14:00:00+00:00,Waregem,Waasland-Beveren,True
+2026-08-22 16:15:00+00:00,Charleroi,Mechelen,True
+2026-08-22 18:45:00+00:00,Antwerp,Genk,True
+2026-08-22 18:45:00+00:00,Gent,Oud-Heverlee Leuven,True
+2026-08-23 11:30:00+00:00,Anderlecht,Kortrijk,True
+2026-08-23 14:00:00+00:00,Lommel SK,Westerlo,False
+2026-08-23 16:30:00+00:00,Club Brugge,Cercle Brugge,True
+2026-08-28 18:45:00+00:00,Genk,Waasland-Beveren,True
+2026-08-29 14:00:00+00:00,RAAL La Louviere,Mechelen,True
+2026-08-29 16:15:00+00:00,Kortrijk,Charleroi,True
+2026-08-29 18:45:00+00:00,Oud-Heverlee Leuven,Standard,True
+2026-08-29 18:45:00+00:00,Cercle Brugge,Lommel SK,False
+2026-08-30 11:30:00+00:00,Gent,Club Brugge,True
+2026-08-30 14:00:00+00:00,Antwerp,St Truiden,True
+2026-08-30 16:30:00+00:00,St. Gilloise,Anderlecht,True
+2026-08-30 17:15:00+00:00,Westerlo,Waregem,True
+2026-09-02 18:30:00+00:00,St Truiden,St. Gilloise,True
+2026-09-04 18:45:00+00:00,Lommel SK,Club Brugge,False
+2026-09-05 14:00:00+00:00,Charleroi,St. Gilloise,True
+2026-09-05 16:15:00+00:00,Mechelen,Westerlo,True
+2026-09-05 18:45:00+00:00,Standard,Antwerp,True
+2026-09-05 18:45:00+00:00,St Truiden,RAAL La Louviere,True
+2026-09-06 11:30:00+00:00,Cercle Brugge,Gent,True
+2026-09-06 14:00:00+00:00,Kortrijk,Waregem,True
+2026-09-06 16:30:00+00:00,Anderlecht,Genk,True
+2026-09-06 17:15:00+00:00,Waasland-Beveren,Oud-Heverlee Leuven,True
+2026-09-11 18:45:00+00:00,Mechelen,Anderlecht,True
+2026-09-12 14:00:00+00:00,Waasland-Beveren,St Truiden,True
+2026-09-12 16:15:00+00:00,Westerlo,Standard,True
+2026-09-12 18:45:00+00:00,St. Gilloise,Lommel SK,False
+2026-09-12 18:45:00+00:00,Oud-Heverlee Leuven,Cercle Brugge,True
+2026-09-13 11:30:00+00:00,Club Brugge,Antwerp,True
+2026-09-13 14:00:00+00:00,Genk,Gent,True
+2026-09-13 16:30:00+00:00,Waregem,Charleroi,True
+2026-09-13 17:15:00+00:00,RAAL La Louviere,Kortrijk,True
+2026-09-18 18:45:00+00:00,Gent,Standard,True
+2026-09-19 14:00:00+00:00,Oud-Heverlee Leuven,RAAL La Louviere,True
+2026-09-19 16:15:00+00:00,Charleroi,Cercle Brugge,True
+2026-09-19 18:45:00+00:00,Anderlecht,Waregem,True
+2026-09-19 18:45:00+00:00,Lommel SK,Mechelen,False
+2026-09-20 11:30:00+00:00,Antwerp,St. Gilloise,True
+2026-09-20 14:00:00+00:00,St Truiden,Westerlo,True
+2026-09-20 16:30:00+00:00,Club Brugge,Genk,True
+2026-09-20 17:15:00+00:00,Kortrijk,Waasland-Beveren,True
+2026-10-10 18:00:00+00:00,Cercle Brugge,Anderlecht,True
+2026-10-10 18:00:00+00:00,Mechelen,St Truiden,True
+2026-10-10 18:00:00+00:00,Westerlo,Antwerp,True
+2026-10-10 18:00:00+00:00,RAAL La Louviere,Club Brugge,True
+2026-10-10 18:00:00+00:00,Genk,Kortrijk,True
+2026-10-10 18:00:00+00:00,Standard,Charleroi,True
+2026-10-10 18:00:00+00:00,St. Gilloise,Oud-Heverlee Leuven,True
+2026-10-10 18:00:00+00:00,Waasland-Beveren,Lommel SK,False
+2026-10-10 18:00:00+00:00,Waregem,Gent,True
+2026-10-24 18:00:00+00:00,RAAL La Louviere,Waregem,True
+2026-10-24 18:00:00+00:00,Oud-Heverlee Leuven,Lommel SK,False
+2026-10-24 18:00:00+00:00,Westerlo,Waasland-Beveren,True
+2026-10-24 18:00:00+00:00,Genk,Standard,True
+2026-10-24 18:00:00+00:00,Gent,Anderlecht,True
+2026-10-24 18:00:00+00:00,Club Brugge,St Truiden,True
+2026-10-24 18:00:00+00:00,Antwerp,Charleroi,True
+2026-10-24 18:00:00+00:00,Kortrijk,Mechelen,True
+2026-10-24 18:00:00+00:00,St. Gilloise,Cercle Brugge,True

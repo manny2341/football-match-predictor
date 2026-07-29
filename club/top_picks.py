@@ -338,6 +338,10 @@ def _pool_upcoming(n_per_league: int = 20,
                       & (df["Date"] <= horizon)]
         if "FTHG" in upcoming.columns:
             upcoming = upcoming[upcoming["FTHG"].isna()]
+        # fixtures.csv now carries rows the model can't price (a promoted club
+        # with no history). They belong on the schedule but never in a pick.
+        if "Predictable" in upcoming.columns:
+            upcoming = upcoming[upcoming["Predictable"] != False]  # noqa: E712
         # Season-awareness gate: if the league's nearest scheduled match is
         # more than `in_season_cutoff_days` away, treat it as pre-season and
         # skip. Prevents EPL/La Liga/Bundesliga pre-season fixtures showing up

@@ -43,6 +43,7 @@ export function FixturePicker({
   loading,
   onSelect,
   selected,
+  horizonDays,
 }: {
   leagues: League[];
   league: string;
@@ -54,6 +55,7 @@ export function FixturePicker({
   loading: boolean;
   onSelect: (f: Fixture) => void;
   selected: Fixture | null;
+  horizonDays: number;
 }) {
   const selectCls =
     "w-full min-h-[44px] rounded-ds-md border border-ds-border bg-ds-inset px-3 " +
@@ -113,39 +115,75 @@ export function FixturePicker({
             ))}
           </div>
         ) : !list || list.count === 0 ? (
+          // Two different situations that used to share one message. Telling a
+          // user a league is "between seasons" when we simply have no schedule
+          // source states a football fact we haven't checked, and hides a gap
+          // that is ours to close.
           <p className="text-ds-sm text-ds-muted py-3">
-            No scheduled fixtures in the next 30 days
-            {team ? <> for <b>{team}</b></> : null}. This league may be between seasons,
-            or its schedule may not be published yet.
+            {list?.reason === "no_feed" ? (
+              <>
+                We don&apos;t have a schedule feed for this competition yet, so its
+                fixtures can&apos;t be listed here. Predictions for it aren&apos;t
+                available either.
+              </>
+            ) : (
+              <>
+                No scheduled fixtures in the next {horizonDays} days
+                {team ? <> for <b>{team}</b></> : null}. This league may be between
+                seasons, or its schedule may not be published yet.
+              </>
+            )}
           </p>
         ) : (
           <ul className="divide-y divide-ds-border border border-ds-border rounded-ds-md overflow-hidden">
             {list.fixtures.map((f) => {
               const k = kickoff(f.date);
               const isSel = selected?.date === f.date && selected?.home === f.home;
+              // A real fixture the model can't price. Listing it is right —
+              // the schedule is the schedule — but it must not offer a
+              // prediction it cannot make.
+              const unpriceable = f.predictable === false;
               return (
                 <li key={`${f.date}-${f.home}`}>
                   <button
                     type="button"
                     onClick={() => onSelect(f)}
+                    disabled={unpriceable}
                     aria-current={isSel ? "true" : undefined}
                     className={`w-full text-left px-3 py-2.5 min-h-[52px] flex items-center gap-3 transition-colors duration-ds ${
-                      isSel ? "bg-ds-accent/10" : "bg-ds-raised hover:bg-ds-hover"
+                      unpriceable
+                        ? "bg-ds-raised cursor-not-allowed"
+                        : isSel
+                          ? "bg-ds-accent/10"
+                          : "bg-ds-raised hover:bg-ds-hover"
                     }`}
                   >
-                    <span className="w-20 shrink-0 text-ds-xs text-ds-subtle tabular-nums leading-tight">
+                    <span className={`w-20 shrink-0 text-ds-xs tabular-nums leading-tight ${
+                      unpriceable ? "text-ds-muted" : "text-ds-subtle"
+                    }`}>
                       {k.day}
                       <br />
                       {k.time}
                     </span>
-                    <span className="min-w-0 flex-1 text-ds-sm text-ds-fg truncate">
-                      {f.home} <span className="text-ds-subtle">v</span> {f.away}
+                    <span className="min-w-0 flex-1">
+                      <span className={`block text-ds-sm truncate ${
+                        unpriceable ? "text-ds-muted" : "text-ds-fg"
+                      }`}>
+                        {f.home} <span className="text-ds-subtle">v</span> {f.away}
+                      </span>
+                      {unpriceable && (
+                        <span className="block text-ds-xs text-ds-subtle mt-0.5">
+                          No model history — newly promoted side
+                        </span>
+                      )}
                     </span>
-                    <ChevronRight
-                      size={15}
-                      aria-hidden="true"
-                      className={isSel ? "text-ds-accent" : "text-ds-subtle"}
-                    />
+                    {!unpriceable && (
+                      <ChevronRight
+                        size={15}
+                        aria-hidden="true"
+                        className={isSel ? "text-ds-accent" : "text-ds-subtle"}
+                      />
+                    )}
                   </button>
                 </li>
               );

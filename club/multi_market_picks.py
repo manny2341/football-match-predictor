@@ -438,6 +438,9 @@ def _pool_upcoming(n_per_league: int = 25,
         upcoming = df[df["Date"].notna() & (df["Date"] >= now.normalize()) & (df["Date"] <= horizon)]
         if "FTHG" in upcoming.columns:
             upcoming = upcoming[upcoming["FTHG"].isna()]
+        # Schedule-only rows (team with no model history) must never be priced.
+        if "Predictable" in upcoming.columns:
+            upcoming = upcoming[upcoming["Predictable"] != False]  # noqa: E712
         # Season-awareness: skip leagues whose nearest match is more than
         # `in_season_cutoff_days` away. This filters pre-season Euro top-5
         # while keeping in-season fill-ins live.

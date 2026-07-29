@@ -29,6 +29,16 @@ interface MeQuota {
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
 
+/**
+ * How far ahead the fixture picker looks.
+ *
+ * Was 30, which quietly emptied the page every summer: European schedules are
+ * drawn months ahead and the ingest already stores ~90 days, but late July sits
+ * in the gap before mid-August kickoff, so most leagues had nothing inside a
+ * 30-day window and reported themselves as having no fixtures at all.
+ */
+const FIXTURE_HORIZON_DAYS = 90;
+
 export default function PredictPage() {
   const { user } = useSession();
   const [leagues, setLeagues] = useState<League[]>([]);
@@ -79,7 +89,13 @@ export default function PredictPage() {
       setTeams(t);
       setHome(t[0] || "");
       setAway(t[1] || "");
-    }).catch(() => setTeams([]));
+      // A team filter from the previous league cannot survive the switch. The
+      // <select> silently falls back to "All teams" when the held value isn't
+      // among the new options, so the control claimed no filter while state
+      // still carried one — that is how La Liga ended up reporting "no
+      // fixtures for Bayern Munich".
+      setTeamFilter((prev) => (prev && t.includes(prev) ? prev : ""));
+    }).catch(() => { setTeams([]); setTeamFilter(""); });
   }, [league, leagues]);
 
   // Load real fixtures whenever the league or team filter changes. Clearing
@@ -91,7 +107,7 @@ export default function PredictPage() {
     if (meta?.coming_soon) { setFixtureList(null); return; }
     setFixturesLoading(true);
     setFixture(null); setPred(null);
-    api.fixtures({ league, team: teamFilter || undefined, days: 30 })
+    api.fixtures({ league, team: teamFilter || undefined, days: FIXTURE_HORIZON_DAYS })
       .then(setFixtureList)
       .finally(() => setFixturesLoading(false));
   }, [league, teamFilter, leagues]);
@@ -181,6 +197,7 @@ export default function PredictPage() {
           team={teamFilter}
           onTeam={setTeamFilter}
           list={fixtureList}
+          horizonDays={FIXTURE_HORIZON_DAYS}
           loading={fixturesLoading}
           onSelect={(f) => { setFixture(f); setPred(null); setError(null); }}
           selected={fixture}

@@ -1,15 +1,101 @@
-Date,HomeTeam,AwayTeam
-2026-08-15 11:30:00+00:00,Newport County,Rochdale
-2026-08-15 14:00:00+00:00,Gillingham,Walsall
-2026-08-15 14:00:00+00:00,Chesterfield,Fleetwood Town
-2026-08-22 14:00:00+00:00,Rochdale,Crawley Town
-2026-08-22 14:00:00+00:00,Fleetwood Town,Gillingham
-2026-09-01 18:45:00+00:00,Chesterfield,Gillingham
-2026-09-05 14:00:00+00:00,Rochdale,Gillingham
-2026-09-05 14:00:00+00:00,Chesterfield,Barnet
-2026-09-12 14:00:00+00:00,Walsall,Rochdale
-2026-09-12 14:00:00+00:00,Newport County,Fleetwood Town
-2026-09-19 11:30:00+00:00,Walsall,Port Vale
-2026-09-19 14:00:00+00:00,Barnet,Fleetwood Town
-2026-09-26 11:30:00+00:00,Crawley Town,Barnet
-2026-09-26 14:00:00+00:00,Fleetwood Town,Rochdale
+Date,HomeTeam,AwayTeam,Predictable
+2026-08-15 11:30:00+00:00,Newport County,Rochdale,True
+2026-08-15 11:30:00+00:00,Oldham,Port Vale,True
+2026-08-15 14:00:00+00:00,York,Bristol Rvs,True
+2026-08-15 14:00:00+00:00,Tranmere,Shrewsbury,True
+2026-08-15 14:00:00+00:00,Northampton,Swindon,True
+2026-08-15 14:00:00+00:00,Gillingham,Walsall,True
+2026-08-15 14:00:00+00:00,Grimsby,Exeter,True
+2026-08-15 14:00:00+00:00,Chesterfield,Fleetwood Town,True
+2026-08-15 14:00:00+00:00,Cheltenham,Rotherham United,False
+2026-08-15 14:00:00+00:00,Barnet,Salford,True
+2026-08-15 14:00:00+00:00,Accrington,Colchester,True
+2026-08-15 14:00:00+00:00,Crawley Town,Crewe,True
+2026-08-22 11:30:00+00:00,Salford,Chesterfield,True
+2026-08-22 11:30:00+00:00,Walsall,Grimsby,True
+2026-08-22 14:00:00+00:00,Rochdale,Crawley Town,True
+2026-08-22 14:00:00+00:00,Shrewsbury,Barnet,True
+2026-08-22 14:00:00+00:00,Rotherham United,York,False
+2026-08-22 14:00:00+00:00,Port Vale,Tranmere,True
+2026-08-22 14:00:00+00:00,Swindon,Cheltenham,True
+2026-08-22 14:00:00+00:00,Exeter,Accrington,True
+2026-08-22 14:00:00+00:00,Crewe,Northampton,True
+2026-08-22 14:00:00+00:00,Colchester,Oldham,True
+2026-08-22 14:00:00+00:00,Bristol Rvs,Newport County,True
+2026-08-22 14:00:00+00:00,Fleetwood Town,Gillingham,True
+2026-08-29 11:30:00+00:00,Barnet,Cheltenham,True
+2026-08-29 11:30:00+00:00,Port Vale,Crewe,True
+2026-08-29 14:00:00+00:00,York,Exeter,True
+2026-08-29 14:00:00+00:00,Walsall,Accrington,True
+2026-08-29 14:00:00+00:00,Rotherham United,Chesterfield,False
+2026-08-29 14:00:00+00:00,Oldham,Swindon,True
+2026-08-29 14:00:00+00:00,Shrewsbury,Salford,True
+2026-08-29 14:00:00+00:00,Grimsby,Fleetwood Town,True
+2026-08-29 14:00:00+00:00,Gillingham,Northampton,True
+2026-08-29 14:00:00+00:00,Crawley Town,Bristol Rvs,True
+2026-08-29 14:00:00+00:00,Colchester,Rochdale,True
+2026-08-29 14:00:00+00:00,Newport County,Tranmere,True
+2026-09-01 18:45:00+00:00,Salford,Newport County,True
+2026-09-01 18:45:00+00:00,Rochdale,Shrewsbury,True
+2026-09-01 18:45:00+00:00,Northampton,Crawley Town,True
+2026-09-01 18:45:00+00:00,Fleetwood Town,Oldham,True
+2026-09-01 18:45:00+00:00,Exeter,Barnet,True
+2026-09-01 18:45:00+00:00,Chesterfield,Gillingham,True
+2026-09-01 18:45:00+00:00,Cheltenham,York,True
+2026-09-01 18:45:00+00:00,Bristol Rvs,Colchester,True
+2026-09-01 18:45:00+00:00,Accrington,Grimsby,True
+2026-09-01 18:45:00+00:00,Swindon,Port Vale,True
+2026-09-01 18:45:00+00:00,Crewe,Walsall,True
+2026-09-01 18:45:00+00:00,Tranmere,Rotherham United,False
+2026-09-05 11:30:00+00:00,Salford,Port Vale,True
+2026-09-05 11:30:00+00:00,Fleetwood Town,Shrewsbury,True
+2026-09-05 14:00:00+00:00,Rochdale,Gillingham,True
+2026-09-05 14:00:00+00:00,Accrington,Crawley Town,True
+2026-09-05 14:00:00+00:00,Bristol Rvs,Rotherham United,False
+2026-09-05 14:00:00+00:00,Cheltenham,Grimsby,True
+2026-09-05 14:00:00+00:00,Chesterfield,Barnet,True
+2026-09-05 14:00:00+00:00,Crewe,York,True
+2026-09-05 14:00:00+00:00,Exeter,Walsall,True
+2026-09-05 14:00:00+00:00,Northampton,Newport County,True
+2026-09-05 14:00:00+00:00,Swindon,Colchester,True
+2026-09-05 14:00:00+00:00,Tranmere,Oldham,True
+2026-09-12 11:30:00+00:00,Grimsby,Bristol Rvs,True
+2026-09-12 11:30:00+00:00,Crawley Town,Cheltenham,True
+2026-09-12 14:00:00+00:00,Shrewsbury,Northampton,True
+2026-09-12 14:00:00+00:00,Rotherham United,Salford,False
+2026-09-12 14:00:00+00:00,Walsall,Rochdale,True
+2026-09-12 14:00:00+00:00,Port Vale,Exeter,True
+2026-09-12 14:00:00+00:00,Colchester,Crewe,True
+2026-09-12 14:00:00+00:00,Newport County,Fleetwood Town,True
+2026-09-12 14:00:00+00:00,Gillingham,Tranmere,True
+2026-09-12 14:00:00+00:00,Barnet,Accrington,True
+2026-09-12 14:00:00+00:00,York,Swindon,True
+2026-09-12 14:00:00+00:00,Oldham,Chesterfield,True
+2026-09-19 11:30:00+00:00,Walsall,Port Vale,True
+2026-09-19 11:30:00+00:00,Rochdale,Oldham,True
+2026-09-19 14:00:00+00:00,Gillingham,Bristol Rvs,True
+2026-09-19 14:00:00+00:00,Northampton,Rotherham United,False
+2026-09-19 14:00:00+00:00,Grimsby,Crawley Town,True
+2026-09-19 14:00:00+00:00,Salford,Swindon,True
+2026-09-19 14:00:00+00:00,Exeter,Tranmere,True
+2026-09-19 14:00:00+00:00,Accrington,Newport County,True
+2026-09-19 14:00:00+00:00,Colchester,Cheltenham,True
+2026-09-19 14:00:00+00:00,Chesterfield,York,True
+2026-09-19 14:00:00+00:00,Barnet,Fleetwood Town,True
+2026-09-19 14:00:00+00:00,Crewe,Shrewsbury,True
+2026-09-26 11:30:00+00:00,Crawley Town,Barnet,True
+2026-09-26 14:00:00+00:00,York,Gillingham,True
+2026-09-26 14:00:00+00:00,Tranmere,Walsall,True
+2026-09-26 14:00:00+00:00,Swindon,Accrington,True
+2026-09-26 14:00:00+00:00,Shrewsbury,Colchester,True
+2026-09-26 14:00:00+00:00,Rotherham United,Crewe,False
+2026-09-26 14:00:00+00:00,Newport County,Grimsby,True
+2026-09-26 14:00:00+00:00,Fleetwood Town,Rochdale,True
+2026-09-26 14:00:00+00:00,Cheltenham,Chesterfield,True
+2026-09-26 14:00:00+00:00,Bristol Rvs,Exeter,True
+2026-09-26 14:00:00+00:00,Port Vale,Northampton,True
+2026-09-26 16:30:00+00:00,Oldham,Salford,True
+2026-10-03 11:30:00+00:00,Chesterfield,Tranmere,True
+2026-10-03 14:00:00+00:00,Barnet,York,True
+2026-10-03 14:00:00+00:00,Accrington,Cheltenham,True
+2026-10-03 14:00:00+00:00,Colchester,Port Vale,True

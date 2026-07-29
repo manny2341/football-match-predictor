@@ -177,8 +177,11 @@ def fixtures(request: Request, league: str, team: str | None = None,
     club_root = Path(__file__).resolve().parents[1] / "club"
     path = league_data_dir(code, club_root) / "fixtures.csv"
     if not path.exists():
+        # Distinct from "in season, nothing scheduled soon". The UI must not
+        # tell a user a league is between seasons when we simply have no feed
+        # for it — that reads as a football fact rather than our gap.
         return {"league": code, "updated": None, "count": 0, "fixtures": [],
-                "reason": "no fixture feed for this league yet"}
+                "reason": "no_feed"}
 
     updated = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).isoformat(timespec="seconds")
     try:
@@ -211,10 +214,17 @@ def fixtures(request: Request, league: str, team: str | None = None,
 
     out = []
     for _, r in df.iterrows():
+        # Absent column = older feed written before the flag existed; treat as
+        # predictable so a stale file doesn't grey out a whole league.
+        pred = r.get("Predictable", True)
         out.append({
             "date": r["Date"].isoformat(),
             "home": r["HomeTeam"],
             "away": r["AwayTeam"],
+            # False means the fixture is real but at least one side has no
+            # history in this league's model (usually just promoted), so we
+            # can show the match and must not price it.
+            "predictable": bool(pred) if pd.notna(pred) else True,
             # Present only where the feed carries them (European bundle).
             # Absent is absent — no placeholder.
             "book_home": _odds(r, "B365H"),
