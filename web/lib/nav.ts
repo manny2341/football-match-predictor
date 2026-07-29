@@ -51,6 +51,8 @@ export const ROUTES = {
   // The 16-page explainer deck. New users otherwise only meet it in the Help
   // Centre or the footer — i.e. after they're already lost — so it earns a
   // permanent slot in both navs.
+  news:        { href: "/news", label: "Football news",
+                 desc: "Headlines from the football press. Opens on their site." },
   handbook:    { href: "/handbook", label: "Handbook",
                  desc: "How the model works, what it can't do, and how to read it." },
 } satisfies Record<string, NavRoute>;
@@ -76,7 +78,7 @@ export const MOBILE_PRIMARY: NavRoute[] = [
 // settings + support + meta.
 export const MOBILE_MORE_SECTIONS: { title: string; items: NavRoute[] }[] = [
   { title: "Tools",    items: [ROUTES.predict, ROUTES.tracker, ROUTES.injuries] },
-  { title: "Insights", items: [ROUTES.trackRecord, ROUTES.leaderboard] },
+  { title: "Insights", items: [ROUTES.trackRecord, ROUTES.leaderboard, ROUTES.news] },
   { title: "Account",  items: [ROUTES.notifications, ROUTES.settings, ROUTES.help, ROUTES.handbook, ROUTES.about] },
 ];
 
@@ -92,6 +94,7 @@ export const MOBILE_MORE_EMOJI: Record<string, string> = {
   "/injuries":      "🏥",
   "/track-record":  "📈",
   "/leaderboard":   "🏆",
+  "/news":          "📰",
   "/notifications": "🔔",
   "/settings":      "⚙️",
   "/help":          "💬",
@@ -107,6 +110,7 @@ export const MOBILE_MORE_TILE_HUE: Record<string, "violet" | "cyan" | "gold" | "
   "/injuries":      "violet",
   "/track-record":  "cyan",
   "/leaderboard":   "cyan",
+  "/news":          "cyan",
   "/notifications": "gold",
   "/settings":      "gold",
   "/help":          "gold",

@@ -228,6 +228,88 @@ def fixtures(request: Request, league: str, team: str | None = None,
     }
 
 
+# ---------------------------------------------------------------------------
+# Football news — headlines only, deliberately
+# ---------------------------------------------------------------------------
+# We link out; we do not republish. Each item carries a headline, a timestamp,
+# the publisher's name and the original URL — and nothing else. The feeds also
+# serve `description`, `content` and thumbnails, and this endpoint drops all of
+# them on purpose.
+#
+# The stripping happens HERE rather than in the UI so it cannot be undone by a
+# later component change: article text never enters our JSON, so it can never
+# reach a page. That matters because BankerAI is a paid product, which makes
+# republishing a publisher's copy commercial use of their work — the same
+# mistake as hotlinking club crests, which we already had to undo.
+#
+# Browsers cannot fetch these feeds directly (no CORS), so this proxy is
+# required rather than a convenience.
+# Football-ONLY feeds. Sky was tried and dropped: neither their general sports
+# feed nor /rss/12040 is football-specific, so a football news page ended up
+# showing golf and cricket. Two clean sources beat three with noise.
+NEWS_SOURCES = [
+    ("BBC Sport",    "https://feeds.bbci.co.uk/sport/football/rss.xml"),
+    ("The Guardian", "https://www.theguardian.com/football/rss"),
+]
+_news_cache: dict = {"at": 0.0, "items": []}
+NEWS_TTL_SECONDS = 600     # feeds move slowly; don't hammer publishers
+
+
+@app.get("/news")
+@limiter.limit("60/minute")
+def news(request: Request, limit: int = 40) -> dict:
+    import time
+    import urllib.request
+    import xml.etree.ElementTree as ET
+    from email.utils import parsedate_to_datetime
+    from datetime import timezone
+
+    now = time.time()
+    if _news_cache["items"] and now - _news_cache["at"] < NEWS_TTL_SECONDS:
+        items = _news_cache["items"]
+    else:
+        items = []
+        for source, url in NEWS_SOURCES:
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "BankerAI/1.0"})
+                raw = urllib.request.urlopen(req, timeout=12).read()
+                root = ET.fromstring(raw)
+            except Exception as e:
+                print(f"! news {source}: {e}")
+                continue
+            for it in root.findall(".//item"):
+                title = (it.findtext("title") or "").strip()
+                link = (it.findtext("link") or "").strip()
+                if not title or not link:
+                    continue
+                published = None
+                raw_date = (it.findtext("pubDate") or "").strip()
+                if raw_date:
+                    try:
+                        published = parsedate_to_datetime(raw_date).astimezone(
+                            timezone.utc).isoformat()
+                    except Exception:
+                        published = None
+                # Only these four fields are ever constructed. There is no
+                # branch here that can emit description, content or media.
+                items.append({
+                    "title": title,
+                    "url": link,
+                    "source": source,
+                    "published": published,
+                })
+        items.sort(key=lambda x: x["published"] or "", reverse=True)
+        _news_cache["items"] = items
+        _news_cache["at"] = now
+
+    return {
+        "count": min(len(items), max(1, min(limit, 100))),
+        "items": items[: max(1, min(limit, 100))],
+        "sources": [s for s, _ in NEWS_SOURCES],
+        "note": "Headlines and links only. Full articles remain with the publisher.",
+    }
+
+
 @app.get("/leagues/live")
 @limiter.limit("120/minute")   # cheap endpoint but banner polls it on every page load
 def leagues_live(request: Request) -> dict:

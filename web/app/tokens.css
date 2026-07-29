@@ -100,7 +100,10 @@
   --sem-loss:    #F0555D;   /* 4.86:1 — #D8434B measured 3.80 and failed */
   --sem-neutral: #8A8F98;   /* push / void / no result */
   --sem-warn:    #B7791F;
-  --sem-info:    #2C6FD1;
+  /* #2C6FD1 measured 2.69:1 on dark surfaces and 4.24:1 on light — both
+     failing. It was defined in Phase 2 but not exercised by any component
+     until the news page used it, so it escaped the first audit. */
+  --sem-info:    #69A6FF;   /* 5.31:1 worst case on dark */
 }
 
 /* ---- Dark (default) ------------------------------------------------- */
@@ -134,6 +137,7 @@
   --accent-fg:     #FFFFFF;
   --focus:         var(--a-600);
 
+  --sem-info: #1F5FBF;             /* 5.29:1 on white */
   --sem-win:  #0B7A46;             /* 5.40:1 on white */
   --sem-loss: #C0303A;             /* 5.64:1 on white */
 }
