@@ -140,9 +140,42 @@ def root() -> dict:
 
 @app.get("/leagues")
 def leagues() -> list[dict]:
+    """Every league, each flagged with whether it currently has a schedule.
+
+    `has_fixtures` is computed live from fixtures.csv rather than a hardcoded
+    exclusion list, because the reason a league has no schedule is temporary
+    and varies: ESPN publishes the Swiss endpoint but no events yet,
+    football-data's Scottish lower-tier files appear a week before kickoff.
+    A static list would hide those leagues permanently and need a code change
+    to bring each one back; this restores them the moment a feed lands.
+
+    Note this says nothing about whether the MODEL works — all of these are
+    trained and can price a match. It only reports whether we know what
+    they're playing next.
+    """
+    from pathlib import Path
+    from club.leagues import league_data_dir
+
+    club_root = Path(__file__).resolve().parents[1] / "club"
+    now = pd.Timestamp.utcnow()
+
+    def _has_upcoming(code: str) -> bool:
+        path = league_data_dir(code, club_root) / "fixtures.csv"
+        if not path.exists():
+            return False
+        try:
+            df = pd.read_csv(path, usecols=["Date"])
+        except Exception:
+            return False
+        if df.empty:
+            return False
+        d = pd.to_datetime(df["Date"], errors="coerce", utc=True)
+        return bool((d >= now.normalize()).any())
+
     return [
         {"code": code, "name": info["name"],
-         "country": info["country"], "flag": info["flag"]}
+         "country": info["country"], "flag": info["flag"],
+         "has_fixtures": _has_upcoming(code)}
         for code, info in LEAGUES.items()
     ]
 

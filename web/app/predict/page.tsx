@@ -68,6 +68,20 @@ export default function PredictPage() {
 
   useEffect(() => { api.leagues().then(setLeagues).catch(() => {}); }, []);
 
+  // If the selected league has no schedule (it just lost its feed, or a stale
+  // selection was restored), move to one that does. Without this the <select>
+  // matches no option and silently displays the first entry while state points
+  // somewhere else — the same desync that produced "no fixtures for Bayern
+  // Munich" when the team filter outlived a league change.
+  useEffect(() => {
+    if (!leagues.length) return;
+    const current = leagues.find((l) => l.code === league);
+    if (current && current.has_fixtures === false) {
+      const next = leagues.find((l) => !l.coming_soon && l.has_fixtures !== false);
+      if (next) setLeague(next.code);
+    }
+  }, [leagues, league]);
+
   // Pre-submit quota check — fetch once when the user is known, and re-fetch
   // after each successful predict so the counter stays accurate.
   useEffect(() => {
@@ -135,8 +149,18 @@ export default function PredictPage() {
 
   const selectedMeta = leagues.find((l) => l.code === league);
   const isComingSoon = !!selectedMeta?.coming_soon;
-  const availableLeagues = leagues.filter((l) => !l.coming_soon);
+  // A fixture-first picker can only offer leagues we hold a schedule for.
+  // Listing the rest just yields a dropdown entry that always answers "no
+  // fixtures". They are hidden dynamically, not by a fixed list, so each one
+  // returns on its own as soon as a feed lands. Older API responses omit the
+  // field entirely — treat that as available rather than hiding everything.
+  const availableLeagues = leagues.filter(
+    (l) => !l.coming_soon && l.has_fixtures !== false,
+  );
   const upcomingLeagues = leagues.filter((l) => l.coming_soon);
+  const noScheduleLeagues = leagues.filter(
+    (l) => !l.coming_soon && l.has_fixtures === false,
+  );
 
   async function predict() {
     if (!fixture) { setError("Choose a fixture first."); return; }
@@ -202,6 +226,18 @@ export default function PredictPage() {
           onSelect={(f) => { setFixture(f); setPred(null); setError(null); }}
           selected={fixture}
         />
+      )}
+
+      {/* Named rather than silently dropped. These leagues are trained and can
+          price a match; what's missing is a published schedule, so a
+          fixture-first picker has nothing to list. Saying so beats leaving a
+          competition to disappear without explanation. */}
+      {!fixture && noScheduleLeagues.length > 0 && (
+        <p className="text-ds-xs text-ds-subtle">
+          Not listed while we have no schedule for them:{" "}
+          {noScheduleLeagues.map((l) => l.name).join(", ")}. They return
+          automatically once fixtures are published.
+        </p>
       )}
 
       {fixture && !pred && (

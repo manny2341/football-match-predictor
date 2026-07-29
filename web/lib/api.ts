@@ -99,6 +99,11 @@ export interface League {
   flag: string;
   /** Placeholder league listed in the UI but not yet predictable. */
   coming_soon?: boolean;
+  /** Whether we currently hold an upcoming schedule for this league. False
+   *  means no fixture feed — the model is still trained and able to price a
+   *  match, we just don't know what they play next, so a fixture-first picker
+   *  has nothing to offer. Computed live, so a league reappears on its own. */
+  has_fixtures?: boolean;
 }
 export interface PredictionMarkets {
   btts_yes: number; btts_no: number;
