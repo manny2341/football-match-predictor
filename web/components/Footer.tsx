@@ -77,7 +77,6 @@ export function Footer() {
             <FooterLink href="/predict">Predictor</FooterLink>
             <FooterLink href="/coach">AI Coach</FooterLink>
             <FooterLink href="/accumulator">Accumulator</FooterLink>
-            <FooterLink href="/news">Football news</FooterLink>
             <FooterLink href="/track-record">Track record</FooterLink>
           </FooterCol>
 
