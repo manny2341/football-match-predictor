@@ -1,5 +1,6 @@
 "use client";
 
+import { Radio } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
@@ -65,9 +66,7 @@ export function LiveCoverageCard() {
       <div className="relative">
         {/* Header row: avatar tile + title + LIVE badge */}
         <div className="flex items-start gap-4">
-          <div className="shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-ng-green via-emerald-500 to-emerald-700 grid place-items-center text-2xl text-white shadow-glow-brand">
-            📡
-          </div>
+          <div className="shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-ng-green via-emerald-500 to-emerald-700 grid place-items-center text-2xl text-white shadow-glow-brand"><Radio size={16} strokeWidth={2} aria-hidden="true" /></div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-danger/40 bg-danger/15 text-danger text-[10px] font-bold uppercase tracking-widest">

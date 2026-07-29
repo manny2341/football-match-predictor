@@ -1,5 +1,6 @@
 "use client";
 
+import { Bot } from "lucide-react";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { CoachChat } from "@/components/CoachChat";
@@ -36,9 +37,7 @@ function CoachInner() {
         <div className="absolute -top-16 -right-14 w-52 h-52 rounded-full bg-info opacity-15 blur-3xl pointer-events-none" aria-hidden="true" />
         <div className="absolute -bottom-20 -left-10 w-52 h-52 rounded-full bg-ng-green opacity-10 blur-3xl pointer-events-none" aria-hidden="true" />
         <div className="relative flex items-start gap-4">
-          <div className="shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-info via-info to-cyan-500 grid place-items-center text-white text-2xl shadow-lg">
-            🤖
-          </div>
+          <div className="shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-info via-info to-cyan-500 grid place-items-center text-white text-2xl shadow-lg"><Bot size={16} strokeWidth={2} aria-hidden="true" /></div>
           <div className="flex-1 min-w-0">
             <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-info/40 bg-info/15 text-info text-[10px] font-bold uppercase tracking-widest mb-1.5">
               AI Pundit · Silver+

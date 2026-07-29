@@ -1,5 +1,7 @@
 "use client";
 
+import { Stethoscope } from "lucide-react";
+
 import { useEffect, useState } from "react";
 import { allInjuries, injuriesUpdatedAt, type InjuryEntry } from "@/lib/playerProps";
 
@@ -42,7 +44,7 @@ export default function InjuriesPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">🏥 EPL injuries &amp; suspensions</h1>
+        <h1 className="text-3xl font-bold"><span className="inline-flex items-center gap-2.5"><Stethoscope size={26} strokeWidth={2} aria-hidden="true" className="text-ink-tertiary" />EPL injuries &amp; suspensions</span></h1>
         {/* Scope stated up front, not as a footnote. This feed covers 20 clubs
             of the 34 leagues we model, so a user looking for Serie A news needs
             to know that before they start hunting, not after. */}
@@ -73,7 +75,7 @@ export default function InjuriesPage() {
       </div>
 
       <div className="flex flex-wrap gap-3 items-center">
-        <select
+        <select aria-label="Filter by team"
           value={teamFilter}
           onChange={(e) => setTeamFilter(e.target.value)}
           className="bg-bg-dark border border-bg-border rounded-md px-3 py-2 text-sm"
@@ -84,7 +86,7 @@ export default function InjuriesPage() {
         <div className="flex bg-bg-card border border-bg-border rounded overflow-hidden text-sm">
           {(["all", "out", "doubt"] as const).map((f) => (
             <button key={f} onClick={() => setFilter(f)}
-              className={`px-3 py-1 ${filter === f ? "bg-ng-green text-white" : "text-neutral-400"}`}>
+              className={`px-3 py-1 ${filter === f ? "bg-ng-green-dark text-white" : "text-neutral-400"}`}>
               {f}
             </button>
           ))}

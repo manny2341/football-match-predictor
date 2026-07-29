@@ -1,12 +1,13 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { MembershipStatus } from "./MembershipStatus";
 
 export type TierVariant = "free" | "silver" | "gold" | "diamond";
 
 interface Props {
   tierLabel: string;      // "Diamond"
-  emoji: string;          // "💎"
+  emoji: string;          // ""
   isActive: boolean;
   renewsOn?: string | null;
   billingCycle?: string;   // "Monthly"
@@ -185,7 +186,7 @@ export function MembershipCard({
             <ul className="grid gap-1.5 sm:grid-cols-2">
               {benefits.map((b) => (
                 <li key={b} className="flex items-start gap-2 text-body-sm text-ink-primary">
-                  <span className={`shrink-0 leading-6 ${accentText}`} aria-hidden="true">✓</span>
+                  <span className={`shrink-0 leading-6 ${accentText}`} aria-hidden="true"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
                   <span>{b}</span>
                 </li>
               ))}

@@ -1,6 +1,6 @@
 "use client";
 
-import { ShieldAlert } from "lucide-react";
+import { Goal, Mail, MessageSquare, ShieldAlert, Smartphone, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { whatsappLink, SUPPORT_EMAIL, WA_TEMPLATES } from "@/lib/whatsapp";
 
@@ -53,8 +53,8 @@ export function Footer() {
           {/* Brand column */}
           <div className="space-y-4">
             <Link href="/" className="inline-flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-xl bg-gradient-brand grid place-items-center text-white text-xl font-bold shadow-glow-brand">
-                💰
+              <div className="w-10 h-10 rounded-xl bg-gradient-brand grid place-items-center text-white shadow-glow-brand">
+                <Goal size={20} strokeWidth={2.5} aria-hidden="true" />
               </div>
               <div className="font-display font-extrabold text-lg text-ink-primary tracking-tight">
                 BankerAI
@@ -92,18 +92,18 @@ export function Footer() {
           {/* Support column */}
           <FooterCol title="Support">
             <FooterAction
-              icon="💬"
+              icon={MessageSquare}
               onClick={openFeedback}
               label="Send feedback"
             />
             <FooterAction
-              icon="📱"
+              icon={Smartphone}
               href={whatsappLink(WA_TEMPLATES.general)}
               external
               label="WhatsApp"
             />
             <FooterAction
-              icon="✉️"
+              icon={Mail}
               href={`mailto:${SUPPORT_EMAIL}`}
               label="Email us"
             />
@@ -226,22 +226,23 @@ function FooterLink({ href, children }: { href: string; children: React.ReactNod
 /* -------------------------------------------------------------- FooterAction */
 
 interface FooterActionProps {
-  icon: string;
+  icon: LucideIcon;
   label: string;
   href?: string;
   onClick?: () => void;
   external?: boolean;
 }
 
-function FooterAction({ icon, label, href, onClick, external }: FooterActionProps) {
+function FooterAction({
+  icon: Icon, label, href, onClick, external }: FooterActionProps) {
   const cls =
     "group inline-flex items-center gap-2 text-body-sm text-ink-secondary hover:text-ink-primary transition-colors duration-200 min-h-[36px]";
   const iconTile = (
     <span
       aria-hidden="true"
-      className="shrink-0 w-7 h-7 rounded-lg bg-surface-hover border border-outline-subtle grid place-items-center text-caption group-hover:border-ng-green/40 group-hover:bg-ng-green/10 transition-colors"
+      className="shrink-0 w-7 h-7 rounded-lg bg-surface-hover border border-outline-subtle grid place-items-center group-hover:border-ng-green/40 group-hover:bg-ng-green/10 transition-colors"
     >
-      {icon}
+      <Icon size={14} strokeWidth={2} />
     </span>
   );
   const content = (

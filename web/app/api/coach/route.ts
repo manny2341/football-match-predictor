@@ -1,3 +1,4 @@
+import { AlertTriangle, CheckCircle2, Flame } from "lucide-react";
 /**
  * "Ask the Coach" — AI assistant endpoint.
  *
@@ -95,7 +96,7 @@ Cross-league / UEFA (predictions available for a subset of fixtures where both t
 - UELQ = UEFA Europa League Qualifying
 - UECL = UEFA Europa Conference League
 
-Tone: confident but honest, warm not stiff. Use "you" not "the user". Emoji sparingly (✅ ⚠️ 🔥).`;
+Tone: confident but honest, warm not stiff. Use "you" not "the user". Emoji sparingly (<CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" /> <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" /> <Flame size={16} strokeWidth={2} aria-hidden="true" />).`;
 
 interface CoachRequestBody {
   messages: UIMessage[];

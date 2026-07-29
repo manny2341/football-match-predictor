@@ -1,5 +1,7 @@
 "use client";
 
+import { Bot, Calculator, Check, ClipboardList, X } from "lucide-react";
+
 import { useEffect, useMemo, useState } from "react";
 import { api, type Pick } from "@/lib/api";
 import { useSession } from "@/lib/useSession";
@@ -66,7 +68,7 @@ export default function TrackerPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-10">
       <div>
-        <h1 className="text-3xl font-bold">📊 Personal bet tracker</h1>
+        <h1 className="text-3xl font-bold"><span className="inline-flex items-center gap-2.5"><ClipboardList size={26} strokeWidth={2} aria-hidden="true" className="text-ink-tertiary" />Personal bet tracker</span></h1>
         <p className="text-neutral-400 mt-2 max-w-3xl">
           Log every bet you place. We compute your real P&amp;L, ROI, and win
           rate. Then we show what the model would have done with the same slate
@@ -93,7 +95,7 @@ export default function TrackerPage() {
           onClick={() => setShowAdd((s) => !s)}
           className="bg-ng-green hover:bg-ng-green-light px-4 py-2 rounded-md font-semibold"
         >
-          {showAdd ? "Close" : "➕ Log a bet"}
+          {showAdd ? "Close" : "Log a bet"}
         </button>
       </section>
 
@@ -150,7 +152,7 @@ export default function TrackerPage() {
 
       {/* Kelly recommendations */}
       <section>
-        <h2 className="text-xl font-semibold mb-2">🧮 Kelly stakes for this weekend's picks</h2>
+        <h2 className="text-xl font-semibold mb-2"><Calculator size={16} strokeWidth={2} aria-hidden="true" /> Kelly stakes for this weekend's picks</h2>
         <p className="text-neutral-500 text-sm mb-4">
           For each upcoming pick, we compute the optimal stake given your
           bankroll of ₦{bankroll.toLocaleString()} and the model's probability.
@@ -239,7 +241,7 @@ export default function TrackerPage() {
               <div className="flex-1 min-w-0">
                 <div className="text-neutral-500 text-xs">
                   {new Date(b.date_placed).toLocaleDateString("en-NG")}
-                  {b.source === "bankerai" && <span className="ml-2 text-ng-green-light">🤖 BankerAI</span>}
+                  {b.source === "bankerai" && <span className="ml-2 text-ng-green-light"><Bot size={16} strokeWidth={2} aria-hidden="true" /> BankerAI</span>}
                 </div>
                 <div className="font-semibold truncate">{b.selection}</div>
                 {b.home && (
@@ -259,11 +261,11 @@ export default function TrackerPage() {
                   <>
                     <button onClick={() => handleSettle(b.id, "win")}
                       className="bg-ng-green/20 hover:bg-ng-green/40 text-ng-green-light px-3 py-1 rounded text-xs font-bold">
-                      ✓ Won
+                      <Check size={16} strokeWidth={2} aria-hidden="true" /> Won
                     </button>
                     <button onClick={() => handleSettle(b.id, "loss")}
                       className="bg-red-500/20 hover:bg-red-500/40 text-red-400 px-3 py-1 rounded text-xs font-bold">
-                      ✗ Lost
+                      <X size={16} strokeWidth={2} aria-hidden="true" /> Lost
                     </button>
                     <button onClick={() => handleSettle(b.id, "push")}
                       className="text-neutral-500 hover:text-white px-2 py-1 rounded text-xs">

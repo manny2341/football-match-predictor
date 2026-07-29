@@ -1,5 +1,6 @@
 "use client";
 
+import { Gift, MessageCircle, Settings, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api, type League } from "@/lib/api";
@@ -72,7 +73,7 @@ export default function SettingsPage() {
       <header className="space-y-2">
         <div className="flex items-center gap-2 flex-wrap">
           <h1 className="font-display text-h1 font-extrabold text-ink-primary">
-            ⚙️ Preferences
+            <Settings size={16} strokeWidth={2} aria-hidden="true" /> Preferences
           </h1>
           <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-info/10 border border-info/40 text-info text-caption font-semibold">
             {activeBand.label} risk
@@ -110,7 +111,7 @@ export default function SettingsPage() {
           {(Object.keys(RISK_BANDS) as RiskTolerance[]).map((r) => {
             const info = RISK_BANDS[r];
             const active = prefs.risk_tolerance === r;
-            const emoji = r === "safe" ? "🛡" : r === "balanced" ? "⚖️" : "🚀";
+            const emoji = r === "safe" ? "" : r === "balanced" ? "" : "";
             return (
               <button
                 key={r}
@@ -193,7 +194,7 @@ export default function SettingsPage() {
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-tertiary hover:text-ink-primary"
                 aria-label="Clear search"
               >
-                ✕
+                <X size={16} strokeWidth={2} aria-hidden="true" />
               </button>
             )}
           </div>
@@ -276,7 +277,7 @@ export default function SettingsPage() {
       {myCode && (
         <section className="rounded-2xl border border-ng-green/30 bg-gradient-to-br from-ng-green/10 via-surface-raised to-surface-hover p-5">
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-lg" aria-hidden="true">🎁</span>
+            <span className="text-lg" aria-hidden="true"><Gift size={16} strokeWidth={2} aria-hidden="true" /></span>
             <h2 className="font-display font-bold text-ink-primary">Your referral link</h2>
           </div>
           <p className="text-body-sm text-ink-secondary mb-3">
@@ -295,7 +296,7 @@ export default function SettingsPage() {
               }}
               className="bg-surface-hover border border-outline-subtle hover:border-outline-strong text-ink-primary text-body-sm font-semibold px-3 py-2 rounded-lg transition-colors active:scale-[0.97]"
             >
-              {copiedLink ? "✓ Copied" : "📋 Copy"}
+              {copiedLink ? "Copied" : "Copy"}
             </button>
           </div>
           <a
@@ -304,7 +305,7 @@ export default function SettingsPage() {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 bg-gradient-brand text-white font-semibold px-4 py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 active:scale-[0.97] transition-all text-body-sm"
           >
-            💬 Share on WhatsApp
+            <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Share on WhatsApp
           </a>
           <div className="text-caption text-ink-tertiary mt-3">
             Your code: <span className="font-mono text-ink-primary">{myCode}</span>
@@ -332,7 +333,7 @@ export default function SettingsPage() {
                   : "bg-surface-hover text-ink-tertiary"
             }`}
           >
-            {saved ? "✓ Saved" : dirty ? "Save preferences" : "No changes"}
+            {saved ? "Saved" : dirty ? "Save preferences" : "No changes"}
           </button>
           <Link
             href="/picks"

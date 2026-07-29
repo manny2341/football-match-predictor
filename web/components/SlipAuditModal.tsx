@@ -1,5 +1,6 @@
 "use client";
 
+import { Bot, Gem, Lightbulb, Siren } from "lucide-react";
 /**
  * Slip Danger Radar — audit modal.
  *
@@ -99,7 +100,7 @@ export function SlipAuditModal({ open, onClose, legs, totalOdds, stake, onDropLe
         {/* Header */}
         <div className="flex items-start justify-between gap-3 px-4 py-3 border-b border-outline-subtle">
           <div>
-            <div className="text-caption text-danger font-bold tracking-widest uppercase">🚨 SLIP DANGER RADAR</div>
+            <div className="text-caption text-danger font-bold tracking-widest uppercase"><Siren size={16} strokeWidth={2} aria-hidden="true" /> SLIP DANGER RADAR</div>
             <div className={`font-display font-bold text-h2 mt-1 flex items-center gap-2`}>
               <span className={`text-caption border px-2 py-0.5 rounded-full font-bold ${verdictColor.badge}`}>
                 {verdictColor.icon} {verdictColor.label}
@@ -172,7 +173,7 @@ export function SlipAuditModal({ open, onClose, legs, totalOdds, stake, onDropLe
           {/* Drop suggestion */}
           {audit.drop_suggestions && (
             <section className="bg-gradient-to-br from-ng-green/10 to-ng-green/5 border border-ng-green/40 rounded-lg p-4">
-              <div className="text-caption text-ng-green-light uppercase tracking-widest font-bold mb-1">💡 SUGGESTED FIX</div>
+              <div className="text-caption text-ng-green-light uppercase tracking-widest font-bold mb-1"><Lightbulb size={16} strokeWidth={2} aria-hidden="true" /> SUGGESTED FIX</div>
               <div className="text-ink-primary text-body-sm mb-2 leading-relaxed">
                 Drop {audit.drop_suggestions.indices.length} leg{audit.drop_suggestions.indices.length === 1 ? "" : "s"}
                 {" "}
@@ -199,7 +200,7 @@ export function SlipAuditModal({ open, onClose, legs, totalOdds, stake, onDropLe
           {/* AI narration section */}
           <section className="border-t border-outline-subtle pt-4">
             <div className="flex items-center justify-between mb-2">
-              <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold">🤖 The Coach explains</div>
+              <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold"><Bot size={16} strokeWidth={2} aria-hidden="true" /> The Coach explains</div>
               {!aiRequested && !aiBusy && (
                 <button
                   onClick={requestAi}
@@ -235,7 +236,7 @@ export function SlipAuditModal({ open, onClose, legs, totalOdds, stake, onDropLe
 
             {tierBlocked && (
               <div className="bg-gradient-to-br from-gold/15 to-gold/5 border border-gold/40 rounded-lg p-3 mt-2 space-y-2">
-                <div className="text-gold font-bold text-body-sm">💎 AI audit is a Silver+ perk</div>
+                <div className="text-gold font-bold text-body-sm"><Gem size={16} strokeWidth={2} aria-hidden="true" /> AI audit is a Silver+ perk</div>
                 <div className="text-ink-secondary text-caption">
                   The rules-based scorer above works for everyone. AI narration + drop rationale needs a paid tier.
                 </div>
@@ -279,7 +280,7 @@ function AskCoachWhyLink({ audit, onNavigate }: { audit: LegAudit; onNavigate: (
       onClick={onNavigate}
       className="mt-2 inline-flex items-center gap-1 text-caption text-ng-green-light hover:text-ng-green-light font-semibold hover:underline"
     >
-      🤖 Ask Coach why? →
+      <Bot size={16} strokeWidth={2} aria-hidden="true" /> Ask Coach why? →
     </Link>
   );
 }

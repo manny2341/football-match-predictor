@@ -1,5 +1,6 @@
 "use client";
 
+import { Trophy } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api, type Leaderboard } from "@/lib/api";
@@ -34,7 +35,7 @@ export default function LeaderboardPage() {
   if (state === "error" || !data || data.total === 0) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-14 sm:py-20 text-center space-y-5">
-        <div className="text-4xl">🏆</div>
+        <div className="text-4xl"><Trophy size={16} strokeWidth={2} aria-hidden="true" /></div>
         <h1 className="font-display text-h1 font-extrabold text-ink-primary">Leaderboard</h1>
         <p className="text-body text-ink-secondary max-w-lg mx-auto leading-relaxed">
           The board fills as fixtures finish — every scored pick logs automatically.
@@ -66,9 +67,7 @@ export default function LeaderboardPage() {
         <div className="absolute -top-16 -right-10 w-48 h-48 rounded-full bg-gold opacity-10 blur-3xl pointer-events-none" aria-hidden="true" />
         <div className="absolute -bottom-20 -left-8 w-48 h-48 rounded-full bg-ng-green opacity-8 blur-3xl pointer-events-none" aria-hidden="true" />
         <div className="relative flex items-start gap-4">
-          <div className="shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-amber-300 via-gold to-amber-500 grid place-items-center text-white text-2xl shadow-glow-gold">
-            🏆
-          </div>
+          <div className="shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-amber-300 via-gold to-amber-500 grid place-items-center text-white text-2xl shadow-glow-gold"><Trophy size={16} strokeWidth={2} aria-hidden="true" /></div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap mb-1">
               <h1 className="font-display text-hero font-extrabold text-ink-primary leading-tight">Leaderboard</h1>

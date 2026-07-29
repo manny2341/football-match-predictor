@@ -1,7 +1,8 @@
 "use client";
 
+import { Siren } from "lucide-react";
 /**
- * Self-contained "🚨 Audit slip" button — owns its own modal state so
+ * Self-contained "Audit slip" button — owns its own modal state so
  * accumulator/Mega slip cards can drop one component in without wiring
  * modal open/close plumbing.
  */
@@ -30,7 +31,7 @@ export function SlipAuditButton({ legs, totalOdds, stake, variant = "compact" }:
             : "bg-danger text-white font-bold px-4 py-2 rounded-md text-body-sm hover:brightness-110 transition-all"
         }
       >
-        🚨 Audit slip
+        <Siren size={16} strokeWidth={2} aria-hidden="true" /> Audit slip
       </button>
       <SlipAuditModal
         open={open}

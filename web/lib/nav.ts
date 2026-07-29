@@ -83,20 +83,29 @@ export const MOBILE_MORE_SECTIONS: { title: string; items: NavRoute[] }[] = [
 // Flat list preserved for anywhere that still consumes it.
 export const MOBILE_MORE: NavRoute[] = MOBILE_MORE_SECTIONS.flatMap((s) => s.items);
 
-// Emoji shown next to each destination in the mobile "More" sheet, keyed by href.
-// Each icon is wrapped in a coloured tile — the emoji conveys meaning, the
-// tile background conveys category (violet=tools, cyan=insights, gold=account).
-export const MOBILE_MORE_EMOJI: Record<string, string> = {
-  "/predict":       "🧠",
-  "/tracker":       "📊",
-  "/injuries":      "🏥",
-  "/track-record":  "📈",
-  "/leaderboard":   "🏆",
-  "/notifications": "🔔",
-  "/settings":      "⚙️",
-  "/help":          "💬",
-  "/handbook": "📖",
-  "/about":         "ℹ️",
+// Icon per destination in the mobile "More" sheet, keyed by href.
+//
+// These were emoji. Emoji-as-interface-icon renders differently on every
+// platform (Apple, Google and Windows all draw <Brain size={16} strokeWidth={2} aria-hidden="true" /> and <Settings size={16} strokeWidth={2} aria-hidden="true" /> differently), can't
+// inherit currentColor, and reads as a generated-UI tell. Lucide gives one
+// consistent stroke weight that follows the theme.
+//
+// League FLAGS elsewhere in the product stay as emoji deliberately: they come
+// from the API as data, and with club/competition logos blocked on licensing
+// grounds they're the only visual league identifier we have.
+import { Bell, BookOpen, Brain, ClipboardList, Info, MessageCircle, Settings, Stethoscope, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
+
+export const MOBILE_MORE_ICON: Record<string, LucideIcon> = {
+  "/predict":       Brain,
+  "/tracker":       ClipboardList,
+  "/injuries":      Stethoscope,
+  "/track-record":  TrendingUp,
+  "/leaderboard":   Trophy,
+  "/notifications": Bell,
+  "/settings":      Settings,
+  "/help":          MessageCircle,
+  "/handbook":      BookOpen,
+  "/about":         Info,
 };
 
 // Tile hue per menu item — matches the icon's semantic category so the sheet

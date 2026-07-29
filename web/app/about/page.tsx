@@ -1,3 +1,4 @@
+import { Ban, Check, CheckCircle2, Phone, User, X } from "lucide-react";
 import Link from "next/link";
 import { SUPPORT_EMAIL, SUPPORT_NUMBER_DISPLAY, whatsappLink } from "@/lib/whatsapp";
 import { WhatsAppPreview } from "@/components/WhatsAppPreview";
@@ -26,11 +27,11 @@ export default function AboutPage() {
 
       <section className="card p-6 border-danger/40 bg-danger/5 space-y-3">
         <h2 className="font-display text-h2 font-bold text-ink-primary">
-          🚫 What we are NOT
+          <Ban size={16} strokeWidth={2} aria-hidden="true" /> What we are NOT
         </h2>
         <ul className="space-y-2 text-body-sm text-ink-primary leading-relaxed">
           <li className="flex gap-2">
-            <span className="text-danger shrink-0">✕</span>
+            <span className="text-danger shrink-0"><X size={16} strokeWidth={2} aria-hidden="true" /></span>
             <span>
               <b>Not a bookmaker or betting operator.</b> We do not accept, hold,
               place, or process bets. We do not hold an NLRC, SGP, LSLGA or any
@@ -39,7 +40,7 @@ export default function AboutPage() {
             </span>
           </li>
           <li className="flex gap-2">
-            <span className="text-danger shrink-0">✕</span>
+            <span className="text-danger shrink-0"><X size={16} strokeWidth={2} aria-hidden="true" /></span>
             <span>
               <b>Not a financial adviser or investment service.</b> Our
               subscription grants access to informational content. We do not
@@ -48,7 +49,7 @@ export default function AboutPage() {
             </span>
           </li>
           <li className="flex gap-2">
-            <span className="text-danger shrink-0">✕</span>
+            <span className="text-danger shrink-0"><X size={16} strokeWidth={2} aria-hidden="true" /></span>
             <span>
               <b>Not a get-rich-quick scheme.</b> Sports betting carries real
               financial risk. Predictions are probabilistic — even
@@ -60,11 +61,11 @@ export default function AboutPage() {
 
       <section className="card p-6 border-ng-green/40 bg-ng-green/5 space-y-3">
         <h2 className="font-display text-h2 font-bold text-ink-primary">
-          ✅ What we ARE
+          <CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" /> What we ARE
         </h2>
         <ul className="space-y-2 text-body-sm text-ink-primary leading-relaxed">
           <li className="flex gap-2">
-            <span className="text-ng-green-light shrink-0">✓</span>
+            <span className="text-ng-green-light shrink-0"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
             <span>
               <b>An informational SaaS product.</b> We publish AI-generated
               match probabilities across 24 football leagues (EPL, La Liga,
@@ -77,7 +78,7 @@ export default function AboutPage() {
             </span>
           </li>
           <li className="flex gap-2">
-            <span className="text-ng-green-light shrink-0">✓</span>
+            <span className="text-ng-green-light shrink-0"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
             <span>
               <b>Auditable.</b> Every historical pick is on our{" "}
               <Link href="/track-record" className="text-ng-green-light underline">
@@ -87,14 +88,14 @@ export default function AboutPage() {
             </span>
           </li>
           <li className="flex gap-2">
-            <span className="text-ng-green-light shrink-0">✓</span>
+            <span className="text-ng-green-light shrink-0"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
             <span>
               <b>Payment-processed by Paystack.</b> Subscriptions in Nigerian
               Naira. Paystack is licenced by the CBN and enforces merchant KYC.
             </span>
           </li>
           <li className="flex gap-2">
-            <span className="text-ng-green-light shrink-0">✓</span>
+            <span className="text-ng-green-light shrink-0"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
             <span>
               <b>Naija-first.</b> Built for Nigerian sports fans — WhatsApp
               support, pidgin-friendly AI Coach, Naira-native pricing.
@@ -105,7 +106,7 @@ export default function AboutPage() {
 
       <section className="card p-6 space-y-3">
         <h2 className="font-display text-h2 font-bold text-ink-primary">
-          👤 Founder
+          <User size={16} strokeWidth={2} aria-hidden="true" /> Founder
         </h2>
         <div className="text-body-sm text-ink-primary leading-relaxed space-y-2">
           <p>
@@ -125,7 +126,7 @@ export default function AboutPage() {
 
       <section className="card p-6 space-y-4">
         <h2 className="font-display text-h2 font-bold text-ink-primary">
-          📞 Contact
+          <Phone size={16} strokeWidth={2} aria-hidden="true" /> Contact
         </h2>
 
         <WhatsAppPreview

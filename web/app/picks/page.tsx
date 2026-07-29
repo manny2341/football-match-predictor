@@ -1,5 +1,6 @@
 "use client";
 
+import { Flame, Lock, Target } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api, type Pick, type PicksEnvelope } from "@/lib/api";
@@ -202,9 +203,7 @@ export default function PicksPage() {
       <header className="relative overflow-hidden rounded-3xl border border-ng-green/20 bg-gradient-to-br from-ng-green/8 via-surface-raised to-surface-hover p-5 sm:p-6 shadow-xl">
         <div className="absolute -top-12 -right-8 w-44 h-44 rounded-full bg-ng-green opacity-10 blur-3xl pointer-events-none" aria-hidden="true" />
         <div className="relative flex items-center gap-4">
-          <div className="shrink-0 w-12 h-12 rounded-2xl bg-gradient-brand grid place-items-center text-white text-2xl shadow-glow-brand">
-            🔥
-          </div>
+          <div className="shrink-0 w-12 h-12 rounded-2xl bg-gradient-brand grid place-items-center text-white text-2xl shadow-glow-brand"><Flame size={16} strokeWidth={2} aria-hidden="true" /></div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="font-display text-hero font-extrabold text-ink-primary leading-tight">
@@ -239,7 +238,7 @@ export default function PicksPage() {
                     ? "bg-gradient-to-br from-slate-300 via-slate-400 to-slate-600 text-white shadow-lg"
                     : "bg-surface-hover text-ink-secondary border border-outline-subtle"
           }`}>
-            {!tierResolved ? "…" : tier === "diamond" ? "💎" : tier === "gold" ? "🏆" : tier === "silver" ? "🥈" : "○"}
+            {!tierResolved ? "…" : tier === "diamond" ? "" : tier === "gold" ? "" : tier === "silver" ? "" : "○"}
           </div>
           <div className="flex-1 min-w-0">
             <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold">
@@ -282,7 +281,7 @@ export default function PicksPage() {
       {!user && (
         <div className="rounded-2xl border border-info/30 bg-info/8 p-4 flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-0">
-            <div className="font-semibold text-ink-primary text-body-sm">🔐 Log in to sync across devices</div>
+            <div className="font-semibold text-ink-primary text-body-sm"><Lock size={16} strokeWidth={2} aria-hidden="true" /> Log in to sync across devices</div>
             <div className="text-ink-tertiary text-caption mt-0.5">
               Your subscription tier + bet history stay anonymous until you log in.
             </div>
@@ -330,7 +329,7 @@ export default function PicksPage() {
         )}
         {mode === "backtest" && scored > 0 && (
           <span className="ml-auto inline-flex items-center gap-1.5 text-caption font-semibold px-3 py-1.5 rounded-full bg-gold/10 border border-gold/40 text-gold">
-            <span aria-hidden="true">🎯</span>
+            <span aria-hidden="true"><Target size={16} strokeWidth={2} aria-hidden="true" /></span>
             {correct}/{scored} correct
           </span>
         )}
@@ -443,7 +442,7 @@ export default function PicksPage() {
           {/* Paywall CTA */}
           {nextTierUp && picks.length >= tierLimit && (
             <div className="relative overflow-hidden rounded-3xl border-2 border-dashed border-ng-green/40 bg-gradient-glow p-6 text-center space-y-3 animate-slide-up">
-              <div className="text-3xl">🔒</div>
+              <div className="text-3xl"><Lock size={16} strokeWidth={2} aria-hidden="true" /></div>
               <div className="font-display text-h2 font-bold text-ink-primary">
                 {nextTierUp.picks - tierLimit} more picks unlocked with {nextTierUp.label}
               </div>

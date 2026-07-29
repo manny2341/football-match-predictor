@@ -10,7 +10,7 @@
  *   2. Contextual — mounted inside a modal from a pick card; matchContext
  *      is preloaded so the model calls form + h2h tools right away.
  */
-import { Check, ChevronDown } from "lucide-react";
+import { Bot, Check, ChevronDown, Gem, MessageCircle } from "lucide-react";
 import { useState, useRef, useEffect, type FormEvent } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
@@ -47,7 +47,7 @@ interface CoachChatProps {
  *  users know they can chat in either. */
 const PROMPT_CATEGORIES: { icon: string; title: string; prompts: string[] }[] = [
   {
-    icon: "📈",
+    icon: "",
     title: "Team form",
     prompts: [
       "How is Arsenal playing lately?",
@@ -56,7 +56,7 @@ const PROMPT_CATEGORIES: { icon: string; title: string; prompts: string[] }[] = 
     ],
   },
   {
-    icon: "⚔️",
+    icon: "⚔",
     title: "Head-to-head",
     prompts: [
       "Chelsea vs Arsenal — who owns the H2H?",
@@ -65,7 +65,7 @@ const PROMPT_CATEGORIES: { icon: string; title: string; prompts: string[] }[] = 
     ],
   },
   {
-    icon: "💡",
+    icon: "",
     title: "Betting help",
     prompts: [
       "Give me the safest EPL pick this weekend",
@@ -259,7 +259,7 @@ export function CoachChat({
     if (!text) return;
     try {
       await navigator.clipboard.writeText(
-        `🤖 BankerAI Coach says:\n\n${text}\n\n— via bankerai.ng`,
+        ` BankerAI Coach says:\n\n${text}\n\n— via bankerai.ng`,
       );
       setCopiedId(message.id);
       setTimeout(() => setCopiedId(null), 2000);
@@ -271,7 +271,7 @@ export function CoachChat({
   if (!user) {
     return (
       <div className="card p-8 text-center space-y-3">
-        <div className="text-5xl">🤖</div>
+        <div className="text-5xl"><Bot size={16} strokeWidth={2} aria-hidden="true" /></div>
         <h2 className="font-display text-h2 font-bold">Log in to Ask the Coach</h2>
         <p className="text-ink-secondary text-body-sm max-w-md mx-auto leading-relaxed">
           The Coach is an AI football pundit that reads real form and head-to-head data before answering.
@@ -305,7 +305,7 @@ export function CoachChat({
                 </span>
               </>
             ) : (
-              <span className="text-caption text-gold font-bold uppercase tracking-widest">🤖 The Coach</span>
+              <span className="text-caption text-gold font-bold uppercase tracking-widest"><Bot size={16} strokeWidth={2} aria-hidden="true" /> The Coach</span>
             )}
             {quota && (() => {
               const left = Math.max(0, quota.coach_daily_limit - quota.coach_today);
@@ -354,9 +354,7 @@ export function CoachChat({
 
         {isBusy && messages.length > 0 && messages[messages.length - 1].role === "user" && (
           <div className="flex gap-2.5 sm:gap-3 animate-slide-up">
-            <div className="shrink-0 w-9 h-9 rounded-full bg-gradient-brand grid place-items-center shadow-glow-brand text-white text-base animate-pulse">
-              🤖
-            </div>
+            <div className="shrink-0 w-9 h-9 rounded-full bg-gradient-brand grid place-items-center shadow-glow-brand text-white text-base animate-pulse"><Bot size={16} strokeWidth={2} aria-hidden="true" /></div>
             <div className="flex-1 min-w-0 space-y-1.5">
               <div className="flex items-baseline gap-2">
                 <span className="text-caption font-bold text-ink-primary">The Coach</span>
@@ -381,7 +379,7 @@ export function CoachChat({
 
         {tierError && (
           <div className="bg-gradient-to-br from-gold/15 to-gold/5 border border-gold/40 rounded-lg p-4 space-y-2">
-            <div className="text-gold font-bold text-body-sm">💎 The Coach is a Silver+ perk</div>
+            <div className="text-gold font-bold text-body-sm"><Gem size={16} strokeWidth={2} aria-hidden="true" /> The Coach is a Silver+ perk</div>
             <div className="text-ink-secondary text-body-sm">
               Upgrade to unlock 10–110 questions per day, with priority answers on Diamond.
             </div>
@@ -445,7 +443,7 @@ export function CoachChat({
               : "bg-surface-base border border-outline-subtle text-ink-secondary hover:border-ng-green hover:text-ink-primary"
           }`}
         >
-          {recording ? "■" : "🎙️"}
+          {recording ? "■" : "🎙"}
         </button>
         <input
           value={input}
@@ -487,7 +485,7 @@ function EmptyState({
   if (matchContext?.home && starterPrompts?.length) {
     return (
       <div className="text-center py-6 space-y-4">
-        <div className="text-5xl">🤖</div>
+        <div className="text-5xl"><Bot size={16} strokeWidth={2} aria-hidden="true" /></div>
         <div>
           <div className="font-display font-bold text-body-lg text-ink-primary">Ask about this match</div>
           <div className="text-ink-tertiary text-body-sm mt-1">
@@ -513,7 +511,7 @@ function EmptyState({
   return (
     <div className="py-4 space-y-5">
       <div className="text-center space-y-2">
-        <div className="text-5xl">🤖</div>
+        <div className="text-5xl"><Bot size={16} strokeWidth={2} aria-hidden="true" /></div>
         <div className="font-display font-bold text-h2 text-ink-primary">Hey, I&apos;m The Coach</div>
         <div className="text-ink-secondary text-body-sm max-w-md mx-auto leading-relaxed">
           Ask me about team form, head-to-head history, or which pick to trust this weekend.
@@ -585,9 +583,7 @@ function MessageBubble({
   return (
     <div className="flex gap-2.5 sm:gap-3 animate-slide-up">
       {/* Avatar */}
-      <div className="shrink-0 w-9 h-9 rounded-full bg-gradient-brand grid place-items-center shadow-glow-brand text-white text-base">
-        🤖
-      </div>
+      <div className="shrink-0 w-9 h-9 rounded-full bg-gradient-brand grid place-items-center shadow-glow-brand text-white text-base"><Bot size={16} strokeWidth={2} aria-hidden="true" /></div>
 
       <div className="flex-1 min-w-0 space-y-1.5">
         {/* Header row: name + timestamp */}
@@ -626,15 +622,15 @@ function MessageBubble({
               className="text-caption text-ink-tertiary hover:text-ink-primary flex items-center gap-1 transition-colors"
               aria-label="Copy answer"
             >
-              {copied ? "✓ Copied" : "📋 Copy"}
+              {copied ? "Copied" : "Copy"}
             </button>
             <a
-              href={whatsappLink(`🤖 BankerAI Coach says:\n\n${shareText}\n\n— via bankerai.ng`)}
+              href={whatsappLink(` BankerAI Coach says:\n\n${shareText}\n\n— via bankerai.ng`)}
               target="_blank"
               rel="noopener noreferrer"
               className="text-caption text-ink-tertiary hover:text-ng-green-light flex items-center gap-1 transition-colors"
             >
-              💬 Share
+              <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Share
             </a>
           </div>
         )}

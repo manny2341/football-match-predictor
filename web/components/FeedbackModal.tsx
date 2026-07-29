@@ -1,5 +1,6 @@
 "use client";
 
+import { HeartHandshake, MessageCircle, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { api } from "@/lib/api";
@@ -29,15 +30,15 @@ const PAGE_OPTIONS = [
 // into upvoting leagues that had already shipped.
 const LEAGUE_OPTIONS = [
   { key: "NPFL",              label: "🇳🇬 NPFL (Nigerian Premier League)" },
-  { key: "UCL",               label: "🏆 UEFA Champions League (full)" },
-  { key: "UEL",               label: "🥈 UEFA Europa League (full)" },
-  { key: "AFCON",             label: "🌍 AFCON (Africa Cup of Nations)" },
-  { key: "CAF_CL",            label: "🌍 CAF Champions League" },
+  { key: "UCL",               label: "UEFA Champions League (full)" },
+  { key: "UEL",               label: "UEFA Europa League (full)" },
+  { key: "AFCON",             label: "AFCON (Africa Cup of Nations)" },
+  { key: "CAF_CL",            label: "CAF Champions League" },
   { key: "SAUDI",             label: "🇸🇦 Saudi Pro League" },
   { key: "CHINESE",           label: "🇨🇳 Chinese Super League" },
   { key: "AUSTRALIAN",        label: "🇦🇺 Australian A-League" },
   { key: "GREEK",             label: "🇬🇷 Greek Super League" },
-  { key: "WORLD_QUALIFIERS",  label: "🌐 World Cup qualifiers" },
+  { key: "WORLD_QUALIFIERS",  label: "World Cup qualifiers" },
 ];
 
 interface Answers {
@@ -195,7 +196,7 @@ export function FeedbackModal() {
           >
             {done ? (
               <div className="text-center py-6 space-y-3">
-                <div className="text-5xl">🙏</div>
+                <div className="text-5xl"><HeartHandshake size={16} strokeWidth={2} aria-hidden="true" /></div>
                 <div className="font-display text-h2 font-bold text-ink-primary">Feedback saved</div>
                 <div className="text-ink-secondary text-body-sm">
                   You just shaped the product. Thank you.
@@ -205,7 +206,7 @@ export function FeedbackModal() {
               <>
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <div className="text-caption text-ng-green-light font-bold tracking-widest uppercase">💬 SHARE YOUR FEEDBACK</div>
+                    <div className="text-caption text-ng-green-light font-bold tracking-widest uppercase"><MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> SHARE YOUR FEEDBACK</div>
                     <h2 className="font-display text-h2 font-bold text-ink-primary mt-1">
                       Help us make BankerAI better
                     </h2>
@@ -219,7 +220,7 @@ export function FeedbackModal() {
                     aria-label="Close"
                     disabled={submitting}
                   >
-                    ✕
+                    <X size={16} strokeWidth={2} aria-hidden="true" />
                   </button>
                 </div>
 
@@ -355,7 +356,7 @@ export function FeedbackModal() {
                     disabled={submitting}
                     className="bg-gradient-brand text-white font-semibold px-5 py-2.5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all disabled:opacity-60"
                   >
-                    {submitting ? "Sending…" : "Send feedback 🙏"}
+                    {submitting ? "Sending…" : "Send feedback"}
                   </button>
                 </div>
 

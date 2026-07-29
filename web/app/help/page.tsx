@@ -1,5 +1,7 @@
 "use client";
 
+import { BookOpen, Mail, MessageCircle, MessageSquare } from "lucide-react";
+
 import Link from "next/link";
 import { whatsappLink, SUPPORT_EMAIL, WA_TEMPLATES } from "@/lib/whatsapp";
 
@@ -34,7 +36,7 @@ export default function HelpPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-8">
       <div>
-        <h1 className="font-display text-3xl font-extrabold text-ink-primary">💬 Help Centre</h1>
+        <h1 className="font-display text-3xl font-extrabold text-ink-primary"><span className="inline-flex items-center gap-2.5"><MessageCircle size={26} strokeWidth={2} aria-hidden="true" className="text-ink-tertiary" />Help Centre</span></h1>
         <p className="text-ink-secondary text-body-sm mt-2">
           Answers to the questions we get every week. Can't find yours? Reach out below.
         </p>
@@ -45,9 +47,7 @@ export default function HelpPage() {
         href="/handbook"
         className="group flex items-center gap-4 p-4 rounded-2xl border border-gold/40 bg-gold/10 hover:bg-gold/20 active:scale-[0.99] transition-all min-h-[48px]"
       >
-        <span className="shrink-0 w-11 h-11 rounded-xl bg-gold/20 border border-gold/40 grid place-items-center text-2xl" aria-hidden="true">
-          📖
-        </span>
+        <span className="shrink-0 w-11 h-11 rounded-xl bg-gold/20 border border-gold/40 grid place-items-center text-2xl" aria-hidden="true"><BookOpen size={16} strokeWidth={2} aria-hidden="true" /></span>
         <span className="flex-1 min-w-0">
           <span className="block font-display font-bold text-ink-primary">BankerAI Handbook</span>
           <span className="block text-body-sm text-ink-secondary">
@@ -63,7 +63,7 @@ export default function HelpPage() {
           href={`mailto:${SUPPORT_EMAIL}`}
           className="flex items-center gap-2 p-3 rounded-xl bg-info/10 border border-info/30 text-info font-semibold hover:bg-info/20 active:scale-[0.98] transition-all min-h-[48px]"
         >
-          <span>✉️</span> Email us
+          <span><Mail size={16} strokeWidth={2} aria-hidden="true" /></span> Email us
         </a>
         <a
           href={whatsappLink(WA_TEMPLATES.general)}
@@ -71,7 +71,7 @@ export default function HelpPage() {
           rel="noopener noreferrer"
           className="flex items-center gap-2 p-3 rounded-xl bg-ng-green/15 border border-ng-green/40 text-ng-green-light font-semibold hover:bg-ng-green/25 active:scale-[0.98] transition-all min-h-[48px]"
         >
-          <span>💬</span> WhatsApp
+          <span><MessageCircle size={16} strokeWidth={2} aria-hidden="true" /></span> WhatsApp
         </a>
         <button
           onClick={() => {
@@ -81,7 +81,7 @@ export default function HelpPage() {
           }}
           className="flex items-center gap-2 p-3 rounded-xl bg-gold/10 border border-gold/40 text-gold font-semibold hover:bg-gold/20 active:scale-[0.98] transition-all min-h-[48px]"
         >
-          <span>💭</span> Live Chat
+          <span><MessageSquare size={16} strokeWidth={2} aria-hidden="true" /></span> Live Chat
         </button>
       </div>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertTriangle, BarChart3, Goal, Lock, Stethoscope } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api, PredictLimitReachedError, type League, type Prediction,
@@ -232,7 +233,7 @@ export default function PredictPage() {
       {/* Free-tier limit reached — paywall overlay */}
       {limitInfo && (
         <div className="mt-6 card p-8 border-2 border-dashed border-ng-green/40 bg-gradient-glow text-center space-y-4 animate-slide-up">
-          <div className="text-5xl">🔒</div>
+          <div className="text-5xl"><Lock size={16} strokeWidth={2} aria-hidden="true" /></div>
           <h2 className="font-display text-h1 font-bold text-ink-primary">
             You've used all {limitInfo.daily_limit} free prediction{limitInfo.daily_limit === 1 ? "" : "s"} today
           </h2>
@@ -265,7 +266,7 @@ export default function PredictPage() {
         <div className="mt-6 space-y-6">
           {pred.is_sample && (
             <div className="bg-gold/10 border border-gold/40 text-gold text-sm px-4 py-3 rounded-lg">
-              ⚠️ <b>Sample prediction</b> — no cached data for{" "}
+              <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" /> <b>Sample prediction</b> — no cached data for{" "}
               <b>{pred.home}</b> vs <b>{pred.away}</b> right now. These numbers
               are illustrative. Try a different matchup for a real prediction.
             </div>
@@ -320,7 +321,7 @@ export default function PredictPage() {
           {/* --- EPL-only: injuries + goalscorers ------------------------ */}
           {injuries && (injuries.home.length > 0 || injuries.away.length > 0) && (
             <section>
-              <h3 className="text-lg font-semibold mb-2">🏥 Injury &amp; suspension watch</h3>
+              <h3 className="text-lg font-semibold mb-2"><Stethoscope size={16} strokeWidth={2} aria-hidden="true" /> Injury &amp; suspension watch</h3>
               <div className="grid md:grid-cols-2 gap-3">
                 <InjuryList title={pred.home} list={injuries.home} />
                 <InjuryList title={pred.away} list={injuries.away} />
@@ -334,7 +335,7 @@ export default function PredictPage() {
 
           {scorers && (scorers.home.length > 0 || scorers.away.length > 0) && (
             <section>
-              <h3 className="text-lg font-semibold mb-2">⚽ Anytime goalscorer probability</h3>
+              <h3 className="text-lg font-semibold mb-2"><Goal size={16} strokeWidth={2} aria-hidden="true" /> Anytime goalscorer probability</h3>
               <div className="grid md:grid-cols-2 gap-3">
                 <ScorerList title={pred.home} list={scorers.home} />
                 <ScorerList title={pred.away} list={scorers.away} />
@@ -349,7 +350,7 @@ export default function PredictPage() {
           {/* Full market list — Silver+ only. Free tier gets a locked teaser. */}
           {pred.markets_locked ? (
             <section className="card p-8 border-2 border-dashed border-ng-green/40 bg-gradient-glow text-center space-y-3 animate-slide-up">
-              <div className="text-4xl">🔒</div>
+              <div className="text-4xl"><Lock size={16} strokeWidth={2} aria-hidden="true" /></div>
               <div className="font-display text-h2 font-bold text-ink-primary">
                 40+ markets unlocked with Silver
               </div>
@@ -383,7 +384,7 @@ function MarketGrid({ pred }: { pred: Prediction }) {
 
   return (
     <div className="space-y-3">
-      <h3 className="text-lg font-semibold">📊 All markets · confidence &amp; fair odds</h3>
+      <h3 className="text-lg font-semibold"><BarChart3 size={16} strokeWidth={2} aria-hidden="true" /> All markets · confidence &amp; fair odds</h3>
 
       <MarketSection title="1X2 · Full time"
         options={[

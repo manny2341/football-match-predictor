@@ -1,5 +1,6 @@
 "use client";
 
+import { Bell, Mail, MessageCircle, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSession } from "@/lib/useSession";
@@ -7,10 +8,10 @@ import { whatsappLink, WA_TEMPLATES } from "@/lib/whatsapp";
 
 type Channel = "whatsapp" | "email" | "push";
 
-const CHANNELS: { key: Channel; label: string; desc: string; emoji: string; ready: boolean }[] = [
-  { key: "whatsapp", label: "WhatsApp match reminders", desc: "Get today's picks + kickoff nudges on WhatsApp.", emoji: "💬", ready: true },
-  { key: "email",    label: "Weekly recap email",         desc: "Every Sunday: hit rate, winners, and the week ahead.", emoji: "✉️", ready: false },
-  { key: "push",     label: "Push notifications",         desc: "Native alerts for high-confidence picks and Coach replies.", emoji: "🔔", ready: false },
+const CHANNELS: { key: Channel; label: string; desc: string; icon: LucideIcon; ready: boolean }[] = [
+  { key: "whatsapp", label: "WhatsApp match reminders", desc: "Get today's picks + kickoff nudges on WhatsApp.", icon: MessageCircle, ready: true },
+  { key: "email",    label: "Weekly recap email",         desc: "Every Sunday: hit rate, winners, and the week ahead.", icon: Mail, ready: false },
+  { key: "push",     label: "Push notifications",         desc: "Native alerts for high-confidence picks and Coach replies.", icon: Bell, ready: false },
 ];
 
 export default function NotificationsPage() {
@@ -32,7 +33,7 @@ export default function NotificationsPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-8">
       <div>
-        <h1 className="font-display text-3xl font-extrabold text-ink-primary">🔔 Notifications</h1>
+        <h1 className="font-display text-3xl font-extrabold text-ink-primary"><Bell size={16} strokeWidth={2} aria-hidden="true" /> Notifications</h1>
         <p className="text-ink-secondary text-body-sm mt-2">
           Choose how you want BankerAI to reach you. All channels are opt-in — we never spam.
         </p>
@@ -45,7 +46,7 @@ export default function NotificationsPage() {
             className="flex items-center gap-4 p-4 rounded-2xl border border-outline-subtle bg-surface-base/60 backdrop-blur-sm"
           >
             <div className="shrink-0 w-11 h-11 rounded-xl bg-surface-hover border border-outline-subtle grid place-items-center text-lg">
-              <span aria-hidden="true">{c.emoji}</span>
+              <c.icon size={16} strokeWidth={2} aria-hidden="true" className="shrink-0" />
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
@@ -85,7 +86,7 @@ export default function NotificationsPage() {
           rel="noopener noreferrer"
           className="inline-flex mt-3 items-center gap-2 bg-ng-green text-white font-semibold px-4 py-2.5 rounded-xl hover:brightness-110 active:scale-[0.98] transition-all"
         >
-          💬 Open WhatsApp
+          <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Open WhatsApp
         </a>
       </div>
 

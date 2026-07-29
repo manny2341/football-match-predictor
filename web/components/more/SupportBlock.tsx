@@ -1,5 +1,6 @@
 "use client";
 
+import { Mail, MessageCircle, MessageSquare } from "lucide-react";
 import { whatsappLink, SUPPORT_EMAIL, WA_TEMPLATES } from "@/lib/whatsapp";
 
 interface Props {
@@ -25,7 +26,7 @@ export function SupportBlock({ onLiveChat }: Props) {
           href={`mailto:${SUPPORT_EMAIL}`}
           className={`${BASE} bg-info/8 border-info/30 text-info hover:bg-info/15`}
         >
-          <span aria-hidden="true">✉️</span>
+          <span aria-hidden="true"><Mail size={16} strokeWidth={2} aria-hidden="true" /></span>
           <span>Email</span>
         </a>
         <a
@@ -34,14 +35,14 @@ export function SupportBlock({ onLiveChat }: Props) {
           rel="noopener noreferrer"
           className={`${BASE} bg-ng-green/10 border-ng-green/40 text-ng-green-light hover:bg-ng-green/20`}
         >
-          <span aria-hidden="true">💬</span>
+          <span aria-hidden="true"><MessageCircle size={16} strokeWidth={2} aria-hidden="true" /></span>
           <span>WhatsApp</span>
         </a>
         <button
           onClick={onLiveChat}
           className={`${BASE} bg-gold/10 border-gold/40 text-gold hover:bg-gold/20 w-full`}
         >
-          <span aria-hidden="true">💭</span>
+          <span aria-hidden="true"><MessageSquare size={16} strokeWidth={2} aria-hidden="true" /></span>
           <span>Live Chat</span>
         </button>
       </div>

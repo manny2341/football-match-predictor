@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
 /**
  * /subscribe/crypto/[payment_id] — USDT-TRC20 payment landing page.
  *
@@ -100,7 +101,7 @@ export default function CryptoPaymentPage() {
     return (
       <div className="max-w-md mx-auto px-4 py-12">
         <div className="card p-8 text-center space-y-4 border-ng-green/50">
-          <div className="text-6xl">✅</div>
+          <div className="text-6xl"><CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" /></div>
           <h1 className="font-display text-h1 font-bold text-ink-primary">Payment confirmed</h1>
           <p className="text-ink-secondary text-body-sm">
             Your <b className="text-ink-primary">{status.tier}</b> tier is active. Redirecting to your account…
@@ -151,7 +152,7 @@ export default function CryptoPaymentPage() {
                 onClick={() => copyToClipboard(address, "addr")}
                 className="bg-surface-base border border-outline-subtle hover:border-ng-green text-ink-primary text-body-sm font-semibold px-3 py-2 rounded-md transition-colors shrink-0"
               >
-                {copied === "addr" ? "✓" : "📋"}
+                {copied === "addr" ? "" : ""}
               </button>
             </div>
           </div>
@@ -169,7 +170,7 @@ export default function CryptoPaymentPage() {
               onClick={() => copyToClipboard(status.expected_amount.toFixed(2), "amount")}
               className="bg-surface-base border border-outline-subtle hover:border-ng-green text-ink-primary text-body-sm font-semibold px-3 py-2 rounded-md transition-colors shrink-0"
             >
-              {copied === "amount" ? "✓" : "📋"}
+              {copied === "amount" ? "" : ""}
             </button>
           </div>
         </div>
@@ -206,7 +207,7 @@ export default function CryptoPaymentPage() {
         )}
 
         <div className="pt-4 border-t border-outline-subtle text-caption text-ink-tertiary leading-relaxed">
-          ⚠️ <b>Send USDT on the TRON (TRC-20) network only.</b> Other networks
+          <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" /> <b>Send USDT on the TRON (TRC-20) network only.</b> Other networks
           (ERC-20, BEP-20, Solana) will not be credited. Underpayment stays
           pending — you can top up with a second transaction.
           <div className="mt-3">

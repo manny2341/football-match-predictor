@@ -1,5 +1,6 @@
 "use client";
 
+import { Clock, Frown, PartyPopper } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -70,7 +71,7 @@ function Inner() {
     return (
       <div className="max-w-md mx-auto px-4 py-16 text-center">
         <div className="card p-8 space-y-4">
-          <div className="text-4xl animate-pulse">🕰️</div>
+          <div className="text-4xl animate-pulse"><Clock size={16} strokeWidth={2} aria-hidden="true" /></div>
           <h1 className="font-display text-h2 font-bold text-ink-primary">Confirming payment…</h1>
           <p className="text-ink-secondary text-body-sm">Talking to Paystack. This takes ~2 seconds.</p>
         </div>
@@ -83,7 +84,7 @@ function Inner() {
     return (
       <div className="max-w-md mx-auto px-4 py-12">
         <div className="card p-8 space-y-4 text-center">
-          <div className="text-5xl">🎉</div>
+          <div className="text-5xl"><PartyPopper size={16} strokeWidth={2} aria-hidden="true" /></div>
           <h1 className="font-display text-h1 font-bold text-ink-primary">
             You're now {tier?.label || state.tier}
           </h1>
@@ -131,7 +132,7 @@ function Inner() {
   return (
     <div className="max-w-md mx-auto px-4 py-12">
       <div className="card p-8 space-y-4 text-center border-danger/40">
-        <div className="text-5xl">😕</div>
+        <div className="text-5xl"><Frown size={16} strokeWidth={2} aria-hidden="true" /></div>
         <h1 className="font-display text-h1 font-bold text-ink-primary">Payment didn't go through</h1>
         <p className="text-ink-secondary text-body-sm">{state.msg}</p>
         <div className="pt-4 flex flex-col gap-2">

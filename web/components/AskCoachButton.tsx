@@ -1,5 +1,6 @@
 "use client";
 
+import { Bot } from "lucide-react";
 /**
  * Contextual entry point for "Ask the Coach". Sits on any pick card / slip
  * leg — clicking opens a modal with a chat preloaded with that match's
@@ -10,7 +11,7 @@ import { CoachChat, type MatchContext } from "./CoachChat";
 
 interface AskCoachButtonProps {
   matchContext: MatchContext;
-  /** Compact = icon-only chip, full = "🤖 Ask about this pick". */
+  /** Compact = icon-only chip, full = "Ask about this pick". */
   variant?: "compact" | "full";
 }
 
@@ -60,7 +61,7 @@ export function AskCoachButton({ matchContext, variant = "compact" }: AskCoachBu
             : "bg-gradient-brand text-white font-semibold px-3 py-1.5 rounded-md text-body-sm hover:brightness-110 transition-all"
         }
       >
-        🤖 Ask the Coach
+        <Bot size={16} strokeWidth={2} aria-hidden="true" /> Ask the Coach
       </button>
 
       {open && (
@@ -74,7 +75,7 @@ export function AskCoachButton({ matchContext, variant = "compact" }: AskCoachBu
           >
             <div className="flex items-center justify-between px-4 py-3 border-b border-outline-subtle">
               <div>
-                <div className="text-caption text-ng-green-light font-bold tracking-widest uppercase">🤖 THE COACH</div>
+                <div className="text-caption text-ng-green-light font-bold tracking-widest uppercase"><Bot size={16} strokeWidth={2} aria-hidden="true" /> THE COACH</div>
                 {matchContext.home && matchContext.away && (
                   <div className="text-ink-primary font-semibold text-body-sm">
                     {matchContext.home} vs {matchContext.away}

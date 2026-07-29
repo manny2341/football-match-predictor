@@ -1,5 +1,6 @@
 "use client";
 
+import { Smartphone, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 /**
@@ -103,7 +104,7 @@ export function PWAInstallPrompt() {
                 onClick={install}
                 className="bg-gradient-brand text-white font-semibold px-4 py-2 rounded-lg shadow-glow-brand hover:brightness-110 transition-all text-body-sm"
               >
-                📲 Install
+                <Smartphone size={16} strokeWidth={2} aria-hidden="true" /> Install
               </button>
             ) : null}
             <button
@@ -119,7 +120,7 @@ export function PWAInstallPrompt() {
           aria-label="Dismiss"
           className="text-ink-tertiary hover:text-ink-primary text-xl leading-none -mt-1"
         >
-          ✕
+          <X size={16} strokeWidth={2} aria-hidden="true" />
         </button>
       </div>
     </div>

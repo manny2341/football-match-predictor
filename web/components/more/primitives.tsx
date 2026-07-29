@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { NavBadge } from "@/lib/nav";
 
@@ -43,16 +44,19 @@ const TILE_HUE: Record<"violet" | "cyan" | "gold" | "green", string> = {
   green:  "bg-ng-green/12 border-ng-green/30 group-hover:bg-ng-green/20 group-hover:border-ng-green/50",
 };
 
+/** Icon tile. Takes a Lucide component, not an emoji: an SVG inherits
+ *  currentColor so the tile's hue actually tints the glyph, and it renders
+ *  identically on every platform. */
 export function IconTile({
-  emoji, hue = "violet", size = 44,
-}: { emoji: string; hue?: keyof typeof TILE_HUE; size?: number }) {
+  icon: Icon, hue = "violet", size = 44,
+}: { icon: LucideIcon; hue?: keyof typeof TILE_HUE; size?: number }) {
   return (
     <div
-      className={`shrink-0 rounded-2xl border grid place-items-center text-lg transition-colors duration-200 ${TILE_HUE[hue]}`}
+      className={`shrink-0 rounded-2xl border grid place-items-center transition-colors duration-200 ${TILE_HUE[hue]}`}
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
-      {emoji}
+      <Icon size={Math.round(size * 0.42)} strokeWidth={2} />
     </div>
   );
 }

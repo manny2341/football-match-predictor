@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertTriangle, Calendar, Gem, Lightbulb, Lock, MessageCircle, Moon, Settings, Ticket } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api, type Pick } from "@/lib/api";
@@ -26,9 +27,9 @@ const LEG_OPTIONS = [2, 3, 5, 7, 10];
 type TabKey = RiskTolerance | "mega";
 
 const TIER_META: { key: RiskTolerance; label: string; emoji: string; desc: string }[] = [
-  { key: "aggressive", label: "Go big",   emoji: "🚀", desc: "20-100x payouts. High risk, high reward." },
-  { key: "balanced",   label: "Balanced", emoji: "⚖️", desc: "5-20x payouts. Solid picks, decent odds." },
-  { key: "safe",       label: "Safest",   emoji: "🔒", desc: "1.5-4x payouts. Highest-probability legs only, minimal risk." },
+  { key: "aggressive", label: "Go big",   emoji: "", desc: "20-100x payouts. High risk, high reward." },
+  { key: "balanced",   label: "Balanced", emoji: "", desc: "5-20x payouts. Solid picks, decent odds." },
+  { key: "safe",       label: "Safest",   emoji: "", desc: "1.5-4x payouts. Highest-probability legs only, minimal risk." },
 ];
 
 export default function AccumulatorPage() {
@@ -142,9 +143,7 @@ export default function AccumulatorPage() {
         <div className="absolute -top-16 -right-12 w-52 h-52 rounded-full bg-gold opacity-15 blur-3xl pointer-events-none" aria-hidden="true" />
         <div className="absolute -bottom-20 -left-10 w-52 h-52 rounded-full bg-ng-green opacity-10 blur-3xl pointer-events-none" aria-hidden="true" />
         <div className="relative flex items-start gap-4">
-          <div className="shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-300 via-gold to-amber-500 grid place-items-center text-white text-2xl shadow-glow-gold">
-            🎫
-          </div>
+          <div className="shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-300 via-gold to-amber-500 grid place-items-center text-white text-2xl shadow-glow-gold"><Ticket size={16} strokeWidth={2} aria-hidden="true" /></div>
           <div className="flex-1 min-w-0">
             <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-gold/40 bg-gold/15 text-gold text-[10px] font-bold uppercase tracking-widest mb-1.5">
               Naija-first · 5 slips per tier
@@ -172,7 +171,7 @@ export default function AccumulatorPage() {
       {pool.length > 0 && (
         <section className="card p-4">
           <div className="text-caption text-ink-tertiary mb-2 font-semibold uppercase tracking-widest">
-            📅 When are you betting?
+            <Calendar size={16} strokeWidth={2} aria-hidden="true" /> When are you betting?
           </div>
           <FixtureDateFilter
             value={dateFilter}
@@ -255,7 +254,7 @@ export default function AccumulatorPage() {
           + Dream Payout + copy-to-clipboard actions are locked. */}
       {isLocked && (
         <section className="card p-8 border-2 border-dashed border-ng-green/50 bg-gradient-glow text-center space-y-4">
-          <div className="text-6xl">🔒</div>
+          <div className="text-6xl"><Lock size={16} strokeWidth={2} aria-hidden="true" /></div>
           <h2 className="font-display text-h1 font-bold text-ink-primary">
             {isAnonymous ? "Sign in to build accumulators" : "Upgrade to unlock the builder"}
           </h2>
@@ -309,9 +308,7 @@ export default function AccumulatorPage() {
               <span
                 className="shrink-0 w-6 h-6 rounded-lg bg-info/15 border border-info/30 grid place-items-center text-info text-caption font-bold"
                 aria-hidden="true"
-              >
-                💡
-              </span>
+              ><Lightbulb size={16} strokeWidth={2} aria-hidden="true" /></span>
               <div className="text-caption text-ink-secondary leading-relaxed">
                 <b className="text-info">Smart tradeoff:</b>{" "}
                 {smartHint.current}. Try{" "}
@@ -396,7 +393,7 @@ export default function AccumulatorPage() {
       {!loading && totalSlips === 0 && pool.length > 0 && (
         <div className="card p-6 border-gold/40 space-y-3">
           <div className="text-gold font-bold text-body">
-            ⚠️ Couldn't build a {numLegs}-leg slip
+            <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" /> Couldn't build a {numLegs}-leg slip
           </div>
           <div className="text-ink-secondary text-body-sm leading-relaxed">
             {filteredPool.length < numLegs ? (
@@ -479,7 +476,7 @@ export default function AccumulatorPage() {
                 : "bg-surface-base border-gold/40 text-gold hover:border-gold"
             }`}
           >
-            💎 Mega
+            <Gem size={16} strokeWidth={2} aria-hidden="true" /> Mega
             <span className={`ml-2 text-caption ${activeTab === "mega" ? "text-surface-base/70" : "text-gold/70"}`}>
               Diamond only
             </span>
@@ -494,7 +491,7 @@ export default function AccumulatorPage() {
       )}
       {activeTab === "mega" && (
         <div className="text-caption text-gold -mt-4">
-          🌙 Diamond-only Dream Payout Builder · pick how much you want to win, we back-solve the slip.
+          <Moon size={16} strokeWidth={2} aria-hidden="true" /> Diamond-only Dream Payout Builder · pick how much you want to win, we back-solve the slip.
         </div>
       )}
 
@@ -640,7 +637,7 @@ export default function AccumulatorPage() {
                 onClick={() => copyToClipboard(slip, `slip-${i}`)}
                 className="bg-gradient-brand hover:brightness-110 px-4 py-2 rounded-md text-body-sm font-semibold text-white transition-all"
               >
-                {copied === `slip-${i}` ? "✓ Copied" : "📋 Copy for WhatsApp"}
+                {copied === `slip-${i}` ? "Copied" : "Copy for WhatsApp"}
               </button>
               <a
                 href={`https://wa.me/?text=${encodeURIComponent(formatSlipForShare(slip))}`}
@@ -648,7 +645,7 @@ export default function AccumulatorPage() {
                 rel="noopener noreferrer"
                 className="bg-surface-base border border-outline-subtle hover:border-ng-green px-4 py-2 rounded-md text-body-sm font-semibold text-ink-primary transition-colors"
               >
-                💬 Share on WhatsApp
+                <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Share on WhatsApp
               </a>
               <SlipAuditButton legs={slip.legs} totalOdds={slip.total_odds} stake={stake} />
             </div>
@@ -661,7 +658,7 @@ export default function AccumulatorPage() {
           Not financial advice · 18+ · Play responsibly.
           <div className="mt-4">
             <Link href="/settings" className="text-ng-green-light hover:underline">
-              ⚙ Change your risk profile / favourite leagues
+              <Settings size={16} strokeWidth={2} aria-hidden="true" /> Change your risk profile / favourite leagues
             </Link>
           </div>
         </div>
@@ -779,7 +776,7 @@ function MegaSection({
   if (!isLoggedIn) {
     return (
       <div className="card p-8 border-2 border-dashed border-gold/50 bg-gradient-glow text-center space-y-3 animate-slide-up">
-        <div className="text-5xl">💎</div>
+        <div className="text-5xl"><Gem size={16} strokeWidth={2} aria-hidden="true" /></div>
         <h2 className="font-display text-h1 font-bold text-ink-primary">Log in to unlock Mega slips</h2>
         <p className="text-ink-secondary text-body-sm max-w-md mx-auto">
           Mega Accumulators are a Diamond-tier feature. Log in first, then subscribe to Diamond for 5-50 leg moonshot slips targeting ₦100k+ payouts.
@@ -800,7 +797,7 @@ function MegaSection({
   if (!isDiamond) {
     return (
       <div className="card p-8 border-2 border-dashed border-gold/50 bg-gradient-glow text-center space-y-3 animate-slide-up">
-        <div className="text-5xl">💎</div>
+        <div className="text-5xl"><Gem size={16} strokeWidth={2} aria-hidden="true" /></div>
         <h2 className="font-display text-h1 font-bold text-ink-primary">Mega Accumulator · Diamond only</h2>
         <p className="text-ink-secondary text-body-sm max-w-md mx-auto">
           5–50 leg moonshot slips targeting <b className="text-ink-primary">₦100,000+ total odds</b>.
@@ -830,7 +827,7 @@ function MegaSection({
     <div className="space-y-6">
       <section className="card p-6 border-gold/40 space-y-5">
         <div>
-          <div className="text-caption text-gold font-bold tracking-widest uppercase mb-1">💎 DREAM PAYOUT BUILDER</div>
+          <div className="text-caption text-gold font-bold tracking-widest uppercase mb-1"><Gem size={16} strokeWidth={2} aria-hidden="true" /> DREAM PAYOUT BUILDER</div>
           <p className="text-ink-secondary text-body-sm">
             How much do you want to win? Pick a payout — we&apos;ll back-solve the leg count and selections needed to hit it.
           </p>
@@ -924,7 +921,7 @@ function MegaSection({
           <div className="flex flex-wrap justify-between items-baseline gap-3">
             <div>
               <div className="text-caption text-gold uppercase tracking-widest font-bold">
-                💎 Option {idx + 1} · {slip.legs.length} legs
+                <Gem size={16} strokeWidth={2} aria-hidden="true" /> Option {idx + 1} · {slip.legs.length} legs
               </div>
               <div className="font-display text-h1 font-bold mt-1 tabular-nums text-gold">
                 {slip.total_odds.toFixed(2)}
@@ -947,7 +944,7 @@ function MegaSection({
             />
             <Chip
               label={`Hits ₦${payout >= 1_000_000 ? `${(payout / 1_000_000).toFixed(0)}M` : `${(payout / 1000).toFixed(0)}k`} target`}
-              value={slip.meets_target ? "✅ Yes" : "⚠️ Close"}
+              value={slip.meets_target ? "Yes" : "Close"}
               highlight={slip.meets_target}
               negative={!slip.meets_target}
             />
@@ -1004,7 +1001,7 @@ function MegaSection({
               onClick={() => copyMega(slip, idx)}
               className="bg-gradient-premium text-surface-base font-bold px-4 py-2 rounded-md text-body-sm shadow-glow-gold hover:brightness-110 transition-all"
             >
-              {copiedIdx === idx ? "✓ Copied" : "📋 Copy for WhatsApp"}
+              {copiedIdx === idx ? "Copied" : "Copy for WhatsApp"}
             </button>
             <a
               href={`https://wa.me/?text=${encodeURIComponent(formatMegaSlipForShare(slip, stake))}`}
@@ -1012,7 +1009,7 @@ function MegaSection({
               rel="noopener noreferrer"
               className="bg-surface-base border border-outline-strong hover:border-gold text-ink-primary px-4 py-2 rounded-md text-body-sm font-semibold transition-colors"
             >
-              💬 Share on WhatsApp
+              <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Share on WhatsApp
             </a>
             <SlipAuditButton legs={slip.legs} totalOdds={slip.total_odds} stake={stake} />
           </div>
@@ -1022,7 +1019,7 @@ function MegaSection({
 
       {slips.length > 0 && (
         <div className="text-caption text-ink-tertiary text-center pt-2">
-          ⚠️ Dream Payout slips are intentionally low-probability, high-payout. Stake only what you can lose comfortably.
+          <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" /> Dream Payout slips are intentionally low-probability, high-payout. Stake only what you can lose comfortably.
         </div>
       )}
     </div>

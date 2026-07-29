@@ -1,5 +1,6 @@
 "use client";
 
+import { Gem } from "lucide-react";
 import { useEffect, useState } from "react";
 
 /**
@@ -63,7 +64,7 @@ export function Top5DailyPanel() {
     <section className="rounded-2xl border border-cyan-300/25 bg-gradient-to-b from-cyan-300/[0.06] to-transparent p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-display text-h3 font-bold text-ink-primary">
-          💎 Top {d.top_n} daily — last {d.window_days} days
+          <Gem size={16} strokeWidth={2} aria-hidden="true" /> Top {d.top_n} daily — last {d.window_days} days
         </h2>
         <span className="text-caption text-ink-tertiary">
           {d.from} → {d.to}

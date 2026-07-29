@@ -1,5 +1,6 @@
 "use client";
 
+import { Radio } from "lucide-react";
 /**
  * "Which leagues are live right now" banner.
  *
@@ -52,7 +53,7 @@ export function LiveLeaguesBanner() {
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
           <div className="text-caption font-bold text-ng-green-light uppercase tracking-widest mb-1">
-            📡 Live coverage · {data.live_count} of {data.total_count} leagues
+            <Radio size={16} strokeWidth={2} aria-hidden="true" /> Live coverage · {data.live_count} of {data.total_count} leagues
           </div>
           <div className="text-body-sm text-ink-primary leading-relaxed">
             <b>Real scheduled fixtures live for:</b>{" "}

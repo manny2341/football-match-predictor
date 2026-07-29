@@ -1,5 +1,6 @@
 "use client";
 
+import { Bot } from "lucide-react";
 import { useState } from "react";
 import type { EnrichedReason } from "@/lib/reasons";
 
@@ -25,7 +26,7 @@ export function AIInsightPanel({ reasons, personalTag }: Props) {
           className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-info/15 border border-info/40 text-info text-[10px] font-bold uppercase tracking-widest"
           aria-hidden="true"
         >
-          🤖 AI Insight
+          <Bot size={16} strokeWidth={2} aria-hidden="true" /> AI Insight
         </span>
         {personalTag && (
           <span className="text-caption text-ink-tertiary truncate">{personalTag}</span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { BookOpen, Gem, Gift, MessageCircle, Satellite, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -33,17 +34,17 @@ const TIER_HERO: Record<DashboardTier, {
   premium: boolean;
 }> = {
   waitlist: {
-    emoji: "🌱", displayLabel: "Free Account", premium: false,
+    emoji: "", displayLabel: "Free Account", premium: false,
     benefits: ["3 free predictions per day", "Community WhatsApp channel", "Basic dashboard"],
     toolkitTitle: "Your toolkit",
   },
   free: {
-    emoji: "🌱", displayLabel: "Free Account", premium: false,
+    emoji: "", displayLabel: "Free Account", premium: false,
     benefits: ["3 free predictions per day", "Community WhatsApp channel", "Basic dashboard"],
     toolkitTitle: "Your toolkit",
   },
   silver: {
-    emoji: "🥈", displayLabel: "Silver Membership", premium: false,
+    emoji: "", displayLabel: "Silver Membership", premium: false,
     benefits: [
       "10 picks per day", "All 40+ markets", "Unlimited predictions",
       "WhatsApp VIP group", "No ads",
@@ -51,7 +52,7 @@ const TIER_HERO: Record<DashboardTier, {
     toolkitTitle: "Silver toolkit",
   },
   gold: {
-    emoji: "🥇", displayLabel: "Gold Membership", premium: false,
+    emoji: "", displayLabel: "Gold Membership", premium: false,
     benefits: [
       "25 picks per day", "Booking codes", "Accumulator builder",
       "Telegram VIP", "Odds alerts", "Priority WhatsApp",
@@ -59,13 +60,13 @@ const TIER_HERO: Record<DashboardTier, {
     toolkitTitle: "Gold toolkit",
   },
   diamond: {
-    emoji: "💎", displayLabel: "Diamond Membership", premium: true,
+    emoji: "", displayLabel: "Diamond Membership", premium: true,
     benefits: [
       "Dream Payout Builder", "Monthly 1-on-1 strategy call",
       "Monthly review credit", "VIP AI Coach", "Priority support",
       "Private WhatsApp access",
     ],
-    toolkitTitle: "💎 VIP Toolkit",
+    toolkitTitle: "VIP Toolkit",
   },
 };
 
@@ -176,7 +177,7 @@ export default function AccountPage() {
   if (meState === "error") {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-4">
-        <div className="text-3xl">🛰️</div>
+        <div className="text-3xl"><Satellite size={16} strokeWidth={2} aria-hidden="true" /></div>
         <div className="font-display text-h2 font-bold text-ink-primary">
           We couldn't reach your account
         </div>
@@ -283,9 +284,7 @@ export default function AccountPage() {
           using the product with no idea how picks are chosen. */}
       {showWelcome && (
         <div className="relative flex items-start gap-4 p-4 rounded-2xl border border-gold/40 bg-gold/10">
-          <span className="shrink-0 w-11 h-11 rounded-xl bg-gold/20 border border-gold/40 grid place-items-center text-2xl" aria-hidden="true">
-            📖
-          </span>
+          <span className="shrink-0 w-11 h-11 rounded-xl bg-gold/20 border border-gold/40 grid place-items-center text-2xl" aria-hidden="true"><BookOpen size={16} strokeWidth={2} aria-hidden="true" /></span>
           <div className="flex-1 min-w-0 pr-6">
             <div className="font-display font-bold text-ink-primary">
               New here? Start with the handbook
@@ -307,7 +306,7 @@ export default function AccountPage() {
             aria-label="Dismiss handbook tip"
             className="absolute top-3 right-3 w-8 h-8 grid place-items-center rounded-lg text-ink-tertiary hover:text-ink-primary hover:bg-surface-hover active:scale-95 transition-all"
           >
-            ✕
+            <X size={16} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
       )}
@@ -391,7 +390,7 @@ export default function AccountPage() {
       {myCode && (
         <section className="rounded-2xl border border-ng-green/30 bg-surface-raised/60 backdrop-blur-sm p-5">
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-lg" aria-hidden="true">🎁</span>
+            <span className="text-lg" aria-hidden="true"><Gift size={16} strokeWidth={2} aria-hidden="true" /></span>
             <h3 className="font-display font-bold text-ink-primary">Your referral link</h3>
           </div>
           <p className="text-ink-secondary text-body-sm mb-3">
@@ -409,7 +408,7 @@ export default function AccountPage() {
               }}
               className="bg-surface-hover border border-outline-subtle hover:border-outline-strong text-ink-primary text-body-sm font-semibold px-3 py-2 rounded-lg transition-colors active:scale-[0.97]"
             >
-              {copied ? "✓ Copied" : "📋 Copy"}
+              {copied ? "Copied" : "Copy"}
             </button>
           </div>
           <a
@@ -418,7 +417,7 @@ export default function AccountPage() {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 bg-gradient-brand text-white font-semibold px-4 py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 active:scale-[0.97] transition-all text-body-sm"
           >
-            💬 Share on WhatsApp
+            <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Share on WhatsApp
           </a>
         </section>
       )}
@@ -466,33 +465,33 @@ interface ToolkitItem {
 function buildToolkit(tier: DashboardTier, email: string): ToolkitItem[] {
   if (tier === "diamond") {
     return [
-      { icon: "💎", title: "Dream Payout Builder", desc: "Build high-value betting strategies. ₦50k–₦1M targets — we back-solve the slip.", status: "available", action: "Launch", href: "/accumulator", premium: true },
-      { icon: "📞", title: "Monthly Strategy Call", desc: "Book your exclusive 30-min coaching session with the founder.", status: "available", action: "Book", href: whatsappLink(`Hi BankerAI — Diamond member ${email}. I'd like to book my monthly 1-on-1.`), premium: true },
-      { icon: "🛡️", title: "Monthly Review Credit", desc: "Model hit-rate below benchmark? Claim a credit toward next month's subscription.", status: "claim_now", action: "Claim", href: whatsappLink(`Hi BankerAI — Diamond member ${email}. I'd like to check my monthly review credit.`), premium: true },
-      { icon: "🤖", title: "VIP AI Coach", desc: "Access your private AI coach with 110 questions per day.", status: "available", action: "Open", href: "/coach", premium: true },
-      { icon: "🔥", title: "25 picks today", desc: "All 40+ markets · booking codes · verified fixtures.", status: "available", action: "Launch", href: "/picks" },
-      { icon: "📊", title: "Bet Tracker", desc: "Log real bets, track ROI, Kelly stake.", status: "available", action: "Open", href: "/tracker" },
+      { icon: "", title: "Dream Payout Builder", desc: "Build high-value betting strategies. ₦50k–₦1M targets — we back-solve the slip.", status: "available", action: "Launch", href: "/accumulator", premium: true },
+      { icon: "", title: "Monthly Strategy Call", desc: "Book your exclusive 30-min coaching session with the founder.", status: "available", action: "Book", href: whatsappLink(`Hi BankerAI — Diamond member ${email}. I'd like to book my monthly 1-on-1.`), premium: true },
+      { icon: "", title: "Monthly Review Credit", desc: "Model hit-rate below benchmark? Claim a credit toward next month's subscription.", status: "claim_now", action: "Claim", href: whatsappLink(`Hi BankerAI — Diamond member ${email}. I'd like to check my monthly review credit.`), premium: true },
+      { icon: "", title: "VIP AI Coach", desc: "Access your private AI coach with 110 questions per day.", status: "available", action: "Open", href: "/coach", premium: true },
+      { icon: "", title: "25 picks today", desc: "All 40+ markets · booking codes · verified fixtures.", status: "available", action: "Launch", href: "/picks" },
+      { icon: "", title: "Bet Tracker", desc: "Log real bets, track ROI, Kelly stake.", status: "available", action: "Open", href: "/tracker" },
     ];
   }
   if (tier === "gold") {
     return [
-      { icon: "🎫", title: "Accumulator Builder", desc: "Safe / Balanced / Go-big slips with booking codes.", status: "available", action: "Launch", href: "/accumulator" },
-      { icon: "🔥", title: "25 picks today", desc: "All markets · booking codes · odds alerts.", status: "available", action: "Launch", href: "/picks" },
-      { icon: "🧠", title: "Match Predictor", desc: "Unlimited predictions across every market.", status: "available", action: "Open", href: "/predict" },
-      { icon: "📊", title: "Bet Tracker", desc: "Log real bets, track ROI, Kelly stake.", status: "available", action: "Open", href: "/tracker" },
+      { icon: "", title: "Accumulator Builder", desc: "Safe / Balanced / Go-big slips with booking codes.", status: "available", action: "Launch", href: "/accumulator" },
+      { icon: "", title: "25 picks today", desc: "All markets · booking codes · odds alerts.", status: "available", action: "Launch", href: "/picks" },
+      { icon: "", title: "Match Predictor", desc: "Unlimited predictions across every market.", status: "available", action: "Open", href: "/predict" },
+      { icon: "", title: "Bet Tracker", desc: "Log real bets, track ROI, Kelly stake.", status: "available", action: "Open", href: "/tracker" },
     ];
   }
   if (tier === "silver") {
     return [
-      { icon: "🔥", title: "10 picks today", desc: "All markets unlocked · no ads.", status: "available", action: "Launch", href: "/picks" },
-      { icon: "🧠", title: "Match Predictor", desc: "Unlimited predictions.", status: "available", action: "Open", href: "/predict" },
-      { icon: "📊", title: "Bet Tracker", desc: "Log real bets, track ROI, Kelly stake.", status: "available", action: "Open", href: "/tracker" },
+      { icon: "", title: "10 picks today", desc: "All markets unlocked · no ads.", status: "available", action: "Launch", href: "/picks" },
+      { icon: "", title: "Match Predictor", desc: "Unlimited predictions.", status: "available", action: "Open", href: "/predict" },
+      { icon: "", title: "Bet Tracker", desc: "Log real bets, track ROI, Kelly stake.", status: "available", action: "Open", href: "/tracker" },
     ];
   }
   return [
-    { icon: "🔥", title: "Today's 3 free picks", desc: "Basic 1X2 predictions.", status: "available", action: "Launch", href: "/picks" },
-    { icon: "⚙️", title: "Preferences", desc: "Set your favourite leagues and risk profile.", status: "available", action: "Open", href: "/settings" },
-    { icon: "⬆️", title: "See paid tiers", desc: "10-25 picks/day · all markets · WhatsApp VIP.", status: "available", action: "Compare", href: "/#pricing" },
+    { icon: "", title: "Today's 3 free picks", desc: "Basic 1X2 predictions.", status: "available", action: "Launch", href: "/picks" },
+    { icon: "", title: "Preferences", desc: "Set your favourite leagues and risk profile.", status: "available", action: "Open", href: "/settings" },
+    { icon: "⬆", title: "See paid tiers", desc: "10-25 picks/day · all markets · WhatsApp VIP.", status: "available", action: "Compare", href: "/#pricing" },
   ];
 }
 
@@ -506,7 +505,7 @@ function UpgradeCTA({ currentTier }: { currentTier: DashboardTier }) {
   if (!meta) return null;
   return (
     <div className="relative overflow-hidden rounded-3xl border-2 border-dashed border-gold/40 bg-gradient-glow p-5 text-center space-y-3">
-      <div className="text-2xl">💎</div>
+      <div className="text-2xl"><Gem size={16} strokeWidth={2} aria-hidden="true" /></div>
       <div className="font-display font-bold text-ink-primary text-lg">
         Ready for {meta.label}?
       </div>

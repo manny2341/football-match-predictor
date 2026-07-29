@@ -1,5 +1,6 @@
 "use client";
 
+import { User } from "lucide-react";
 import type { ReactNode } from "react";
 
 interface Props {
@@ -14,7 +15,7 @@ export function AccountDetails({ rows }: Props) {
   return (
     <details className="group rounded-2xl border border-outline-subtle bg-surface-raised/60 backdrop-blur-sm p-4 open:bg-surface-hover transition-colors">
       <summary className="cursor-pointer flex items-center gap-2 font-semibold text-ink-primary text-body-sm marker:content-none">
-        <span aria-hidden="true">👤</span>
+        <span aria-hidden="true"><User size={16} strokeWidth={2} aria-hidden="true" /></span>
         <span>Account details</span>
         <span className="ml-auto text-ink-tertiary group-open:rotate-180 transition-transform duration-200" aria-hidden="true">▾</span>
       </summary>

@@ -1,5 +1,7 @@
 "use client";
 
+import { BookOpen, Info, Lock, Search, Shield } from "lucide-react";
+
 import { useEffect, useMemo, useState } from "react";
 import { api, type Pick, type League } from "@/lib/api";
 import { Stat, StatRow, StatCell } from "@/components/ui/Stat";
@@ -89,7 +91,7 @@ export default function TrackRecordPage() {
     }
     // Cross-league codes (UCLQ/UELQ) show up in picks but not in api.leagues().
     for (const code of withScored) {
-      if (!seen.has(code)) seen.set(code, { code, name: code, flag: "🌍", hasScored: true });
+      if (!seen.has(code)) seen.set(code, { code, name: code, flag: "", hasScored: true });
     }
     return [...seen.values()].sort((a, b) => {
       // Sort with-picks first, then alphabetically by name.
@@ -118,7 +120,7 @@ export default function TrackRecordPage() {
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-10">
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold">🔍 Track record — nothing hidden</h1>
+        <h1 className="text-3xl font-bold"><span className="inline-flex items-center gap-2.5"><Search size={26} strokeWidth={2} aria-hidden="true" className="text-ink-tertiary" />Track record — nothing hidden</span></h1>
         {/* The copy has to match the data actually on screen. Describing a
             backtest as "every pick we've published" would be a false claim. */}
         {source === "live" ? (
@@ -136,7 +138,7 @@ export default function TrackRecordPage() {
               Below you can verify tomorrow's picks are committed to <b>before</b> kickoff.
             </p>
             <div className="mt-3 inline-flex items-start gap-2 rounded-xl border border-gold/40 bg-gold/10 px-3 py-2 text-body-sm text-ink-secondary">
-              <span aria-hidden="true">ℹ️</span>
+              <span aria-hidden="true"><Info size={16} strokeWidth={2} aria-hidden="true" /></span>
               <span>
                 <b className="text-ink-primary">Scored after the fact, not published in advance.</b>{" "}
                 The model ran on these fixtures retrospectively, so they measure its
@@ -295,7 +297,7 @@ export default function TrackRecordPage() {
           leaving the page. Collapsed by default; opens with a click. */}
       <details className="card p-5 group">
         <summary className="cursor-pointer flex items-center gap-2 font-semibold text-ink-primary marker:content-none">
-          <span className="text-lg">📖</span>
+          <span className="text-lg"><BookOpen size={16} strokeWidth={2} aria-hidden="true" /></span>
           <span>What do "units", "ROI", and "hit rate" mean?</span>
           <span className="ml-auto text-ink-tertiary group-open:rotate-180 transition-transform">▾</span>
         </summary>
@@ -355,7 +357,7 @@ export default function TrackRecordPage() {
       {/* Guarantee */}
       <section className="bg-ng-green/10 border border-ng-green/40 rounded-lg p-6">
         <div className="flex items-center gap-2">
-          <span className="text-2xl">🛡</span>
+          <span className="text-2xl"><Shield size={16} strokeWidth={2} aria-hidden="true" /></span>
           <div className="font-bold text-ng-green-light">Silver+ guarantee</div>
         </div>
         <p className="text-neutral-300 text-sm mt-2">
@@ -367,7 +369,7 @@ export default function TrackRecordPage() {
 
       {/* Commitment hash */}
       <section>
-        <h2 className="text-xl font-semibold mb-1">🔒 Tomorrow's picks — commitment proof</h2>
+        <h2 className="text-xl font-semibold mb-1"><Lock size={16} strokeWidth={2} aria-hidden="true" /> Tomorrow's picks — commitment proof</h2>
         <p className="text-neutral-400 text-sm mb-4 max-w-3xl">
           We publish the SHA-256 hash of tomorrow's slate <b>before any of the matches kick off</b>.
           Once the games have finished, we reveal the exact picks. Anyone can rehash the
@@ -469,7 +471,7 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
                     <td className="p-3 font-mono text-ink-tertiary">
                       {p.actual_score ? `${p.actual_score.home}–${p.actual_score.away}` : "—"}
                     </td>
-                    <td className="p-3 text-center">{p.correct ? "✅" : "❌"}</td>
+                    <td className="p-3 text-center">{p.correct ? "" : ""}</td>
                   </tr>
                 );
               })}

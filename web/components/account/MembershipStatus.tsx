@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 /**
  * Animated Active indicator — replaces the flat yellow ACTIVE badge.
  * Green pulse dot + verified checkmark + explicit "Membership Active" text.
@@ -19,7 +20,7 @@ export function MembershipStatus({ active }: { active: boolean }) {
         <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-ng-green-light" />
       </span>
       <span className="text-caption font-bold uppercase tracking-widest">Membership Active</span>
-      <span className="text-body-sm" aria-hidden="true">✓</span>
+      <span className="text-body-sm" aria-hidden="true"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
     </span>
   );
 }

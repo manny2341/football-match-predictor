@@ -1,5 +1,6 @@
 "use client";
 
+import { MessageCircle } from "lucide-react";
 /**
  * "Message BankerAI on WhatsApp" card with a branded avatar preview.
  *
@@ -63,7 +64,7 @@ export function WhatsAppPreview({
       </div>
       <div className="shrink-0 text-ng-green-light text-body-sm font-semibold flex items-center gap-1">
         <span className="hidden sm:inline">Open</span>
-        <span>💬</span>
+        <span><MessageCircle size={16} strokeWidth={2} aria-hidden="true" /></span>
       </div>
     </a>
   );

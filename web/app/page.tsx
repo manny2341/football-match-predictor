@@ -1,5 +1,11 @@
 "use client";
 
+// `Home` is not imported: this file already exports a component named Home.
+// Lucide's house glyph is aliased instead.
+import { Activity, Banknote, BarChart3, Bitcoin, BookOpen, Brain, Check, CheckCircle2, ClipboardList,
+         CreditCard, Goal, Hand, History, House as HouseIcon, Lock, MessageCircle,
+         Rocket, Scale, Search, Settings, Star, Stethoscope, Target, Ticket,
+         TrendingUp, Trophy, Undo2, Wallet, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, type Pick } from "@/lib/api";
 import { AnimatedCount } from "@/components/AnimatedCount";
@@ -134,7 +140,7 @@ export default function Home() {
           Accept: "application/json",
         },
         body: JSON.stringify({
-          _subject: `🚀 NEW SIGNUP · ${payload.name || "(no name)"} · ${payload.tier_interest || "no tier"}${
+          _subject: `<Rocket size={16} strokeWidth={2} aria-hidden="true" /> NEW SIGNUP · ${payload.name || "(no name)"} · ${payload.tier_interest || "no tier"}${
             referredBy ? ` · via ${referredBy}` : ""
           }`,
           ...payload,
@@ -187,7 +193,7 @@ export default function Home() {
               don't get cramped on small screens. */}
           <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-2.5 max-w-xl">
             <HeroStat
-              icon="✓"
+              icon=""
               value={picks && picks.length > 0
                 ? `${Math.round((correctCount / picks.length) * 100)}%`
                 : "—"}
@@ -195,19 +201,19 @@ export default function Home() {
               accent="green"
             />
             <HeroStat
-              icon="🌍"
+              icon=""
               value="34"
               label="Leagues"
               accent="cyan"
             />
             <HeroStat
-              icon="⚽"
+              icon=""
               value="3"
               label="Free picks/day"
               accent="gold"
             />
             <HeroStat
-              icon="📈"
+              icon=""
               value="100K+"
               label="Matches analysed"
               accent="green"
@@ -220,7 +226,7 @@ export default function Home() {
               href="/picks"
               className="inline-flex items-center gap-2 bg-gradient-brand px-6 py-3.5 rounded-xl text-body font-bold text-white shadow-glow-brand hover:brightness-110 active:scale-[0.97] transition-all"
             >
-              🎯 See today's picks
+              <Target size={16} strokeWidth={2} aria-hidden="true" /> See today's picks
               <span aria-hidden="true">→</span>
             </Link>
             {/* Secondary CTA depends on who's reading. While the session is
@@ -255,7 +261,7 @@ export default function Home() {
 
           {/* Social proof */}
           <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-ink-tertiary">
-            <span className="text-gold" aria-hidden="true">★★★★★</span>
+            <span className="text-gold" aria-hidden="true"><Star size={16} strokeWidth={2} aria-hidden="true" /><Star size={16} strokeWidth={2} aria-hidden="true" /><Star size={16} strokeWidth={2} aria-hidden="true" /><Star size={16} strokeWidth={2} aria-hidden="true" /><Star size={16} strokeWidth={2} aria-hidden="true" /></span>
             <span>Growing community of Naija football fans</span>
             <span className="opacity-40" aria-hidden="true">·</span>
             <span>100K+ predictions analysed since 2024</span>
@@ -290,9 +296,7 @@ export default function Home() {
             </div>
           </div>
           <div className="rounded-2xl border border-gold/25 bg-gradient-to-br from-gold/10 via-surface-raised to-surface-hover p-5 flex items-center gap-4">
-            <div className="shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-300 via-gold to-amber-500 grid place-items-center text-white text-2xl shadow-glow-gold">
-              🎫
-            </div>
+            <div className="shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-300 via-gold to-amber-500 grid place-items-center text-white text-2xl shadow-glow-gold"><Ticket size={16} strokeWidth={2} aria-hidden="true" /></div>
             <div className="flex-1 min-w-0">
               <div className="text-caption text-gold font-bold tracking-widest uppercase">
                 Built for Naija
@@ -345,7 +349,7 @@ export default function Home() {
               {
                 title: "UEFA + Others",
                 count: 7,
-                leagues: ["🏆 UCL qualifiers", "🏆 UEL qualifiers", "🏆 UECL qualifiers", "🇨🇭 Swiss Super", "🇩🇰 Danish Superliga", "🇷🇴 SuperLiga", "🇷🇺 Russian Prem"],
+                leagues: ["UCL qualifiers", "UEL qualifiers", "UECL qualifiers", "🇨🇭 Swiss Super", "🇩🇰 Danish Superliga", "🇷🇴 SuperLiga", "🇷🇺 Russian Prem"],
               },
             ].map((group) => (
               <div
@@ -392,17 +396,17 @@ export default function Home() {
           <div className="mt-8 grid gap-4 md:grid-cols-3 md:gap-6">
             {[
               {
-                step: "01", icon: "🧠", title: "AI analyses",
+                step: "01", icon: Brain, title: "AI analyses",
                 metric: "100,000+ matches", metricHint: "across 34 leagues",
                 body: "Every fixture scored against team form, expected goals, injuries, H2H history, home/away splits, market movement — 100+ signals per match.",
               },
               {
-                step: "02", icon: "📊", title: "Finds value",
+                step: "02", icon: Target, title: "Finds value",
                 metric: "vs de-vigged odds", metricHint: "not raw bookmaker prices",
                 body: "The model prices every selection against real bookmaker odds after removing the vig. Only picks where the AI sees genuine edge make the cut.",
               },
               {
-                step: "03", icon: "🎯", title: "Shows only the best",
+                step: "03", icon: Trophy, title: "Shows only the best",
                 metricDynamic: true,
                 body: "You get the top picks with a confidence score and a plain-English reason for each — never a black box, never a maybe.",
               },
@@ -411,7 +415,7 @@ export default function Home() {
                 <div className="absolute -top-3 -left-3 w-10 h-10 rounded-xl bg-gradient-brand grid place-items-center text-white font-display font-extrabold text-caption shadow-glow-brand">
                   {s.step}
                 </div>
-                <div className="text-3xl mb-3 mt-2">{s.icon}</div>
+                <div className="mb-3 mt-2 text-ink-tertiary"><s.icon size={26} strokeWidth={2} aria-hidden="true" /></div>
                 <div className="font-display font-bold text-lg text-ink-primary">{s.title}</div>
                 {s.metricDynamic ? (
                   <div className="mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-ng-green/10 border border-ng-green/30 text-ng-green-light text-caption font-bold tabular-nums">
@@ -461,20 +465,20 @@ export default function Home() {
               tone="green"
               header="What the model sees"
               features={[
-                { icon: "📈", label: "Team form", hint: "5-match rolling window" },
-                { icon: "⚽", label: "Expected Goals (xG)", hint: "attack + defence proxies" },
-                { icon: "🏥", label: "Injuries + suspensions", hint: "starter-weighted" },
-                { icon: "🤝", label: "Head-to-head history", hint: "last 10 encounters" },
+                { icon: Activity, label: "Team form", hint: "5-match rolling window" },
+                { icon: Goal, label: "Expected Goals (xG)", hint: "attack + defence proxies" },
+                { icon: Stethoscope, label: "Injuries + suspensions", hint: "starter-weighted" },
+                { icon: History, label: "Head-to-head history", hint: "last 10 encounters" },
               ]}
             />
             <FeatureGroup
               tone="info"
               header="How it decides"
               features={[
-                { icon: "🏟️", label: "Home & away splits", hint: "per-team, per-season" },
-                { icon: "📊", label: "Bookmaker movement", hint: "opening → closing line" },
-                { icon: "💹", label: "De-vigged fair odds", hint: "value gap in %" },
-                { icon: "🔒", label: "SHA-256 hash-commit", hint: "verifiable before kickoff" },
+                { icon: HouseIcon, label: "Home & away splits", hint: "per-team, per-season" },
+                { icon: TrendingUp, label: "Bookmaker movement", hint: "opening → closing line" },
+                { icon: Scale, label: "De-vigged fair odds", hint: "value gap in %" },
+                { icon: Lock, label: "SHA-256 hash-commit", hint: "verifiable before kickoff" },
               ]}
             />
           </div>
@@ -487,7 +491,7 @@ export default function Home() {
       </Reveal>
 
       {/* Comparison — Others vs BankerAI. Desktop table, mobile row cards
-          so nothing squeezes. Winning column gets a green 'BANKERAI ✓' seal
+          so nothing squeezes. Winning column gets a green 'BANKERAI' seal
           at the top so the choice reads as pre-committed. */}
       <Reveal>
         <section className="py-14 md:py-20 border-t border-outline-subtle">
@@ -517,7 +521,7 @@ export default function Home() {
                     <div className="p-4 text-center text-ink-tertiary">Typical tipsters</div>
                     <div className="p-4 text-center bg-ng-green/15 text-ng-green-light border-l border-ng-green/30 relative">
                       <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 bg-gradient-brand text-white text-[10px] font-black tracking-widest px-2.5 py-1 rounded-full shadow-glow-brand">
-                        ✓ BANKERAI
+                        <Check size={16} strokeWidth={2} aria-hidden="true" /> BANKERAI
                       </span>
                     </div>
                   </div>
@@ -530,10 +534,10 @@ export default function Home() {
                     >
                       <div className="p-4 text-ink-primary font-semibold">{row.label}</div>
                       <div className="p-4 text-center text-ink-tertiary">
-                        <span className="mr-1.5 text-danger/70" aria-hidden="true">✗</span>{row.them}
+                        <span className="mr-1.5 text-danger/70" aria-hidden="true"><X size={16} strokeWidth={2} aria-hidden="true" /></span>{row.them}
                       </div>
                       <div className="p-4 text-center bg-ng-green/5 text-ng-green-light font-semibold border-l border-ng-green/20">
-                        <span className="mr-1.5" aria-hidden="true">✓</span>{row.us}
+                        <span className="mr-1.5" aria-hidden="true"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>{row.us}
                       </div>
                     </div>
                   ))}
@@ -550,14 +554,14 @@ export default function Home() {
                         <div className="p-3 text-body-sm text-ink-tertiary">
                           <div className="text-[10px] uppercase tracking-widest text-ink-tertiary font-semibold mb-1">Tipsters</div>
                           <div className="flex items-start gap-1.5">
-                            <span className="text-danger/70 mt-0.5" aria-hidden="true">✗</span>
+                            <span className="text-danger/70 mt-0.5" aria-hidden="true"><X size={16} strokeWidth={2} aria-hidden="true" /></span>
                             <span>{row.them}</span>
                           </div>
                         </div>
                         <div className="p-3 bg-ng-green/5">
                           <div className="text-[10px] uppercase tracking-widest text-ng-green-light font-semibold mb-1">BankerAI</div>
                           <div className="flex items-start gap-1.5 text-body-sm text-ng-green-light font-semibold">
-                            <span className="mt-0.5" aria-hidden="true">✓</span>
+                            <span className="mt-0.5" aria-hidden="true"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
                             <span>{row.us}</span>
                           </div>
                         </div>
@@ -575,9 +579,9 @@ export default function Home() {
       <Reveal>
         <section className="py-12 border-t border-outline-subtle">
           <div className="flex flex-wrap items-baseline justify-between mb-2 gap-3">
-            <h2 className="font-display text-h1 font-bold">📊 Last matchday — how the model actually did</h2>
+            <h2 className="font-display text-h1 font-bold"><BarChart3 size={16} strokeWidth={2} aria-hidden="true" /> Last matchday — how the model actually did</h2>
             <a href="/track-record" className="text-ng-green-light hover:underline text-body-sm font-semibold">
-              🔍 See full track record →
+              <Search size={16} strokeWidth={2} aria-hidden="true" /> See full track record →
             </a>
           </div>
           <p className="text-ink-secondary text-body-sm mb-5">
@@ -599,7 +603,7 @@ export default function Home() {
                a grouped notification heads the stack. */
             <NotificationFeed className="space-y-3">
               <span className="inline-flex items-center gap-2 bg-gold/10 text-gold border border-gold/40 px-3 py-1.5 rounded-full text-caption font-bold tracking-wide">
-                🎯 <AnimatedCount value={correctCount} />/{picks.length} CORRECT
+                <Target size={16} strokeWidth={2} aria-hidden="true" /> <AnimatedCount value={correctCount} />/{picks.length} CORRECT
               </span>
               {picks.map((p, i) => (
                 <MatchCard
@@ -631,7 +635,7 @@ export default function Home() {
               { t: "You get the code", d: "Picks land on WhatsApp/Telegram Friday evening — confidence, expected score, and a plain-English reason for each. Code ready." },
             ].map((c, i) => (
               <div key={c.t} className="card card-interactive p-6">
-                <div className="text-3xl mb-3">{["1️⃣", "2️⃣", "3️⃣"][i]}</div>
+                <div className="text-3xl mb-3">{["1⃣", "2⃣", "3⃣"][i]}</div>
                 <div className="font-display text-h2 font-semibold">{c.t}</div>
                 <div className="text-ink-secondary text-body-sm mt-2 leading-relaxed">{c.d}</div>
               </div>
@@ -644,9 +648,7 @@ export default function Home() {
             href="/handbook"
                         className="group mt-4 flex items-center gap-4 p-4 rounded-2xl border border-gold/40 bg-gold/10 hover:bg-gold/20 active:scale-[0.99] transition-all min-h-[48px]"
           >
-            <span className="shrink-0 w-11 h-11 rounded-xl bg-gold/20 border border-gold/40 grid place-items-center text-2xl" aria-hidden="true">
-              📖
-            </span>
+            <span className="shrink-0 w-11 h-11 rounded-xl bg-gold/20 border border-gold/40 grid place-items-center text-2xl" aria-hidden="true"><BookOpen size={16} strokeWidth={2} aria-hidden="true" /></span>
             <span className="flex-1 min-w-0">
               <span className="block font-display font-bold text-ink-primary">
                 Want the full picture? Read the handbook
@@ -693,16 +695,16 @@ export default function Home() {
                 until they reached checkout. */}
             <ul className="flex flex-wrap items-center justify-center gap-x-2 gap-y-2 text-caption text-ink-tertiary">
               {[
-                { icon: "🔒", label: "Card & transfer via Paystack" },
-                { icon: "₮", label: "Or pay with USDT (TRC-20)" },
-                { icon: "↩️", label: "Cancel anytime" },
-                { icon: "🇳🇬", label: "Prices in Nigerian Naira" },
+                { icon: CreditCard, label: "Card & transfer via Paystack" },
+                { icon: Bitcoin, label: "Or pay with USDT (TRC-20)" },
+                { icon: Undo2, label: "Cancel anytime" },
+                { icon: Banknote, label: "Prices in Nigerian Naira" },
               ].map((c) => (
                 <li
                   key={c.label}
                   className="inline-flex items-center gap-1.5 rounded-full border border-outline-subtle bg-surface-raised/60 px-3 py-1.5"
                 >
-                  <span aria-hidden="true">{c.icon}</span>
+                  <c.icon size={15} strokeWidth={2} aria-hidden="true" className="shrink-0 text-ink-tertiary" />
                   {c.label}
                 </li>
               ))}
@@ -767,9 +769,7 @@ export default function Home() {
                         <span
                           className="absolute left-0 top-[1px] text-ng-green-light"
                           aria-hidden="true"
-                        >
-                          ✓
-                        </span>
+                        ><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
                         {f}
                       </li>
                     ))}
@@ -800,7 +800,7 @@ export default function Home() {
       <section id="signup" className="py-14 border-t border-outline-subtle">
         {signedIn ? (
           <div className="card p-6 sm:p-8">
-            <h2 className="font-display text-h1 font-bold">You&apos;re all set 👋</h2>
+            <h2 className="font-display text-h1 font-bold">You&apos;re all set <Hand size={16} strokeWidth={2} aria-hidden="true" /></h2>
             <p className="text-ink-secondary text-body-sm mt-2 max-w-xl leading-relaxed">
               Your picks are refreshed every matchday. Jump straight in, or check how the
               model has been performing lately.
@@ -810,32 +810,32 @@ export default function Home() {
                 href="/picks"
                 className="inline-flex items-center gap-2 bg-gradient-brand px-5 py-3 rounded-xl text-body-sm font-bold text-white shadow-glow-brand hover:brightness-110 active:scale-[0.97] transition-all"
               >
-                🎯 Today&apos;s picks <span aria-hidden="true">→</span>
+                <Target size={16} strokeWidth={2} aria-hidden="true" /> Today&apos;s picks <span aria-hidden="true">→</span>
               </Link>
               <Link
                 href="/track-record"
                 className="inline-flex items-center gap-2 border border-outline-strong px-5 py-3 rounded-xl text-body-sm font-semibold text-ink-primary hover:border-ng-green/40 hover:bg-surface-hover active:scale-[0.97] transition-all"
               >
-                📈 Track record
+                <TrendingUp size={16} strokeWidth={2} aria-hidden="true" /> Track record
               </Link>
               <Link
                 href="/account"
                 className="inline-flex items-center gap-2 border border-outline-strong px-5 py-3 rounded-xl text-body-sm font-semibold text-ink-primary hover:border-ng-green/40 hover:bg-surface-hover active:scale-[0.97] transition-all"
               >
-                ⚙️ Manage plan
+                <Settings size={16} strokeWidth={2} aria-hidden="true" /> Manage plan
               </Link>
             </div>
           </div>
         ) : (
           <>
-        <h2 className="font-display text-h1 font-bold">🚀 Join the launch waitlist</h2>
+        <h2 className="font-display text-h1 font-bold"><Rocket size={16} strokeWidth={2} aria-hidden="true" /> Join the launch waitlist</h2>
         <p className="text-ink-secondary text-body-sm mb-6">
           First 500 signups get 3 months of Silver tier free. Data stays in Nigeria.
         </p>
         {signup.code ? (
           <div className="card p-6 space-y-5 animate-slide-up">
             <div>
-              <div className="font-display text-h2 font-semibold mb-2">You're in ✅</div>
+              <div className="font-display text-h2 font-semibold mb-2">You're in <CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" /></div>
               <div className="text-ink-secondary text-body-sm">
                 Every 3 friends who join with your invite code unlocks 1 free week of Silver.
               </div>
@@ -854,7 +854,7 @@ export default function Home() {
                     onClick={() => navigator.clipboard?.writeText(buildReferralLink(signup.code!)).catch(() => {})}
                     className="bg-surface-base border border-outline-subtle hover:border-outline-strong text-ink-primary text-body-sm font-semibold px-3 py-2 rounded-md transition-colors"
                   >
-                    📋 Copy
+                    <ClipboardList size={16} strokeWidth={2} aria-hidden="true" /> Copy
                   </button>
                 </div>
               </div>
@@ -865,13 +865,13 @@ export default function Home() {
                   rel="noopener noreferrer"
                   className="bg-gradient-brand text-white font-semibold px-4 py-2.5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all text-body-sm"
                 >
-                  💬 Share on WhatsApp
+                  <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Share on WhatsApp
                 </a>
                 <a
                   href="/settings"
                   className="bg-surface-base border border-outline-subtle hover:border-outline-strong text-ink-primary font-semibold px-4 py-2.5 rounded-lg text-body-sm transition-colors"
                 >
-                  ⚙️ Set my preferences →
+                  <Settings size={16} strokeWidth={2} aria-hidden="true" /> Set my preferences →
                 </a>
               </div>
             </div>
@@ -902,7 +902,7 @@ export default function Home() {
               type="submit"
               className="md:col-span-2 bg-gradient-brand text-white font-semibold py-3 rounded-xl mt-2 shadow-glow-brand hover:brightness-110 transition-all"
             >
-              Join the waitlist  💰
+              Join the waitlist  <Wallet size={16} strokeWidth={2} aria-hidden="true" />
             </button>
             <p className="md:col-span-2 text-caption text-ink-tertiary text-center">
               Takes 10 seconds. We'll ask a few more questions after you sign up.
@@ -946,7 +946,7 @@ function SectionAnchor({ label, tone = "green" }: { label: string; tone?: "green
   );
 }
 
-interface FeatureItem { icon: string; label: string; hint: string }
+interface FeatureItem { icon: LucideIcon; label: string; hint: string }
 
 function FeatureGroup({ tone, header, features }: {
   tone: "green" | "info"; header: string; features: FeatureItem[];
@@ -963,8 +963,8 @@ function FeatureGroup({ tone, header, features }: {
       <ul className="grid gap-2">
         {features.map((f) => (
           <li key={f.label} className="flex items-center gap-3 rounded-xl border border-outline-subtle bg-surface-base/50 p-2.5">
-            <span className="shrink-0 w-9 h-9 rounded-lg bg-surface-hover border border-outline-subtle grid place-items-center text-lg" aria-hidden="true">
-              {f.icon}
+            <span className="shrink-0 w-9 h-9 rounded-lg bg-surface-hover border border-outline-subtle grid place-items-center text-ink-tertiary" aria-hidden="true">
+              <f.icon size={16} strokeWidth={2} />
             </span>
             <div className="min-w-0">
               <div className="text-body-sm text-ink-primary font-semibold leading-tight">{f.label}</div>
@@ -980,9 +980,7 @@ function FeatureGroup({ tone, header, features }: {
 function TrustCheck({ children }: { children: React.ReactNode }) {
   return (
     <li className="flex items-start gap-2 text-body-sm text-ink-primary leading-relaxed">
-      <span className="shrink-0 mt-0.5 w-4 h-4 rounded-full bg-ng-green/20 border border-ng-green/40 grid place-items-center text-ng-green-light text-[10px] font-bold" aria-hidden="true">
-        ✓
-      </span>
+      <span className="shrink-0 mt-0.5 w-4 h-4 rounded-full bg-ng-green/20 border border-ng-green/40 grid place-items-center text-ng-green-light text-[10px] font-bold" aria-hidden="true"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
       <span>{children}</span>
     </li>
   );

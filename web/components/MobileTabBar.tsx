@@ -5,7 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/lib/useSession";
 import { getSupabase } from "@/lib/supabase";
-import { MOBILE_PRIMARY, MOBILE_MORE_SECTIONS, MOBILE_MORE_EMOJI, MOBILE_MORE_TILE_HUE } from "@/lib/nav";
+import { Bot, Circle } from "lucide-react";
+import { MOBILE_PRIMARY, MOBILE_MORE_SECTIONS, MOBILE_MORE_ICON, MOBILE_MORE_TILE_HUE } from "@/lib/nav";
 import { MenuItem, SectionHeader, IconTile } from "@/components/more/primitives";
 import { ProfileCard } from "@/components/more/ProfileCard";
 import { QuickStats } from "@/components/more/QuickStats";
@@ -265,7 +266,7 @@ export function MobileTabBar() {
                       badge={l.badge}
                       icon={
                         <IconTile
-                          emoji={MOBILE_MORE_EMOJI[l.href] ?? "•"}
+                          icon={MOBILE_MORE_ICON[l.href] ?? Circle}
                           hue={MOBILE_MORE_TILE_HUE[l.href] ?? "violet"}
                         />
                       }
@@ -326,7 +327,7 @@ function TargetIcon({ active }: { active: boolean }) {
 function CoachIcon({ active }: { active: boolean }) {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-      {/* robot head with antenna — matches the 🤖 emoji vibe used elsewhere */}
+      {/* robot head with antenna — matches the <Bot size={16} strokeWidth={2} aria-hidden="true" /> emoji vibe used elsewhere */}
       <rect x="4" y="7" width="16" height="12" rx="3" stroke="currentColor" strokeWidth={active ? 2 : 1.6} />
       <path d="M12 4v3" stroke="currentColor" strokeWidth={active ? 2 : 1.6} strokeLinecap="round" />
       <circle cx="12" cy="3.5" r="1.2" fill="currentColor" />

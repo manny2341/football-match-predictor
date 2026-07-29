@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, PartyPopper } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -50,7 +51,7 @@ export default function SubscribeTierPage() {
     return (
       <div className="max-w-md mx-auto px-4 py-16 text-center">
         <div className="card p-8 space-y-3">
-          <div className="text-4xl">🎉</div>
+          <div className="text-4xl"><PartyPopper size={16} strokeWidth={2} aria-hidden="true" /></div>
           <h1 className="font-display text-h1 font-bold text-ink-primary">Free tier is default</h1>
           <p className="text-ink-secondary text-body-sm">
             You already have access to the free tier — sign in and start using picks now.
@@ -145,7 +146,7 @@ export default function SubscribeTierPage() {
         <ul className="space-y-2 border-t border-outline-subtle pt-5">
           {tier.features.map((f) => (
             <li key={f} className="pl-6 relative text-body-sm text-ink-primary">
-              <span className="absolute left-0 text-ng-green-light">✓</span>
+              <span className="absolute left-0 text-ng-green-light"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
               {f}
             </li>
           ))}

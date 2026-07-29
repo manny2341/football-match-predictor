@@ -1,5 +1,6 @@
 "use client";
 
+import { Mail } from "lucide-react";
 import { Suspense, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -136,7 +137,7 @@ function LoginInner() {
         ) : (
           <form onSubmit={verifyCode} className="space-y-3">
             <div className="bg-surface-base border border-outline-subtle rounded-lg p-4 space-y-2">
-              <div className="text-4xl">📬</div>
+              <div className="text-4xl"><Mail size={16} strokeWidth={2} aria-hidden="true" /></div>
               <div className="text-ink-primary font-semibold">Code sent</div>
               <div className="text-ink-secondary text-body-sm leading-relaxed">
                 Open <span className="text-ink-primary font-semibold">{email}</span>, find the message from BankerAI, and copy the <span className="text-ng-green-light font-semibold">6-digit code</span> into the field below.
