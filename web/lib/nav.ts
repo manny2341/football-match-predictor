@@ -63,8 +63,8 @@ export const DESKTOP_PRIMARY: NavRoute[] = [
   ROUTES.picks, ROUTES.predict, ROUTES.accumulator, ROUTES.coach, ROUTES.tracker,
 ];
 export const DESKTOP_MORE: NavRoute[] = [
-  ROUTES.injuries, ROUTES.trackRecord, ROUTES.leaderboard, ROUTES.about,
-  ROUTES.handbook, ROUTES.settings,
+  ROUTES.news, ROUTES.injuries, ROUTES.trackRecord, ROUTES.leaderboard,
+  ROUTES.about, ROUTES.handbook, ROUTES.settings,
 ];
 
 // Mobile: Home leads the bottom bar (thumb-reach landing); the 5th slot opens
