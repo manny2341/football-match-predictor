@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { allInjuries, type InjuryEntry } from "@/lib/playerProps";
+import { allInjuries, injuriesUpdatedAt, type InjuryEntry } from "@/lib/playerProps";
 
 export default function InjuriesPage() {
   const [teams, setTeams] = useState<Record<string, InjuryEntry[]>>({});
   const [filter, setFilter] = useState<"all" | "out" | "doubt">("all");
   const [teamFilter, setTeamFilter] = useState<string>("all");
 
+  const [updated, setUpdated] = useState<string | null>(null);
+
   useEffect(() => { allInjuries().then(setTeams); }, []);
+  useEffect(() => { injuriesUpdatedAt().then(setUpdated); }, []);
 
   const teamNames = Object.keys(teams).sort();
 
@@ -40,6 +43,22 @@ export default function InjuriesPage() {
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
       <div>
         <h1 className="text-3xl font-bold">🏥 EPL injuries &amp; suspensions</h1>
+        {/* Scope stated up front, not as a footnote. This feed covers 20 clubs
+            of the 34 leagues we model, so a user looking for Serie A news needs
+            to know that before they start hunting, not after. */}
+        <div className="mt-3 rounded-xl border border-outline-strong bg-surface-raised/50 p-3 text-body-sm text-ink-secondary">
+          <b className="text-ink-primary">Premier League only.</b>{" "}
+          This is the one injury feed we have — the Fantasy Premier League API, covering
+          20 clubs. We have no injury data for the other 33 leagues we model, so nothing
+          is shown for them rather than an empty page implying none are injured.
+          {updated && (
+            <span className="block mt-1 text-caption text-ink-tertiary">
+              Last synced {new Date(updated).toLocaleString(undefined, {
+                dateStyle: "medium", timeStyle: "short",
+              })}
+            </span>
+          )}
+        </div>
         <p className="text-neutral-400 mt-2 max-w-3xl">
           Live from the Fantasy Premier League API. Refreshes several times per
           week. Model confidence on a match drops automatically when a
@@ -115,8 +134,8 @@ export default function InjuriesPage() {
       </div>
 
       <div className="text-neutral-500 text-xs text-center pt-8">
-        Data source: Fantasy Premier League API · Non-EPL leagues coming
-        as we add more feeds. Not affiliated with Premier League Ltd.
+        Data source: Fantasy Premier League API. Not affiliated with the Premier
+        League. Player availability is reported by FPL and can change up to kick-off.
       </div>
     </div>
   );

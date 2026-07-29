@@ -53,6 +53,14 @@
 }
 
 html, body { padding: 0; margin: 0; }
+/* Stray horizontal overflow guard.
+   Decorative blur orbs and a few offset containers push a handful of pages
+   18-39px past a 375px viewport, so the whole page scrolled sideways on a
+   phone. The real cause is fixed where it was findable (grid items needed
+   min-w-0 on /picks); this is the backstop for the rest.
+   `clip` NOT `hidden`: hidden creates a scroll container, which breaks
+   position:sticky — and the Phase 3 fixture bar depends on it. Verified. */
+html, body { overflow-x: clip; }
 html { -webkit-tap-highlight-color: transparent; }
 body {
   background: rgb(var(--surface-base-rgb));

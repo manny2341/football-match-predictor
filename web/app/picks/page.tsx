@@ -226,8 +226,8 @@ export default function PicksPage() {
       </header>
 
       {/* Tier + Live Coverage cards */}
-      <div className="grid gap-3 md:grid-cols-2">
-        <div className="rounded-2xl border border-outline-subtle bg-surface-raised/70 backdrop-blur-sm p-4 flex items-center gap-3">
+      <div className="grid gap-3 md:grid-cols-2 [&>*]:min-w-0">
+        <div className="rounded-2xl border border-outline-subtle bg-surface-raised/70 backdrop-blur-sm p-4 flex items-center gap-3 min-w-0">
           <div className={`shrink-0 w-11 h-11 rounded-xl grid place-items-center font-bold text-lg transition-colors ${
             !tierResolved
               ? "bg-surface-hover text-ink-tertiary animate-pulse"

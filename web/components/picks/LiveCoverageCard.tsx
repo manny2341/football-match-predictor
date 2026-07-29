@@ -57,7 +57,7 @@ export function LiveCoverageCard() {
   const window = computeFixtureWindow(live);
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-ng-green/25 bg-gradient-to-br from-ng-green/12 via-surface-raised to-surface-hover p-5 shadow-xl">
+    <div className="relative overflow-hidden min-w-0 rounded-3xl border border-ng-green/25 bg-gradient-to-br from-ng-green/12 via-surface-raised to-surface-hover p-5 shadow-xl">
       {/* Ambient glows */}
       <div className="absolute -top-16 -right-14 w-52 h-52 rounded-full bg-ng-green opacity-15 blur-3xl pointer-events-none" aria-hidden="true" />
       <div className="absolute -bottom-20 -left-10 w-52 h-52 rounded-full bg-info opacity-10 blur-3xl pointer-events-none" aria-hidden="true" />

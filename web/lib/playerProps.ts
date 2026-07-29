@@ -30,7 +30,7 @@ interface InjuryEntry {
 }
 
 interface ScorersFile { teams: Record<string, Player[]>; }
-interface InjuriesFile { teams: Record<string, InjuryEntry[]>; }
+interface InjuriesFile { teams: Record<string, InjuryEntry[]>; updated?: string; source?: string; }
 
 let scorersCache: Promise<ScorersFile | null> | null = null;
 let injuriesCache: Promise<InjuriesFile | null> | null = null;
@@ -108,3 +108,12 @@ export async function allInjuries(): Promise<Record<string, InjuryEntry[]>> {
 }
 
 export type { InjuryEntry, Player };
+
+
+/** ISO timestamp of the last FPL sync, or null if unavailable.
+ *  The file used to store a player count in this field; it now holds a real
+ *  UTC time, so consumers can show honest freshness instead of guessing. */
+export async function injuriesUpdatedAt(): Promise<string | null> {
+  const f = await loadInjuries();
+  return typeof f?.updated === "string" ? f.updated : null;
+}
