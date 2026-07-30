@@ -115,31 +115,39 @@ export function Nav() {
 
         <div className="flex items-center gap-2">
           <ThemeToggle />
+          {/* One conditional governs all three states. "Join waitlist" used to
+              sit outside it, so a signed-in customer was invited to join a
+              waitlist for the product they already have — beside their own
+              account avatar. Log in was already hidden correctly; only the
+              CTA leaked, which is why it survived the earlier pass over the
+              landing page hero. */}
           {loading ? (
-            <span className="w-9 h-9 rounded-lg bg-surface-raised animate-pulse" aria-hidden />
+            <span className="w-9 h-9 rounded-lg bg-ds-raised animate-pulse" aria-hidden />
           ) : user ? (
             <Link
               href="/account"
               aria-label="Account"
               title={user.email || "Account"}
-              className="w-9 h-9 grid place-items-center rounded-lg bg-gradient-brand text-white font-display font-bold text-body-sm shadow-glow-brand hover:brightness-110 transition-all"
+              className="w-9 h-9 grid place-items-center rounded-lg bg-ds-accent text-ds-accent-fg font-display font-bold text-body-sm hover:brightness-[1.08] transition-[filter] duration-ds"
             >
               {initial}
             </Link>
           ) : (
-            <Link
-              href="/login"
-              className="inline-flex items-center gap-1.5 border border-outline-strong text-ink-primary px-3 py-2 rounded-lg text-body-sm font-semibold hover:bg-surface-hover transition-colors"
-            >
-              Log in
-            </Link>
+            <>
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-1.5 border border-outline-strong text-ink-primary px-3 py-2 rounded-lg text-body-sm font-semibold hover:bg-surface-hover transition-colors"
+              >
+                Log in
+              </Link>
+              <Link
+                href="/#signup"
+                className="hidden sm:inline-flex items-center gap-1.5 bg-ds-accent text-ds-accent-fg px-4 py-2 rounded-lg text-body-sm font-semibold shadow-ds-glow hover:brightness-[1.08] transition-[filter] duration-ds"
+              >
+                Join waitlist
+              </Link>
+            </>
           )}
-          <Link
-            href="/#signup"
-            className="hidden sm:inline-flex items-center gap-1.5 bg-gradient-brand px-4 py-2 rounded-lg text-body-sm font-semibold text-white shadow-glow-brand hover:brightness-110 transition-all"
-          >
-            Join waitlist
-          </Link>
         </div>
       </div>
     </nav>
