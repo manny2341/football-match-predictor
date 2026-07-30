@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Info, Lock, Search, Shield } from "lucide-react";
+import { BookOpen, CheckCircle2, Info, Lock, Search, Shield, XCircle } from "lucide-react";
 
 import { useEffect, useMemo, useState } from "react";
 import { api, type Pick, type League } from "@/lib/api";
@@ -471,7 +471,29 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
                     <td className="p-3 font-mono text-ink-tertiary">
                       {p.actual_score ? `${p.actual_score.home}–${p.actual_score.away}` : "—"}
                     </td>
-                    <td className="p-3 text-center">{p.correct ? "" : ""}</td>
+                    {/* Three states, not two. `correct` is boolean | null and
+                        null means not yet graded — rendering that as a loss
+                        would understate the record. The emoji-to-SVG pass
+                        stripped the glyphs out of these string literals and
+                        left `? "" : ""`, so the column had been blank on the
+                        one page whose whole purpose is showing wins and losses. */}
+                    <td className="p-3 text-center">
+                      {p.correct === true ? (
+                        <span className="inline-flex items-center gap-1 text-ds-win font-semibold">
+                          <CheckCircle2 size={16} strokeWidth={2.5} aria-hidden="true" />
+                          <span className="sr-only">Won</span>
+                        </span>
+                      ) : p.correct === false ? (
+                        <span className="inline-flex items-center gap-1 text-ds-loss font-semibold">
+                          <XCircle size={16} strokeWidth={2.5} aria-hidden="true" />
+                          <span className="sr-only">Lost</span>
+                        </span>
+                      ) : (
+                        <span className="text-ds-subtle" title="Not yet graded">
+                          &mdash;<span className="sr-only">Not yet graded</span>
+                        </span>
+                      )}
+                    </td>
                   </tr>
                 );
               })}

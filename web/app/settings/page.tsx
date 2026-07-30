@@ -1,6 +1,6 @@
 "use client";
 
-import { Gift, MessageCircle, Settings, X } from "lucide-react";
+import { Flame, Gift, MessageCircle, Scale, Settings, Shield, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api, type League } from "@/lib/api";
@@ -111,7 +111,7 @@ export default function SettingsPage() {
           {(Object.keys(RISK_BANDS) as RiskTolerance[]).map((r) => {
             const info = RISK_BANDS[r];
             const active = prefs.risk_tolerance === r;
-            const emoji = r === "safe" ? "" : r === "balanced" ? "" : "";
+            const Icon: LucideIcon = r === "safe" ? Shield : r === "balanced" ? Scale : Flame;
             return (
               <button
                 key={r}
@@ -122,7 +122,7 @@ export default function SettingsPage() {
                     : "border-outline-subtle bg-surface-base/60 backdrop-blur-sm hover:border-ng-green/40 hover:bg-surface-hover"
                 }`}
               >
-                <div className="text-2xl mb-1.5">{emoji}</div>
+                <div className="mb-1.5"><Icon size={22} strokeWidth={2} aria-hidden="true" /></div>
                 <div className={`font-display font-bold text-body ${active ? "text-ds-accent" : "text-ink-primary"}`}>
                   {info.label}
                 </div>

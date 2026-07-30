@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Copy } from "lucide-react";
 /**
  * /subscribe/crypto/[payment_id] — USDT-TRC20 payment landing page.
  *
@@ -150,9 +150,12 @@ export default function CryptoPaymentPage() {
               </code>
               <button
                 onClick={() => copyToClipboard(address, "addr")}
+                aria-label="Copy wallet address"
                 className="bg-surface-base border border-outline-subtle hover:border-ng-green text-ink-primary text-body-sm font-semibold px-3 py-2 rounded-md transition-colors shrink-0"
               >
-                {copied === "addr" ? "" : ""}
+                {copied === "addr"
+                  ? <Check size={16} strokeWidth={2.5} aria-hidden="true" />
+                  : <Copy size={16} strokeWidth={2} aria-hidden="true" />}
               </button>
             </div>
           </div>
@@ -168,9 +171,12 @@ export default function CryptoPaymentPage() {
             </code>
             <button
               onClick={() => copyToClipboard(status.expected_amount.toFixed(2), "amount")}
+              aria-label="Copy exact amount"
               className="bg-surface-base border border-outline-subtle hover:border-ng-green text-ink-primary text-body-sm font-semibold px-3 py-2 rounded-md transition-colors shrink-0"
             >
-              {copied === "amount" ? "" : ""}
+              {copied === "amount"
+                  ? <Check size={16} strokeWidth={2.5} aria-hidden="true" />
+                  : <Copy size={16} strokeWidth={2} aria-hidden="true" />}
             </button>
           </div>
         </div>
