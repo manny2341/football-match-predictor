@@ -1,8 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { api } from "@/lib/api";
-import { computeMetrics } from "@/lib/trackRecord";
+import { useSettledMetrics } from "@/lib/useSettledMetrics";
 
 interface StatTileProps {
   value: string;
@@ -34,21 +32,17 @@ function StatTile({ value, label, accent, delay }: StatTileProps) {
 }
 
 export function QuickStats() {
-  const [stats, setStats] = useState<{ acc: number; total: number; streak: number; streakType: "W" | "L" | null } | null>(null);
-
-  useEffect(() => {
-    api.picks({ mode: "backtest", n: 100 })
-      .then((r) => {
-        const m = computeMetrics(r.picks);
-        setStats({
-          acc: m.hit_rate * 100,
-          total: r.picks.length,
-          streak: m.current_streak?.length ?? 0,
-          streakType: m.current_streak?.type ?? null,
-        });
-      })
-      .catch(() => setStats({ acc: 0, total: 0, streak: 0, streakType: null }));
-  }, []);
+  // Was api.picks({mode:"backtest"}) presented as the live record. Shared hook
+  // now prefers settled picks and labels the fallback.
+  const data = useSettledMetrics(100);
+  const stats = data
+    ? {
+        acc: data.metrics.hit_rate * 100,
+        total: data.sample,
+        streak: data.metrics.current_streak?.length ?? 0,
+        streakType: data.metrics.current_streak?.type ?? null,
+      }
+    : null;
 
   const acc = stats?.acc ?? 0;
   const total = stats?.total ?? 0;
@@ -57,7 +51,7 @@ export function QuickStats() {
   return (
     <div className="grid grid-cols-3 gap-2.5">
       <StatTile
-        value={stats ? `${acc.toFixed(1)}%` : "…"}
+        value={!stats ? "…" : total === 0 ? "—" : `${acc.toFixed(1)}%`}
         label="AI Accuracy"
         accent="green"
         delay={0}

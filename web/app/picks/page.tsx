@@ -138,15 +138,28 @@ export default function PicksPage() {
     });
   }, [rawPicks, mode, dateFilter, minConfidence, activeMarkets, activeLeagues]);
 
+  // Counted AFTER the confidence, market and league filters, so each chip says
+  // how many picks you'd actually get by clicking it.
+  //
+  // These used to count rawPicks — everything the API returned, before any
+  // filter. With a confidence floor or a market selection active the chip could
+  // read "Today (5)" while the list underneath showed one, which looks like
+  // picks going missing rather than filters doing their job. The date is the
+  // only filter deliberately excluded: that's the one each chip represents.
   const dateFilterCounts = useMemo(() => {
     if (rawPicks == null) return {};
+    const passesNonDateFilters = (p: Pick) =>
+      p.pick_prob * 100 >= minConfidence
+      && matchesMarketFamilies(p, activeMarkets)
+      && (activeLeagues.length === 0 || activeLeagues.includes(p.league));
+    const base = rawPicks.filter(passesNonDateFilters);
     return {
-      today:    rawPicks.filter((p) => matchesFixtureDateFilter(p.date, "today")).length,
-      tomorrow: rawPicks.filter((p) => matchesFixtureDateFilter(p.date, "tomorrow")).length,
-      weekend:  rawPicks.filter((p) => matchesFixtureDateFilter(p.date, "weekend")).length,
-      all:      rawPicks.length,
+      today:    base.filter((p) => matchesFixtureDateFilter(p.date, "today")).length,
+      tomorrow: base.filter((p) => matchesFixtureDateFilter(p.date, "tomorrow")).length,
+      weekend:  base.filter((p) => matchesFixtureDateFilter(p.date, "weekend")).length,
+      all:      base.length,
     };
-  }, [rawPicks]);
+  }, [rawPicks, minConfidence, activeMarkets, activeLeagues]);
 
   const availableLeagues = useMemo(() => {
     if (rawPicks == null) return [];
@@ -159,6 +172,17 @@ export default function PicksPage() {
 
   const picks: PersonalizedPick[] = personalizePicks(filteredRaw ?? [], prefs, n);
   const filtersActive = minConfidence > 0 || activeMarkets.length > 0 || activeLeagues.length > 0;
+
+  // personalizePicks ALSO filters — by risk band, favourite leagues and
+  // preferred markets from Settings — and it does so silently. That is how the
+  // page could offer "Today (5)" and show one pick: four were removed by
+  // preferences the user set once and has no reminder of. It only broadens
+  // when the result would be empty, so a single surviving pick never triggers
+  // the fallback. Say what happened, and where to change it.
+  const hiddenByPrefs = Math.max(
+    0,
+    (filteredRaw?.length ?? 0) - picks.length - Math.max(0, (filteredRaw?.length ?? 0) - n),
+  );
   function clearFilters() {
     setMinConfidence(0);
     setActiveMarkets([]);
@@ -387,6 +411,13 @@ export default function PicksPage() {
               <span> · <b className="text-ink-tertiary tabular-nums">{rawPicks.length - (filteredRaw?.length ?? 0)}</b> hidden by filters</span>
             )}
           </span>
+          {hiddenByPrefs > 0 && (
+            <div className="mb-3 rounded-ds-md border border-ds-border bg-ds-raised px-3 py-2 text-caption text-ink-secondary">
+              {hiddenByPrefs} more pick{hiddenByPrefs === 1 ? "" : "s"} today {hiddenByPrefs === 1 ? "was" : "were"} hidden by your
+              {" "}<Link href="/settings" className="text-ds-accent underline underline-offset-2">personalisation settings</Link>
+              {" "}(risk profile, favourite leagues or preferred markets).
+            </div>
+          )}
           {picks.length < 10 && rawPicks.length > picks.length && filtersActive && (
             <button
               onClick={clearFilters}

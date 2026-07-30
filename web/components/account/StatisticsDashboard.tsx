@@ -7,6 +7,10 @@ import { computeMetrics, filterByWindow } from "@/lib/trackRecord";
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
 
 interface Stats {
+  /** Settled picks behind the figures. 0 means unknown, not 0%. */
+  sample: number;
+  /** False when showing backtest figures because nothing has settled. */
+  isLive: boolean;
   predictsUsed: number;
   predictsLimit: number | null;
   accuracy: number;
@@ -76,7 +80,15 @@ export function StatisticsDashboard({ email, tierExpiresAt, premium }: Props) {
       try {
         const [meResp, picksResp] = await Promise.all([
           fetch(`${API_BASE}/me?email=${encodeURIComponent(email)}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null),
-          api.picks({ mode: "backtest", n: 100 }),
+          // Settled record first. This used to be the backtest unconditionally,
+          // labelled "Last 100 picks" — a simulation shown as the customer's
+          // own accuracy on their account page.
+          api.picksHistory({ n: 100 }).then(async (live) => {
+            const settled = live.picks.filter((p) => p.correct !== null);
+            if (settled.length > 0) return { picks: settled, isLive: true };
+            const bt = await api.picks({ mode: "backtest", n: 100 });
+            return { picks: bt.picks, isLive: false };
+          }),
         ]);
         const all = computeMetrics(picksResp.picks);
         const recent30 = computeMetrics(filterByWindow(picksResp.picks, 30));
@@ -87,6 +99,8 @@ export function StatisticsDashboard({ email, tierExpiresAt, premium }: Props) {
           ? Math.max(0, Math.ceil((new Date(tierExpiresAt).getTime() - Date.now()) / 86_400_000))
           : null;
         setStats({
+          sample: all.total,
+          isLive: picksResp.isLive,
           predictsUsed: meResp?.predicts_today ?? 0,
           predictsLimit: meResp?.predicts_daily_limit ?? null,
           accuracy: all.hit_rate,
@@ -133,10 +147,14 @@ export function StatisticsDashboard({ email, tierExpiresAt, premium }: Props) {
       />
       <CircularStat
         label="AI accuracy"
-        value={`${Math.round(stats.accuracy * 100)}%`}
+        value={stats.sample === 0 ? "—" : `${Math.round(stats.accuracy * 100)}%`}
         progress={stats.accuracy}
         ring={ringColor} accent={accent} delay={60}
-        hint="Last 100 picks"
+        hint={stats.sample === 0
+          ? "No settled picks yet"
+          : stats.isLive
+            ? `Last ${stats.sample} settled pick${stats.sample === 1 ? "" : "s"}`
+            : `Backtest · ${stats.sample} picks`}
       />
       <CircularStat
         label="Monthly ROI"

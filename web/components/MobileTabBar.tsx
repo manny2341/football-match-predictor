@@ -245,7 +245,10 @@ export function MobileTabBar() {
             {/* Quick stats (only for signed-in users — anonymous can't be scored) */}
             {user && (
               <div className="mb-7">
-                <SectionHeader title="At a glance" hint="Last 100 picks" />
+                {/* The sample lives inside QuickStats, which knows whether the
+                    figures are live or backtest. A fixed "Last 100 picks" here
+                    asserted a sample that was never measured. */}
+                <SectionHeader title="At a glance" />
                 <QuickStats />
               </div>
             )}
