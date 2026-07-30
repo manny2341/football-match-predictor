@@ -94,41 +94,57 @@ body {
 * { box-sizing: border-box; }
 a { color: inherit; text-decoration: none; }
 
-/* Ambient glow behind hero content — dims in light mode so it doesn't glare. */
+/* Ambient depth behind the hero headline. Dark mode only.
+ *
+ * Replaces an unused rule that was two coloured orbs — green at 18% plus a
+ * gold one at 10%, blurred only 24px and turned UP to 24% in light mode. That
+ * is the AI-dashboard look the redesign removed, and on a white page it glared.
+ *
+ * This is one radial in the brand green at 7%, blurred 220px. At that radius
+ * the shape has no discernible edge, so it reads as the page having depth
+ * rather than as a circle sitting behind the text.
+ *
+ * Overflow: the box is inset 8% each side and the gradient is already fully
+ * transparent by its own 70% stop, so the ink the blur pushes past the edges is
+ * effectively zero — nothing to clip, and no seam from clipping it.
+ */
 .hero-glow {
   position: relative;
+  /* Contains the negative z-index child so it paints above this element's own
+     background and below its content, independent of ancestor stacking. */
   isolation: isolate;
 }
 .hero-glow::before {
   content: "";
   position: absolute;
-  inset: -20% -10% auto -10%;
-  height: 60%;
-  background: radial-gradient(circle at 30% 30%, rgba(47, 204, 127, 0.18), transparent 60%),
-              radial-gradient(circle at 80% 10%, rgba(240, 195, 74, 0.10), transparent 55%);
+  left: 8%;
+  right: 8%;
+  top: -4rem;
+  height: 24rem;
+  /* Brand green, matching --sem-win / the accent ramp.
+   *
+   * Tuned to the ends of the two ranges that fight each other: a 220px blur
+   * spreads a 7% fill so thin it renders at roughly 1-2% and stops reading as
+   * depth at all. So alpha sits at the top of the 5-8% band and blur at the
+   * bottom of the 180-300px band, with a larger core so there is some mass to
+   * diffuse. Still no discernible edge — verified by rendering the shape at
+   * high alpha. */
+  background: radial-gradient(72% 72% at 30% 45%, rgba(47, 204, 127, 0.08), transparent 72%);
+  filter: blur(180px);
   z-index: -1;
-  filter: blur(24px);
   pointer-events: none;
 }
+/* Light mode gets nothing. A tinted wash on a white page reads as a smudge,
+   and the brief for the redesign was that light mode stays clean. */
 :root.light .hero-glow::before {
-  background: radial-gradient(circle at 30% 30%, rgba(47, 204, 127, 0.24), transparent 60%),
-              radial-gradient(circle at 80% 10%, rgba(240, 195, 74, 0.18), transparent 55%);
+  background: none;
 }
 
-/* Gradient text — used on the hero headline */
-.hero-gradient {
-  background: linear-gradient(135deg, #F5F7FA 0%, #2FCC7F 60%, #00A65F 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-}
-:root.light .hero-gradient {
-  background: linear-gradient(135deg, #0B1220 0%, #007A45 60%, #00A65F 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
+/* .hero-gradient (green gradient-fill headline text) removed. It was unused —
+   the redesign replaced the gradient headline with two weights of one colour,
+   because the gradient was the clearest AI-landing-page tell on the screen and
+   made the sentence harder to read. Deleting it rather than leaving it around
+   to be reached for again. */
 
 .text-brand-gradient {
   background: linear-gradient(135deg, #2FCC7F 0%, #00A65F 100%);

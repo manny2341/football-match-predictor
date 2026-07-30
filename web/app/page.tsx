@@ -160,7 +160,9 @@ export default function Home() {
     <div className="max-w-6xl mx-auto px-4">
       {/* Hero — value-led headline, dual CTA, product mockup on right */}
       <section className="grid md:grid-cols-[1.4fr_1fr] gap-10 py-14 md:py-20">
-        <div>
+        {/* hero-glow sits on this column, not the section, so the ambient light
+            stays behind the headline and never reaches the pick card. */}
+        <div className="hero-glow">
           <div className="flex items-center gap-2 text-ds-xs font-medium text-ds-subtle">
             <span className="w-1.5 h-1.5 rounded-ds-full bg-ds-accent" aria-hidden="true" />
             {signedIn ? "Live · 34 leagues · updated every matchday" : "Live · free tier open · no card required"}
