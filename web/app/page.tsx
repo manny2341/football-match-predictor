@@ -509,18 +509,31 @@ export default function Home() {
             return (
               <>
                 {/* Desktop table */}
-                {/* mt-11 leaves room for the seal, which sits above the card.
-                    It used to be clipped in half: the wrapper had
-                    overflow-hidden (to round the table corners) and the badge
-                    was pulled to -top-3, straight into the clip. */}
-                <div className="hidden md:block max-w-3xl mt-11 rounded-ds-lg border border-ds-border bg-ds-raised">
+                {/* The seal and the rounded corners want opposite things from
+                    the same element. overflow-hidden is what clips the green
+                    column to the card's radius, but it also sliced the badge in
+                    half; removing it freed the badge and left the green column
+                    with a square corner poking out of the rounded card.
+                    So: an unclipped wrapper holds the badge, and the card
+                    inside keeps its clip. The badge mirrors the grid rather
+                    than using a percentage offset, so it stays centred over the
+                    winning column whatever the columns do. */}
+                <div className="hidden md:block relative max-w-3xl mt-11">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-3 inset-x-0 z-10 grid grid-cols-[1.4fr_1fr_1fr]"
+                  >
+                    <span /><span />
+                    <span className="justify-self-center inline-flex items-center gap-1 whitespace-nowrap bg-ds-accent text-ds-accent-fg text-[10px] font-bold tracking-wide px-2.5 py-1 rounded-ds-full shadow-ds-glow">
+                      <Check size={12} strokeWidth={2.5} aria-hidden="true" /> BANKERAI
+                    </span>
+                  </div>
+                  <div className="rounded-ds-lg border border-ds-border bg-ds-raised overflow-hidden">
                   <div className="grid grid-cols-[1.4fr_1fr_1fr] text-caption uppercase tracking-widest font-bold border-b border-outline-subtle">
                     <div className="p-4 text-ink-tertiary"></div>
                     <div className="p-4 text-center text-ink-tertiary">Typical tipsters</div>
-                    <div className="p-4 text-center bg-ng-green/15 text-ds-accent border-l border-ng-green/30 relative rounded-tr-ds-lg">
-                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 whitespace-nowrap bg-ds-accent text-ds-accent-fg text-[10px] font-bold tracking-wide px-2.5 py-1 rounded-ds-full shadow-ds-glow">
-                        <Check size={12} strokeWidth={2.5} aria-hidden="true" /> BANKERAI
-                      </span>
+                    <div className="p-4 text-center bg-ng-green/15 text-ds-accent border-l border-ng-green/30">
+                      <span className="sr-only">BankerAI</span>
                     </div>
                   </div>
                   {rows.map((row, i) => (
@@ -539,6 +552,7 @@ export default function Home() {
                       </div>
                     </div>
                   ))}
+                  </div>
                 </div>
 
                 {/* Mobile — each row becomes its own card so nothing squeezes. */}
