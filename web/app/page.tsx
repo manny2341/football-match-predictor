@@ -518,7 +518,7 @@ export default function Home() {
                     inside keeps its clip. The badge mirrors the grid rather
                     than using a percentage offset, so it stays centred over the
                     winning column whatever the columns do. */}
-                <div className="hidden md:block relative max-w-3xl mt-11">
+                <div className="hidden md:block relative mt-11">
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute -top-3 inset-x-0 z-10 grid grid-cols-[1.4fr_1fr_1fr]"
