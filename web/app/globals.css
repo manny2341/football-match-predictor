@@ -80,6 +80,26 @@ html, body { padding: 0; margin: 0; }
    `clip` NOT `hidden`: hidden creates a scroll container, which breaks
    position:sticky — and the Phase 3 fixture bar depends on it. Verified. */
 html, body { overflow-x: clip; }
+
+/* A horizontally scrolling region must not widen the page.
+ *
+ * The Track Record's pick table is 642px inside a 341px card that scrolls, so
+ * it should have been contained — but the document still reported a 613px
+ * scrollWidth at a 375px viewport and the page slid 238px sideways while
+ * reading it. The guard above didn't stop it, and neither did overflow-x:clip
+ * on <main>, so this isn't ordinary descendant overflow leaking upward.
+ *
+ * `contain: paint` is what actually holds it: the region keeps scrolling
+ * internally (measured 642/341 before and after) while contributing nothing to
+ * the document's width. Applied to the utility rather than the one card, so the
+ * next scrollable table doesn't reintroduce it.
+ *
+ * The alternative — table-layout: fixed — also zeroed the overflow, but by
+ * squeezing the columns to fit rather than letting them scroll. That trades a
+ * layout bug for a legibility one.
+ */
+.overflow-x-auto, .overflow-x-scroll { contain: paint; }
+
 html { -webkit-tap-highlight-color: transparent; }
 body {
   background: rgb(var(--surface-base-rgb));
