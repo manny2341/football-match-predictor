@@ -668,6 +668,43 @@ def referral_stats(code: str) -> dict:
 
 
 # ---- Picks ops -------------------------------------------------------------
+class InvalidPick(ValueError):
+    """A pick that could never be graded, rejected before it reaches the table."""
+
+
+#: Columns without which a row is permanently unusable. `match_date` is the
+#: important one: backfill_results selects on `match_date < today AND
+#: match_date != ''`, so a blank date is skipped forever, and the UNIQUE key
+#: includes it, so one undated fixture silently overwrites another.
+_REQUIRED_PICK_FIELDS = ("match_date", "league", "home", "away", "pick_label", "pick_team")
+
+
+def validate_pick(fields: dict) -> None:
+    """Raise InvalidPick unless the row can be graded later.
+
+    The schema says `match_date TEXT NOT NULL`, which lets '' through — that is
+    exactly how 34 ungradable rows reached production. NOT NULL is not the same
+    constraint as "present", so the check has to be explicit.
+
+    `fixture_id` is not part of this table; there is no column for it, so it is
+    deliberately not required here. If one is added later it belongs in
+    _REQUIRED_PICK_FIELDS.
+    """
+    missing = [
+        k for k in _REQUIRED_PICK_FIELDS
+        if fields.get(k) is None or str(fields.get(k)).strip() == ""
+    ]
+    if missing:
+        raise InvalidPick(
+            "refusing to store a pick missing " + ", ".join(missing)
+            + f" (league={fields.get('league')!r} {fields.get('home')!r} v {fields.get('away')!r})"
+        )
+    # A date we can't parse is as useless as a blank one.
+    d = str(fields["match_date"]).strip()
+    if len(d) < 10 or d[4] != "-" or d[7] != "-":
+        raise InvalidPick(f"match_date {d!r} is not an ISO date (expected YYYY-MM-DD)")
+
+
 def record_pick(*, match_date: str, league: str, home: str, away: str,
                 pick_label: str, pick_team: str, pick_prob: float,
                 confidence: float, fair_odds: float | None = None,
@@ -675,6 +712,10 @@ def record_pick(*, match_date: str, league: str, home: str, away: str,
                 expected_h: int | None = None, expected_a: int | None = None,
                 actual_h: int | None = None, actual_a: int | None = None,
                 correct: int | None = None) -> None:
+    validate_pick({
+        "match_date": match_date, "league": league, "home": home,
+        "away": away, "pick_label": pick_label, "pick_team": pick_team,
+    })
     ensure_schema()
     with get_conn() as c:
         if IS_POSTGRES:
@@ -718,6 +759,63 @@ def all_picks() -> list[dict]:
     with get_conn() as c:
         rows = c.execute(
             "SELECT * FROM picks_history ORDER BY match_date DESC"
+        ).fetchall()
+        return [(r._d if IS_POSTGRES else dict(r)) for r in rows]
+
+
+def invalid_picks() -> list[dict]:
+    """Rows that can never be graded, for the audit report.
+
+    Read-only by design. These are pre-validation leftovers and deleting them is
+    a separate, reviewed step — see scripts/cleanup_invalid_picks.sql.
+    """
+    ensure_schema()
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT id, match_date, league, home, away, pick_label, created_at "
+            "FROM picks_history "
+            "WHERE match_date IS NULL OR TRIM(match_date) = '' "
+            "ORDER BY created_at DESC, id DESC"
+        ).fetchall()
+        return [(r._d if IS_POSTGRES else dict(r)) for r in rows]
+
+
+def pick_health() -> dict:
+    """Counts behind the maintenance dashboard. All computed, none assumed."""
+    ensure_schema()
+    with get_conn() as c:
+        def one(sql: str, params: tuple = ()):
+            r = c.execute(sql, params).fetchone()
+            if r is None:
+                return None
+            d = (r._d if IS_POSTGRES else dict(r))
+            return list(d.values())[0]
+
+        valid = "match_date IS NOT NULL AND TRIM(match_date) != ''"
+        return {
+            "total":            one("SELECT COUNT(*) AS n FROM picks_history") or 0,
+            "graded":           one("SELECT COUNT(*) AS n FROM picks_history WHERE correct IS NOT NULL") or 0,
+            "pending":          one(f"SELECT COUNT(*) AS n FROM picks_history WHERE correct IS NULL AND {valid}") or 0,
+            "missing_date":     one("SELECT COUNT(*) AS n FROM picks_history WHERE match_date IS NULL OR TRIM(match_date) = ''") or 0,
+            "latest_graded":    one("SELECT MAX(match_date) AS d FROM picks_history WHERE correct IS NOT NULL"),
+            "earliest_pending": one(f"SELECT MIN(match_date) AS d FROM picks_history WHERE correct IS NULL AND {valid}"),
+            "last_write":       one("SELECT MAX(created_at) AS d FROM picks_history"),
+        }
+
+
+def pick_health_by_league() -> list[dict]:
+    """Per-league grading state — which leagues are settling and which are stuck."""
+    ensure_schema()
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT league, "
+            "       COUNT(*) AS total, "
+            "       SUM(CASE WHEN correct IS NOT NULL THEN 1 ELSE 0 END) AS graded, "
+            "       SUM(CASE WHEN correct IS NULL AND match_date IS NOT NULL "
+            "                 AND TRIM(match_date) != '' THEN 1 ELSE 0 END) AS pending, "
+            "       MAX(CASE WHEN correct IS NOT NULL THEN match_date END) AS latest_graded, "
+            "       MAX(match_date) AS latest_pick "
+            "FROM picks_history GROUP BY league ORDER BY league"
         ).fetchall()
         return [(r._d if IS_POSTGRES else dict(r)) for r in rows]
 

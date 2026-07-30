@@ -147,6 +147,29 @@ export interface PredictionMarkets {
 /* ---- Phase 3 contracts. Every field below was confirmed present in a live
    response during the Phase 0 audit; nothing is aspirational. ------------- */
 
+/** Response from GET /picks/history.
+ *
+ *  The grading-state fields are computed server-side across the WHOLE table,
+ *  not the page of rows returned, so the banner stays correct whatever `n` is
+ *  and can never imply the record is more current than it is. */
+export interface PicksHistoryResponse {
+  picks: Pick[];
+  graded: number;
+  hits: number;
+  hit_rate: number;
+  /** Newest match_date that actually has a result. null when nothing is graded. */
+  latest_graded_date?: string | null;
+  /** Stored picks with a valid date still awaiting an official result. */
+  pending_count?: number;
+  /** Everything ever stored, graded or not. */
+  stored_total?: number;
+}
+
+const EMPTY_HISTORY: PicksHistoryResponse = {
+  picks: [], graded: 0, hits: 0, hit_rate: 0,
+  latest_graded_date: null, pending_count: 0, stored_total: 0,
+};
+
 export interface Fixture {
   date: string;              // ISO 8601 UTC, includes kick-off time
   home: string;
@@ -419,12 +442,10 @@ export const api = {
                    const r = await fetch(`${API_BASE}/picks/history?${q.toString()}`, {
                      signal: AbortSignal.timeout(12_000),
                    });
-                   if (!r.ok) return { picks: [] as Pick[], graded: 0, hits: 0, hit_rate: 0 };
-                   return await r.json() as {
-                     picks: Pick[]; graded: number; hits: number; hit_rate: number;
-                   };
+                   if (!r.ok) return EMPTY_HISTORY;
+                   return await r.json() as PicksHistoryResponse;
                  } catch {
-                   return { picks: [] as Pick[], graded: 0, hits: 0, hit_rate: 0 };
+                   return EMPTY_HISTORY;
                  }
                },
 

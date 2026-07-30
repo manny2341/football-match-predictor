@@ -33,6 +33,11 @@ export default function TrackRecordPage() {
   // the backtest standing in while live history fills up. Surfaced to the user
   // — claiming a backtest is a live record would be dishonest.
   const [source, setSource] = useState<"live" | "backtest">("backtest");
+  // Grading state as reported by the API. Null latestGraded means nothing has
+  // been graded yet, which the empty state has to say out loud.
+  const [grading, setGrading] = useState<{
+    latestGraded: string | null; pending: number; stored: number;
+  } | null>(null);
 
   useEffect(() => {
     // Prefer the real published record; fall back to the backtest only when we
@@ -40,6 +45,14 @@ export default function TrackRecordPage() {
     // unconditionally, so real results could never appear here no matter how
     // many picks had settled.
     api.picksHistory({ n: 200 }).then((live) => {
+      // Grading state comes from the server, computed over the whole table.
+      // Deriving it from the returned rows would silently under-report as soon
+      // as `n` truncates, and the banner has to be exact.
+      setGrading({
+        latestGraded: live.latest_graded_date ?? null,
+        pending: live.pending_count ?? 0,
+        stored: live.stored_total ?? 0,
+      });
       if (live.picks.length > 0) {
         setScoredPicks(live.picks);
         setSource("live");
@@ -116,6 +129,21 @@ export default function TrackRecordPage() {
     return dates.length ? dates[dates.length - 1] : null;
   }, [scoredPicks]);
 
+
+  // "26 July 2026" from an ISO date, in the user's locale. Never a hardcoded
+  // string — every date on this page is read from the database.
+  const fmtDate = (iso: string | null | undefined) => {
+    if (!iso) return null;
+    const d = new Date(`${String(iso).slice(0, 10)}T00:00:00Z`);
+    if (Number.isNaN(d.getTime())) return String(iso).slice(0, 10);
+    // en-GB, not the visitor's locale: the surrounding copy is British English
+    // and a date that reads "July 26, 2026" for one user and "26 July 2026" for
+    // another makes the same sentence inconsistent. UTC so the day never shifts.
+    return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  };
+  const latestGradedLabel = fmtDate(grading?.latestGraded ?? newestGradedDate);
+  const pendingCount = grading?.pending ?? totalPending;
+
   const displayed = filteredScoped
     .filter((p) => filter === "all"
       ? true
@@ -128,6 +156,44 @@ export default function TrackRecordPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-10">
+      {/* Grading status banner.
+          Users read a record that stops several days short of today as picks
+          being hidden. It isn't: predictions are stored the moment they're
+          made, but a win or loss can only be written once the results provider
+          publishes the final score, and that lags by a few days and varies by
+          league. Every figure here is computed server-side from the whole
+          picks table — no dates or counts are hardcoded. */}
+      {grading && (
+        <div
+          role="status"
+          className="rounded-ds-lg border border-ds-info/40 bg-ds-info/10 p-4 flex items-start gap-3"
+        >
+          <Info size={18} strokeWidth={2} aria-hidden="true" className="mt-0.5 shrink-0 text-ds-info" />
+          <div className="min-w-0 text-body-sm text-ink-secondary leading-relaxed">
+            {latestGradedLabel ? (
+              <>
+                <b className="text-ink-primary">Latest graded match: {latestGradedLabel}.</b>{" "}
+                {pendingCount > 0 && (
+                  <>
+                    {pendingCount} prediction{pendingCount === 1 ? " is" : "s are"} waiting
+                    for official match results.{" "}
+                  </>
+                )}
+                Results are graded automatically when our verified football data
+                provider publishes the final scores.
+              </>
+            ) : (
+              <>
+                <b className="text-ink-primary">No predictions have been graded yet.</b>{" "}
+                {pendingCount > 0 && <>{pendingCount} {pendingCount === 1 ? "prediction is" : "predictions are"} stored and waiting. </>}
+                Results will appear automatically as official match data becomes
+                available.
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <div>
         <h1 className="text-3xl font-bold"><span className="inline-flex items-center gap-2.5"><Search size={26} strokeWidth={2} aria-hidden="true" className="text-ink-tertiary" />Track record — nothing hidden</span></h1>
@@ -525,14 +591,51 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
               })}
               {displayed.length === 0 && (
                 <tr><td colSpan={7} className="p-6 text-center text-ink-tertiary">
-                  {leagueFilter !== "all" && !leagueOptions.find((l) => l.code === leagueFilter)?.hasScored
-                    ? <>No scored picks yet for this league. First real results land after opening weekend.</>
-                    : <>No picks match this filter. Try widening the range above.</>}
+                  {/* Three different reasons for an empty table, and they are
+                      not interchangeable. "Nothing graded yet" must never look
+                      like "no picks match your filter", or the page reads as
+                      though results were removed. */}
+                  {totalGraded === 0
+                    ? <>
+                        No predictions have been graded yet. Results will appear
+                        automatically as official match data becomes available.
+                        {pendingCount > 0 && <> {pendingCount} {pendingCount === 1 ? "prediction is" : "predictions are"} already stored and waiting.</>}
+                      </>
+                    : leagueFilter !== "all" && !leagueOptions.find((l) => l.code === leagueFilter)?.hasScored
+                      ? <>No graded picks yet for this league — its results haven&apos;t been published yet. Nothing has been removed.</>
+                      : <>No picks match this filter. Try widening the range above.</>}
                 </td></tr>
               )}
             </tbody>
           </table>
         </div>
+        {/* Objective 2 — say plainly how grading works, so a gap in recent
+            results can't be read as losing picks being buried. */}
+        <div className="mt-6 rounded-ds-lg border border-ds-border bg-ds-raised p-4">
+          <h3 className="text-body-sm font-semibold text-ink-primary flex items-center gap-2">
+            <Info size={15} strokeWidth={2} aria-hidden="true" className="text-ink-tertiary" />
+            How grading works
+          </h3>
+          <ul className="mt-2.5 space-y-1.5 text-caption text-ink-secondary leading-relaxed">
+            <li className="flex gap-2">
+              <span aria-hidden="true" className="text-ds-accent">&bull;</span>
+              <span>Predictions are saved <b className="text-ink-primary">immediately</b>, before kickoff, and hash-committed so they can&apos;t be edited afterwards.</span>
+            </li>
+            <li className="flex gap-2">
+              <span aria-hidden="true" className="text-ds-accent">&bull;</span>
+              <span>Win/loss grading happens <b className="text-ink-primary">only after</b> official match results become available from our data provider.</span>
+            </li>
+            <li className="flex gap-2">
+              <span aria-hidden="true" className="text-ds-accent">&bull;</span>
+              <span>Different leagues publish at different times, so some settle days before others.</span>
+            </li>
+            <li className="flex gap-2">
+              <span aria-hidden="true" className="text-ds-accent">&bull;</span>
+              <span>A missing recent result means the score isn&apos;t published yet — <b className="text-ink-primary">not</b> that a prediction was deleted or hidden. Losses are counted the same way wins are.</span>
+            </li>
+          </ul>
+        </div>
+
         {displayed.length > 100 && (
           <div className="text-ink-tertiary text-caption mt-2 text-right">
             Showing first 100 of {displayed.length}. Full archive downloadable at{" "}

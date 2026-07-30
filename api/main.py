@@ -641,9 +641,21 @@ def picks_history(n: int = 100, graded_only: bool = True) -> dict:
             "reasons": [],
         })
 
+    # Grading state, computed from the whole table rather than the page of rows
+    # returned above — the banner has to be right regardless of `n` or
+    # `graded_only`, and must never imply we're more current than we are.
+    from nigeria.db import pick_health
+    try:
+        health = pick_health()
+    except Exception:
+        health = {}
+
     graded = [p for p in picks if p["correct"] is not None]
     hits = sum(1 for p in graded if p["correct"])
     return {
+        "latest_graded_date": health.get("latest_graded"),
+        "pending_count":      health.get("pending", 0),
+        "stored_total":       health.get("total", 0),
         "returned": len(picks),
         "graded": len(graded),
         "hits": hits,
@@ -1630,3 +1642,140 @@ def admin_send_renewal_reminders(x_admin_token: str = Header(default="")) -> dic
                 log_event(email=email, event_type="renewal_reminder_sent",
                           event_data=f'{{"tier":"{tier}","days_remaining":{days_remaining}}}')
     return {"ok": True, "reminded": len(reminded), "emails": reminded[:20]}
+
+
+# ---------------------------------------------------------------------------
+# Maintenance dashboard — developer only
+# ---------------------------------------------------------------------------
+@app.get("/admin/pick-health")
+def admin_pick_health(x_admin_token: str = Header(default="")) -> dict:
+    """Grading and feed health, for the hidden maintenance page.
+
+    Exists because "recent picks are missing" was indistinguishable from
+    "recent picks lost" from the outside. Everything here is computed from the
+    table and the results files on disk; nothing is a constant.
+
+    Feed freshness is read per league from the results CSV that
+    backfill_results() actually grades against, so a league reported as fresh
+    here is genuinely gradable rather than merely configured.
+    """
+    expected = os.getenv("ADMIN_TOKEN", "").strip()
+    if not expected:
+        raise HTTPException(500, detail="ADMIN_TOKEN not configured")
+    if x_admin_token != expected:
+        raise HTTPException(401, detail="invalid admin token")
+
+    from datetime import datetime, timezone
+    from nigeria.db import (pick_health, pick_health_by_league, invalid_picks,
+                            get_conn, IS_POSTGRES)
+    from club.leagues import league_data_dir
+
+    today = pd.Timestamp.utcnow().tz_localize(None).normalize()
+    health = pick_health()
+    per_league = {r["league"]: r for r in pick_health_by_league()}
+    bad = invalid_picks()
+
+    # Latest result available per league, from the same CSVs grading reads.
+    from nigeria.refresh import _latest_csv_for_league
+    leagues = []
+    for code, info in LEAGUES.items():
+        row = per_league.get(code, {})
+        latest_result = None
+        try:
+            path = _latest_csv_for_league(code)
+            if path is not None:
+                df = pd.read_csv(path, encoding="latin-1")
+                if "HG" in df.columns and "HomeTeam" not in df.columns:
+                    df = df.rename(columns={"Home": "HomeTeam", "Away": "AwayTeam",
+                                            "HG": "FTHG", "AG": "FTAG", "Res": "FTR"})
+                if "FTHG" in df.columns:
+                    df = df[df["FTHG"].notna()]
+                d = pd.to_datetime(df.get("Date"), dayfirst=True, errors="coerce").max()
+                if pd.notna(d):
+                    latest_result = str(d)[:10]
+        except Exception:
+            latest_result = None
+
+        # Latest fixture we hold for the league, from the schedule feed.
+        latest_fixture = None
+        try:
+            fp = league_data_dir(code, Path(__file__).resolve().parents[1] / "club") / "fixtures.csv"
+            if fp.exists():
+                fd = pd.to_datetime(pd.read_csv(fp, usecols=["Date"])["Date"],
+                                    errors="coerce", utc=True).max()
+                if pd.notna(fd):
+                    latest_fixture = str(fd)[:10]
+        except Exception:
+            latest_fixture = None
+
+        days_behind = None
+        if latest_result:
+            days_behind = int((today - pd.Timestamp(latest_result)).days)
+
+        leagues.append({
+            "code": code,
+            "name": info["name"],
+            "source": "football-data.co.uk single file" if info.get("source") == "new_leagues_single_file"
+                      else "football-data.co.uk per season",
+            "latest_fixture": latest_fixture,
+            "latest_result": latest_result,
+            "days_behind": days_behind,
+            "picks_total": int(row.get("total") or 0),
+            "picks_graded": int(row.get("graded") or 0),
+            "picks_pending": int(row.get("pending") or 0),
+            "latest_graded": row.get("latest_graded"),
+            # 30 days behind is the brief's threshold, but on its own it flags
+            # every European league in June-August, which is a closed season
+            # rather than a broken feed. Stale means behind AND blocking:
+            # there are picks that cannot settle. Dormant is the benign case.
+            "stale": bool(days_behind is not None and days_behind > 30
+                          and int(row.get("pending") or 0) > 0),
+            "dormant": bool(days_behind is not None and days_behind > 30
+                            and int(row.get("pending") or 0) == 0),
+        })
+
+    # Sync / failure history from the events log, if it is being written.
+    def _events(kind: str, limit: int = 1):
+        try:
+            with get_conn() as c:
+                rows = c.execute(
+                    "SELECT created_at, event_data FROM events WHERE event_type = ? "
+                    "ORDER BY created_at DESC LIMIT ?", (kind, limit),
+                ).fetchall()
+                return [(r._d if IS_POSTGRES else dict(r)) for r in rows]
+        except Exception:
+            return []
+
+    last_ok = _events("refresh_ok")
+    last_fail = _events("refresh_failed")
+    fail_count = 0
+    try:
+        with get_conn() as c:
+            r = c.execute(
+                "SELECT COUNT(*) AS n FROM events WHERE event_type = ?", ("grading_failed",)
+            ).fetchone()
+            fail_count = list((r._d if IS_POSTGRES else dict(r)).values())[0] if r else 0
+    except Exception:
+        fail_count = 0
+
+    return {
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "picks": {
+            "total": health["total"],
+            "graded": health["graded"],
+            "pending": health["pending"],
+            "invalid_missing_date": health["missing_date"],
+            "latest_graded": health["latest_graded"],
+            "earliest_pending": health["earliest_pending"],
+            "last_write": health["last_write"],
+        },
+        "invalid_rows": bad[:200],
+        "leagues": leagues,
+        "stale_leagues": [l["code"] for l in leagues if l["stale"]],
+        "dormant_leagues": [l["code"] for l in leagues if l["dormant"]],
+        "sync": {
+            "last_success": last_ok[0]["created_at"] if last_ok else None,
+            "last_failure": last_fail[0]["created_at"] if last_fail else None,
+            "grading_failures": fail_count,
+        },
+    }

@@ -20,9 +20,18 @@ def seed() -> tuple[int, int]:
     ensure_schema()
     # Take a very wide backtest to fill the DB with meaningful volume.
     picks = rank_top_picks(n=200, mode="backtest", edge_filter=None)
+    skipped = 0
     for p in picks:
+        # This used to pass "" when a pick had no date, which is precisely how
+        # ungradable rows entered the table: backfill_results skips
+        # match_date = '' forever, and match_date is part of the UNIQUE key so
+        # undated rows overwrite each other. record_pick now rejects them, so
+        # skip here rather than let the seed abort partway through.
+        if p.get("date") is None:
+            skipped += 1
+            continue
         record_pick(
-            match_date=str(p["date"].date()) if p.get("date") is not None else "",
+            match_date=str(p["date"].date()),
             league=p["league"],
             home=p["home"], away=p["away"],
             pick_label=p["pick_label"], pick_team=p["pick_team"],
@@ -36,6 +45,9 @@ def seed() -> tuple[int, int]:
             actual_a=(int(p["actual_score"][1]) if p.get("actual_score") is not None else None),
             correct=(1 if p.get("correct") is True else (0 if p.get("correct") is False else None)),
         )
+
+    if skipped:
+        print(f"  ! skipped {skipped} undated pick(s) — cannot be graded")
 
     with get_conn() as c:
         total = c.execute("SELECT COUNT(*) FROM picks_history").fetchone()[0]
