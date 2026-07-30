@@ -58,7 +58,7 @@ export function FixtureDateFilter({ value, onChange, counts, className }: Props)
             className={
               "px-3 py-1.5 rounded-full text-caption font-semibold transition-colors " +
               (active
-                ? "bg-gradient-brand text-white"
+                ? "bg-ds-accent text-ds-accent-fg"
                 : disabled
                   ? "bg-surface-base text-ink-tertiary/50 border border-outline-subtle cursor-not-allowed"
                   : "bg-surface-base text-ink-secondary border border-outline-subtle hover:border-outline-strong")
@@ -66,7 +66,18 @@ export function FixtureDateFilter({ value, onChange, counts, className }: Props)
           >
             {opt.label}
             {n != null && (
-              <span className="ml-1.5 text-ink-tertiary tabular-nums">({n})</span>
+              // Screen readers and hover get the unit. The bare number reads as
+              // a match count, which it isn't — it counts picks, and several
+              // picks can sit on one fixture.
+              <span
+                // Must follow the chip, not sit at a fixed grey: on the active
+                // accent fill that measured 1.4:1. Full inherit rather than a
+                // dimmed variant — opacity-80 only reached 4.3:1 in light mode.
+                className={`ml-1.5 tabular-nums ${active ? "" : "text-ink-tertiary"}`}
+                title={`${n} pick${n === 1 ? "" : "s"}`}
+              >
+                ({n})<span className="sr-only"> pick{n === 1 ? "" : "s"}</span>
+              </span>
             )}
           </button>
         );

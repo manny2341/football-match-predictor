@@ -92,6 +92,16 @@ export default function AccumulatorPage() {
     [pool, dateFilter],
   );
 
+  // A slip needs one leg per MATCH: pickLegs refuses two legs from the same
+  // fixture because they're correlated. So the number that decides whether a
+  // slip is buildable is distinct fixtures, not picks — five picks spread over
+  // one match cannot make a two-leg slip, which is exactly what "5 today but
+  // can't build 2 legs" looked like from outside.
+  const distinctFixtures = useMemo(
+    () => new Set(filteredPool.map((p) => `${p.league}|${p.home}|${p.away}`)).size,
+    [filteredPool],
+  );
+
   const dateFilterCounts = useMemo(() => ({
     today:    pool.filter((p) => matchesFixtureDateFilter(p.date, "today")).length,
     tomorrow: pool.filter((p) => matchesFixtureDateFilter(p.date, "tomorrow")).length,
@@ -396,7 +406,18 @@ export default function AccumulatorPage() {
             <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" /> Couldn't build a {numLegs}-leg slip
           </div>
           <div className="text-ink-secondary text-body-sm leading-relaxed">
-            {filteredPool.length < numLegs ? (
+            {distinctFixtures < numLegs && filteredPool.length >= numLegs ? (
+              <>
+                Your pool has <b className="text-ink-primary">{filteredPool.length} picks</b>, but they
+                cover only <b className="text-ink-primary">{distinctFixtures} match{distinctFixtures === 1 ? "" : "es"}</b>
+                {dateFilter !== "all" ? <> {dateFilter}</> : null}. Every leg of an accumulator has to be a
+                different match — two picks on the same game move together, so
+                combining them would overstate the odds.
+                {pool.length > filteredPool.length
+                  ? <> Switch to <b>All (1 month)</b> for more matches.</>
+                  : <> Wait for more fixtures, or pick a wider date range.</>}
+              </>
+            ) : filteredPool.length < numLegs ? (
               <>
                 Your pool only has <b className="text-ink-primary">{filteredPool.length} pick{filteredPool.length === 1 ? "" : "s"}</b> {dateFilter !== "all" ? <>matching <b className="text-ink-primary">{dateFilter}</b></> : "right now"} — not enough for a {numLegs}-leg slip.
                 {dateFilter !== "all" && pool.length > filteredPool.length ? (
@@ -412,8 +433,9 @@ export default function AccumulatorPage() {
               </>
             ) : (
               <>
-                {filteredPool.length} picks in the pool but none of the 3 risk tiers can fill {numLegs} legs from what's available.
-                Most likely the picks skew toward one odds band. Try <b>fewer legs</b> or <b>broaden your favourite leagues</b> in Settings.
+                {filteredPool.length} picks across {distinctFixtures} match{distinctFixtures === 1 ? "" : "es"}, but none of the 3 risk
+                tiers can fill {numLegs} legs from what's available. Most likely the picks skew
+                toward one odds band.{numLegs > 2 ? <> Try <b>fewer legs</b>, or</> : <> Try</>} <b>broaden your favourite leagues</b> in Settings.
               </>
             )}
           </div>
