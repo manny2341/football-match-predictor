@@ -11,6 +11,11 @@ interface Stats {
   streakType: "W" | "L" | null;
   recentAcc: number;    // last-7-day hit rate
   recentTotal: number;
+  /** How many settled picks these figures are computed from. A percentage
+   *  without its denominator is the number that misleads. */
+  sample: number;
+  /** False when we're showing the backtest because nothing has settled yet. */
+  isLive: boolean;
 }
 
 interface TileProps {
@@ -52,11 +57,27 @@ function Tile({ label, value, hint, accent, delay }: TileProps) {
 export function StatsBar() {
   const [stats, setStats] = useState<Stats | null>(null);
 
+  // Read the LIVE settled record first, and only fall back to the backtest if
+  // nothing has settled — labelled as such.
+  //
+  // This used to call mode:"backtest" unconditionally and present the result as
+  // "Last 100 picks" with a "current" cold streak. Both assert live history:
+  // the backtest re-scores old fixtures and says nothing about how the
+  // published product did. With 17 settled picks in production, "Last 100
+  // picks" was not a number that existed.
   useEffect(() => {
-    api.picks({ mode: "backtest", n: 100 })
-      .then((r) => {
-        const all = computeMetrics(r.picks);
-        const recent = computeMetrics(filterByWindow(r.picks, 7));
+    let cancelled = false;
+    api.picksHistory({ n: 100 })
+      .then((live) => {
+        const settled = live.picks.filter((p) => p.correct !== null);
+        if (settled.length > 0) return { picks: settled, live: true };
+        return api.picks({ mode: "backtest", n: 100 })
+          .then((r) => ({ picks: r.picks, live: false }));
+      })
+      .then(({ picks, live }) => {
+        if (cancelled) return;
+        const all = computeMetrics(picks);
+        const recent = computeMetrics(filterByWindow(picks, 7));
         setStats({
           winRate:     all.hit_rate,
           roi:         all.roi_per_bet,
@@ -64,38 +85,69 @@ export function StatsBar() {
           streakType:  all.current_streak?.type ?? null,
           recentAcc:   recent.hit_rate,
           recentTotal: recent.total,
+          sample:      all.total,
+          isLive:      live,
         });
       })
-      .catch(() => setStats(null));
+      .catch(() => { if (!cancelled) setStats(null); });
+    return () => { cancelled = true; };
   }, []);
 
-  const winPct = stats ? `${(stats.winRate * 100).toFixed(0)}%` : "…";
-  const roiPct = stats ? `${stats.roi >= 0 ? "+" : ""}${(stats.roi * 100).toFixed(0)}%` : "…";
+  // A percentage over an empty sample is not 0% — it's unknown. Showing "0%"
+  // for zero settled picks reads as the model going 0-for-something.
+  const winPct = !stats ? "…" : stats.sample === 0 ? "—" : `${(stats.winRate * 100).toFixed(0)}%`;
+  const roiPct = !stats ? "…" : stats.sample === 0 ? "—"
+    : `${stats.roi >= 0 ? "+" : ""}${(stats.roi * 100).toFixed(0)}%`;
   const streakValue = stats?.streakType
     ? `${stats.streak}${stats.streakType}`
     : "—";
-  const recentPct = stats ? `${(stats.recentAcc * 100).toFixed(0)}%` : "…";
+  const recentPct = !stats ? "…"
+    : stats.recentTotal === 0 ? "—" : `${(stats.recentAcc * 100).toFixed(0)}%`;
   const roiAccent: TileProps["accent"] = stats && stats.roi < 0 ? "danger" : "green";
   const streakAccent: TileProps["accent"] = stats?.streakType === "L" ? "danger" : "gold";
 
+  // The denominator travels with the percentage. "Last 100 picks" was a fixed
+  // string that happened to be the request size, not the sample.
+  const sampleHint = stats
+    ? (stats.sample === 0
+        ? "No settled picks yet"
+        : `Last ${stats.sample} settled pick${stats.sample === 1 ? "" : "s"}`)
+    : "";
+
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-      <Tile label="Win rate" value={winPct} hint="Last 100 picks" accent="green" delay={0} />
-      <Tile label="ROI" value={roiPct} hint="1u flat stake" accent={roiAccent} delay={60} />
-      <Tile
-        label={stats?.streakType === "L" ? "Cold streak" : "Winning streak"}
-        value={streakValue}
-        hint={stats?.streakType ? "current" : ""}
-        accent={streakAccent}
-        delay={120}
-      />
-      <Tile
-        label="Recent accuracy"
-        value={recentPct}
-        hint={stats ? `Last 7 days · ${stats.recentTotal} picks` : ""}
-        accent="cyan"
-        delay={180}
-      />
+    <div className="space-y-2">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+        <Tile label="Win rate" value={winPct} hint={sampleHint} accent="green" delay={0} />
+        <Tile label="ROI" value={roiPct} hint="1u flat stake" accent={roiAccent} delay={60} />
+        <Tile
+          label={stats?.streakType === "L" ? "Cold streak" : "Winning streak"}
+          value={streakValue}
+          hint={stats?.streakType ? (stats.isLive ? "current" : "in backtest") : ""}
+          accent={streakAccent}
+          delay={120}
+        />
+        <Tile
+          label="Recent accuracy"
+          value={recentPct}
+          hint={!stats ? "" : stats.recentTotal === 0
+            ? "Last 7 days · none settled yet"
+            : `Last 7 days · ${stats.recentTotal} settled`}
+          accent="cyan"
+          delay={180}
+        />
+      </div>
+      {stats && !stats.isLive && (
+        // Saying nothing here would let backtest figures read as the live
+        // record, which is the specific claim this product must never make.
+        <p className="text-[10px] leading-relaxed text-ink-tertiary">
+          Backtest figures — the model re-scored on past fixtures using only
+          pre-kickoff data. Not the live published record; that&apos;s on the{" "}
+          <a href="/track-record" className="text-ds-accent underline underline-offset-2">
+            track record
+          </a>{" "}
+          page, and fills in as picks settle.
+        </p>
+      )}
     </div>
   );
 }
