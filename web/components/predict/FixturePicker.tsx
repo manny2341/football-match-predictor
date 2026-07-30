@@ -44,6 +44,11 @@ export function FixturePicker({
   onSelect,
   selected,
   horizonDays,
+  scheduleless = false,
+  home,
+  away,
+  onHome,
+  onAway,
 }: {
   leagues: League[];
   league: string;
@@ -56,26 +61,89 @@ export function FixturePicker({
   onSelect: (f: Fixture) => void;
   selected: Fixture | null;
   horizonDays: number;
+  /** No published schedule for this league: choose two teams instead. */
+  scheduleless?: boolean;
+  home?: string;
+  away?: string;
+  onHome?: (v: string) => void;
+  onAway?: (v: string) => void;
 }) {
   const selectCls =
     "w-full min-h-[44px] rounded-ds-md border border-ds-border bg-ds-inset px-3 " +
     "text-ds-sm text-ds-fg focus:border-ds-accent transition-colors duration-ds";
 
+  const competition = (
+    <label className="block">
+      <span className="block text-ds-xs font-medium uppercase tracking-wide text-ds-subtle mb-1.5">
+        1 · Competition
+      </span>
+      <select className={selectCls} value={league} onChange={(e) => onLeague(e.target.value)}>
+        {leagues.map((l) => (
+          <option key={l.code} value={l.code}>
+            {l.name}
+            {l.has_fixtures === false ? " — no schedule" : ""}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+
+  // No fixture list to offer, so the user names the pairing. Kept to leagues
+  // that genuinely have no schedule: everywhere else, inventing a matchup is
+  // exactly what the fixture-first flow was built to stop.
+  if (scheduleless) {
+    return (
+      <Card as="section">
+        <div className="grid gap-3 sm:grid-cols-2">
+          {competition}
+          <div className="flex items-end">
+            <p className="text-ds-xs text-ds-subtle leading-relaxed">
+              No published schedule for this league yet, so pick the two teams
+              yourself. The model is trained on its full history.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className="block text-ds-xs font-medium uppercase tracking-wide text-ds-subtle mb-1.5">
+              2 · Home team
+            </span>
+            <select
+              className={selectCls}
+              value={home ?? ""}
+              onChange={(e) => onHome?.(e.target.value)}
+              disabled={teams.length === 0}
+            >
+              {teams.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className="block text-ds-xs font-medium uppercase tracking-wide text-ds-subtle mb-1.5">
+              3 · Away team
+            </span>
+            <select
+              className={selectCls}
+              value={away ?? ""}
+              onChange={(e) => onAway?.(e.target.value)}
+              disabled={teams.length === 0}
+            >
+              {teams.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </label>
+        </div>
+
+        {!!home && home === away && (
+          <p className="mt-3 text-ds-xs text-ds-warn">Pick two different teams.</p>
+        )}
+      </Card>
+    );
+  }
+
   return (
     <Card as="section">
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block">
-          <span className="block text-ds-xs font-medium uppercase tracking-wide text-ds-subtle mb-1.5">
-            1 · Competition
-          </span>
-          <select className={selectCls} value={league} onChange={(e) => onLeague(e.target.value)}>
-            {leagues.map((l) => (
-              <option key={l.code} value={l.code}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        {competition}
 
         <label className="block">
           <span className="block text-ds-xs font-medium uppercase tracking-wide text-ds-subtle mb-1.5">

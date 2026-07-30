@@ -68,19 +68,6 @@ export default function PredictPage() {
 
   useEffect(() => { api.leagues().then(setLeagues).catch(() => {}); }, []);
 
-  // If the selected league has no schedule (it just lost its feed, or a stale
-  // selection was restored), move to one that does. Without this the <select>
-  // matches no option and silently displays the first entry while state points
-  // somewhere else — the same desync that produced "no fixtures for Bayern
-  // Munich" when the team filter outlived a league change.
-  useEffect(() => {
-    if (!leagues.length) return;
-    const current = leagues.find((l) => l.code === league);
-    if (current && current.has_fixtures === false) {
-      const next = leagues.find((l) => !l.coming_soon && l.has_fixtures !== false);
-      if (next) setLeague(next.code);
-    }
-  }, [leagues, league]);
 
   // Pre-submit quota check — fetch once when the user is known, and re-fetch
   // after each successful predict so the counter stays accurate.
@@ -126,54 +113,63 @@ export default function PredictPage() {
       .finally(() => setFixturesLoading(false));
   }, [league, teamFilter, leagues]);
 
-  // Reasoning inputs for the chosen fixture. Each settles independently so one
-  // failure (e.g. a league with no Elo export) doesn't blank the whole panel.
+  const selectedMeta = leagues.find((l) => l.code === league);
+  const isComingSoon = !!selectedMeta?.coming_soon;
+  const availableLeagues = leagues.filter((l) => !l.coming_soon);
+  const upcomingLeagues = leagues.filter((l) => l.coming_soon);
+  // Trained, but we hold no published schedule. Hiding these lost a league the
+  // model can price perfectly well, purely because the picker was rebuilt
+  // fixture-first. They keep team-vs-team selection instead — the pairing
+  // isn't a confirmed fixture, which the result says plainly. Leagues that DO
+  // have a schedule stay fixture-only, so this doesn't reopen inventing
+  // matchups across the whole product.
+  const isScheduleless = selectedMeta?.has_fixtures === false;
+  const pairReady = !!home && !!away && home !== away;
+
+  // Reasoning inputs for whichever pairing is on screen — a chosen fixture, or
+  // a hand-picked pair in a league with no schedule. Each settles independently
+  // so one failure (e.g. a league with no Elo export) doesn't blank the panel.
+  //
+  // The isScheduleless guard matters: home/away default to the first two teams
+  // in the dropdown, so without it every league change would fetch form, H2H
+  // and Elo for a pairing the user never asked for.
+  const pairHome = fixture ? fixture.home : isScheduleless ? home : "";
+  const pairAway = fixture ? fixture.away : isScheduleless ? away : "";
   useEffect(() => {
-    if (!fixture) {
+    if (!pairHome || !pairAway || pairHome === pairAway) {
       setHomeForm(null); setAwayForm(null); setH2h(null); setElo(null);
       return;
     }
     setReasonLoading(true);
     Promise.allSettled([
-      api.teamForm(league, fixture.home),
-      api.teamForm(league, fixture.away),
-      api.h2h(league, fixture.home, fixture.away),
-      eloFor(league, fixture.home, fixture.away),
+      api.teamForm(league, pairHome),
+      api.teamForm(league, pairAway),
+      api.h2h(league, pairHome, pairAway),
+      eloFor(league, pairHome, pairAway),
     ]).then(([hf, af, hh, el]) => {
       setHomeForm(hf.status === "fulfilled" ? hf.value : null);
       setAwayForm(af.status === "fulfilled" ? af.value : null);
       setH2h(hh.status === "fulfilled" ? hh.value : null);
       setElo(el.status === "fulfilled" ? el.value : null);
     }).finally(() => setReasonLoading(false));
-  }, [fixture, league]);
-
-  const selectedMeta = leagues.find((l) => l.code === league);
-  const isComingSoon = !!selectedMeta?.coming_soon;
-  // A fixture-first picker can only offer leagues we hold a schedule for.
-  // Listing the rest just yields a dropdown entry that always answers "no
-  // fixtures". They are hidden dynamically, not by a fixed list, so each one
-  // returns on its own as soon as a feed lands. Older API responses omit the
-  // field entirely — treat that as available rather than hiding everything.
-  const availableLeagues = leagues.filter(
-    (l) => !l.coming_soon && l.has_fixtures !== false,
-  );
-  const upcomingLeagues = leagues.filter((l) => l.coming_soon);
-  const noScheduleLeagues = leagues.filter(
-    (l) => !l.coming_soon && l.has_fixtures === false,
-  );
+  }, [pairHome, pairAway, league]);
 
   async function predict() {
-    if (!fixture) { setError("Choose a fixture first."); return; }
-    const home = fixture.home, away = fixture.away;
+    // Two ways in: a scheduled fixture, or a hand-picked pairing in a league
+    // we have no schedule for.
+    const h = fixture ? fixture.home : home;
+    const a = fixture ? fixture.away : away;
+    if (!h || !a) { setError("Choose a fixture first."); return; }
+    if (h === a) { setError("Pick two different teams."); return; }
     setLoading(true); setError(null); setLimitInfo(null); setInjuries(null); setScorers(null);
     try {
-      const p = await api.predict({ league, home, away, email: user?.email });
+      const p = await api.predict({ league, home: h, away: a, email: user?.email });
       setPred(p);
       // Player-props panels only meaningful for EPL (only league we have data for)
       if (league === "E0") {
         const [inj, sc] = await Promise.all([
-          teamInjuries(home, away),
-          goalscorerProbs(home, away, p.lambda_home, p.lambda_away),
+          teamInjuries(h, a),
+          goalscorerProbs(h, a, p.lambda_home, p.lambda_away),
         ]);
         setInjuries(inj);
         setScorers(sc);
@@ -208,7 +204,9 @@ export default function PredictPage() {
       <header>
         <h1 className="text-ds-xl font-bold text-ds-fg">Match predictor</h1>
         <p className="mt-1 text-ds-sm text-ds-muted">
-          Pick a scheduled fixture and see what the model makes of it.
+          {isScheduleless
+            ? "Choose two teams and see what the model makes of it."
+            : "Pick a scheduled fixture and see what the model makes of it."}
         </p>
       </header>
 
@@ -222,27 +220,38 @@ export default function PredictPage() {
           onTeam={setTeamFilter}
           list={fixtureList}
           horizonDays={FIXTURE_HORIZON_DAYS}
+          scheduleless={isScheduleless}
+          home={home}
+          away={away}
+          onHome={setHome}
+          onAway={setAway}
           loading={fixturesLoading}
           onSelect={(f) => { setFixture(f); setPred(null); setError(null); }}
           selected={fixture}
         />
       )}
 
-      {/* Named rather than silently dropped. These leagues are trained and can
-          price a match; what's missing is a published schedule, so a
-          fixture-first picker has nothing to list. Saying so beats leaving a
-          competition to disappear without explanation. */}
-      {!fixture && noScheduleLeagues.length > 0 && (
-        <p className="text-ds-xs text-ds-subtle">
-          Not listed while we have no schedule for them:{" "}
-          {noScheduleLeagues.map((l) => l.name).join(", ")}. They return
-          automatically once fixtures are published.
-        </p>
-      )}
-
       {fixture && !pred && (
         <Button variant="primary" size="lg" fullWidth onClick={predict} disabled={loading}>
           {loading ? "Running the model…" : `Predict ${fixture.home} v ${fixture.away}`}
+        </Button>
+      )}
+
+      {/* Team-vs-team flow: no fixture to pin, so the button drives off the
+          chosen pair. Disabled until two different teams are picked. */}
+      {isScheduleless && !pred && (
+        <Button
+          variant="primary"
+          size="lg"
+          fullWidth
+          onClick={predict}
+          disabled={loading || !pairReady}
+        >
+          {loading
+            ? "Running the model…"
+            : pairReady
+              ? `Predict ${home} v ${away}`
+              : "Choose two teams"}
         </Button>
       )}
 
@@ -325,6 +334,18 @@ export default function PredictPage() {
             </div>
           )}
 
+          {/* The pairing was typed, not taken from a schedule. The model output
+              is as real as any other, but the match may not be scheduled — the
+              distinction the fixture-first flow exists to keep. */}
+          {isScheduleless && (
+            <div className="rounded-ds-md border border-ds-border bg-ds-raised px-4 py-3 text-ds-sm text-ds-muted">
+              <b className="text-ds-fg">Unscheduled pairing.</b> We hold no
+              published schedule for {selectedMeta?.name}, so you picked these
+              teams yourself — this may not be a real upcoming fixture. The
+              rating behind it is the league&apos;s full match history.
+            </div>
+          )}
+
           {/* Cold start: a side with no matches in this competition was rated
               from the division it came up from. The numbers below look exactly
               like a grounded prediction, so the caveat has to be adjacent to
@@ -358,7 +379,7 @@ export default function PredictPage() {
             </div>
           )}
           <PredictionDisplay
-            fixture={fixture!}
+            fixture={fixture}
             leagueName={selectedMeta?.name || league}
             pred={pred}
           />

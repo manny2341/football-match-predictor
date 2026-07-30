@@ -59,11 +59,14 @@ export function PredictionDisplay({
   leagueName,
   pred,
 }: {
-  fixture: Fixture;
+  /** Absent in leagues with no published schedule, where the user names the
+   *  pairing instead of picking a scheduled match — so there is no kick-off
+   *  time to state. */
+  fixture?: Fixture | null;
   leagueName: string;
   pred: Prediction;
 }) {
-  const k = kickoff(fixture.date);
+  const k = fixture ? kickoff(fixture.date) : null;
   const outcomes: [string, number][] = [
     [`${pred.home} to win`, pred.p_home],
     ["Draw", pred.p_draw],
@@ -85,10 +88,11 @@ export function PredictionDisplay({
           browser chrome on mobile, and this block is what gets screenshotted
           and shared — it has to stand alone. */}
       <p className="text-ds-xs text-ds-subtle">
-        {leagueName} · {k.full} kick-off
+        {leagueName}
+        {k ? <> · {k.full} kick-off</> : <> · no scheduled date</>}
       </p>
       <h3 className="mt-0.5 text-ds-lg font-semibold text-ds-fg">
-        {fixture.home} <span className="text-ds-subtle font-normal">v</span> {fixture.away}
+        {pred.home} <span className="text-ds-subtle font-normal">v</span> {pred.away}
       </h3>
 
       <div className="mt-4 rounded-ds-md border border-ds-border bg-ds-inset p-4">
@@ -143,7 +147,7 @@ export function PredictionDisplay({
             <span>{pred.odds_draw.toFixed(2)}</span>
             <span>{pred.odds_away.toFixed(2)}</span>
           </div>
-          {fixture.book_home && fixture.book_draw && fixture.book_away ? (
+          {fixture?.book_home && fixture.book_draw && fixture.book_away ? (
             <>
               <div className="mt-2 text-ds-xs text-ds-subtle">Bookmaker close</div>
               <div className="mt-0.5 grid grid-cols-3 gap-2 text-ds-sm tabular-nums text-ds-muted">
@@ -154,7 +158,9 @@ export function PredictionDisplay({
             </>
           ) : (
             <div className="mt-2 text-ds-xs text-ds-subtle">
-              No bookmaker price in our feed for this fixture.
+              {fixture
+                ? "No bookmaker price in our feed for this fixture."
+                : "No bookmaker price — this pairing isn't a scheduled fixture."}
             </div>
           )}
           <p className="mt-2 text-ds-xs text-ds-subtle">
