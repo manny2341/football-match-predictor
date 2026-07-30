@@ -106,6 +106,16 @@ export default function TrackRecordPage() {
   const totalGraded = allTime.total;
   const totalPending = totalPublished - totalGraded;
 
+  // Newest date we actually have a result for. Read from the data rather than
+  // assumed, so the note can never claim we're more current than we are.
+  const newestGradedDate = useMemo(() => {
+    const dates = scoredPicks
+      .filter((p) => p.correct !== null && p.date)
+      .map((p) => String(p.date).slice(0, 10))
+      .sort();
+    return dates.length ? dates[dates.length - 1] : null;
+  }, [scoredPicks]);
+
   const displayed = filteredScoped
     .filter((p) => filter === "all"
       ? true
@@ -436,6 +446,22 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
             ))}
           </div>
         </div>
+
+        {/* Why the table stops a few days short of today.
+            The results feed we grade against (football-data.co.uk) publishes
+            3-4 days after kickoff, so the newest picks are legitimately
+            unsettled rather than missing or hidden. Without this the record
+            just ends mid-week and the obvious read is that recent picks were
+            quietly dropped. */}
+        {newestGradedDate && (
+          <p className="mb-3 text-caption text-ink-tertiary leading-relaxed">
+            Graded up to <b className="text-ink-secondary">{newestGradedDate}</b>.
+            {totalPending > 0 && <> {totalPending} newer pick{totalPending === 1 ? "" : "s"} {totalPending === 1 ? "is" : "are"} still awaiting results.</>}
+            {" "}Outcomes come from the official results feed, which publishes a
+            few days after kickoff — nothing is held back, and nothing is graded
+            by hand.
+          </p>
+        )}
 
         <div className="card overflow-x-auto">
           <table className="w-full text-sm">
