@@ -61,6 +61,16 @@
   --e-1: 0 1px 2px rgba(0, 0, 0, 0.24);
   --e-2: 0 4px 12px rgba(0, 0, 0, 0.28);
 
+  /* ---- Accent glow — one token, used sparingly ----------------------
+     A single controlled definition so "a bit of glow" stays a deliberate
+     accent on a few focal points and can't drift back into the neon halo
+     on every card that the redesign removed. Tight radius and a negative
+     spread, so it reads as light coming off the element rather than a ring
+     drawn around it. Light mode gets a plain lift — a coloured halo on
+     white looks like a rendering fault, not a highlight. */
+  --glow-accent: 0 0 24px -6px rgba(47, 204, 127, 0.40), 0 1px 3px rgba(0, 0, 0, 0.40);
+  --glow-gold:   0 0 24px -6px rgba(240, 195, 74, 0.34), 0 1px 3px rgba(0, 0, 0, 0.40);
+
   /* ---- Motion — functional only ------------------------------------ */
   --motion-fast: 120ms;
   --motion-base: 180ms;
@@ -99,7 +109,7 @@
   --sem-win:     #2FBE77;   /* 6.90:1 on dark raised */
   --sem-loss:    #F0555D;   /* 4.86:1 — #D8434B measured 3.80 and failed */
   --sem-neutral: #8A8F98;   /* push / void / no result */
-  --sem-warn:    #B7791F;
+  --sem-warn:    #F0C34A;   /* 10.03:1 worst case on dark */
   /* #2C6FD1 measured 2.69:1 on dark surfaces and 4.24:1 on light — both
      failing. It was defined in Phase 2 but not exercised by any component
      until the news page used it, so it escaped the first audit. */
@@ -140,6 +150,14 @@
   --sem-info: #1F5FBF;             /* 5.29:1 on white */
   --sem-win:  #0B7A46;             /* 5.40:1 on white */
   --sem-loss: #C0303A;             /* 5.64:1 on white */
+  /* The gold had no light-mode value, so odds badges kept the dark-theme
+     #F0C34A and measured 1.63:1 on a white card — invisible. Same failure
+     mode as the fixed brand green: a colour that doesn't flip with theme. */
+  --sem-warn: #8A5A00;             /* 5.45:1 on white */
+
+  /* No coloured halo on white — it reads as a smudge. Depth only. */
+  --glow-accent: 0 8px 20px -10px rgba(8, 117, 63, 0.40), 0 1px 3px rgba(16, 24, 40, 0.10);
+  --glow-gold:   0 8px 20px -10px rgba(138, 90, 0, 0.35), 0 1px 3px rgba(16, 24, 40, 0.10);
 }
 
 /* Focus is a token, not a per-component decision. Applied globally so no

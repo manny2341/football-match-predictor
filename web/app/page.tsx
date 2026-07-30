@@ -140,7 +140,7 @@ export default function Home() {
           Accept: "application/json",
         },
         body: JSON.stringify({
-          _subject: `<Rocket size={16} strokeWidth={2} aria-hidden="true" /> NEW SIGNUP · ${payload.name || "(no name)"} · ${payload.tier_interest || "no tier"}${
+          _subject: `NEW SIGNUP · ${payload.name || "(no name)"} · ${payload.tier_interest || "no tier"}${
             referredBy ? ` · via ${referredBy}` : ""
           }`,
           ...payload,
@@ -214,7 +214,7 @@ export default function Home() {
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
               href="/picks"
-              className="inline-flex items-center gap-2 bg-ds-accent text-ds-accent-fg px-5 min-h-[48px] rounded-ds-md text-ds-sm font-semibold hover:brightness-[1.08] active:brightness-95 transition-[filter] duration-ds"
+              className="inline-flex items-center gap-2 bg-ds-accent text-ds-accent-fg px-5 min-h-[48px] rounded-ds-md text-ds-sm font-semibold shadow-ds-glow hover:brightness-[1.08] active:brightness-95 transition-[filter] duration-ds"
             >
               <Target size={16} strokeWidth={2} aria-hidden="true" /> See today's picks
               <span aria-hidden="true">→</span>
@@ -320,7 +320,7 @@ export default function Home() {
           <h2 className="font-display text-ds-xl font-bold text-ds-fg mt-2">
             34 leagues, 4 continents
           </h2>
-          <p className="text-body-sm text-ink-secondary text-center mt-2 max-w-xl mx-auto">
+          <p className="text-body-sm text-ink-secondary mt-2 max-w-xl">
             Every fixture from the top-flight cathedrals to the underdog basements. Every match graded and hash-committed.
           </p>
           <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -384,7 +384,7 @@ export default function Home() {
           <h2 className="font-display text-ds-xl font-bold text-ds-fg mt-2">
             From data to your feed in three steps
           </h2>
-          <p className="text-body-sm text-ink-secondary text-center mt-2 max-w-xl mx-auto">
+          <p className="text-body-sm text-ink-secondary mt-2 max-w-xl">
             No mystery — every stage is measurable. Numbers are live.
           </p>
           <div className="mt-8 grid gap-4 md:grid-cols-3 md:gap-6">
@@ -448,7 +448,7 @@ export default function Home() {
           <h2 className="font-display text-ds-xl font-bold text-ds-fg mt-2">
             What our AI actually reads
           </h2>
-          <p className="text-body-sm text-ink-secondary text-center mt-2 max-w-2xl mx-auto leading-relaxed">
+          <p className="text-body-sm text-ink-secondary mt-2 max-w-2xl leading-relaxed">
             Every prediction is grounded in the same signals a professional trader uses.
             When they line up, we surface a pick. When they don't, we stay quiet — no picks
             made up to fill a weekly slot.
@@ -493,7 +493,7 @@ export default function Home() {
           <h2 className="font-display text-ds-xl font-bold text-ds-fg mt-2">
             What sets us apart
           </h2>
-          <p className="text-body-sm text-ink-secondary text-center mt-2 max-w-xl mx-auto">
+          <p className="text-body-sm text-ink-secondary mt-2 max-w-xl">
             Every column below is either verifiable on <Link href="/track-record" className="text-ds-accent underline underline-offset-2">/track-record</Link> or falsifiable in a court of law.
           </p>
 
@@ -509,13 +509,17 @@ export default function Home() {
             return (
               <>
                 {/* Desktop table */}
-                <div className="hidden md:block max-w-3xl mx-auto mt-8 rounded-ds-lg border border-ds-border bg-ds-raised overflow-hidden">
+                {/* mt-11 leaves room for the seal, which sits above the card.
+                    It used to be clipped in half: the wrapper had
+                    overflow-hidden (to round the table corners) and the badge
+                    was pulled to -top-3, straight into the clip. */}
+                <div className="hidden md:block max-w-3xl mt-11 rounded-ds-lg border border-ds-border bg-ds-raised">
                   <div className="grid grid-cols-[1.4fr_1fr_1fr] text-caption uppercase tracking-widest font-bold border-b border-outline-subtle">
                     <div className="p-4 text-ink-tertiary"></div>
                     <div className="p-4 text-center text-ink-tertiary">Typical tipsters</div>
-                    <div className="p-4 text-center bg-ng-green/15 text-ds-accent border-l border-ng-green/30 relative">
-                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 bg-ds-accent text-ds-accent-fg text-[10px] font-bold tracking-wide px-2.5 py-1 rounded-ds-full">
-                        <Check size={16} strokeWidth={2} aria-hidden="true" /> BANKERAI
+                    <div className="p-4 text-center bg-ng-green/15 text-ds-accent border-l border-ng-green/30 relative rounded-tr-ds-lg">
+                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 whitespace-nowrap bg-ds-accent text-ds-accent-fg text-[10px] font-bold tracking-wide px-2.5 py-1 rounded-ds-full shadow-ds-glow">
+                        <Check size={12} strokeWidth={2.5} aria-hidden="true" /> BANKERAI
                       </span>
                     </div>
                   </div>
@@ -719,7 +723,7 @@ export default function Home() {
                   key={t.key}
                   className={`card relative flex h-full flex-col p-6 transition-all duration-200 ${
                     t.featured
-                      ? "border-ds-accent ring-1 ring-ds-accent/30 lg:-translate-y-2"
+                      ? "border-ds-accent ring-1 ring-ds-accent/30 shadow-ds-glow lg:-translate-y-2"
                       : "hover:border-outline-strong"
                   }`}
                 >
@@ -894,7 +898,7 @@ export default function Home() {
             </label>
             <button
               type="submit"
-              className="md:col-span-2 bg-ds-accent text-ds-accent-fg font-semibold min-h-[48px] rounded-ds-md mt-2 hover:brightness-[1.08] transition-[filter] duration-ds"
+              className="md:col-span-2 bg-ds-accent text-ds-accent-fg font-semibold min-h-[48px] rounded-ds-md mt-2 shadow-ds-glow hover:brightness-[1.08] transition-[filter] duration-ds"
             >
               Join the waitlist  <Wallet size={16} strokeWidth={2} aria-hidden="true" />
             </button>

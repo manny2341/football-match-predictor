@@ -4,6 +4,25 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Icons sit ON the text line, not above it.
+ *
+ * Tailwind's Preflight sets `svg { display: block }`. That was harmless while
+ * every inline marker was an emoji — a text glyph that flowed with the words.
+ * Replacing those emoji with Lucide SVGs turned each one into a block element,
+ * so anywhere an icon shares a line with text but its parent isn't flex, the
+ * icon takes a line of its own and the text drops beneath it. That is what
+ * shattered the comparison table and ~43 other spots: heading icons floating
+ * above their headings, a tick stranded above "Every result public".
+ *
+ * Scoped to .lucide (every Lucide icon carries it) so genuine block SVGs —
+ * charts, the logo — keep Preflight's behaviour. Harmless inside flex or grid
+ * containers, where children are blockified and this is ignored.
+ */
+.lucide {
+  display: inline-block;
+  vertical-align: -0.125em;
+}
+
 /* Theme colour tokens live as RGB triplets so Tailwind's <alpha-value> syntax
    works for utilities like bg-surface-base/50. Toggling the .light class on
    <html> flips every theme-varying token in one shot. */

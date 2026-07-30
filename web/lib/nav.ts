@@ -86,7 +86,8 @@ export const MOBILE_MORE: NavRoute[] = MOBILE_MORE_SECTIONS.flatMap((s) => s.ite
 // Icon per destination in the mobile "More" sheet, keyed by href.
 //
 // These were emoji. Emoji-as-interface-icon renders differently on every
-// platform (Apple, Google and Windows all draw <Brain size={16} strokeWidth={2} aria-hidden="true" /> and <Settings size={16} strokeWidth={2} aria-hidden="true" /> differently), can't
+// platform (Apple, Google and Windows all draw the brain and gear glyphs
+// differently), can't
 // inherit currentColor, and reads as a generated-UI tell. Lucide gives one
 // consistent stroke weight that follows the theme.
 //

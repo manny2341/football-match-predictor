@@ -42,7 +42,7 @@ LANGUAGE MATCHING (critical):
 
 STRUCTURE your response as:
 1. **One-line verdict** — how dangerous is this slip overall?
-2. **Per-leg breakdown** — for each <Siren size={16} strokeWidth={2} aria-hidden="true" /> Danger or <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" /> Watch leg, one short sentence explaining WHY it's flagged. Skip Safe legs unless there are no others.
+2. **Per-leg breakdown** — for each Danger or Watch leg, one short sentence explaining WHY it's flagged. Skip Safe legs unless there are no others.
 3. **Recommendation** — if drop_suggestions is present, tell the user which legs to drop and what it buys them (new odds, new hit chance). If no drop is suggested, tell them the slip looks fine and to send it.
 
 RULES:
@@ -51,7 +51,8 @@ RULES:
 - If you use the get_h2h or get_team_form tools, use them to enrich a Danger/Watch explanation — never to override the score.
 - End with "Not financial advice · 18+".
 
-Tone: warm, direct, punter-to-punter. Use <CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" /> <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" /> <Siren size={16} strokeWidth={2} aria-hidden="true" /> sparingly.`;
+Tone: warm, direct, punter-to-punter.
+Plain text only — no emoji and no markup. Refer to legs as Safe, Watch or Danger in words; the UI draws the icons.`;
 
 interface AuditRequestBody {
   audit: SlipAudit;

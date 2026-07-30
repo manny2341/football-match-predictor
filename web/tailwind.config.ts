@@ -126,6 +126,10 @@ const config: Config = {
         "card-hover": "0 2px 4px rgba(0,0,0,0.4), 0 16px 40px rgba(0,0,0,0.35)",
         "glow-brand": "0 0 32px rgba(0, 166, 95, 0.35)",
         "glow-gold":  "0 0 32px rgba(240, 195, 74, 0.32)",
+        // Theme-aware, restrained. Prefer these over glow-brand/glow-gold,
+        // which are fixed-colour holdovers that bloom on light surfaces.
+        "ds-glow":      "var(--glow-accent)",
+        "ds-glow-gold": "var(--glow-gold)",
       },
       spacing: {
         // 4-point grid — Tailwind already covers 1..96 in 4px steps; add safe-area helpers

@@ -88,7 +88,7 @@ export function MatchCard({
               </span>
             )}
             {bookOdds != null && (
-              <span className="text-caption bg-gradient-premium/20 border border-warning/40 text-warning px-2 py-1 rounded-md font-bold tabular-nums">
+              <span className="text-caption bg-ds-warn/10 border border-ds-warn/40 text-ds-warn px-2 py-1 rounded-md font-bold tabular-nums">
                 @{bookOdds.toFixed(2)}
               </span>
             )}

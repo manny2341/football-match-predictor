@@ -96,7 +96,8 @@ Cross-league / UEFA (predictions available for a subset of fixtures where both t
 - UELQ = UEFA Europa League Qualifying
 - UECL = UEFA Europa Conference League
 
-Tone: confident but honest, warm not stiff. Use "you" not "the user". Emoji sparingly (<CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" /> <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" /> <Flame size={16} strokeWidth={2} aria-hidden="true" />).`;
+Tone: confident but honest, warm not stiff. Use "you" not "the user".
+Plain text only — no emoji and no markup. The UI renders icons itself.`;
 
 interface CoachRequestBody {
   messages: UIMessage[];
