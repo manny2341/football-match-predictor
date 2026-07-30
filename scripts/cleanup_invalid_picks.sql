@@ -9,7 +9,7 @@
 -- validate_pick), so this is a one-off cleanup of pre-validation rows.
 --
 -- REVIEW BEFORE RUNNING. Nothing here executes automatically.
--- Generated from live data: 9 row(s).
+-- Generated from live data: 0 row(s).
 
 BEGIN;
 
@@ -26,9 +26,6 @@ SELECT COUNT(*) AS rows_to_delete
 -- 3. The delete. Predicate-based, so it stays correct even if ids shift.
 DELETE FROM picks_history
  WHERE match_date IS NULL OR TRIM(match_date) = '';
-
--- Equivalent explicit form, for the ids present when this was generated:
--- DELETE FROM picks_history WHERE id IN (33, 32, 31, 30, 29, 28, 27, 26, 25);
 
 -- 4. Verify, then COMMIT. ROLLBACK if the count looks wrong.
 SELECT COUNT(*) AS remaining_invalid
