@@ -43,7 +43,7 @@ export default function NotificationsPage() {
         {CHANNELS.map((c) => (
           <div
             key={c.key}
-            className="flex items-center gap-4 p-4 rounded-2xl border border-outline-subtle bg-surface-base/60 backdrop-blur-sm"
+            className="flex items-center gap-4 p-4 rounded-2xl border border-ds-border bg-ds-raised"
           >
             <div className="shrink-0 w-11 h-11 rounded-xl bg-surface-hover border border-outline-subtle grid place-items-center text-lg">
               <c.icon size={16} strokeWidth={2} aria-hidden="true" className="shrink-0" />
@@ -52,7 +52,7 @@ export default function NotificationsPage() {
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-ink-primary font-semibold text-body-sm">{c.label}</span>
                 {!c.ready && (
-                  <span className="text-[9px] font-bold tracking-widest uppercase px-1.5 py-0.5 rounded-md border border-info/40 bg-info/15 text-info">
+                  <span className="text-[9px] font-bold tracking-widest uppercase px-1.5 py-0.5 rounded-md border border-ds-info/40 bg-ds-info/15 text-ds-info">
                     SOON
                   </span>
                 )}
@@ -63,6 +63,7 @@ export default function NotificationsPage() {
               <input
                 type="checkbox"
                 className="sr-only peer"
+                aria-label={c.label}
                 checked={prefs[c.key]}
                 disabled={!c.ready}
                 onChange={(e) => setPrefs((p) => ({ ...p, [c.key]: e.target.checked }))}
@@ -84,7 +85,7 @@ export default function NotificationsPage() {
           href={whatsappLink(user?.email ? `${WA_TEMPLATES.general} My email: ${user.email}` : WA_TEMPLATES.general)}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex mt-3 items-center gap-2 bg-ng-green text-white font-semibold px-4 py-2.5 rounded-xl hover:brightness-110 active:scale-[0.98] transition-all"
+          className="inline-flex mt-3 items-center gap-2 bg-ds-accent text-ds-accent-fg font-semibold px-4 py-2.5 rounded-xl hover:brightness-110 active:scale-[0.98] transition-all"
         >
           <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Open WhatsApp
         </a>

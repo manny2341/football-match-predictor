@@ -105,7 +105,7 @@ export default function LeaderboardPage() {
           </div>
           {data.per_league.map((l, i) => {
             const rate = l.rate * 100;
-            const tone = rate >= 70 ? "text-ng-green-light" : rate >= 55 ? "text-gold" : "text-ink-secondary";
+            const tone = rate >= 70 ? "text-ds-accent" : rate >= 55 ? "text-ds-warn" : "text-ink-secondary";
             return (
               <div
                 key={l.league}
@@ -145,8 +145,8 @@ export default function LeaderboardPage() {
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
             {data.per_bucket.map((b) => {
               const rate = b.rate * 100;
-              const cls = rate >= 70 ? "text-ng-green-light border-ng-green/40 bg-ng-green/5"
-                : rate >= 55 ? "text-gold border-gold/40 bg-gold/5"
+              const cls = rate >= 70 ? "text-ds-accent border-ng-green/40 bg-ng-green/5"
+                : rate >= 55 ? "text-ds-warn border-gold/40 bg-gold/5"
                 : "text-ink-secondary border-outline-subtle bg-surface-base/60";
               return (
                 <div key={b.label} className={`rounded-2xl border p-3 text-center ${cls} backdrop-blur-sm`}>
@@ -178,8 +178,8 @@ export default function LeaderboardPage() {
 }
 
 function HeadlineTile({ label, value, accent }: { label: string; value: string; accent: "green" | "gold" | "neutral" }) {
-  const cls = accent === "green" ? "text-ng-green-light"
-    : accent === "gold" ? "text-gold"
+  const cls = accent === "green" ? "text-ds-accent"
+    : accent === "gold" ? "text-ds-warn"
     : "text-ink-primary";
   return (
     <div className="rounded-2xl border border-outline-subtle bg-surface-raised/60 backdrop-blur-sm p-4 text-center">

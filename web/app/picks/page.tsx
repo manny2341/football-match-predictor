@@ -210,7 +210,7 @@ export default function PicksPage() {
                 {modeLabel}
               </h1>
               {freshness && (
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-ng-green/10 border border-ng-green/30 text-ng-green-light text-caption font-semibold">
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-ng-green/10 border border-ng-green/30 text-ds-accent text-caption font-semibold">
                   <span className="w-1.5 h-1.5 rounded-full bg-ng-green-light animate-pulse" aria-hidden="true" />
                   Updated {freshness}
                   <span className="sr-only" data-tick={freshnessTick} />
@@ -328,7 +328,7 @@ export default function PicksPage() {
           />
         )}
         {mode === "backtest" && scored > 0 && (
-          <span className="ml-auto inline-flex items-center gap-1.5 text-caption font-semibold px-3 py-1.5 rounded-full bg-gold/10 border border-gold/40 text-gold">
+          <span className="ml-auto inline-flex items-center gap-1.5 text-caption font-semibold px-3 py-1.5 rounded-full bg-gold/10 border border-gold/40 text-ds-warn">
             <span aria-hidden="true"><Target size={16} strokeWidth={2} aria-hidden="true" /></span>
             {correct}/{scored} correct
           </span>
@@ -390,7 +390,7 @@ export default function PicksPage() {
           {picks.length < 10 && rawPicks.length > picks.length && filtersActive && (
             <button
               onClick={clearFilters}
-              className="text-caption text-ng-green-light hover:underline font-semibold"
+              className="text-caption text-ds-accent hover:underline font-semibold"
             >
               Clear filters to see all →
             </button>
@@ -425,7 +425,7 @@ export default function PicksPage() {
               New to BankerAI?{" "}
               <a
                 href="/handbook"
-                                className="text-gold underline underline-offset-2 hover:text-gold/80"
+                                className="text-ds-warn underline underline-offset-2 hover:text-ds-warn/80"
               >
                 Read the handbook
               </a>{" "}

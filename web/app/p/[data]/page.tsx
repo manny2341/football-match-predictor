@@ -51,14 +51,14 @@ export default async function SharedPickPage({ params }: Props) {
   return (
     <main className="min-h-screen bg-surface-base text-ink-primary">
       <div className="max-w-2xl mx-auto px-5 py-12">
-        <Link href="/" className="text-caption text-ng-green-light font-bold tracking-widest uppercase hover:brightness-125">
+        <Link href="/" className="text-caption text-ds-accent font-bold tracking-widest uppercase hover:brightness-125">
           ← BankerAI
         </Link>
 
         <div className="mt-6 card p-6 space-y-5">
           <div className="text-caption text-ink-tertiary uppercase tracking-widest">
             <span>{pick.f}</span> <span>{pick.ln}</span>
-            {dateStr && <> <span>·</span> <span className="text-ng-green-light font-semibold normal-case tracking-normal">{dateStr}</span></>}
+            {dateStr && <> <span>·</span> <span className="text-ds-accent font-semibold normal-case tracking-normal">{dateStr}</span></>}
           </div>
 
           <h1 className="font-display text-3xl md:text-4xl font-extrabold leading-tight">
@@ -74,7 +74,7 @@ export default async function SharedPickPage({ params }: Props) {
             <span className="text-caption bg-gradient-brand text-white px-2.5 py-1 rounded-full font-bold">
               {pickText}
             </span>
-            <span className="text-caption bg-gold/15 text-gold border border-gold/40 px-2.5 py-1 rounded-full font-bold tabular-nums">
+            <span className="text-caption bg-gold/15 text-ds-warn border border-gold/40 px-2.5 py-1 rounded-full font-bold tabular-nums">
               @ {pick.o.toFixed(2)}
             </span>
             {pick.b != null && (
@@ -89,7 +89,7 @@ export default async function SharedPickPage({ params }: Props) {
               Model confidence
             </div>
             <div className="flex items-baseline gap-3">
-              <div className="text-5xl font-display font-extrabold text-ng-green-light tabular-nums">{conf}%</div>
+              <div className="text-5xl font-display font-extrabold text-ds-accent tabular-nums">{conf}%</div>
               <div className="text-body-sm text-ink-secondary">against a fair-market baseline.</div>
             </div>
           </div>

@@ -55,7 +55,7 @@ export default function HelpPage() {
             record.
           </span>
         </span>
-        <span className="shrink-0 text-gold font-semibold group-hover:translate-x-0.5 transition-transform" aria-hidden="true">→</span>
+        <span className="shrink-0 text-ds-warn font-semibold group-hover:translate-x-0.5 transition-transform" aria-hidden="true">→</span>
       </Link>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -69,7 +69,7 @@ export default function HelpPage() {
           href={whatsappLink(WA_TEMPLATES.general)}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-2 p-3 rounded-xl bg-ng-green/15 border border-ng-green/40 text-ng-green-light font-semibold hover:bg-ng-green/25 active:scale-[0.98] transition-all min-h-[48px]"
+          className="flex items-center gap-2 p-3 rounded-xl bg-ng-green/15 border border-ng-green/40 text-ds-accent font-semibold hover:bg-ng-green/25 active:scale-[0.98] transition-all min-h-[48px]"
         >
           <span><MessageCircle size={16} strokeWidth={2} aria-hidden="true" /></span> WhatsApp
         </a>
@@ -79,7 +79,7 @@ export default function HelpPage() {
               window.dispatchEvent(new Event("open-feedback"));
             }
           }}
-          className="flex items-center gap-2 p-3 rounded-xl bg-gold/10 border border-gold/40 text-gold font-semibold hover:bg-gold/20 active:scale-[0.98] transition-all min-h-[48px]"
+          className="flex items-center gap-2 p-3 rounded-xl bg-gold/10 border border-gold/40 text-ds-warn font-semibold hover:bg-gold/20 active:scale-[0.98] transition-all min-h-[48px]"
         >
           <span><MessageSquare size={16} strokeWidth={2} aria-hidden="true" /></span> Live Chat
         </button>

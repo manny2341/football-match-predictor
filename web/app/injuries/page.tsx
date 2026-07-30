@@ -61,7 +61,7 @@ export default function InjuriesPage() {
             </span>
           )}
         </div>
-        <p className="text-neutral-400 mt-2 max-w-3xl">
+        <p className="text-ds-muted mt-2 max-w-3xl">
           Live from the Fantasy Premier League API. Refreshes several times per
           week. Model confidence on a match drops automatically when a
           team's top scorer is flagged as unavailable.
@@ -70,8 +70,8 @@ export default function InjuriesPage() {
 
       <div className="grid md:grid-cols-3 gap-4">
         <Stat label="Total news items" value={summary.total} />
-        <Stat label="Out / suspended"   value={summary.out}   color="text-red-400" />
-        <Stat label="Doubtful"           value={summary.doubt} color="text-gold" />
+        <Stat label="Out / suspended"   value={summary.out}   color="text-ds-loss" />
+        <Stat label="Doubtful"           value={summary.doubt} color="text-ds-warn" />
       </div>
 
       <div className="flex flex-wrap gap-3 items-center">
@@ -86,7 +86,7 @@ export default function InjuriesPage() {
         <div className="flex bg-bg-card border border-bg-border rounded overflow-hidden text-sm">
           {(["all", "out", "doubt"] as const).map((f) => (
             <button key={f} onClick={() => setFilter(f)}
-              className={`px-3 py-1 ${filter === f ? "bg-ng-green-dark text-white" : "text-neutral-400"}`}>
+              className={`px-3 py-1 ${filter === f ? "bg-ds-accent text-ds-accent-fg" : "text-ds-muted"}`}>
               {f}
             </button>
           ))}
@@ -94,7 +94,7 @@ export default function InjuriesPage() {
       </div>
 
       {filtered.length === 0 && (
-        <div className="text-center text-neutral-500 py-16">
+        <div className="text-center text-ds-subtle py-16">
           {Object.keys(teams).length === 0
             ? "Loading injury feed…"
             : "No injuries match this filter."}
@@ -110,23 +110,23 @@ export default function InjuriesPage() {
                 : "border-l-neutral-500"
             }`}>
             <div className="w-24 shrink-0">
-              <div className="text-neutral-500 text-xs">{p.team}</div>
-              <div className="text-[10px] uppercase tracking-widest text-neutral-500">{p.position}</div>
+              <div className="text-ds-subtle text-xs">{p.team}</div>
+              <div className="text-[10px] uppercase tracking-widest text-ds-subtle">{p.position}</div>
             </div>
             <div className="flex-1 min-w-0">
               <div className="font-semibold">{p.name}</div>
-              <div className="text-neutral-400 text-sm truncate">{p.news}</div>
+              <div className="text-ds-muted text-sm truncate">{p.news}</div>
             </div>
             <div className="text-right shrink-0">
               <div className={`font-bold text-sm ${
-                p.severity >= 2 ? "text-red-400"
-                  : p.severity === 1 ? "text-gold"
-                  : "text-neutral-400"
+                p.severity >= 2 ? "text-ds-loss"
+                  : p.severity === 1 ? "text-ds-warn"
+                  : "text-ds-muted"
               }`}>
                 {p.status_label}
               </div>
               {p.chance_of_playing !== null && (
-                <div className="text-neutral-500 text-xs mt-1">
+                <div className="text-ds-subtle text-xs mt-1">
                   {p.chance_of_playing}% likely
                 </div>
               )}
@@ -135,7 +135,7 @@ export default function InjuriesPage() {
         ))}
       </div>
 
-      <div className="text-neutral-500 text-xs text-center pt-8">
+      <div className="text-ds-subtle text-xs text-center pt-8">
         Data source: Fantasy Premier League API. Not affiliated with the Premier
         League. Player availability is reported by FPL and can change up to kick-off.
       </div>
@@ -143,11 +143,11 @@ export default function InjuriesPage() {
   );
 }
 
-function Stat({ label, value, color = "text-white" }:
+function Stat({ label, value, color = "text-ds-fg" }:
   { label: string; value: number; color?: string }) {
   return (
     <div className="card p-4">
-      <div className="text-neutral-500 text-xs uppercase tracking-widest">{label}</div>
+      <div className="text-ds-subtle text-xs uppercase tracking-widest">{label}</div>
       <div className={`text-3xl font-bold mt-1 ${color}`}>{value}</div>
     </div>
   );

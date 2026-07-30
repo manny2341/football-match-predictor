@@ -91,7 +91,7 @@ export function ActionRow({ pick }: Props) {
         onClick={() => toggleSet(SAVED_KEY, !saved, setSaved)}
         className={`${btn} ${
           saved
-            ? "bg-ng-green/15 border-ng-green/40 text-ng-green-light"
+            ? "bg-ng-green/15 border-ng-green/40 text-ds-accent"
             : "bg-surface-hover border-outline-subtle text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary"
         }`}
         aria-pressed={saved}
@@ -105,7 +105,7 @@ export function ActionRow({ pick }: Props) {
         onClick={() => toggleSet(FAV_KEY, !fav, setFav)}
         className={`${btn} ${
           fav
-            ? "bg-gold/15 border-gold/40 text-gold"
+            ? "bg-gold/15 border-gold/40 text-ds-warn"
             : "bg-surface-hover border-outline-subtle text-ink-secondary hover:border-gold/40 hover:text-ink-primary"
         }`}
         aria-pressed={fav}

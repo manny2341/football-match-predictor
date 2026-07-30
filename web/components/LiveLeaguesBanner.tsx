@@ -52,7 +52,7 @@ export function LiveLeaguesBanner() {
     <div className="rounded-xl border border-ng-green/40 bg-gradient-to-r from-ng-green/10 to-ng-green/5 p-4 space-y-2">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
-          <div className="text-caption font-bold text-ng-green-light uppercase tracking-widest mb-1">
+          <div className="text-caption font-bold text-ds-accent uppercase tracking-widest mb-1">
             <Radio size={16} strokeWidth={2} aria-hidden="true" /> Live coverage · {data.live_count} of {data.total_count} leagues
           </div>
           <div className="text-body-sm text-ink-primary leading-relaxed">

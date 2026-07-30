@@ -173,7 +173,7 @@ export function SlipAuditModal({ open, onClose, legs, totalOdds, stake, onDropLe
           {/* Drop suggestion */}
           {audit.drop_suggestions && (
             <section className="bg-gradient-to-br from-ng-green/10 to-ng-green/5 border border-ng-green/40 rounded-lg p-4">
-              <div className="text-caption text-ng-green-light uppercase tracking-widest font-bold mb-1"><Lightbulb size={16} strokeWidth={2} aria-hidden="true" /> SUGGESTED FIX</div>
+              <div className="text-caption text-ds-accent uppercase tracking-widest font-bold mb-1"><Lightbulb size={16} strokeWidth={2} aria-hidden="true" /> SUGGESTED FIX</div>
               <div className="text-ink-primary text-body-sm mb-2 leading-relaxed">
                 Drop {audit.drop_suggestions.indices.length} leg{audit.drop_suggestions.indices.length === 1 ? "" : "s"}
                 {" "}
@@ -236,7 +236,7 @@ export function SlipAuditModal({ open, onClose, legs, totalOdds, stake, onDropLe
 
             {tierBlocked && (
               <div className="bg-gradient-to-br from-gold/15 to-gold/5 border border-gold/40 rounded-lg p-3 mt-2 space-y-2">
-                <div className="text-gold font-bold text-body-sm"><Gem size={16} strokeWidth={2} aria-hidden="true" /> AI audit is a Silver+ perk</div>
+                <div className="text-ds-warn font-bold text-body-sm"><Gem size={16} strokeWidth={2} aria-hidden="true" /> AI audit is a Silver+ perk</div>
                 <div className="text-ink-secondary text-caption">
                   The rules-based scorer above works for everyone. AI narration + drop rationale needs a paid tier.
                 </div>
@@ -278,7 +278,7 @@ function AskCoachWhyLink({ audit, onNavigate }: { audit: LegAudit; onNavigate: (
     <Link
       href={`/coach?${params.toString()}`}
       onClick={onNavigate}
-      className="mt-2 inline-flex items-center gap-1 text-caption text-ng-green-light hover:text-ng-green-light font-semibold hover:underline"
+      className="mt-2 inline-flex items-center gap-1 text-caption text-ds-accent hover:text-ds-accent font-semibold hover:underline"
     >
       <Bot size={16} strokeWidth={2} aria-hidden="true" /> Ask Coach why? →
     </Link>
@@ -289,7 +289,7 @@ function SummaryChip({ label, value, highlight }: { label: string; value: string
   return (
     <div className="bg-surface-base border border-outline-subtle rounded-md px-3 py-1.5">
       <div className="text-[10px] text-ink-tertiary uppercase tracking-widest">{label}</div>
-      <div className={`text-body-sm font-bold tabular-nums ${highlight ? "text-ng-green-light" : "text-ink-primary"}`}>{value}</div>
+      <div className={`text-body-sm font-bold tabular-nums ${highlight ? "text-ds-accent" : "text-ink-primary"}`}>{value}</div>
     </div>
   );
 }

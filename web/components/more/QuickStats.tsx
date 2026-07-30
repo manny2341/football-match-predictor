@@ -12,8 +12,8 @@ interface StatTileProps {
 }
 
 const ACCENT: Record<StatTileProps["accent"], string> = {
-  green: "text-ng-green-light",
-  gold:  "text-gold",
+  green: "text-ds-accent",
+  gold:  "text-ds-warn",
   cyan:  "text-[#7dd3fc]",
 };
 

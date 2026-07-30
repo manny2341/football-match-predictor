@@ -116,7 +116,7 @@ export function MobileTabBar() {
                 key={t.href}
                 href={t.href}
                 className={`flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors ${
-                  active ? "text-ng-green-light" : "text-ink-tertiary hover:text-ink-secondary"
+                  active ? "text-ds-accent" : "text-ink-tertiary hover:text-ink-secondary"
                 }`}
               >
                 <div className="relative">
@@ -135,7 +135,7 @@ export function MobileTabBar() {
             aria-expanded={moreOpen}
             aria-label="More options"
             className={`flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors ${
-              moreOpen ? "text-ng-green-light" : "text-ink-tertiary hover:text-ink-secondary"
+              moreOpen ? "text-ds-accent" : "text-ink-tertiary hover:text-ink-secondary"
             }`}
           >
             <div className="relative">

@@ -14,7 +14,7 @@ export function MembershipStatus({ active }: { active: boolean }) {
     );
   }
   return (
-    <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-ng-green/10 border border-ng-green/40 text-ng-green-light">
+    <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-ng-green/10 border border-ng-green/40 text-ds-accent">
       <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
         <span className="absolute inline-flex h-full w-full rounded-full bg-ng-green-light opacity-50 animate-ping" />
         <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-ng-green-light" />

@@ -272,7 +272,7 @@ export default function PredictPage() {
             exhausted
               ? "bg-danger/10 border-danger/40 text-danger"
               : left === 1
-                ? "bg-gold/10 border-gold/40 text-gold"
+                ? "bg-gold/10 border-gold/40 text-ds-warn"
                 : "bg-ng-green/10 border-ng-green/30 text-ink-primary"
           }`}>
             <div>
@@ -327,7 +327,7 @@ export default function PredictPage() {
       {pred && (
         <div className="mt-6 space-y-6">
           {pred.is_sample && (
-            <div className="bg-gold/10 border border-gold/40 text-gold text-sm px-4 py-3 rounded-lg">
+            <div className="bg-gold/10 border border-gold/40 text-ds-warn text-sm px-4 py-3 rounded-lg">
               <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" /> <b>Sample prediction</b> — no cached data for{" "}
               <b>{pred.home}</b> vs <b>{pred.away}</b> right now. These numbers
               are illustrative. Try a different matchup for a real prediction.
@@ -416,7 +416,7 @@ export default function PredictPage() {
                 <InjuryList title={pred.home} list={injuries.home} />
                 <InjuryList title={pred.away} list={injuries.away} />
               </div>
-              <div className="text-neutral-500 text-xs mt-2">
+              <div className="text-ds-subtle text-xs mt-2">
                 Live from the FPL API · Not-100% availability adjusts model
                 confidence at kickoff automatically once we integrate it.
               </div>
@@ -430,7 +430,7 @@ export default function PredictPage() {
                 <ScorerList title={pred.home} list={scorers.home} />
                 <ScorerList title={pred.away} list={scorers.away} />
               </div>
-              <div className="text-neutral-500 text-xs mt-2">
+              <div className="text-ds-subtle text-xs mt-2">
                 Poisson goalscorer model — per-90 rate × expected minutes ×
                 team-xG factor. Excludes injured/suspended players.
               </div>
@@ -640,7 +640,7 @@ function MarketSection({ title, options, highlight }:
   const best = Math.max(...options.map((o) => o.p));
   return (
     <div className={`card p-3 ${highlight ? "border-ng-green/40" : ""}`}>
-      <div className="text-neutral-400 text-xs uppercase tracking-wider mb-2">{title}</div>
+      <div className="text-ds-muted text-xs uppercase tracking-wider mb-2">{title}</div>
       <div className={`grid gap-2 ${options.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
         {options.map((o) => {
           const isBest = o.p === best;
@@ -651,10 +651,10 @@ function MarketSection({ title, options, highlight }:
               }`}>
               <div className="min-w-0 truncate text-sm">{o.name}</div>
               <div className="text-right shrink-0">
-                <div className={`text-sm font-bold ${isBest ? "text-ng-green-light" : ""}`}>
+                <div className={`text-sm font-bold ${isBest ? "text-ds-accent" : ""}`}>
                   {Math.round(o.p * 100)}%
                 </div>
-                <div className="text-neutral-500 text-xs">
+                <div className="text-ds-subtle text-xs">
                   @ {(1 / Math.max(0.001, o.p)).toFixed(2)}
                 </div>
               </div>
@@ -674,7 +674,7 @@ function InjuryList({ title, list }: { title: string; list: InjuryEntry[] }) {
     return (
       <div className="card p-4">
         <div className="font-semibold mb-2">{title}</div>
-        <div className="text-neutral-500 text-sm">No news — full squad available.</div>
+        <div className="text-ds-subtle text-sm">No news — full squad available.</div>
       </div>
     );
   }
@@ -685,14 +685,14 @@ function InjuryList({ title, list }: { title: string; list: InjuryEntry[] }) {
         <div key={i} className="text-sm mb-1">
           <span className="text-red-400 font-semibold">{p.status_label}</span>
           <span className="text-white ml-1">{p.name}</span>
-          <span className="text-neutral-500 ml-1">({p.position})</span>
+          <span className="text-ds-subtle ml-1">({p.position})</span>
         </div>
       ))}
       {doubts.map((p, i) => (
         <div key={i} className="text-sm mb-1">
-          <span className="text-gold font-semibold">{p.status_label}</span>
+          <span className="text-ds-warn font-semibold">{p.status_label}</span>
           <span className="text-white ml-1">{p.name}</span>
-          <span className="text-neutral-500 ml-1">({p.position})</span>
+          <span className="text-ds-subtle ml-1">({p.position})</span>
         </div>
       ))}
     </div>
@@ -705,7 +705,7 @@ function ScorerList({ title, list }:
     return (
       <div className="card p-4">
         <div className="font-semibold mb-2">{title}</div>
-        <div className="text-neutral-500 text-sm">No player data available.</div>
+        <div className="text-ds-subtle text-sm">No player data available.</div>
       </div>
     );
   }
@@ -716,11 +716,11 @@ function ScorerList({ title, list }:
         <div key={p.name} className="flex justify-between items-center mb-2 text-sm">
           <div>
             <span className="font-semibold">{p.name}</span>
-            <span className="text-neutral-500 text-xs ml-2">
+            <span className="text-ds-subtle text-xs ml-2">
               {p.per90.toFixed(2)} G/90
             </span>
           </div>
-          <div className="text-ng-green-light font-bold">
+          <div className="text-ds-accent font-bold">
             {Math.round(p.prob * 100)}%
           </div>
         </div>
@@ -734,9 +734,9 @@ function pct(v: number) { return `${Math.round(v * 100)}%`; }
 function MetricCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="card p-4 text-center">
-      <div className="text-neutral-500 text-xs">{label}</div>
+      <div className="text-ds-subtle text-xs">{label}</div>
       <div className="text-3xl font-bold my-1">{value}</div>
-      {sub && <div className="text-ng-green-light text-xs">{sub}</div>}
+      {sub && <div className="text-ds-accent text-xs">{sub}</div>}
     </div>
   );
 }
@@ -744,7 +744,7 @@ function MetricCard({ label, value, sub }: { label: string; value: string; sub?:
 function Bar({ label, v }: { label: string; v: number }) {
   return (
     <div className="card p-3">
-      <div className="text-neutral-500 text-xs">{label}</div>
+      <div className="text-ds-subtle text-xs">{label}</div>
       <div className="font-semibold">{Math.round(v * 100)}%</div>
       <div className="mt-1 h-1 bg-bg-border rounded-full overflow-hidden">
         <div className="h-full bg-ng-green-light" style={{ width: `${v * 100}%` }} />

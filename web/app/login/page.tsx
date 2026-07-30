@@ -140,7 +140,7 @@ function LoginInner() {
               <div className="text-4xl"><Mail size={16} strokeWidth={2} aria-hidden="true" /></div>
               <div className="text-ink-primary font-semibold">Code sent</div>
               <div className="text-ink-secondary text-body-sm leading-relaxed">
-                Open <span className="text-ink-primary font-semibold">{email}</span>, find the message from BankerAI, and copy the <span className="text-ng-green-light font-semibold">6-digit code</span> into the field below.
+                Open <span className="text-ink-primary font-semibold">{email}</span>, find the message from BankerAI, and copy the <span className="text-ds-accent font-semibold">6-digit code</span> into the field below.
               </div>
               <div className="text-ink-tertiary text-caption">Can&apos;t find it? Check spam. Code expires in 10 minutes.</div>
             </div>

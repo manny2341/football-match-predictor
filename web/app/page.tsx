@@ -294,7 +294,7 @@ export default function Home() {
           <div className="rounded-2xl border border-gold/25 bg-gradient-to-br from-gold/10 via-surface-raised to-surface-hover p-5 flex items-center gap-4">
             <div className="shrink-0 w-12 h-12 rounded-ds-md border border-ds-border bg-ds-inset grid place-items-center text-ds-fg"><Ticket size={16} strokeWidth={2} aria-hidden="true" /></div>
             <div className="flex-1 min-w-0">
-              <div className="text-caption text-gold font-bold tracking-widest uppercase">
+              <div className="text-caption text-ds-warn font-bold tracking-widest uppercase">
                 Built for Naija
               </div>
               <div className="font-display font-bold text-lg text-ink-primary mt-1">
@@ -305,7 +305,7 @@ export default function Home() {
               </div>
               <Link
                 href="/accumulator"
-                className="inline-flex mt-2 items-center gap-1 text-caption bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold px-2.5 py-1 rounded-lg font-bold transition-colors"
+                className="inline-flex mt-2 items-center gap-1 text-caption bg-gold/15 hover:bg-gold/25 border border-gold/40 text-ds-warn px-2.5 py-1 rounded-lg font-bold transition-colors"
               >
                 Try it →
               </Link>
@@ -616,7 +616,7 @@ export default function Home() {
                back after the whistle. The summary pill arrives first, the way
                a grouped notification heads the stack. */
             <NotificationFeed className="space-y-3">
-              <span className="inline-flex items-center gap-2 bg-gold/10 text-gold border border-gold/40 px-3 py-1.5 rounded-full text-caption font-bold tracking-wide">
+              <span className="inline-flex items-center gap-2 bg-gold/10 text-ds-warn border border-gold/40 px-3 py-1.5 rounded-full text-caption font-bold tracking-wide">
                 <Target size={16} strokeWidth={2} aria-hidden="true" /> <AnimatedCount value={correctCount} />/{picks.length} CORRECT
               </span>
               {picks.map((p, i) => (
@@ -672,7 +672,7 @@ export default function Home() {
                 the bookmaker.
               </span>
             </span>
-            <span className="shrink-0 text-gold font-semibold group-hover:translate-x-0.5 transition-transform" aria-hidden="true">→</span>
+            <span className="shrink-0 text-ds-warn font-semibold group-hover:translate-x-0.5 transition-transform" aria-hidden="true">→</span>
           </a>
         </section>
       </Reveal>
@@ -1001,7 +1001,7 @@ interface HeroStatProps {
 function HeroStat({ icon, value, label, accent }: HeroStatProps) {
   const accentCls =
     accent === "green" ? "text-ds-accent"
-    : accent === "gold"  ? "text-gold"
+    : accent === "gold"  ? "text-ds-warn"
     : "text-[#7dd3fc]";
   return (
     <div className="rounded-ds-lg border border-ds-border bg-ds-raised p-3.5">

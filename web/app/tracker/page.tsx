@@ -69,7 +69,7 @@ export default function TrackerPage() {
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-10">
       <div>
         <h1 className="text-3xl font-bold"><span className="inline-flex items-center gap-2.5"><ClipboardList size={26} strokeWidth={2} aria-hidden="true" className="text-ink-tertiary" />Personal bet tracker</span></h1>
-        <p className="text-neutral-400 mt-2 max-w-3xl">
+        <p className="text-ds-muted mt-2 max-w-3xl">
           Log every bet you place. We compute your real P&amp;L, ROI, and win
           rate. Then we show what the model would have done with the same slate
           using Kelly staking. Data lives in your browser only.
@@ -79,21 +79,22 @@ export default function TrackerPage() {
       {/* Bankroll */}
       <section className="card p-6 flex flex-wrap items-center gap-4">
         <div className="flex-1 min-w-0">
-          <div className="text-neutral-500 text-xs uppercase tracking-widest">Your bankroll</div>
+          <label htmlFor="bankroll" className="block text-ds-subtle text-xs uppercase tracking-widest">Your bankroll</label>
           <input
+            id="bankroll"
             type="number"
             value={bankroll}
             onChange={(e) => handleBankroll(parseFloat(e.target.value) || 0)}
             className="bg-transparent border-b border-bg-border text-3xl font-bold w-full mt-1"
             min={0} step={500}
           />
-          <div className="text-neutral-500 text-xs mt-1">
+          <div className="text-ds-subtle text-xs mt-1">
             Sets your Kelly-recommended stake sizes below.
           </div>
         </div>
         <button
           onClick={() => setShowAdd((s) => !s)}
-          className="bg-ng-green hover:bg-ng-green-light px-4 py-2 rounded-md font-semibold"
+          className="bg-ds-accent text-ds-accent-fg hover:brightness-[1.08] px-4 py-2 rounded-md font-semibold"
         >
           {showAdd ? "Close" : "Log a bet"}
         </button>
@@ -107,11 +108,11 @@ export default function TrackerPage() {
                 sub={`${stats.pending} pending · ${stats.settled_bets} settled`} />
         <Metric label="Win rate"      value={`${(stats.win_rate * 100).toFixed(1)}%`}
                 sub={`${stats.wins}W · ${stats.losses}L`}
-                color={stats.win_rate >= 0.5 ? "text-ng-green-light" : "text-neutral-400"} />
+                color={stats.win_rate >= 0.5 ? "text-ds-accent" : "text-ds-muted"} />
         <Metric label="Profit"
                 value={`${stats.profit >= 0 ? "+" : ""}₦${Math.round(stats.profit).toLocaleString()}`}
                 sub={`ROI ${(stats.roi * 100).toFixed(1)}%`}
-                color={stats.profit >= 0 ? "text-ng-green-light" : "text-red-400"} />
+                color={stats.profit >= 0 ? "text-ds-accent" : "text-red-400"} />
         <Metric label="Streak"
                 value={stats.current_streak
                   ? `${stats.current_streak.length}${stats.current_streak.type}`
@@ -121,30 +122,30 @@ export default function TrackerPage() {
 
       {/* You vs Model */}
       <section className="card p-6">
-        <div className="text-neutral-500 text-xs uppercase tracking-widest mb-2">You vs BankerAI (Kelly)</div>
+        <div className="text-ds-subtle text-xs uppercase tracking-widest mb-2">You vs BankerAI (Kelly)</div>
         <div className="grid md:grid-cols-3 gap-6 items-center">
           <div>
-            <div className="text-lg text-neutral-400">Your P&amp;L</div>
-            <div className={`text-3xl font-extrabold ${stats.profit >= 0 ? "text-ng-green-light" : "text-red-400"}`}>
+            <div className="text-lg text-ds-muted">Your P&amp;L</div>
+            <div className={`text-3xl font-extrabold ${stats.profit >= 0 ? "text-ds-accent" : "text-red-400"}`}>
               {stats.profit >= 0 ? "+" : ""}₦{Math.round(stats.profit).toLocaleString()}
             </div>
           </div>
           <div className="text-center">
-            <div className={`text-3xl font-bold ${you_vs_model_delta >= 0 ? "text-ng-green-light" : "text-red-400"}`}>
+            <div className={`text-3xl font-bold ${you_vs_model_delta >= 0 ? "text-ds-accent" : "text-red-400"}`}>
               {you_vs_model_delta >= 0 ? "+" : ""}₦{Math.round(you_vs_model_delta).toLocaleString()}
             </div>
-            <div className="text-xs text-neutral-500 uppercase tracking-widest mt-1">
+            <div className="text-xs text-ds-subtle uppercase tracking-widest mt-1">
               {you_vs_model_delta >= 0 ? "You're beating the model" : "Model would have done better"}
             </div>
           </div>
           <div className="text-right">
-            <div className="text-lg text-neutral-400">Model (¼ Kelly)</div>
-            <div className={`text-3xl font-extrabold ${shadow.profit >= 0 ? "text-ng-green-light" : "text-red-400"}`}>
+            <div className="text-lg text-ds-muted">Model (¼ Kelly)</div>
+            <div className={`text-3xl font-extrabold ${shadow.profit >= 0 ? "text-ds-accent" : "text-red-400"}`}>
               {shadow.profit >= 0 ? "+" : ""}₦{Math.round(shadow.profit).toLocaleString()}
             </div>
           </div>
         </div>
-        <div className="text-neutral-500 text-xs mt-4 text-center">
+        <div className="text-ds-subtle text-xs mt-4 text-center">
           Shadow calc: what would have happened if you'd Quarter-Kelly-staked
           every BankerAI-sourced pick you logged.
         </div>
@@ -153,7 +154,7 @@ export default function TrackerPage() {
       {/* Kelly recommendations */}
       <section>
         <h2 className="text-xl font-semibold mb-2"><Calculator size={16} strokeWidth={2} aria-hidden="true" /> Kelly stakes for this weekend's picks</h2>
-        <p className="text-neutral-500 text-sm mb-4">
+        <p className="text-ds-subtle text-sm mb-4">
           For each upcoming pick, we compute the optimal stake given your
           bankroll of ₦{bankroll.toLocaleString()} and the model's probability.
         </p>
@@ -164,28 +165,28 @@ export default function TrackerPage() {
               <div key={i} className="card p-4">
                 <div className="flex justify-between items-baseline gap-3 mb-2">
                   <div className="min-w-0">
-                    <div className="text-neutral-500 text-xs">{p.flag} {p.league_name}</div>
+                    <div className="text-ds-subtle text-xs">{p.flag} {p.league_name}</div>
                     <div className="font-semibold truncate">
                       {p.selection || `${p.pick_team} to win`}
                     </div>
-                    <div className="text-neutral-500 text-xs truncate">{p.home} vs {p.away}</div>
+                    <div className="text-ds-subtle text-xs truncate">{p.home} vs {p.away}</div>
                   </div>
                   <div className="text-right shrink-0">
-                    <div className="text-neutral-500 text-xs">Model</div>
+                    <div className="text-ds-subtle text-xs">Model</div>
                     <div className="font-bold">{Math.round(p.pick_prob * 100)}%</div>
-                    <div className="text-ng-green-light text-xs">@ {p.fair_odds}</div>
+                    <div className="text-ds-accent text-xs">@ {p.fair_odds}</div>
                   </div>
                 </div>
                 <div className="flex justify-between gap-3 mt-3 pt-3 border-t border-bg-border text-sm">
                   <div>
-                    <div className="text-neutral-500 text-xs">¼ Kelly</div>
+                    <div className="text-ds-subtle text-xs">¼ Kelly</div>
                     <div className="font-bold">₦{rec.suggested_stake.toLocaleString()}</div>
                   </div>
                   <div className="text-center">
-                    <div className="text-neutral-500 text-xs">Full Kelly</div>
-                    <div className="text-neutral-400 text-xs">
+                    <div className="text-ds-subtle text-xs">Full Kelly</div>
+                    <div className="text-ds-muted text-xs">
                       ₦{Math.round(rec.full * bankroll).toLocaleString()}
-                      {rec.cap_applied && <span className="text-gold ml-1">(capped)</span>}
+                      {rec.cap_applied && <span className="text-ds-warn ml-1">(capped)</span>}
                     </div>
                   </div>
                   <div className="text-right">
@@ -198,7 +199,7 @@ export default function TrackerPage() {
                         pick_prob: p.pick_prob, source: "bankerai",
                         status: "pending",
                       })}
-                      className="bg-ng-green/20 hover:bg-ng-green/40 border border-ng-green/40 text-ng-green-light px-2 py-1 rounded text-xs font-semibold"
+                      className="bg-ng-green/20 hover:bg-ng-green/40 border border-ng-green/40 text-ds-accent px-2 py-1 rounded text-xs font-semibold"
                     >
                       + Log ₦{rec.suggested_stake.toLocaleString()}
                     </button>
@@ -217,7 +218,7 @@ export default function TrackerPage() {
           <div className="flex bg-bg-card border border-bg-border rounded overflow-hidden text-sm">
             {(["all", "pending", "settled"] as const).map((f) => (
               <button key={f} onClick={() => setFilter(f)}
-                className={`px-3 py-1 ${filter === f ? "bg-ng-green text-white" : "text-neutral-400"}`}>
+                className={`px-3 py-1 ${filter === f ? "bg-ds-accent text-ds-accent-fg" : "text-ds-muted"}`}>
                 {f}
               </button>
             ))}
@@ -225,7 +226,7 @@ export default function TrackerPage() {
         </div>
 
         {bets.length === 0 && (
-          <div className="card p-6 text-center text-neutral-500">
+          <div className="card p-6 text-center text-ds-subtle">
             No bets logged yet. Click "Log a bet" or use one of the "+ Log ₦…"
             buttons above to start tracking.
           </div>
@@ -239,20 +240,20 @@ export default function TrackerPage() {
               : "border-l-gold/50"
             }`}>
               <div className="flex-1 min-w-0">
-                <div className="text-neutral-500 text-xs">
+                <div className="text-ds-subtle text-xs">
                   {new Date(b.date_placed).toLocaleDateString("en-NG")}
-                  {b.source === "bankerai" && <span className="ml-2 text-ng-green-light"><Bot size={16} strokeWidth={2} aria-hidden="true" /> BankerAI</span>}
+                  {b.source === "bankerai" && <span className="ml-2 text-ds-accent"><Bot size={16} strokeWidth={2} aria-hidden="true" /> BankerAI</span>}
                 </div>
                 <div className="font-semibold truncate">{b.selection}</div>
                 {b.home && (
-                  <div className="text-neutral-500 text-xs truncate">
+                  <div className="text-ds-subtle text-xs truncate">
                     {b.home} vs {b.away}
                   </div>
                 )}
               </div>
               <div className="text-right shrink-0">
                 <div className="text-sm">₦{b.stake.toLocaleString()} @ {b.odds}</div>
-                <div className="text-neutral-500 text-xs">
+                <div className="text-ds-subtle text-xs">
                   potential: ₦{Math.round(b.stake * b.odds).toLocaleString()}
                 </div>
               </div>
@@ -260,7 +261,7 @@ export default function TrackerPage() {
                 {b.status === "pending" ? (
                   <>
                     <button onClick={() => handleSettle(b.id, "win")}
-                      className="bg-ng-green/20 hover:bg-ng-green/40 text-ng-green-light px-3 py-1 rounded text-xs font-bold">
+                      className="bg-ng-green/20 hover:bg-ng-green/40 text-ds-accent px-3 py-1 rounded text-xs font-bold">
                       <Check size={16} strokeWidth={2} aria-hidden="true" /> Won
                     </button>
                     <button onClick={() => handleSettle(b.id, "loss")}
@@ -268,15 +269,15 @@ export default function TrackerPage() {
                       <X size={16} strokeWidth={2} aria-hidden="true" /> Lost
                     </button>
                     <button onClick={() => handleSettle(b.id, "push")}
-                      className="text-neutral-500 hover:text-white px-2 py-1 rounded text-xs">
+                      className="text-ds-subtle hover:text-white px-2 py-1 rounded text-xs">
                       Push
                     </button>
                   </>
                 ) : (
                   <span className={`px-3 py-1 rounded text-xs font-bold ${
-                    b.status === "win" ? "bg-ng-green/20 text-ng-green-light"
+                    b.status === "win" ? "bg-ng-green/20 text-ds-accent"
                     : b.status === "loss" ? "bg-red-500/20 text-red-400"
-                    : "bg-neutral-500/20 text-neutral-400"
+                    : "bg-neutral-500/20 text-ds-muted"
                   }`}>
                     {b.status.toUpperCase()}
                   </span>
@@ -298,7 +299,7 @@ export default function TrackerPage() {
         </div>
       </section>
 
-      <div className="text-center text-neutral-500 text-xs pt-8">
+      <div className="text-center text-ds-subtle text-xs pt-8">
         All data stored in your browser only. Not financial advice · 18+ · Play responsibly.
       </div>
     </div>
@@ -309,9 +310,9 @@ function Metric({ label, value, sub, color = "text-white" }:
   { label: string; value: string; sub?: string; color?: string }) {
   return (
     <div className="card p-4">
-      <div className="text-neutral-500 text-xs uppercase tracking-widest">{label}</div>
+      <div className="text-ds-subtle text-xs uppercase tracking-widest">{label}</div>
       <div className={`text-3xl font-extrabold mt-1 ${color}`}>{value}</div>
-      {sub && <div className="text-neutral-500 text-xs mt-1">{sub}</div>}
+      {sub && <div className="text-ds-subtle text-xs mt-1">{sub}</div>}
     </div>
   );
 }
@@ -349,16 +350,17 @@ function AddBetForm({ onSave, picks }:
     <div className="card p-6 space-y-4">
       <div className="grid md:grid-cols-2 gap-3">
         <div className="md:col-span-2">
-          <label className="block text-neutral-400 text-xs mb-1">
+          <label htmlFor="bet-selection" className="block text-ds-muted text-xs mb-1">
             Selection *
             {linkedPick && (
               <button onClick={() => setLinkedPick(null)}
-                className="ml-2 text-gold hover:underline text-xs">
+                className="ml-2 text-ds-warn hover:underline text-xs">
                 (unlink from BankerAI pick)
               </button>
             )}
           </label>
           <input
+            id="bet-selection"
             value={selection}
             onChange={(e) => setSelection(e.target.value)}
             placeholder="Man City to win, Over 2.5, …"
@@ -366,26 +368,26 @@ function AddBetForm({ onSave, picks }:
           />
         </div>
         <div>
-          <label className="block text-neutral-400 text-xs mb-1">Odds *</label>
-          <input type="number" value={odds} onChange={(e) => setOdds(e.target.value)}
+          <label htmlFor="bet-odds" className="block text-ds-muted text-xs mb-1">Odds *</label>
+          <input id="bet-odds" type="number" value={odds} onChange={(e) => setOdds(e.target.value)}
             placeholder="1.50" step={0.01} min={1.01}
             className="w-full bg-bg-dark border border-bg-border rounded-md px-3 py-2 text-sm" />
         </div>
         <div>
-          <label className="block text-neutral-400 text-xs mb-1">Stake (₦) *</label>
-          <input type="number" value={stake} onChange={(e) => setStake(e.target.value)}
+          <label htmlFor="bet-stake" className="block text-ds-muted text-xs mb-1">Stake (₦) *</label>
+          <input id="bet-stake" type="number" value={stake} onChange={(e) => setStake(e.target.value)}
             placeholder="1000" step={100} min={0}
             className="w-full bg-bg-dark border border-bg-border rounded-md px-3 py-2 text-sm" />
         </div>
         <div>
-          <label className="block text-neutral-400 text-xs mb-1">Bookmaker</label>
-          <input value={bookmaker} onChange={(e) => setBookmaker(e.target.value)}
+          <label htmlFor="bet-book" className="block text-ds-muted text-xs mb-1">Bookmaker</label>
+          <input id="bet-book" value={bookmaker} onChange={(e) => setBookmaker(e.target.value)}
             placeholder="Bet9ja, BetKing, …"
             className="w-full bg-bg-dark border border-bg-border rounded-md px-3 py-2 text-sm" />
         </div>
         <div>
-          <label className="block text-neutral-400 text-xs mb-1">Notes</label>
-          <input value={notes} onChange={(e) => setNotes(e.target.value)}
+          <label htmlFor="bet-notes" className="block text-ds-muted text-xs mb-1">Notes</label>
+          <input id="bet-notes" value={notes} onChange={(e) => setNotes(e.target.value)}
             placeholder="Reason, gut call, etc."
             className="w-full bg-bg-dark border border-bg-border rounded-md px-3 py-2 text-sm" />
         </div>
@@ -393,7 +395,7 @@ function AddBetForm({ onSave, picks }:
 
       {picks.length > 0 && !linkedPick && (
         <div>
-          <div className="text-neutral-500 text-xs mb-2">Or pick one from BankerAI:</div>
+          <div className="text-ds-subtle text-xs mb-2">Or pick one from BankerAI:</div>
           <div className="flex flex-wrap gap-2">
             {picks.slice(0, 5).map((p, i) => (
               <button key={i}
@@ -411,7 +413,7 @@ function AddBetForm({ onSave, picks }:
       )}
 
       <button onClick={submit}
-        className="bg-ng-green hover:bg-ng-green-light px-6 py-2 rounded-md font-semibold">
+        className="bg-ds-accent text-ds-accent-fg hover:brightness-[1.08] px-6 py-2 rounded-md font-semibold">
         Save bet
       </button>
     </div>

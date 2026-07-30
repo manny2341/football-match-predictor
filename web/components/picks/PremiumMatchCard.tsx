@@ -38,7 +38,7 @@ export function PremiumMatchCard({ pick: p, rank }: Props) {
           {dateStr && (
             <>
               <span className="opacity-40" aria-hidden="true">·</span>
-              <span className="text-ng-green-light font-semibold whitespace-nowrap">{dateStr}</span>
+              <span className="text-ds-accent font-semibold whitespace-nowrap">{dateStr}</span>
             </>
           )}
         </div>
@@ -63,7 +63,7 @@ export function PremiumMatchCard({ pick: p, rank }: Props) {
           <span className={`text-body-sm px-3 py-1 rounded-full font-bold bg-gradient-brand text-white shadow-glow-brand`}>
             {p.selection || `${p.pick_team} to win`}
           </span>
-          <span className="text-caption bg-gold/15 text-gold border border-gold/40 px-2.5 py-1 rounded-full font-bold tabular-nums">
+          <span className="text-caption bg-gold/15 text-ds-warn border border-gold/40 px-2.5 py-1 rounded-full font-bold tabular-nums">
             @ {p.fair_odds.toFixed(2)}
           </span>
           {p.book_odds != null && (
@@ -73,7 +73,7 @@ export function PremiumMatchCard({ pick: p, rank }: Props) {
           )}
           {p.actual_score && (
             <span className={`ml-auto inline-flex items-center gap-1 text-caption font-bold px-2.5 py-1 rounded-full border ${
-              p.correct ? "text-ng-green-light bg-ng-green/15 border-ng-green/40" : "text-danger bg-danger/15 border-danger/40"
+              p.correct ? "text-ds-accent bg-ng-green/15 border-ng-green/40" : "text-danger bg-danger/15 border-danger/40"
             }`}>
               <span aria-hidden="true">{p.correct ? "✓" : "✗"}</span>
               {p.home} {p.actual_score.home}–{p.actual_score.away} {p.away}
@@ -87,7 +87,7 @@ export function PremiumMatchCard({ pick: p, rank }: Props) {
             {p.personal_reasons.map((r, i) => (
               <span
                 key={i}
-                className="text-caption bg-ng-green/12 text-ng-green-light border border-ng-green/30 px-2 py-0.5 rounded-full"
+                className="text-caption bg-ng-green/12 text-ds-accent border border-ng-green/30 px-2 py-0.5 rounded-full"
               >
                 ⭐ {r}
               </span>

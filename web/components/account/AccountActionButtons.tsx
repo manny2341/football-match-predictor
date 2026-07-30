@@ -31,7 +31,7 @@ function ActionRow({ icon, label, desc, href, onClick, destructive, disabled }: 
         <div className="text-body-sm font-semibold">{label}</div>
         {desc && <div className="text-caption text-ink-tertiary mt-0.5">{desc}</div>}
       </div>
-      <span className={`shrink-0 transition-transform duration-200 ${destructive ? "text-ink-tertiary" : "text-ink-tertiary group-hover:text-ng-green-light group-hover:translate-x-0.5"}`}>→</span>
+      <span className={`shrink-0 transition-transform duration-200 ${destructive ? "text-ink-tertiary" : "text-ink-tertiary group-hover:text-ds-accent group-hover:translate-x-0.5"}`}>→</span>
     </>
   );
 

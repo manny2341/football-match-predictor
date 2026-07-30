@@ -41,7 +41,7 @@ export default function SubscribeTierPage() {
           <p className="text-ink-secondary text-body-sm mb-6">
             The tier <code className="font-mono text-ink-primary">{tierParam}</code> doesn't exist.
           </p>
-          <Link href="/" className="text-ng-green-light hover:underline">← Back home</Link>
+          <Link href="/" className="text-ds-accent hover:underline">← Back home</Link>
         </div>
       </div>
     );
@@ -146,7 +146,7 @@ export default function SubscribeTierPage() {
         <ul className="space-y-2 border-t border-outline-subtle pt-5">
           {tier.features.map((f) => (
             <li key={f} className="pl-6 relative text-body-sm text-ink-primary">
-              <span className="absolute left-0 text-ng-green-light"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
+              <span className="absolute left-0 text-ds-accent"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
               {f}
             </li>
           ))}

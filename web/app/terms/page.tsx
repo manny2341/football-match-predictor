@@ -2,7 +2,7 @@ export default function TermsPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-10 prose prose-invert">
       <h1>Terms of Service</h1>
-      <p className="text-neutral-500 text-sm">Effective 15 August 2026 · Last updated 25 July 2026</p>
+      <p className="text-ds-subtle text-sm">Effective 15 August 2026 · Last updated 25 July 2026</p>
       <p>
         Welcome to BankerAI ("we", "our", "the Service"). By using our website,
         WhatsApp channel, Telegram channel, email list, or any of our services,

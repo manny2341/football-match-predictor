@@ -62,7 +62,7 @@ export function WhatsAppPreview({
           {subheading || `Tap to chat · ${SUPPORT_NUMBER_DISPLAY}`}
         </div>
       </div>
-      <div className="shrink-0 text-ng-green-light text-body-sm font-semibold flex items-center gap-1">
+      <div className="shrink-0 text-ds-accent text-body-sm font-semibold flex items-center gap-1">
         <span className="hidden sm:inline">Open</span>
         <span><MessageCircle size={16} strokeWidth={2} aria-hidden="true" /></span>
       </div>

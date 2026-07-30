@@ -145,7 +145,7 @@ export default function AccumulatorPage() {
         <div className="relative flex items-start gap-4">
           <div className="shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-300 via-gold to-amber-500 grid place-items-center text-white text-2xl shadow-glow-gold"><Ticket size={16} strokeWidth={2} aria-hidden="true" /></div>
           <div className="flex-1 min-w-0">
-            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-gold/40 bg-gold/15 text-gold text-[10px] font-bold uppercase tracking-widest mb-1.5">
+            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-gold/40 bg-gold/15 text-ds-warn text-[10px] font-bold uppercase tracking-widest mb-1.5">
               Naija-first · 5 slips per tier
             </div>
             <h1 className="font-display text-h1 font-extrabold text-ink-primary leading-tight">
@@ -186,7 +186,7 @@ export default function AccumulatorPage() {
         <section className="card p-6 border-ng-green/40">
           <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
             <div>
-              <div className="text-caption text-ng-green-light font-bold tracking-widest uppercase">
+              <div className="text-caption text-ds-accent font-bold tracking-widest uppercase">
                 HIGHEST-CONFIDENCE PICKS
               </div>
               <div className="font-display text-h2 font-semibold text-ink-primary mt-1">
@@ -206,7 +206,7 @@ export default function AccumulatorPage() {
                   {b.date && (
                     <>
                       <span>·</span>
-                      <span className="text-ng-green-light font-semibold">
+                      <span className="text-ds-accent font-semibold">
                         {formatFixtureDate(b.date)}
                       </span>
                     </>
@@ -229,10 +229,10 @@ export default function AccumulatorPage() {
                     {b.selection || `${b.pick_team} to win`}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-caption bg-ng-green/15 text-ng-green-light border border-ng-green/30 px-2 py-0.5 rounded-full font-bold">
+                    <span className="text-caption bg-ng-green/15 text-ds-accent border border-ng-green/30 px-2 py-0.5 rounded-full font-bold">
                       {Math.round(b.pick_prob * 100)}%
                     </span>
-                    <span className="text-caption bg-gold/15 text-gold border border-gold/30 px-2 py-0.5 rounded-full font-bold tabular-nums">
+                    <span className="text-caption bg-gold/15 text-ds-warn border border-gold/30 px-2 py-0.5 rounded-full font-bold tabular-nums">
                       @ {b.fair_odds.toFixed(2)}
                     </span>
                   </div>
@@ -392,7 +392,7 @@ export default function AccumulatorPage() {
 
       {!loading && totalSlips === 0 && pool.length > 0 && (
         <div className="card p-6 border-gold/40 space-y-3">
-          <div className="text-gold font-bold text-body">
+          <div className="text-ds-warn font-bold text-body">
             <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" /> Couldn't build a {numLegs}-leg slip
           </div>
           <div className="text-ink-secondary text-body-sm leading-relaxed">
@@ -473,11 +473,11 @@ export default function AccumulatorPage() {
             className={`px-4 py-2.5 rounded-lg text-body-sm font-semibold transition-all border ${
               activeTab === "mega"
                 ? "bg-gradient-premium text-surface-base border-gold shadow-glow-gold"
-                : "bg-surface-base border-gold/40 text-gold hover:border-gold"
+                : "bg-surface-base border-gold/40 text-ds-warn hover:border-gold"
             }`}
           >
             <Gem size={16} strokeWidth={2} aria-hidden="true" /> Mega
-            <span className={`ml-2 text-caption ${activeTab === "mega" ? "text-surface-base/70" : "text-gold/70"}`}>
+            <span className={`ml-2 text-caption ${activeTab === "mega" ? "text-surface-base/70" : "text-ds-warn/70"}`}>
               Diamond only
             </span>
           </button>
@@ -490,7 +490,7 @@ export default function AccumulatorPage() {
         </div>
       )}
       {activeTab === "mega" && (
-        <div className="text-caption text-gold -mt-4">
+        <div className="text-caption text-ds-warn -mt-4">
           <Moon size={16} strokeWidth={2} aria-hidden="true" /> Diamond-only Dream Payout Builder · pick how much you want to win, we back-solve the slip.
         </div>
       )}
@@ -529,7 +529,7 @@ export default function AccumulatorPage() {
                   </div>
                   <div className={`font-display text-h1 font-bold mt-1 tabular-nums ${
                     slip.combined_prob < 0.25 ? "text-danger"
-                      : slip.combined_prob < 0.5 ? "text-gold"
+                      : slip.combined_prob < 0.5 ? "text-ds-warn"
                       : "text-ink-primary"
                   }`}>
                     {Math.round(slip.combined_prob * 100)}%
@@ -542,7 +542,7 @@ export default function AccumulatorPage() {
                   <div className="text-ink-tertiary text-caption uppercase tracking-widest">
                     Returns {slip.total_odds.toFixed(2)}× — only if it does
                   </div>
-                  <div className="text-ng-green-light font-display text-h1 font-bold mt-1 tabular-nums">
+                  <div className="text-ds-accent font-display text-h1 font-bold mt-1 tabular-nums">
                     ₦{Math.round(slip.total_odds * stake).toLocaleString()}
                   </div>
                   <div className="text-caption text-ink-tertiary mt-1">
@@ -593,7 +593,7 @@ export default function AccumulatorPage() {
                             {leg.home} vs {leg.away}
                           </span>
                           {leg.date && (
-                            <span className="text-[10px] uppercase tracking-widest bg-ng-green/10 text-ng-green-light border border-ng-green/30 px-2 py-0.5 rounded-full font-semibold">
+                            <span className="text-[10px] uppercase tracking-widest bg-ng-green/10 text-ds-accent border border-ng-green/30 px-2 py-0.5 rounded-full font-semibold">
                               {formatFixtureDate(leg.date)}
                             </span>
                           )}
@@ -603,7 +603,7 @@ export default function AccumulatorPage() {
                             </span>
                           )}
                           {isBanker && (
-                            <span className="text-[10px] uppercase tracking-widest bg-ng-green/15 text-ng-green-light border border-ng-green/40 px-2 py-0.5 rounded-full font-bold">
+                            <span className="text-[10px] uppercase tracking-widest bg-ng-green/15 text-ds-accent border border-ng-green/40 px-2 py-0.5 rounded-full font-bold">
                               High
                             </span>
                           )}
@@ -613,7 +613,7 @@ export default function AccumulatorPage() {
                         </div>
                       </div>
                       <div className="text-right shrink-0">
-                        <div className="text-gold font-bold tabular-nums">@ {leg.fair_odds.toFixed(2)}</div>
+                        <div className="text-ds-warn font-bold tabular-nums">@ {leg.fair_odds.toFixed(2)}</div>
                         <div className="text-ink-tertiary text-caption">{Math.round(leg.pick_prob * 100)}%</div>
                       </div>
                     </div>
@@ -621,7 +621,7 @@ export default function AccumulatorPage() {
                       <ul className="pl-9 space-y-0.5">
                         {leg.reasons.slice(0, 3).map((r, ri) => (
                           <li key={ri} className="text-caption text-ink-tertiary leading-relaxed flex gap-1.5">
-                            <span className="text-ng-green-light shrink-0">·</span>
+                            <span className="text-ds-accent shrink-0">·</span>
                             <span>{r}</span>
                           </li>
                         ))}
@@ -657,7 +657,7 @@ export default function AccumulatorPage() {
         <div className="text-center text-ink-tertiary text-caption pt-8">
           Not financial advice · 18+ · Play responsibly.
           <div className="mt-4">
-            <Link href="/settings" className="text-ng-green-light hover:underline">
+            <Link href="/settings" className="text-ds-accent hover:underline">
               <Settings size={16} strokeWidth={2} aria-hidden="true" /> Change your risk profile / favourite leagues
             </Link>
           </div>
@@ -727,7 +727,7 @@ function AccumulatorSkeleton() {
 function Chip({
   label, value, highlight, negative,
 }: { label: string; value: string; highlight?: boolean; negative?: boolean }) {
-  const color = highlight ? "text-ng-green-light"
+  const color = highlight ? "text-ds-accent"
     : negative ? "text-danger"
     : "text-ink-primary";
   return (
@@ -827,7 +827,7 @@ function MegaSection({
     <div className="space-y-6">
       <section className="card p-6 border-gold/40 space-y-5">
         <div>
-          <div className="text-caption text-gold font-bold tracking-widest uppercase mb-1"><Gem size={16} strokeWidth={2} aria-hidden="true" /> DREAM PAYOUT BUILDER</div>
+          <div className="text-caption text-ds-warn font-bold tracking-widest uppercase mb-1"><Gem size={16} strokeWidth={2} aria-hidden="true" /> DREAM PAYOUT BUILDER</div>
           <p className="text-ink-secondary text-body-sm">
             How much do you want to win? Pick a payout — we&apos;ll back-solve the leg count and selections needed to hit it.
           </p>
@@ -883,7 +883,7 @@ function MegaSection({
             </div>
             <button
               onClick={applyCustomPayout}
-              className="text-body-sm font-semibold text-gold hover:text-gold/80 px-2 py-1"
+              className="text-body-sm font-semibold text-ds-warn hover:text-ds-warn/80 px-2 py-1"
             >
               Set
             </button>
@@ -900,14 +900,14 @@ function MegaSection({
       </section>
 
       {slips.length === 0 && pool.length > 0 && (
-        <div className="card p-6 border-gold/40 text-center text-gold">
+        <div className="card p-6 border-gold/40 text-center text-ds-warn">
           Couldn&apos;t build a slip that hits ₦{payout.toLocaleString("en-NG")} from this week&apos;s pool. Try a smaller target or wait for the next matchday drop.
         </div>
       )}
 
       {slips.length > 0 && (
         <div className="flex items-baseline justify-between">
-          <div className="text-caption text-gold font-bold tracking-widest uppercase">
+          <div className="text-caption text-ds-warn font-bold tracking-widest uppercase">
             {slips.length} slip{slips.length === 1 ? "" : "s"} · targeting ₦{payout.toLocaleString("en-NG")}
           </div>
           <div className="text-caption text-ink-tertiary">Ranked by hit chance · pick the one you like</div>
@@ -920,10 +920,10 @@ function MegaSection({
         <div key={idx} className="card p-6 border-2 border-gold/50 bg-gradient-glow space-y-5">
           <div className="flex flex-wrap justify-between items-baseline gap-3">
             <div>
-              <div className="text-caption text-gold uppercase tracking-widest font-bold">
+              <div className="text-caption text-ds-warn uppercase tracking-widest font-bold">
                 <Gem size={16} strokeWidth={2} aria-hidden="true" /> Option {idx + 1} · {slip.legs.length} legs
               </div>
-              <div className="font-display text-h1 font-bold mt-1 tabular-nums text-gold">
+              <div className="font-display text-h1 font-bold mt-1 tabular-nums text-ds-warn">
                 {slip.total_odds.toFixed(2)}
                 <span className="text-ink-tertiary text-body-lg font-normal ml-2">total odds</span>
               </div>
@@ -958,7 +958,7 @@ function MegaSection({
           </div>
 
           {!slip.meets_target && (
-            <div className="text-caption text-gold bg-gold/10 border border-gold/40 rounded-lg px-3 py-2">
+            <div className="text-caption text-ds-warn bg-gold/10 border border-gold/40 rounded-lg px-3 py-2">
               This slip pays ₦{actualPayout.toLocaleString("en-NG")} — {actualPayout < payout ? "short of" : "past"} your ₦{payout.toLocaleString("en-NG")} target with {slip.legs.length} legs. Try a different target.
             </div>
           )}
@@ -974,12 +974,12 @@ function MegaSection({
                       {leg.home} vs {leg.away}
                     </span>
                     {leg.date && (
-                      <span className="text-[10px] uppercase tracking-widest bg-ng-green/10 text-ng-green-light border border-ng-green/30 px-1.5 py-0.5 rounded-full font-semibold">
+                      <span className="text-[10px] uppercase tracking-widest bg-ng-green/10 text-ds-accent border border-ng-green/30 px-1.5 py-0.5 rounded-full font-semibold">
                         {formatFixtureDate(leg.date)}
                       </span>
                     )}
                     {leg.market && leg.market !== "1X2" && (
-                      <span className="text-[10px] uppercase tracking-widest bg-gold/15 border border-gold/30 text-gold px-1.5 py-0.5 rounded-full">
+                      <span className="text-[10px] uppercase tracking-widest bg-gold/15 border border-gold/30 text-ds-warn px-1.5 py-0.5 rounded-full">
                         {leg.market}
                       </span>
                     )}
@@ -989,7 +989,7 @@ function MegaSection({
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="text-gold font-bold tabular-nums text-body-sm">@ {leg.fair_odds.toFixed(2)}</div>
+                  <div className="text-ds-warn font-bold tabular-nums text-body-sm">@ {leg.fair_odds.toFixed(2)}</div>
                   <div className="text-ink-tertiary text-caption">{Math.round(leg.pick_prob * 100)}%</div>
                 </div>
               </div>

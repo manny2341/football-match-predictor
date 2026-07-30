@@ -81,7 +81,7 @@ export function LiveCoverageCard() {
               </span>
             </div>
             <h3 className="font-display text-lg font-extrabold text-ink-primary leading-tight mt-1">
-              <span className="tabular-nums text-ng-green-light">{data.live_count}</span>
+              <span className="tabular-nums text-ds-accent">{data.live_count}</span>
               <span className="text-ink-tertiary font-normal"> / </span>
               <span className="tabular-nums">{data.total_count}</span>
               <span className="text-body-sm text-ink-secondary font-semibold ml-1.5">leagues available</span>
@@ -126,7 +126,7 @@ export function LiveCoverageCard() {
             {live.length > 8 && (
               <button
                 onClick={() => setExpanded((v) => !v)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-ng-green/40 bg-ng-green/10 text-body-sm text-ng-green-light font-semibold hover:bg-ng-green/20 active:scale-[0.96] transition-all"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-ng-green/40 bg-ng-green/10 text-body-sm text-ds-accent font-semibold hover:bg-ng-green/20 active:scale-[0.96] transition-all"
               >
                 {expanded ? "Collapse ↑" : `View all ${live.length} →`}
               </button>

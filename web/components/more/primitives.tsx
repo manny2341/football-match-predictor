@@ -6,9 +6,9 @@ import type { NavBadge } from "@/lib/nav";
 /* ------------------------------------------------------------------ Badge */
 
 const BADGE_STYLE: Record<NavBadge, string> = {
-  NEW:     "bg-ng-green/15 text-ng-green-light border-ng-green/40",
+  NEW:     "bg-ng-green/15 text-ds-accent border-ng-green/40",
   LIVE:    "bg-danger/15 text-danger border-danger/40 animate-pulse",
-  POPULAR: "bg-gold/15 text-gold border-gold/40",
+  POPULAR: "bg-gold/15 text-ds-warn border-gold/40",
   BETA:    "bg-info/15 text-info border-info/40",
 };
 
@@ -96,7 +96,7 @@ export function MenuItem({ icon, title, desc, badge, onClick, onNavigate, href, 
       {icon}
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className={`font-semibold text-body-sm ${emphasise ? "text-ng-green-light" : "text-ink-primary"}`}>
+          <span className={`font-semibold text-body-sm ${emphasise ? "text-ds-accent" : "text-ink-primary"}`}>
             {title}
           </span>
           {badge && <Badge kind={badge} />}
@@ -110,8 +110,8 @@ export function MenuItem({ icon, title, desc, badge, onClick, onNavigate, href, 
       <span
         className={`shrink-0 transition-all duration-200 ease-out ${
           emphasise
-            ? "text-ng-green-light group-hover:translate-x-1"
-            : "text-ink-tertiary group-hover:text-ng-green-light group-hover:translate-x-1"
+            ? "text-ds-accent group-hover:translate-x-1"
+            : "text-ink-tertiary group-hover:text-ds-accent group-hover:translate-x-1"
         }`}
         aria-hidden="true"
       >

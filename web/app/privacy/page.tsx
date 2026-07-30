@@ -2,7 +2,7 @@ export default function PrivacyPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-10 prose prose-invert">
       <h1>Privacy Policy</h1>
-      <p className="text-neutral-500 text-sm">Effective 15 August 2026 · Last updated 25 July 2026</p>
+      <p className="text-ds-subtle text-sm">Effective 15 August 2026 · Last updated 25 July 2026</p>
       <p>
         BankerAI ("we", "our", "us") complies with the Nigeria Data Protection
         Regulation (NDPR). This policy explains how we collect, use, store, and

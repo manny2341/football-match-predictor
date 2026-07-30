@@ -7,7 +7,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production
 
 const TIER_META: Record<string, { label: string; color: string; ring: string; gem: string }> = {
   diamond:  { label: "Diamond Member", color: "text-[#a5f3fc]", ring: "ring-cyan-300/40", gem: "💎" },
-  gold:     { label: "Gold Member",    color: "text-gold",       ring: "ring-gold/40",     gem: "🏆" },
+  gold:     { label: "Gold Member",    color: "text-ds-warn",       ring: "ring-gold/40",     gem: "🏆" },
   silver:   { label: "Silver Member",  color: "text-slate-200",  ring: "ring-slate-300/30", gem: "🥈" },
   free:     { label: "Free Tier",      color: "text-ink-secondary", ring: "ring-outline-strong", gem: "🟢" },
   waitlist: { label: "Waitlist",       color: "text-ink-secondary", ring: "ring-outline-strong", gem: "⏳" },

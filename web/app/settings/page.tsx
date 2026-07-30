@@ -123,7 +123,7 @@ export default function SettingsPage() {
                 }`}
               >
                 <div className="text-2xl mb-1.5">{emoji}</div>
-                <div className={`font-display font-bold text-body ${active ? "text-ng-green-light" : "text-ink-primary"}`}>
+                <div className={`font-display font-bold text-body ${active ? "text-ds-accent" : "text-ink-primary"}`}>
                   {info.label}
                 </div>
                 <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold mt-1">
@@ -158,7 +158,7 @@ export default function SettingsPage() {
                                        toggle(prefs.favourite_leagues, l.code))}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-body-sm font-semibold transition-all duration-200 active:scale-[0.96] min-h-[36px] ${
                     on
-                      ? "bg-ng-green text-white border-ng-green shadow-glow-brand"
+                      ? "bg-ds-accent text-ds-accent-fg border-ng-green shadow-glow-brand"
                       : "bg-surface-base/60 border-outline-subtle text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary"
                   }`}
                 >
@@ -205,7 +205,7 @@ export default function SettingsPage() {
                   key={t}
                   onClick={() => update("favourite_teams",
                                        prefs.favourite_teams.filter((x) => x !== t))}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-ng-green text-white text-body-sm font-semibold hover:brightness-110 active:scale-[0.96] transition-all min-h-[36px]"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-ds-accent text-ds-accent-fg text-body-sm font-semibold hover:brightness-110 active:scale-[0.96] transition-all min-h-[36px]"
                 >
                   <span>{t}</span>
                   <span aria-hidden="true">×</span>
@@ -261,7 +261,7 @@ export default function SettingsPage() {
                                        toggle(prefs.preferred_markets, m))}
                   className={`px-3 py-1.5 rounded-full border text-body-sm font-semibold transition-all duration-200 active:scale-[0.96] min-h-[36px] ${
                     on
-                      ? "bg-ng-green text-white border-ng-green shadow-glow-brand"
+                      ? "bg-ds-accent text-ds-accent-fg border-ng-green shadow-glow-brand"
                       : "bg-surface-base/60 border-outline-subtle text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary"
                   }`}
                 >
@@ -327,7 +327,7 @@ export default function SettingsPage() {
             disabled={!dirty && !saved}
             className={`px-4 py-2.5 rounded-xl font-semibold text-body-sm transition-all active:scale-[0.97] min-h-[44px] ${
               saved
-                ? "bg-ng-green/15 text-ng-green-light"
+                ? "bg-ng-green/15 text-ds-accent"
                 : dirty
                   ? "bg-gradient-brand text-white shadow-glow-brand hover:brightness-110"
                   : "bg-surface-hover text-ink-tertiary"

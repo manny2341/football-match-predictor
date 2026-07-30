@@ -39,7 +39,7 @@ function CoachInner() {
         <div className="relative flex items-start gap-4">
           <div className="shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-info via-info to-cyan-500 grid place-items-center text-white text-2xl shadow-lg"><Bot size={16} strokeWidth={2} aria-hidden="true" /></div>
           <div className="flex-1 min-w-0">
-            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-info/40 bg-info/15 text-info text-[10px] font-bold uppercase tracking-widest mb-1.5">
+            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-ds-info/40 bg-ds-info/15 text-ds-info text-[10px] font-bold uppercase tracking-widest mb-1.5">
               AI Pundit · Silver+
             </div>
             <h1 className="font-display text-h1 font-extrabold text-ink-primary leading-tight">
@@ -77,7 +77,7 @@ function CoachInner() {
         <div className="pt-2 border-t border-outline-subtle/60 flex items-center gap-3 text-caption text-ink-tertiary flex-wrap">
           <span>Not financial advice · 18+</span>
           <span className="opacity-40" aria-hidden="true">·</span>
-          <Link href="/settings" className="text-ng-green-light hover:underline">Change preferences</Link>
+          <Link href="/settings" className="text-ds-accent hover:underline">Change preferences</Link>
         </div>
       </div>
     </div>

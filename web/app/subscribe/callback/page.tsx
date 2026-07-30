@@ -122,7 +122,7 @@ function Inner() {
           <div className="text-5xl">⏳</div>
           <h1 className="font-display text-h1 font-bold text-ink-primary">Almost there</h1>
           <p className="text-ink-secondary text-body-sm">
-            Paystack is still processing this payment. Come back to <Link href="/account" className="text-ng-green-light underline">your account</Link> in a minute — we'll upgrade you automatically once it settles.
+            Paystack is still processing this payment. Come back to <Link href="/account" className="text-ds-accent underline">your account</Link> in a minute — we'll upgrade you automatically once it settles.
           </p>
         </div>
       </div>

@@ -141,7 +141,7 @@ export function Footer() {
               href="https://www.football-data.co.uk/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-ng-green-light underline underline-offset-2"
+              className="text-ds-accent underline underline-offset-2"
             >
               Football-Data.co.uk
             </a>
@@ -160,7 +160,7 @@ export function Footer() {
                 href="https://www.begambleaware.org/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-ng-green-light underline underline-offset-2"
+                className="text-ds-accent underline underline-offset-2"
               >
                 BeGambleAware.org
               </a>
@@ -284,9 +284,9 @@ function FooterAction({
 
 function TrustChip({ label, tone }: { label: string; tone: "green" | "gold" | "neutral" }) {
   const cls = tone === "green"
-    ? "bg-ng-green/10 border-ng-green/30 text-ng-green-light"
+    ? "bg-ng-green/10 border-ng-green/30 text-ds-accent"
     : tone === "gold"
-      ? "bg-gold/10 border-gold/30 text-gold"
+      ? "bg-gold/10 border-gold/30 text-ds-warn"
       : "bg-surface-hover border-outline-subtle text-ink-secondary";
   return (
     <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase tracking-widest ${cls}`}>

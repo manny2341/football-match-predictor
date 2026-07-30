@@ -113,7 +113,7 @@ export function StatisticsDashboard({ email, tierExpiresAt, premium }: Props) {
   }
 
   const ringColor = premium ? "#facc15" : "#22c55e";
-  const accent = premium ? "text-gold" : "text-ng-green-light";
+  const accent = premium ? "text-ds-warn" : "text-ds-accent";
 
   const predictsProgress = stats.predictsLimit ? Math.min(1, stats.predictsUsed / stats.predictsLimit) : 1;
   const predictsValue = stats.predictsLimit != null

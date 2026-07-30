@@ -15,7 +15,7 @@ interface Props {
  * channels (WhatsApp / Email / Live Chat).
  */
 export function PrioritySupportCard({ userEmail, premium, onLiveChat }: Props) {
-  const accent = premium ? "text-gold" : "text-ng-green-light";
+  const accent = premium ? "text-ds-warn" : "text-ds-accent";
   const bg = premium
     ? "from-gold/8 via-transparent to-transparent border-gold/30"
     : "from-ng-green/8 via-transparent to-transparent border-ng-green/30";
@@ -36,7 +36,7 @@ export function PrioritySupportCard({ userEmail, premium, onLiveChat }: Props) {
               : "Naija-first support. Reply usually within an hour on WhatsApp."}
           </p>
         </div>
-        <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-ng-green/10 border border-ng-green/40 text-ng-green-light text-caption font-semibold">
+        <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-ng-green/10 border border-ng-green/40 text-ds-accent text-caption font-semibold">
           <span className="relative flex h-2 w-2" aria-hidden="true">
             <span className="absolute inline-flex h-full w-full rounded-full bg-ng-green-light opacity-60 animate-ping" />
             <span className="relative inline-flex rounded-full h-2 w-2 bg-ng-green-light" />
@@ -65,7 +65,7 @@ export function PrioritySupportCard({ userEmail, premium, onLiveChat }: Props) {
           href={whatsappLink(`Hi BankerAI — ${userEmail}${premium ? "( Diamond)" : ""}. I need help with: `)}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-ng-green/10 border border-ng-green/40 text-ng-green-light font-semibold hover:bg-ng-green/20 active:scale-[0.97] transition-all min-h-[64px] text-caption"
+          className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-ng-green/10 border border-ng-green/40 text-ds-accent font-semibold hover:bg-ng-green/20 active:scale-[0.97] transition-all min-h-[64px] text-caption"
         >
           <span className="text-lg" aria-hidden="true"><MessageCircle size={16} strokeWidth={2} aria-hidden="true" /></span>
           <span>WhatsApp</span>
@@ -79,7 +79,7 @@ export function PrioritySupportCard({ userEmail, premium, onLiveChat }: Props) {
         </a>
         <button
           onClick={onLiveChat ?? (() => window.dispatchEvent(new Event("open-feedback")))}
-          className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-gold/10 border border-gold/40 text-gold font-semibold hover:bg-gold/20 active:scale-[0.97] transition-all min-h-[64px] text-caption"
+          className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-gold/10 border border-gold/40 text-ds-warn font-semibold hover:bg-gold/20 active:scale-[0.97] transition-all min-h-[64px] text-caption"
         >
           <span className="text-lg" aria-hidden="true"><MessageSquare size={16} strokeWidth={2} aria-hidden="true" /></span>
           <span>Live chat</span>

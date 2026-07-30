@@ -30,7 +30,7 @@ const TIER_STYLE: Record<TierVariant, {
 }> = {
   free: {
     surface: "bg-gradient-to-br from-ng-green/8 via-surface-raised to-surface-hover",
-    accentText: "text-ng-green-light",
+    accentText: "text-ds-accent",
     ringGlow: "shadow-glow-brand",
     avatarBg: "bg-gradient-brand",
     progressBar: "bg-gradient-to-r from-ng-green to-ng-green-light",
@@ -46,7 +46,7 @@ const TIER_STYLE: Record<TierVariant, {
   },
   gold: {
     surface: "bg-gradient-to-br from-gold/18 via-surface-raised to-amber-900/10",
-    accentText: "text-gold",
+    accentText: "text-ds-warn",
     ringGlow: "shadow-glow-gold",
     avatarBg: "bg-gradient-to-br from-amber-300 via-gold to-amber-500",
     progressBar: "bg-gradient-to-r from-gold to-amber-300",

@@ -100,7 +100,7 @@ export function Top5DailyPanel() {
                 the rate on its own is the number that misleads. */}
             <div
               className={`mt-1 text-body-sm font-semibold ${
-                s.roi >= 0 ? "text-ng-green-light" : "text-danger"
+                s.roi >= 0 ? "text-ds-accent" : "text-danger"
               }`}
             >
               {signed(s.roi)} ROI per bet

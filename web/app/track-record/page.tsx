@@ -124,14 +124,14 @@ export default function TrackRecordPage() {
         {/* The copy has to match the data actually on screen. Describing a
             backtest as "every pick we've published" would be a false claim. */}
         {source === "live" ? (
-          <p className="text-neutral-400 mt-2 max-w-3xl">
+          <p className="text-ds-muted mt-2 max-w-3xl">
             Every pick we've published, with its actual outcome. Wins <b>and</b> losses.
             Numbers refresh as new matches finish. Below you can verify tomorrow's
             picks are committed to <b>before</b> kickoff.
           </p>
         ) : (
           <>
-            <p className="text-neutral-400 mt-2 max-w-3xl">
+            <p className="text-ds-muted mt-2 max-w-3xl">
               These are <b>real predictions on real matches</b>. Each fixture below was
               scored by the model using only the data available before kickoff — no
               knowledge of the result — and checked against the actual scoreline.
@@ -358,7 +358,7 @@ export default function TrackRecordPage() {
       <section className="bg-ng-green/10 border border-ng-green/40 rounded-lg p-6">
         <div className="flex items-center gap-2">
           <span className="text-2xl"><Shield size={16} strokeWidth={2} aria-hidden="true" /></span>
-          <div className="font-bold text-ng-green-light">Silver+ guarantee</div>
+          <div className="font-bold text-ds-accent">Silver+ guarantee</div>
         </div>
         <p className="text-neutral-300 text-sm mt-2">
           If our verified hit rate drops below <b>55%</b> in any calendar month,
@@ -370,32 +370,32 @@ export default function TrackRecordPage() {
       {/* Commitment hash */}
       <section>
         <h2 className="text-xl font-semibold mb-1"><Lock size={16} strokeWidth={2} aria-hidden="true" /> Tomorrow's picks — commitment proof</h2>
-        <p className="text-neutral-400 text-sm mb-4 max-w-3xl">
+        <p className="text-ds-muted text-sm mb-4 max-w-3xl">
           We publish the SHA-256 hash of tomorrow's slate <b>before any of the matches kick off</b>.
           Once the games have finished, we reveal the exact picks. Anyone can rehash the
           revealed picks and confirm we didn't cherry-pick winners after the fact.
         </p>
         <div className="card p-6 space-y-4">
           <div>
-            <div className="text-xs text-neutral-500 uppercase tracking-widest mb-1">
+            <div className="text-xs text-ds-subtle uppercase tracking-widest mb-1">
               Committed at
             </div>
             <div className="font-mono text-sm">{commitmentTimeStr}</div>
           </div>
           <div>
-            <div className="text-xs text-neutral-500 uppercase tracking-widest mb-1">
+            <div className="text-xs text-ds-subtle uppercase tracking-widest mb-1">
               Slate for {commitmentDateStr} + upcoming
             </div>
-            <div className="font-mono text-xs break-all text-ng-green-light">
+            <div className="font-mono text-xs break-all text-ds-accent">
               {commitmentHash || "computing…"}
             </div>
-            <div className="text-neutral-500 text-xs mt-2">
+            <div className="text-ds-subtle text-xs mt-2">
               Covers {upcomingPicks.length} picks. Anyone can verify by
               downloading the revealed picks JSON and running SHA-256 over the
               same fields.
             </div>
           </div>
-          <details className="text-neutral-400 text-xs">
+          <details className="text-ds-muted text-xs">
             <summary className="cursor-pointer hover:text-white">
               How to verify (click)
             </summary>
@@ -488,7 +488,7 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
         {displayed.length > 100 && (
           <div className="text-ink-tertiary text-caption mt-2 text-right">
             Showing first 100 of {displayed.length}. Full archive downloadable at{" "}
-            <a className="text-ng-green-light hover:underline" href="/data/picks-backtest.json">
+            <a className="text-ds-accent hover:underline" href="/data/picks-backtest.json">
               /data/picks-backtest.json
             </a>
           </div>
@@ -501,14 +501,14 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
 function BigMetric({
   label, value, sub, highlight, negative,
 }: { label: string; value: string; sub?: string; highlight?: boolean; negative?: boolean }) {
-  const color = highlight ? "text-gold"
+  const color = highlight ? "text-ds-warn"
     : negative ? "text-red-400"
     : "text-white";
   return (
     <div className="card p-4">
-      <div className="text-neutral-500 text-xs uppercase tracking-wider">{label}</div>
+      <div className="text-ds-subtle text-xs uppercase tracking-wider">{label}</div>
       <div className={`text-3xl font-extrabold mt-1 ${color}`}>{value}</div>
-      {sub && <div className="text-neutral-500 text-xs mt-1">{sub}</div>}
+      {sub && <div className="text-ds-subtle text-xs mt-1">{sub}</div>}
     </div>
   );
 }
@@ -517,16 +517,16 @@ function WindowCard({ label, m }: { label: string; m: ReturnType<typeof computeM
   const hitPct = (m.hit_rate * 100).toFixed(1);
   return (
     <div className="card p-4">
-      <div className="text-neutral-500 text-xs uppercase tracking-wider">{label}</div>
+      <div className="text-ds-subtle text-xs uppercase tracking-wider">{label}</div>
       <div className="flex items-baseline gap-3 mt-1">
         <div className="text-2xl font-bold">{hitPct}%</div>
-        <div className="text-neutral-500 text-sm">{m.hits}/{m.total}</div>
+        <div className="text-ds-subtle text-sm">{m.hits}/{m.total}</div>
       </div>
       <div className="text-xs mt-2">
-        <span className={m.total_units >= 0 ? "text-ng-green-light" : "text-red-400"}>
+        <span className={m.total_units >= 0 ? "text-ds-accent" : "text-red-400"}>
           {m.total_units >= 0 ? "+" : ""}{m.total_units.toFixed(2)}u
         </span>
-        <span className="text-neutral-500"> · ROI {(m.roi_per_bet * 100).toFixed(1)}%</span>
+        <span className="text-ds-subtle"> · ROI {(m.roi_per_bet * 100).toFixed(1)}%</span>
       </div>
     </div>
   );

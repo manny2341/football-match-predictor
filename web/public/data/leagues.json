@@ -1,20 +1,240 @@
 [
-  {"code":"E0","name":"Premier League","country":"England","flag":"🏴󠁧󠁢󠁥󠁮󠁧󠁿"},
-  {"code":"SP1","name":"La Liga","country":"Spain","flag":"🇪🇸"},
-  {"code":"D1","name":"Bundesliga","country":"Germany","flag":"🇩🇪"},
-  {"code":"I1","name":"Serie A","country":"Italy","flag":"🇮🇹"},
-  {"code":"F1","name":"Ligue 1","country":"France","flag":"🇫🇷"},
-  {"code":"N1","name":"Eredivisie","country":"Netherlands","flag":"🇳🇱"},
-  {"code":"P1","name":"Primeira Liga","country":"Portugal","flag":"🇵🇹"},
-  {"code":"E1","name":"EFL Championship","country":"England","flag":"🏴󠁧󠁢󠁥󠁮󠁧󠁿"},
-  {"code":"SC0","name":"Scottish Premiership","country":"Scotland","flag":"🏴󠁧󠁢󠁳󠁣󠁴󠁿"},
-  {"code":"B1","name":"Belgian Pro League","country":"Belgium","flag":"🇧🇪"},
-  {"code":"T1","name":"Turkish Süper Lig","country":"Turkey","flag":"🇹🇷"},
-  {"code":"MLS","name":"MLS","country":"USA","flag":"🇺🇸"},
-  {"code":"NPFL","name":"NPFL (Nigerian Premier League)","country":"Nigeria","flag":"🇳🇬","coming_soon":true},
-  {"code":"UCL","name":"UEFA Champions League","country":"UEFA","flag":"🏆","coming_soon":true},
-  {"code":"UEL","name":"UEFA Europa League","country":"UEFA","flag":"🥈","coming_soon":true},
-  {"code":"SAU","name":"Saudi Pro League","country":"Saudi Arabia","flag":"🇸🇦","coming_soon":true},
-  {"code":"FA","name":"FA Cup","country":"England","flag":"🏴󠁧󠁢󠁥󠁮󠁧󠁿","coming_soon":true},
-  {"code":"CBC","name":"Carabao Cup","country":"England","flag":"🏴󠁧󠁢󠁥󠁮󠁧󠁿","coming_soon":true}
+  {
+    "code": "E0",
+    "name": "Premier League",
+    "country": "England",
+    "flag": "🏴󠁧󠁢󠁥󠁮󠁧󠁿",
+    "has_fixtures": true
+  },
+  {
+    "code": "SP1",
+    "name": "La Liga",
+    "country": "Spain",
+    "flag": "🇪🇸",
+    "has_fixtures": true
+  },
+  {
+    "code": "D1",
+    "name": "Bundesliga",
+    "country": "Germany",
+    "flag": "🇩🇪",
+    "has_fixtures": true
+  },
+  {
+    "code": "I1",
+    "name": "Serie A",
+    "country": "Italy",
+    "flag": "🇮🇹",
+    "has_fixtures": true
+  },
+  {
+    "code": "F1",
+    "name": "Ligue 1",
+    "country": "France",
+    "flag": "🇫🇷",
+    "has_fixtures": true
+  },
+  {
+    "code": "N1",
+    "name": "Eredivisie",
+    "country": "Netherlands",
+    "flag": "🇳🇱",
+    "has_fixtures": true
+  },
+  {
+    "code": "P1",
+    "name": "Primeira Liga",
+    "country": "Portugal",
+    "flag": "🇵🇹",
+    "has_fixtures": true
+  },
+  {
+    "code": "E1",
+    "name": "EFL Championship",
+    "country": "England",
+    "flag": "🏴󠁧󠁢󠁥󠁮󠁧󠁿",
+    "has_fixtures": true
+  },
+  {
+    "code": "SC0",
+    "name": "Scottish Premiership",
+    "country": "Scotland",
+    "flag": "🏴󠁧󠁢󠁳󠁣󠁴󠁿",
+    "has_fixtures": true
+  },
+  {
+    "code": "B1",
+    "name": "Belgian Pro League",
+    "country": "Belgium",
+    "flag": "🇧🇪",
+    "has_fixtures": true
+  },
+  {
+    "code": "T1",
+    "name": "Turkish Süper Lig",
+    "country": "Turkey",
+    "flag": "🇹🇷",
+    "has_fixtures": true
+  },
+  {
+    "code": "MLS",
+    "name": "MLS",
+    "country": "USA",
+    "flag": "🇺🇸",
+    "has_fixtures": true
+  },
+  {
+    "code": "BRA",
+    "name": "Brasileirão Série A",
+    "country": "Brazil",
+    "flag": "🇧🇷",
+    "has_fixtures": true
+  },
+  {
+    "code": "MEX",
+    "name": "Liga MX",
+    "country": "Mexico",
+    "flag": "🇲🇽",
+    "has_fixtures": true
+  },
+  {
+    "code": "ARG",
+    "name": "Argentine Primera División",
+    "country": "Argentina",
+    "flag": "🇦🇷",
+    "has_fixtures": true
+  },
+  {
+    "code": "JPN",
+    "name": "J1 League",
+    "country": "Japan",
+    "flag": "🇯🇵",
+    "has_fixtures": true
+  },
+  {
+    "code": "SWE",
+    "name": "Allsvenskan",
+    "country": "Sweden",
+    "flag": "🇸🇪",
+    "has_fixtures": true
+  },
+  {
+    "code": "NOR",
+    "name": "Eliteserien",
+    "country": "Norway",
+    "flag": "🇳🇴",
+    "has_fixtures": true
+  },
+  {
+    "code": "POL",
+    "name": "Ekstraklasa",
+    "country": "Poland",
+    "flag": "🇵🇱",
+    "has_fixtures": false
+  },
+  {
+    "code": "SWZ",
+    "name": "Swiss Super League",
+    "country": "Switzerland",
+    "flag": "🇨🇭",
+    "has_fixtures": false
+  },
+  {
+    "code": "AUT",
+    "name": "Austrian Bundesliga",
+    "country": "Austria",
+    "flag": "🇦🇹",
+    "has_fixtures": true
+  },
+  {
+    "code": "DNK",
+    "name": "Danish Superliga",
+    "country": "Denmark",
+    "flag": "🇩🇰",
+    "has_fixtures": true
+  },
+  {
+    "code": "RUS",
+    "name": "Russian Premier League",
+    "country": "Russia",
+    "flag": "🇷🇺",
+    "has_fixtures": true
+  },
+  {
+    "code": "ROU",
+    "name": "SuperLiga Romaniei",
+    "country": "Romania",
+    "flag": "🇷🇴",
+    "has_fixtures": false
+  },
+  {
+    "code": "E2",
+    "name": "EFL League One",
+    "country": "England",
+    "flag": "🏴󠁧󠁢󠁥󠁮󠁧󠁿",
+    "has_fixtures": true
+  },
+  {
+    "code": "E3",
+    "name": "EFL League Two",
+    "country": "England",
+    "flag": "🏴󠁧󠁢󠁥󠁮󠁧󠁿",
+    "has_fixtures": true
+  },
+  {
+    "code": "EC",
+    "name": "National League",
+    "country": "England",
+    "flag": "🏴󠁧󠁢󠁥󠁮󠁧󠁿",
+    "has_fixtures": true
+  },
+  {
+    "code": "D2",
+    "name": "2. Bundesliga",
+    "country": "Germany",
+    "flag": "🇩🇪",
+    "has_fixtures": true
+  },
+  {
+    "code": "SP2",
+    "name": "Segunda División",
+    "country": "Spain",
+    "flag": "🇪🇸",
+    "has_fixtures": true
+  },
+  {
+    "code": "I2",
+    "name": "Serie B",
+    "country": "Italy",
+    "flag": "🇮🇹",
+    "has_fixtures": true
+  },
+  {
+    "code": "F2",
+    "name": "Ligue 2",
+    "country": "France",
+    "flag": "🇫🇷",
+    "has_fixtures": true
+  },
+  {
+    "code": "SC1",
+    "name": "Scottish Championship",
+    "country": "Scotland",
+    "flag": "🏴󠁧󠁢󠁳󠁣󠁴󠁿",
+    "has_fixtures": true
+  },
+  {
+    "code": "SC2",
+    "name": "Scottish League One",
+    "country": "Scotland",
+    "flag": "🏴󠁧󠁢󠁳󠁣󠁴󠁿",
+    "has_fixtures": false
+  },
+  {
+    "code": "SC3",
+    "name": "Scottish League Two",
+    "country": "Scotland",
+    "flag": "🏴󠁧󠁢󠁳󠁣󠁴󠁿",
+    "has_fixtures": false
+  }
 ]

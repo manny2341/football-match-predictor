@@ -6,10 +6,10 @@ import type { ReactNode } from "react";
 export type ToolStatus = "available" | "booked" | "used" | "coming_soon" | "claim_now";
 
 const STATUS_META: Record<ToolStatus, { label: string; cls: string }> = {
-  available:   { label: "Available",   cls: "bg-ng-green/10 text-ng-green-light border-ng-green/40" },
+  available:   { label: "Available",   cls: "bg-ng-green/10 text-ds-accent border-ng-green/40" },
   booked:      { label: "Booked",      cls: "bg-info/10 text-info border-info/40" },
   used:        { label: "Used",        cls: "bg-surface-hover text-ink-tertiary border-outline-subtle" },
-  coming_soon: { label: "Coming soon", cls: "bg-gold/8 text-gold border-gold/40" },
+  coming_soon: { label: "Coming soon", cls: "bg-gold/8 text-ds-warn border-gold/40" },
   claim_now:   { label: "Claim now",   cls: "bg-danger/10 text-danger border-danger/40 animate-pulse" },
 };
 

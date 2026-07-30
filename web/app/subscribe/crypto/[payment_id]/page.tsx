@@ -179,7 +179,7 @@ export default function CryptoPaymentPage() {
         <div className="space-y-2 pt-2 border-t border-outline-subtle">
           <div className="flex items-center justify-between text-caption">
             <span className="text-ink-tertiary uppercase tracking-widest font-semibold">Status</span>
-            <span className="text-ng-green-light font-bold">
+            <span className="text-ds-accent font-bold">
               {status.confirmations > 0
                 ? `Detected · ${status.confirmations} confirmation${status.confirmations === 1 ? "" : "s"}`
                 : "Waiting for transaction…"}
@@ -201,7 +201,7 @@ export default function CryptoPaymentPage() {
             Tx: <a
               href={`https://tronscan.org/#/transaction/${status.txid}`}
               target="_blank" rel="noopener noreferrer"
-              className="text-ng-green-light hover:underline"
+              className="text-ds-accent hover:underline"
             >{status.txid.slice(0, 12)}…</a>
           </div>
         )}
@@ -211,7 +211,7 @@ export default function CryptoPaymentPage() {
           (ERC-20, BEP-20, Solana) will not be credited. Underpayment stays
           pending — you can top up with a second transaction.
           <div className="mt-3">
-            <Link href="/account" className="text-ng-green-light hover:underline">← Back to account</Link>
+            <Link href="/account" className="text-ds-accent hover:underline">← Back to account</Link>
           </div>
         </div>
       </div>

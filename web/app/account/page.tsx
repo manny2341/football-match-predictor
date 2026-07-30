@@ -261,7 +261,7 @@ export default function AccountPage() {
             <span className={`inline-flex items-center gap-1.5 text-caption font-bold uppercase tracking-widest px-2 py-0.5 rounded-md border ${
               isDiamond
                 ? "bg-cyan-500/10 text-cyan-200 border-cyan-300/40"
-                : "bg-ng-green/10 text-ng-green-light border-ng-green/40"
+                : "bg-ng-green/10 text-ds-accent border-ng-green/40"
             }`}>
               {tierKey}
             </span>
@@ -295,7 +295,7 @@ export default function AccountPage() {
             </p>
             <a
               href="/handbook"
-                            className="inline-flex items-center gap-1.5 mt-2.5 text-gold font-semibold text-body-sm hover:text-gold/80 transition-colors"
+                            className="inline-flex items-center gap-1.5 mt-2.5 text-ds-warn font-semibold text-body-sm hover:text-ds-warn/80 transition-colors"
             >
               Read the handbook <span aria-hidden="true">→</span>
             </a>
@@ -430,7 +430,7 @@ export default function AccountPage() {
         { label: "Plan",         value: hero.displayLabel },
         { label: "Renewal date", value: renewsOn ?? "—" },
         { label: "Payment method", value: isPaid ? "Paystack — via WhatsApp support" : "—" },
-        ...(referredBy ? [{ label: "Referred by", value: <span className="font-mono text-ng-green-light">{referredBy}</span> }] : []),
+        ...(referredBy ? [{ label: "Referred by", value: <span className="font-mono text-ds-accent">{referredBy}</span> }] : []),
         ...(lastSignIn ? [{ label: "Last sign-in", value: lastSignIn.toLocaleString("en-NG") }] : []),
       ]} />
 

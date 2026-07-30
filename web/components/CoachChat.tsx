@@ -299,21 +299,21 @@ export function CoachChat({
           <div className="flex items-center gap-3 flex-wrap">
             {matchContext?.home && matchContext?.away ? (
               <>
-                <span className="text-caption text-gold font-bold uppercase tracking-widest">📍 Match loaded</span>
+                <span className="text-caption text-ds-warn font-bold uppercase tracking-widest">📍 Match loaded</span>
                 <span className="text-body-sm text-ink-primary font-semibold">
                   {matchContext.home} <span className="text-ink-tertiary">vs</span> {matchContext.away}
                 </span>
               </>
             ) : (
-              <span className="text-caption text-gold font-bold uppercase tracking-widest"><Bot size={16} strokeWidth={2} aria-hidden="true" /> The Coach</span>
+              <span className="text-caption text-ds-warn font-bold uppercase tracking-widest"><Bot size={16} strokeWidth={2} aria-hidden="true" /> The Coach</span>
             )}
             {quota && (() => {
               const left = Math.max(0, quota.coach_daily_limit - quota.coach_today);
               const tone = left === 0
                 ? "bg-danger/15 border-danger/40 text-danger"
                 : left <= 3
-                  ? "bg-gold/15 border-gold/40 text-gold"
-                  : "bg-ng-green/10 border-ng-green/30 text-ng-green-light";
+                  ? "bg-gold/15 border-gold/40 text-ds-warn"
+                  : "bg-ng-green/10 border-ng-green/30 text-ds-accent";
               const label = quota.coach_daily_limit === 0
                 ? "Upgrade to unlock"
                 : left === 0
@@ -379,7 +379,7 @@ export function CoachChat({
 
         {tierError && (
           <div className="bg-gradient-to-br from-gold/15 to-gold/5 border border-gold/40 rounded-lg p-4 space-y-2">
-            <div className="text-gold font-bold text-body-sm"><Gem size={16} strokeWidth={2} aria-hidden="true" /> The Coach is a Silver+ perk</div>
+            <div className="text-ds-warn font-bold text-body-sm"><Gem size={16} strokeWidth={2} aria-hidden="true" /> The Coach is a Silver+ perk</div>
             <div className="text-ink-secondary text-body-sm">
               Upgrade to unlock 10–110 questions per day, with priority answers on Diamond.
             </div>
@@ -628,7 +628,7 @@ function MessageBubble({
               href={whatsappLink(` BankerAI Coach says:\n\n${shareText}\n\n— via bankerai.ng`)}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-caption text-ink-tertiary hover:text-ng-green-light flex items-center gap-1 transition-colors"
+              className="text-caption text-ink-tertiary hover:text-ds-accent flex items-center gap-1 transition-colors"
             >
               <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Share
             </a>
@@ -674,10 +674,10 @@ const MARKDOWN_COMPONENTS = {
     <blockquote className="border-l-4 border-ng-green/60 bg-ng-green/5 pl-3 py-1.5 my-1.5 text-body-sm text-ink-secondary italic rounded-r" {...props} />
   ),
   code: (props: React.HTMLAttributes<HTMLElement>) => (
-    <code className="font-mono text-caption bg-surface-hover text-ng-green-light border border-outline-subtle rounded px-1.5 py-0.5" {...props} />
+    <code className="font-mono text-caption bg-surface-hover text-ds-accent border border-outline-subtle rounded px-1.5 py-0.5" {...props} />
   ),
   a: (props: React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
-    <a target="_blank" rel="noopener noreferrer" className="text-ng-green-light underline decoration-ng-green/40 underline-offset-2 hover:decoration-ng-green" {...props} />
+    <a target="_blank" rel="noopener noreferrer" className="text-ds-accent underline decoration-ng-green/40 underline-offset-2 hover:decoration-ng-green" {...props} />
   ),
   hr: () => <hr className="border-outline-subtle my-2" />,
   table: (props: React.HTMLAttributes<HTMLTableElement>) => (
@@ -728,7 +728,7 @@ interface H2HPayload {
 }
 
 const RESULT_TONE: Record<string, string> = {
-  W: "text-ng-green-light",
+  W: "text-ds-accent",
   D: "text-ink-tertiary",
   L: "text-danger",
 };
@@ -828,7 +828,7 @@ function ToolCallBadge({ part }: { part: unknown }) {
         onClick={() => setOpen((o) => !o)}
         disabled={!renderable}
         aria-expanded={renderable ? open : undefined}
-        className="self-start text-caption text-ng-green-light bg-ng-green/10 border border-ng-green/30 rounded-full px-2.5 py-1 inline-flex items-center gap-1.5 hover:bg-ng-green/15 hover:border-ng-green/50 transition-colors disabled:opacity-60 min-h-[32px]"
+        className="self-start text-caption text-ds-accent bg-ng-green/10 border border-ng-green/30 rounded-full px-2.5 py-1 inline-flex items-center gap-1.5 hover:bg-ng-green/15 hover:border-ng-green/50 transition-colors disabled:opacity-60 min-h-[32px]"
       >
         <Check size={12} strokeWidth={2.5} aria-hidden="true" />
         <span className="font-semibold">Checked {friendly}</span>

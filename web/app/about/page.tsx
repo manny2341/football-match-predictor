@@ -13,7 +13,7 @@ export default function AboutPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 md:py-10 space-y-6 md:space-y-8">
       <div>
-        <div className="text-caption text-ng-green-light font-bold tracking-widest uppercase mb-1">
+        <div className="text-caption text-ds-accent font-bold tracking-widest uppercase mb-1">
           ABOUT
         </div>
         <h1 className="font-display text-h1 font-bold">What BankerAI is (and isn&apos;t)</h1>
@@ -65,7 +65,7 @@ export default function AboutPage() {
         </h2>
         <ul className="space-y-2 text-body-sm text-ink-primary leading-relaxed">
           <li className="flex gap-2">
-            <span className="text-ng-green-light shrink-0"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
+            <span className="text-ds-accent shrink-0"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
             <span>
               <b>An informational SaaS product.</b> We publish AI-generated
               match probabilities across 24 football leagues (EPL, La Liga,
@@ -78,24 +78,24 @@ export default function AboutPage() {
             </span>
           </li>
           <li className="flex gap-2">
-            <span className="text-ng-green-light shrink-0"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
+            <span className="text-ds-accent shrink-0"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
             <span>
               <b>Auditable.</b> Every historical pick is on our{" "}
-              <Link href="/track-record" className="text-ng-green-light underline">
+              <Link href="/track-record" className="text-ds-accent underline">
                 Track Record
               </Link>{" "}
               page with hit rate and ROI — we publish losses alongside wins.
             </span>
           </li>
           <li className="flex gap-2">
-            <span className="text-ng-green-light shrink-0"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
+            <span className="text-ds-accent shrink-0"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
             <span>
               <b>Payment-processed by Paystack.</b> Subscriptions in Nigerian
               Naira. Paystack is licenced by the CBN and enforces merchant KYC.
             </span>
           </li>
           <li className="flex gap-2">
-            <span className="text-ng-green-light shrink-0"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
+            <span className="text-ds-accent shrink-0"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
             <span>
               <b>Naija-first.</b> Built for Nigerian sports fans — WhatsApp
               support, pidgin-friendly AI Coach, Naira-native pricing.
@@ -139,7 +139,7 @@ export default function AboutPage() {
           <div>
             <span className="text-ink-tertiary text-caption uppercase tracking-widest">Support email</span>
             <div>
-              <a href={`mailto:${SUPPORT_EMAIL}`} className="text-ng-green-light underline">
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="text-ds-accent underline">
                 {SUPPORT_EMAIL}
               </a>
             </div>
@@ -153,9 +153,9 @@ export default function AboutPage() {
 
       <div className="rounded-lg border border-outline-subtle bg-surface-base/60 px-4 py-3 text-caption text-ink-tertiary text-center leading-relaxed">
         By using BankerAI you agree to our{" "}
-        <Link href="/terms" className="text-ng-green-light underline">Terms of Service</Link>{" "}
+        <Link href="/terms" className="text-ds-accent underline">Terms of Service</Link>{" "}
         and{" "}
-        <Link href="/privacy" className="text-ng-green-light underline">Privacy Policy</Link>.
+        <Link href="/privacy" className="text-ds-accent underline">Privacy Policy</Link>.
         18+ · For entertainment and educational purposes only.
       </div>
     </div>

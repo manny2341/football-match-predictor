@@ -22,8 +22,8 @@ interface TileProps {
 }
 
 const ACCENT: Record<TileProps["accent"], string> = {
-  green:  "text-ng-green-light",
-  gold:   "text-gold",
+  green:  "text-ds-accent",
+  gold:   "text-ds-warn",
   cyan:   "text-[#7dd3fc]",
   danger: "text-danger",
 };
