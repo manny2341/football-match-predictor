@@ -170,10 +170,16 @@ export default function Home() {
           {/* Two weights, one colour. The second line was a green gradient
               fill — the clearest "AI landing page" tell on the whole screen,
               and it made the sentence harder to read, not easier. */}
-          <h1 className="mt-4 font-display text-[40px] md:text-[56px] font-bold leading-[1.05] tracking-[-0.02em] text-ds-fg">
+          {/* Serif headline — the one idea taken from the DreamMotion reference.
+              Weight 400 with tight negative tracking and a 1.0 line-height is
+              what reads as editorial; the two-tone second line was already
+              here and the reference independently does the same thing.
+              Scoped to this headline: every token, radius and shadow is
+              unchanged, and Space Grotesk stays the display face elsewhere. */}
+          <h1 className="mt-4 font-serif text-[46px] md:text-[64px] font-normal leading-[1.02] tracking-[-0.02em] text-ds-fg">
             Smarter football predictions.
             <br />
-            <span className="text-ds-muted font-normal">Backed by data, not guesswork.</span>
+            <span className="text-ds-muted">Backed by data, not guesswork.</span>
           </h1>
           <p className="mt-5 text-ink-secondary text-body-lg leading-relaxed max-w-xl">
             AI picks across 34 leagues, priced against real bookmaker odds

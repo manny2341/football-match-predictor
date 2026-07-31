@@ -89,6 +89,7 @@ const config: Config = {
       },
       fontFamily: {
         display: ["var(--font-display)", "Space Grotesk", "system-ui", "sans-serif"],
+        serif:   ["var(--font-serif)", "Instrument Serif", "Georgia", "serif"],
         sans: ["var(--font-body)", "Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"],
         mono: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
