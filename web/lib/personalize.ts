@@ -45,16 +45,26 @@ export function personalizePicks(
     const marketKey = normaliseMarket(p.market);
     return !marketKey || prefs.preferred_markets.includes(marketKey);
   };
-  const passesBand = (p: Pick) =>
-    p.pick_prob >= band.min && p.pick_prob <= band.max;
+  // Risk tolerance ORDERS picks; it no longer deletes them.
+  //
+  // It used to be a hard filter on pick_prob, and the default band is
+  // balanced = 0.45..0.75. That upper bound removed every high-confidence
+  // pick: on a real slate of 7 fixtures today, 5 were cut for being 77-85%
+  // likely, leaving 2. The page advertises "highest-confidence picks" while
+  // the default setting deleted exactly those, and a user who never opened
+  // Settings had no idea a preference was doing it.
+  //
+  // A ceiling makes sense for someone hunting long-shots, not as a reason to
+  // hide bankers from everyone else, so band fit becomes a ranking signal.
+  // Aggressive still surfaces long-shots first — it just doesn't erase the
+  // rest of the card.
+  const bandFit = (p: Pick) =>
+    p.pick_prob >= band.min && p.pick_prob <= band.max ? 1.15 : 1.0;
 
   // Tiered fallback: never return empty when the pool has picks. Off-season
-  // leagues + narrow risk bands used to blank the page; broaden silently so
-  // the user always sees best-available picks.
-  let filtered = picks.filter((p) => passesBand(p) && passesLeagues(p) && passesMarkets(p));
-  if (filtered.length === 0) {
-    filtered = picks.filter((p) => passesLeagues(p) && passesMarkets(p));
-  }
+  // leagues used to blank the page; broaden silently so the user always sees
+  // best-available picks.
+  let filtered = picks.filter((p) => passesLeagues(p) && passesMarkets(p));
   if (filtered.length === 0) {
     filtered = picks.filter(passesMarkets);
   }
@@ -63,7 +73,7 @@ export function personalizePicks(
   }
 
   const scored = filtered.map<PersonalizedPick>((p) => {
-    let score = p.confidence;
+    let score = p.confidence * bandFit(p);
     const reasons: string[] = [];
 
     const teams = new Set([p.home, p.away]);
@@ -80,9 +90,13 @@ export function personalizePicks(
       score *= 1.05;
       reasons.push(`From your league (${p.flag} ${p.league_name})`);
     }
-    // If none of the above, note which risk band this matches
+    // If none of the above, say how it sits against the chosen risk profile.
+    // Honest either way: a pick outside the band is still shown, ranked lower.
     if (reasons.length === 0) {
-      reasons.push(`Matches your ${band.label} risk profile (${Math.round(p.pick_prob * 100)}% confidence)`);
+      const inBand = p.pick_prob >= band.min && p.pick_prob <= band.max;
+      reasons.push(inBand
+        ? `Matches your ${band.label} risk profile (${Math.round(p.pick_prob * 100)}% confidence)`
+        : `${Math.round(p.pick_prob * 100)}% confidence — outside your ${band.label} band, shown for completeness`);
     }
 
     return { ...p, personal_score: score, personal_reasons: reasons };

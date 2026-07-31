@@ -1,6 +1,8 @@
 "use client";
 
-import { BookOpen, Gem, Gift, MessageCircle, Satellite, X } from "lucide-react";
+import { BookOpen, Brain, ClipboardList, Gem, Gift, Goal, MessageCircle,
+         Phone, Rocket, Satellite, Settings, Target, Ticket, TrendingUp, X,
+         type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -350,7 +352,7 @@ export default function AccountPage() {
           {toolkit.map((t) => (
             <ToolkitCard
               key={t.title}
-              icon={t.icon}
+              icon={<t.icon size={22} strokeWidth={2} aria-hidden="true" />}
               title={t.title}
               desc={t.desc}
               status={t.status}
@@ -453,7 +455,7 @@ export default function AccountPage() {
 import type { ToolStatus } from "@/components/account/ToolkitCard";
 
 interface ToolkitItem {
-  icon: string;
+  icon: LucideIcon;
   title: string;
   desc: string;
   status: ToolStatus;
@@ -465,33 +467,33 @@ interface ToolkitItem {
 function buildToolkit(tier: DashboardTier, email: string): ToolkitItem[] {
   if (tier === "diamond") {
     return [
-      { icon: "", title: "Dream Payout Builder", desc: "Build high-value betting strategies. ₦50k–₦1M targets — we back-solve the slip.", status: "available", action: "Launch", href: "/accumulator", premium: true },
-      { icon: "", title: "Monthly Strategy Call", desc: "Book your exclusive 30-min coaching session with the founder.", status: "available", action: "Book", href: whatsappLink(`Hi BankerAI — Diamond member ${email}. I'd like to book my monthly 1-on-1.`), premium: true },
-      { icon: "", title: "Monthly Review Credit", desc: "Model hit-rate below benchmark? Claim a credit toward next month's subscription.", status: "claim_now", action: "Claim", href: whatsappLink(`Hi BankerAI — Diamond member ${email}. I'd like to check my monthly review credit.`), premium: true },
-      { icon: "", title: "VIP AI Coach", desc: "Access your private AI coach with 110 questions per day.", status: "available", action: "Open", href: "/coach", premium: true },
-      { icon: "", title: "25 picks today", desc: "All 40+ markets · booking codes · verified fixtures.", status: "available", action: "Launch", href: "/picks" },
-      { icon: "", title: "Bet Tracker", desc: "Log real bets, track ROI, Kelly stake.", status: "available", action: "Open", href: "/tracker" },
+      { icon: Rocket, title: "Dream Payout Builder", desc: "Build high-value betting strategies. ₦50k–₦1M targets — we back-solve the slip.", status: "available", action: "Launch", href: "/accumulator", premium: true },
+      { icon: Phone, title: "Monthly Strategy Call", desc: "Book your exclusive 30-min coaching session with the founder.", status: "available", action: "Book", href: whatsappLink(`Hi BankerAI — Diamond member ${email}. I'd like to book my monthly 1-on-1.`), premium: true },
+      { icon: Gift, title: "Monthly Review Credit", desc: "Model hit-rate below benchmark? Claim a credit toward next month's subscription.", status: "claim_now", action: "Claim", href: whatsappLink(`Hi BankerAI — Diamond member ${email}. I'd like to check my monthly review credit.`), premium: true },
+      { icon: Brain, title: "VIP AI Coach", desc: "Access your private AI coach with 110 questions per day.", status: "available", action: "Open", href: "/coach", premium: true },
+      { icon: Target, title: "25 picks today", desc: "All 40+ markets · booking codes · verified fixtures.", status: "available", action: "Launch", href: "/picks" },
+      { icon: ClipboardList, title: "Bet Tracker", desc: "Log real bets, track ROI, Kelly stake.", status: "available", action: "Open", href: "/tracker" },
     ];
   }
   if (tier === "gold") {
     return [
-      { icon: "", title: "Accumulator Builder", desc: "Safe / Balanced / Go-big slips with booking codes.", status: "available", action: "Launch", href: "/accumulator" },
-      { icon: "", title: "25 picks today", desc: "All markets · booking codes · odds alerts.", status: "available", action: "Launch", href: "/picks" },
-      { icon: "", title: "Match Predictor", desc: "Unlimited predictions across every market.", status: "available", action: "Open", href: "/predict" },
-      { icon: "", title: "Bet Tracker", desc: "Log real bets, track ROI, Kelly stake.", status: "available", action: "Open", href: "/tracker" },
+      { icon: Ticket, title: "Accumulator Builder", desc: "Safe / Balanced / Go-big slips with booking codes.", status: "available", action: "Launch", href: "/accumulator" },
+      { icon: Target, title: "25 picks today", desc: "All markets · booking codes · odds alerts.", status: "available", action: "Launch", href: "/picks" },
+      { icon: Goal, title: "Match Predictor", desc: "Unlimited predictions across every market.", status: "available", action: "Open", href: "/predict" },
+      { icon: ClipboardList, title: "Bet Tracker", desc: "Log real bets, track ROI, Kelly stake.", status: "available", action: "Open", href: "/tracker" },
     ];
   }
   if (tier === "silver") {
     return [
-      { icon: "", title: "10 picks today", desc: "All markets unlocked · no ads.", status: "available", action: "Launch", href: "/picks" },
-      { icon: "", title: "Match Predictor", desc: "Unlimited predictions.", status: "available", action: "Open", href: "/predict" },
-      { icon: "", title: "Bet Tracker", desc: "Log real bets, track ROI, Kelly stake.", status: "available", action: "Open", href: "/tracker" },
+      { icon: Target, title: "10 picks today", desc: "All markets unlocked · no ads.", status: "available", action: "Launch", href: "/picks" },
+      { icon: Goal, title: "Match Predictor", desc: "Unlimited predictions.", status: "available", action: "Open", href: "/predict" },
+      { icon: ClipboardList, title: "Bet Tracker", desc: "Log real bets, track ROI, Kelly stake.", status: "available", action: "Open", href: "/tracker" },
     ];
   }
   return [
-    { icon: "", title: "Today's 3 free picks", desc: "Basic 1X2 predictions.", status: "available", action: "Launch", href: "/picks" },
-    { icon: "", title: "Preferences", desc: "Set your favourite leagues and risk profile.", status: "available", action: "Open", href: "/settings" },
-    { icon: "⬆", title: "See paid tiers", desc: "10-25 picks/day · all markets · WhatsApp VIP.", status: "available", action: "Compare", href: "/#pricing" },
+    { icon: Target, title: "Today's 3 free picks", desc: "Basic 1X2 predictions.", status: "available", action: "Launch", href: "/picks" },
+    { icon: Settings, title: "Preferences", desc: "Set your favourite leagues and risk profile.", status: "available", action: "Open", href: "/settings" },
+    { icon: TrendingUp, title: "See paid tiers", desc: "10-25 picks/day · all markets · WhatsApp VIP.", status: "available", action: "Compare", href: "/#pricing" },
   ];
 }
 
