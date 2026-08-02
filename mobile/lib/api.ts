@@ -188,13 +188,20 @@ export const api = {
                ),
 
   predict:     async (payload: { league: string; home: string; away: string }) => {
+                 // Tag the source. The offline path below is a real
+                 // computation, not a placeholder — but it uses cached ratings
+                 // and skips everything the server knows that the bundle
+                 // doesn't, and it was returned indistinguishable from a server
+                 // prediction. The API also 404s a team with no model history,
+                 // which silently became an offline answer rather than the
+                 // "we can't price this" the web surfaces.
                  if (await isApiUp()) {
                    const r = await fetch(`${API_BASE}/predict`, {
                      method: "POST",
                      headers: { "Content-Type": "application/json" },
                      body: JSON.stringify(payload),
                    });
-                   if (r.ok) return r.json();
+                   if (r.ok) return { ...(await r.json()), _source: "api" as const };
                  }
                  // Client-side compute from cached ratings — real per-team
                  // prediction with the full extended market grid. We skip the
@@ -203,12 +210,12 @@ export const api = {
                  try {
                    const { predictOffline } = await import("@/lib/predictOffline");
                    const p = predictOffline(payload.league, payload.home, payload.away);
-                   if (p) return p;
+                   if (p) return { ...p, _source: "offline" as const };
                  } catch {}
                  // If ratings missing, try the older 10-matchup cache as a fallback.
                  const key = `${payload.league}_${payload.home}_${payload.away}`.replace(/[ '']/g, "_");
                  const cached = PREDICT_MAP[key];
-                 if (cached) return { ...cached, is_sample: false };
+                 if (cached) return { ...cached, is_sample: false, _source: "cached" as const };
                  // Absolute last resort — generic sample.
                  return {
                    ...samplePredict,

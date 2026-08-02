@@ -10,6 +10,7 @@ export default function Predict() {
   const [away, setAway] = useState("");
   const [pred, setPred] = useState<any>(null);
   const [loading, setLoading] = useState(false);
+  const [predError, setPredError] = useState<string | null>(null);
 
   useEffect(() => { api.leagues().then(setLeagues).catch(() => {}); }, []);
   useEffect(() => {
@@ -30,10 +31,14 @@ export default function Predict() {
 
   async function predict() {
     if (home === away || isComingSoon) return;
-    setLoading(true); setPred(null);
+    setLoading(true); setPred(null); setPredError(null);
     try {
       const r = await api.predict({ league, home, away });
       setPred(r);
+    } catch (e) {
+      // There was no catch at all: a rejected request left the screen on its
+      // previous state with the spinner gone and nothing explaining why.
+      setPredError(e instanceof Error ? e.message : "Prediction failed.");
     } finally { setLoading(false); }
   }
 
@@ -74,8 +79,32 @@ export default function Predict() {
 
       {loading && <ActivityIndicator style={{ marginTop: 20 }} color="#00b871" />}
 
+      {predError && (
+        <View style={s.sampleBanner}>
+          <Text style={s.sampleText}>{predError}</Text>
+        </View>
+      )}
+
       {pred && (
         <View style={{ marginTop: 20, gap: 10 }}>
+          {/* An offline prediction is a real computation, but from cached
+              ratings and without what the server knows. It used to render
+              identically to a server answer. Say which one this is. */}
+          {pred._source === "offline" && (
+            <View style={s.sampleBanner}>
+              <Text style={s.sampleText}>
+                Computed on this device from cached ratings — the live model
+                wasn&apos;t reachable. Expect it to differ from the website.
+              </Text>
+            </View>
+          )}
+          {pred._source === "cached" && (
+            <View style={s.sampleBanner}>
+              <Text style={s.sampleText}>
+                From a stored snapshot of this matchup, not a fresh model run.
+              </Text>
+            </View>
+          )}
           {pred.is_sample && (
             <View style={s.sampleBanner}>
               <Text style={s.sampleText}>
