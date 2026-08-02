@@ -1,8 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { api } from "@/lib/api";
-import { computeMetrics, filterByWindow } from "@/lib/trackRecord";
+import { useSettledMetrics } from "@/lib/useSettledMetrics";
 
 interface Stats {
   winRate: number;      // 0..1
@@ -55,46 +53,25 @@ function Tile({ label, value, hint, accent, delay }: TileProps) {
 }
 
 export function StatsBar() {
-  const [stats, setStats] = useState<Stats | null>(null);
+  // One implementation, shared. This component had its own copy of the
+  // live-first / backtest-fallback logic, as did QuickStats and the account
+  // dashboard — and the same defect (presenting the backtest as the live
+  // record) shipped in all of them. The hook owns source, sample and
+  // fallback so there is nothing left to get independently wrong.
+  const data = useSettledMetrics(100);
+  const stats: Stats | null = data && {
+    winRate:     data.metrics.hit_rate,
+    roi:         data.metrics.roi_per_bet,
+    streak:      data.metrics.current_streak?.length ?? 0,
+    streakType:  data.metrics.current_streak?.type ?? null,
+    // Derived from the SAME rows the headline uses, never a second fetch —
+    // two fetches could disagree and the page would show both.
+    recentAcc:   data.recent.hit_rate,
+    recentTotal: data.recent.total,
+    sample:      data.sample,
+    isLive:      data.isLive,
+  };
 
-  // Read the LIVE settled record first, and only fall back to the backtest if
-  // nothing has settled — labelled as such.
-  //
-  // This used to call mode:"backtest" unconditionally and present the result as
-  // "Last 100 picks" with a "current" cold streak. Both assert live history:
-  // the backtest re-scores old fixtures and says nothing about how the
-  // published product did. With 17 settled picks in production, "Last 100
-  // picks" was not a number that existed.
-  useEffect(() => {
-    let cancelled = false;
-    api.picksHistory({ n: 100 })
-      .then((live) => {
-        const settled = live.picks.filter((p) => p.correct !== null);
-        if (settled.length > 0) return { picks: settled, live: true };
-        return api.picks({ mode: "backtest", n: 100 })
-          .then((r) => ({ picks: r.picks, live: false }));
-      })
-      .then(({ picks, live }) => {
-        if (cancelled) return;
-        const all = computeMetrics(picks);
-        const recent = computeMetrics(filterByWindow(picks, 7));
-        setStats({
-          winRate:     all.hit_rate,
-          roi:         all.roi_per_bet,
-          streak:      all.current_streak?.length ?? 0,
-          streakType:  all.current_streak?.type ?? null,
-          recentAcc:   recent.hit_rate,
-          recentTotal: recent.total,
-          sample:      all.total,
-          isLive:      live,
-        });
-      })
-      .catch(() => { if (!cancelled) setStats(null); });
-    return () => { cancelled = true; };
-  }, []);
-
-  // A percentage over an empty sample is not 0% — it's unknown. Showing "0%"
-  // for zero settled picks reads as the model going 0-for-something.
   const winPct = !stats ? "…" : stats.sample === 0 ? "—" : `${(stats.winRate * 100).toFixed(0)}%`;
   const roiPct = !stats ? "…" : stats.sample === 0 ? "—"
     : `${stats.roi >= 0 ? "+" : ""}${(stats.roi * 100).toFixed(0)}%`;

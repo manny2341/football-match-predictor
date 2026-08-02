@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api, type Pick } from "@/lib/api";
-import { computeMetrics } from "@/lib/trackRecord";
+import { computeMetrics, filterByWindow } from "@/lib/trackRecord";
 
 /**
  * Performance figures for any "at a glance" widget.
@@ -20,6 +20,10 @@ import { computeMetrics } from "@/lib/trackRecord";
  */
 export interface SettledMetrics {
   metrics: ReturnType<typeof computeMetrics>;
+  /** Last 7 days, derived from the SAME rows as `metrics`. Exposed here so a
+   *  caller never issues a second fetch for a windowed figure — two fetches
+   *  can disagree, and the page would then show both numbers at once. */
+  recent: ReturnType<typeof computeMetrics>;
   /** Settled picks the figures are computed from. 0 means "unknown", not 0%. */
   sample: number;
   /** False when these are backtest figures because nothing has settled. */
@@ -35,7 +39,8 @@ export function useSettledMetrics(n = 100): SettledMetrics | null {
     const finish = (picks: Pick[], isLive: boolean) => {
       if (cancelled) return;
       const metrics = computeMetrics(picks);
-      setState({ metrics, sample: metrics.total, isLive });
+      const recent = computeMetrics(filterByWindow(picks, 7));
+      setState({ metrics, recent, sample: metrics.total, isLive });
     };
 
     api.picksHistory({ n })
