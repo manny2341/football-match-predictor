@@ -53,18 +53,13 @@ export default function TrackRecordPage() {
         pending: live.pending_count ?? 0,
         stored: live.stored_total ?? 0,
       });
-      if (live.picks.length > 0) {
-        setScoredPicks(live.picks);
-        setSource("live");
-        return;
-      }
-      return api.picks({ mode: "backtest", n: 100 })
-        .then((r) => { setScoredPicks(r.picks); setSource("backtest"); });
-    }).catch(() => {
-      api.picks({ mode: "backtest", n: 100 })
-        .then((r) => { setScoredPicks(r.picks); setSource("backtest"); })
-        .catch(() => {});
-    });
+      // Published picks only. This page is the product's credibility claim,
+      // so substituting re-scored history when the live record is thin
+      // inflates it with matches that were never published. The banner and
+      // empty state already explain a sparse record honestly.
+      setScoredPicks(live.picks);
+      setSource("live");
+    }).catch(() => { setSource("live"); });
     api.picks({ mode: "upcoming", n: 25 }).then(async (r) => {
       setUpcomingPicks(r.picks);
       setCommitmentHash(await computeCommitmentHash(r.picks));
@@ -150,9 +145,18 @@ export default function TrackRecordPage() {
       : filter === "wins" ? p.correct : !p.correct)
     .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
 
-  const now = new Date();
-  const commitmentDateStr = now.toISOString().slice(0, 10);
-  const commitmentTimeStr = now.toISOString().slice(0, 19).replace("T", " ") + " UTC";
+  // Rendered on the server and again on the client, seconds apart, so the
+  // seconds in this string never matched and React bailed out of hydration
+  // (#418) on every load. Client-only, after mount.
+  const [commitmentTimeStr, setCommitmentTimeStr] = useState("");
+  useEffect(() => {
+    const tick = () =>
+      setCommitmentTimeStr(new Date().toISOString().slice(0, 19).replace("T", " ") + " UTC");
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, []);
+  const commitmentDateStr = new Date().toISOString().slice(0, 10);
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-10">

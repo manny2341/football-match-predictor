@@ -26,7 +26,8 @@ export interface SettledMetrics {
   recent: ReturnType<typeof computeMetrics>;
   /** Settled picks the figures are computed from. 0 means "unknown", not 0%. */
   sample: number;
-  /** False when these are backtest figures because nothing has settled. */
+  /** Always true now — kept so callers that branch on it keep compiling.
+   *  Backtest figures are no longer served anywhere. */
   isLive: boolean;
 }
 
@@ -45,13 +46,12 @@ export function useSettledMetrics(n = 100): SettledMetrics | null {
 
     api.picksHistory({ n })
       .then((live) => {
-        const settled = live.picks.filter((p) => p.correct !== null);
-        if (settled.length > 0) {
-          finish(settled, true);
-          return;
-        }
-        return api.picks({ mode: "backtest", n })
-          .then((r) => finish(r.picks, false));
+        // Settled picks only. The backtest fallback is gone: it re-scores
+        // historical fixtures and says nothing about how the published
+        // product performed, and every component that fell back to it
+        // eventually presented it as the live record. An empty state is
+        // honest; a simulation wearing the live record's label is not.
+        finish(live.picks.filter((p) => p.correct !== null), true);
       })
       .catch(() => { if (!cancelled) setState(null); });
 

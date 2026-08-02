@@ -83,12 +83,13 @@ export function StatisticsDashboard({ email, tierExpiresAt, premium }: Props) {
           // Settled record first. This used to be the backtest unconditionally,
           // labelled "Last 100 picks" — a simulation shown as the customer's
           // own accuracy on their account page.
-          api.picksHistory({ n: 100 }).then(async (live) => {
-            const settled = live.picks.filter((p) => p.correct !== null);
-            if (settled.length > 0) return { picks: settled, isLive: true };
-            const bt = await api.picks({ mode: "backtest", n: 100 });
-            return { picks: bt.picks, isLive: false };
-          }),
+          // Settled picks only — no backtest fallback. A customer's account
+          // page showing a simulation as their accuracy is the worst place
+          // for that confusion to live.
+          api.picksHistory({ n: 100 }).then((live) => ({
+            picks: live.picks.filter((p) => p.correct !== null),
+            isLive: true,
+          })),
         ]);
         const all = computeMetrics(picksResp.picks);
         const recent30 = computeMetrics(filterByWindow(picksResp.picks, 30));
