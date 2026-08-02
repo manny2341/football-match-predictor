@@ -92,6 +92,7 @@ export default function Home() {
 
   const [days, setDays] = useState<number | null>(null);
   const [picks, setPicks] = useState<Pick[] | null>(null);
+  const [heroPick, setHeroPick] = useState<Pick | undefined>(undefined);
   const [signup, setSignup] = useState<{ code?: string; error?: string }>({});
 
   useEffect(() => {
@@ -101,9 +102,18 @@ export default function Home() {
     return () => clearInterval(id);
   }, []);
 
+  // Two different jobs, two different sources — they were sharing one
+  // backtest call, which is why the hero card advertised a re-scored
+  // historical fixture as "Today's pick" and "Last matchday" reported the
+  // model's performance from a simulation.
   useEffect(() => {
-    api.picks({ mode: "backtest", n: 10 })
-      .then((r) => setPicks(r.picks))
+    // Hero card: a real upcoming pick, because it is labelled "Today's pick".
+    api.picks({ mode: "upcoming", n: 5 })
+      .then((r) => setHeroPick(r.picks[0]))
+      .catch(() => setHeroPick(undefined));
+    // "Last matchday": settled picks only, same rule as everywhere else.
+    api.picksHistory({ n: 10 })
+      .then((r) => setPicks(r.picks.filter((x) => x.correct !== null)))
       .catch(() => setPicks([]));
   }, []);
 
@@ -272,7 +282,7 @@ export default function Home() {
 
         {/* Right column — product mockup card showing a live "Today's AI Pick" */}
         <Reveal className="self-start" delay={120}>
-          <HeroPickMockup pick={picks?.[0]} />
+          <HeroPickMockup pick={heroPick} />
         </Reveal>
       </section>
 
@@ -1028,20 +1038,29 @@ function HeroStat({ icon, value, label, accent }: HeroStatProps) {
  * the hero always feels populated even during the pre-render.
  */
 function HeroPickMockup({ pick }: { pick: Pick | undefined }) {
-  const demo = {
-    league_name: "Premier League",
-    flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿",
-    home: "Liverpool",
-    away: "Wolves",
-    selection: "Liverpool Win",
-    market: "Match Result",
-    pick_prob: 0.83,
-    fair_odds: 1.48,
-    book_odds: 1.62,
-  };
-  const p = pick ?? demo;
+  // No invented fixture. This rendered a hardcoded Liverpool v Wolves at 83%
+  // during pre-render and swapped to the real pick when the fetch landed —
+  // visibly changing under the reader, and until it did, the product's
+  // headline example was a match that was never predicted. A skeleton says
+  // "loading"; a fabricated pick says something untrue.
+  if (!pick) {
+    return (
+      <div className="rounded-ds-lg border border-ds-border bg-ds-raised p-5" aria-hidden="true">
+        <div className="h-3 w-24 rounded bg-ds-hover animate-pulse" />
+        <div className="mt-4 h-6 w-3/4 rounded bg-ds-hover animate-pulse" />
+        <div className="mt-3 h-8 w-40 rounded bg-ds-hover animate-pulse" />
+        <div className="mt-5 h-2 w-full rounded bg-ds-hover animate-pulse" />
+        <div className="mt-4 h-10 w-full rounded bg-ds-hover animate-pulse" />
+      </div>
+    );
+  }
+  const p = pick;
   const pct = Math.round(p.pick_prob * 100);
-  const edge = p.book_odds ? ((p.pick_prob * p.book_odds - 1) * 100).toFixed(0) : "+7";
+  // No book price, no edge. This fell back to a hardcoded "+7", which the
+  // template then rendered as "++7% edge" beside a bookmaker column showing
+  // an em dash — an edge figure invented for a pick with nothing to price
+  // against, on the product's front page.
+  const edge = p.book_odds ? ((p.pick_prob * p.book_odds - 1) * 100).toFixed(0) : null;
 
   // A fixture card, not a light show. Was: gradient surface + backdrop blur +
   // two blurred colour orbs + shadow-2xl, with gold, green and blue all
@@ -1056,7 +1075,7 @@ function HeroPickMockup({ pick }: { pick: Pick | undefined }) {
             <span className="w-1.5 h-1.5 rounded-ds-full bg-ds-accent" aria-hidden="true" />
             Today&apos;s pick
           </span>
-          <span className="text-ds-xs text-ds-subtle">Sample</span>
+          <span className="text-ds-xs text-ds-subtle">Live</span>
         </div>
 
         {/* Match */}
@@ -1123,9 +1142,11 @@ function HeroPickMockup({ pick }: { pick: Pick | undefined }) {
             {p.book_odds ? p.book_odds.toFixed(2) : "—"}
           </span>
           <span className="text-ink-tertiary text-caption" aria-hidden="true">→</span>
-          <span className="ml-auto inline-flex items-center gap-1 px-2 py-0.5 rounded-ds-sm border border-ds-border text-ds-win text-body-sm font-black tabular-nums">
-            +{edge}% edge
-          </span>
+          {edge !== null && (
+            <span className="ml-auto inline-flex items-center gap-1 px-2 py-0.5 rounded-ds-sm border border-ds-border text-ds-win text-body-sm font-black tabular-nums">
+              {Number(edge) >= 0 ? "+" : ""}{edge}% edge
+            </span>
+          )}
         </div>
 
         {/* Bottom CTA */}
