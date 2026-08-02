@@ -163,6 +163,9 @@ export interface PicksHistoryResponse {
   pending_count?: number;
   /** Everything ever stored, graded or not. */
   stored_total?: number;
+  /** True when the request failed rather than the record being empty. An
+   *  empty success and an unreachable API mean very different things. */
+  unavailable?: boolean;
 }
 
 const EMPTY_HISTORY: PicksHistoryResponse = {
@@ -438,15 +441,22 @@ export const api = {
   picksHistory: async (params: { n?: number } = {}) => {
                  const q = new URLSearchParams();
                  if (params.n) q.set("n", String(params.n));
-                 try {
-                   const r = await fetch(`${API_BASE}/picks/history?${q.toString()}`, {
-                     signal: AbortSignal.timeout(12_000),
-                   });
-                   if (!r.ok) return EMPTY_HISTORY;
-                   return await r.json() as PicksHistoryResponse;
-                 } catch {
-                   return EMPTY_HISTORY;
+                 const url = `${API_BASE}/picks/history?${q.toString()}`;
+                 // 12s was under Railway's own cold-start window (isApiUp above
+                 // allows 15s then retries at 8s). A cold container therefore
+                 // timed out here, returned an EMPTY success, and callers read
+                 // that as "nothing has settled" — so the picks page fell back
+                 // to backtest figures and labelled them as settled picks while
+                 // 31 real graded picks sat in the database. Match the same
+                 // budget, and mark failure as failure so a caller can tell it
+                 // apart from a genuinely empty record.
+                 for (const ms of [15_000, 8_000]) {
+                   try {
+                     const r = await fetch(url, { signal: AbortSignal.timeout(ms) });
+                     if (r.ok) return await r.json() as PicksHistoryResponse;
+                   } catch { /* try the shorter budget, then give up */ }
                  }
+                 return { ...EMPTY_HISTORY, unavailable: true } as PicksHistoryResponse;
                },
 
   /** Diverse pool for the accumulator builder — mixes bankers + value picks

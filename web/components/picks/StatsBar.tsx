@@ -106,13 +106,19 @@ export function StatsBar() {
   const roiAccent: TileProps["accent"] = stats && stats.roi < 0 ? "danger" : "green";
   const streakAccent: TileProps["accent"] = stats?.streakType === "L" ? "danger" : "gold";
 
-  // The denominator travels with the percentage. "Last 100 picks" was a fixed
-  // string that happened to be the request size, not the sample.
-  const sampleHint = stats
-    ? (stats.sample === 0
-        ? "No settled picks yet"
-        : `Last ${stats.sample} settled pick${stats.sample === 1 ? "" : "s"}`)
-    : "";
+  // The denominator travels with the percentage AND names its source. This
+  // said "Last N settled picks" whatever the source, so when the live fetch
+  // timed out and the backtest filled in, the tile read "50% · Last 10 settled
+  // picks" while the real settled record was 24/31. The disclaimer underneath
+  // said "backtest" at the same time — the two contradicted each other, and
+  // the label was the one that was wrong.
+  const sampleHint = !stats
+    ? ""
+    : stats.sample === 0
+      ? "No settled picks yet"
+      : stats.isLive
+        ? `Last ${stats.sample} settled pick${stats.sample === 1 ? "" : "s"}`
+        : `Backtest · ${stats.sample} pick${stats.sample === 1 ? "" : "s"}`;
 
   return (
     <div className="space-y-2">
@@ -130,8 +136,8 @@ export function StatsBar() {
           label="Recent accuracy"
           value={recentPct}
           hint={!stats ? "" : stats.recentTotal === 0
-            ? "Last 7 days · none settled yet"
-            : `Last 7 days · ${stats.recentTotal} settled`}
+            ? (stats.isLive ? "Last 7 days · none settled yet" : "Last 7 days · backtest")
+            : `Last 7 days · ${stats.recentTotal}${stats.isLive ? " settled" : " backtest"}`}
           accent="cyan"
           delay={180}
         />
