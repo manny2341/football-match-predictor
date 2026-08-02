@@ -223,8 +223,8 @@ export default function PredictPage() {
           scheduleless={isScheduleless}
           home={home}
           away={away}
-          onHome={setHome}
-          onAway={setAway}
+          onHome={(v) => { setHome(v); setPred(null); setError(null); }}
+          onAway={(v) => { setAway(v); setPred(null); setError(null); }}
           loading={fixturesLoading}
           onSelect={(f) => { setFixture(f); setPred(null); setError(null); }}
           selected={fixture}
@@ -252,6 +252,22 @@ export default function PredictPage() {
             : pairReady
               ? `Predict ${home} v ${away}`
               : "Choose two teams"}
+        </Button>
+      )}
+
+      {/* Team-vs-team flow has no SelectedFixtureBar, so this is the only way
+          back to the picker once a result is on screen. */}
+      {isScheduleless && pred && (
+        <Button
+          variant="secondary"
+          size="md"
+          fullWidth
+          onClick={() => {
+            setPred(null); setError(null); setInjuries(null); setScorers(null);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+        >
+          ← Pick two different teams
         </Button>
       )}
 
