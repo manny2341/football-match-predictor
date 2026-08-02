@@ -194,6 +194,114 @@ def _refresh_results_csv(code: str) -> bool:
         return False
 
 
+def backfill_from_espn() -> int:
+    """Grade pending picks against ESPN — the same feed the fixtures came from.
+
+    football-data.co.uk was the only grading source, and it publishes 3-4 days
+    late and doesn't carry every match ESPN scheduled. Four picks from 25 July
+    sat permanently ungradable because that day's MLS slate had 15 fixtures in
+    ESPN and 1 in football-data. Grading from the feed we scheduled from makes
+    every published pick gradable by construction.
+
+    football-data is deliberately untouched: it is the only source of
+    bookmaker odds, which the model trains on and the EV analysis needs.
+    This replaces it for RESULTS only, and CSV backfill still runs afterwards
+    for anything ESPN couldn't answer.
+
+    Only STATUS_FULL_TIME counts. An in-progress or abandoned match must not
+    be graded off a partial scoreline.
+    """
+    import json as _json
+    import urllib.request
+    from collections import defaultdict
+
+    from club.fetch_fixtures import (ESPN_LEAGUE_PATHS, ESPN_TEAM_ALIASES,
+                                     resolve_team_name)
+
+    ensure_schema()
+    today = datetime.now(timezone.utc).date().isoformat()
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT id, match_date, league, home, away, pick_label FROM picks_history "
+            "WHERE correct IS NULL AND match_date < ? AND match_date != ''",
+            (today,),
+        ).fetchall()
+    rows = [(r._d if IS_POSTGRES else dict(r)) for r in rows]
+    if not rows:
+        print("→ ESPN grading: nothing pending")
+        return 0
+
+    # One request per (league, date) rather than per pick.
+    by_key = defaultdict(list)
+    for r in rows:
+        by_key[(r["league"], str(r["match_date"])[:10])].append(r)
+
+    filled, unmatched = 0, []
+    for (code, day), group in by_key.items():
+        path = ESPN_LEAGUE_PATHS.get(code)
+        if not path:
+            continue
+        url = ("http://site.api.espn.com/apis/site/v2/sports/soccer/"
+               f"{path}/scoreboard?dates={day.replace('-', '')}")
+        try:
+            payload = _json.load(urllib.request.urlopen(url, timeout=25))
+        except Exception as e:
+            print(f"  ! {code} {day}: ESPN unreachable ({e})")
+            continue
+
+        try:
+            from club.predict import load_artifacts
+            known = set((load_artifacts(code) or {}).get("elo_latest", {}).keys())
+        except Exception:
+            known = set()
+        aliases = ESPN_TEAM_ALIASES.get(code, {})
+
+        # Resolve ESPN's names into the vocabulary the picks were stored with,
+        # reusing the fixture resolver so no second mapping can drift from it.
+        finals = {}
+        for ev in payload.get("events") or []:
+            comp = (ev.get("competitions") or [{}])[0]
+            status = ((comp.get("status") or {}).get("type") or {}).get("name", "")
+            if status != "STATUS_FULL_TIME":
+                continue
+            side = {}
+            for x in comp.get("competitors") or []:
+                nm = ((x.get("team") or {}).get("displayName")) or ""
+                side[x.get("homeAway")] = (resolve_team_name(nm, known, aliases) or nm,
+                                           x.get("score"))
+            if "home" in side and "away" in side:
+                try:
+                    finals[(side["home"][0], side["away"][0])] = (
+                        int(side["home"][1]), int(side["away"][1]))
+                except (TypeError, ValueError):
+                    continue
+
+        for r in group:
+            hit = finals.get((r["home"], r["away"]))
+            if hit is None:
+                for (h, a), sc in finals.items():
+                    if _team_matches(h, r["home"]) and _team_matches(a, r["away"]):
+                        hit = sc
+                        break
+            if hit is None:
+                unmatched.append(f"{r['match_date']} {r['home']} v {r['away']}")
+                continue
+            ah, aa = hit
+            correct = _decide_correct(r["pick_label"], ah, aa)
+            with get_conn() as c:
+                c.execute(
+                    "UPDATE picks_history SET actual_h = ?, actual_a = ?, correct = ? "
+                    "WHERE id = ?", (ah, aa, correct, r["id"]),
+                )
+            filled += 1
+
+    print(f"✓ ESPN graded {filled} of {len(rows)} pending picks")
+    if unmatched:
+        print(f"  · {len(unmatched)} not final on ESPN yet: " + "; ".join(unmatched[:3])
+              + (f" … +{len(unmatched) - 3} more" if len(unmatched) > 3 else ""))
+    return filled
+
+
 def backfill_results(refresh_csv: bool = True) -> int:
     """Try to fill in actual scores + correct flag for scored matches.
 
@@ -354,6 +462,13 @@ def main() -> int:
     print(f"⏰ Weekly refresh · {datetime.now(timezone.utc).isoformat(timespec='seconds')} · {backend}")
 
     if args.only in (None, "backfill"):
+        # ESPN first — same feed the fixtures came from, so every published
+        # pick is gradable. The CSV pass still runs for anything ESPN hasn't
+        # marked final, and remains the only source of bookmaker odds.
+        try:
+            backfill_from_espn()
+        except Exception as e:
+            print(f"! ESPN grading error: {e}", file=sys.stderr)
         try:
             backfill_results()
         except Exception as e:

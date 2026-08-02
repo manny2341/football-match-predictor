@@ -989,11 +989,19 @@ def admin_refresh(
     if x_admin_token != expected:
         raise HTTPException(401, detail="invalid admin token")
 
-    from nigeria.refresh import refresh_upcoming_picks, backfill_results
+    from nigeria.refresh import (refresh_upcoming_picks, backfill_results,
+                                 backfill_from_espn)
 
     result = {"upcoming_written": 0, "backfilled": 0, "errors": []}
     if only in ("both", "backfill"):
         try:
+            # ESPN first: it carries every fixture we scheduled from and is
+            # current within minutes, where football-data runs 3-4 days late
+            # and omits matches entirely. CSV pass still follows.
+            try:
+                result["graded_espn"] = backfill_from_espn()
+            except Exception as e:
+                result["graded_espn_error"] = str(e)
             result["backfilled"] = backfill_results()
         except Exception as e:
             result["errors"].append(f"backfill: {e}")
