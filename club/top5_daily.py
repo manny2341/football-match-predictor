@@ -163,6 +163,64 @@ def show(s: dict) -> None:
           f"ROI {100*s['acca_roi']:+.1f}% per day")
 
 
+def build_report(days: int = 30, top: int = 5, json_path: "Path | None" = None) -> dict:
+    """Compute the Top-N-per-day report, persist it, and return the payload.
+
+    Extracted from main() so the daily refresh and the CLI share one code
+    path. Always writes club/data/top5-daily.json, which is what the API
+    serves; the copy under web/public is a build-time fallback for when the
+    API is cold.
+    """
+    import json as _json
+    from datetime import datetime, timezone
+
+    end = pd.Timestamp.utcnow().tz_localize(None).normalize()
+    cutoff = end - pd.Timedelta(days=days)
+
+    frames = []
+    for code in all_codes():
+        try:
+            r = score_league(code, cutoff)
+        except Exception:
+            continue
+        if r is not None and not r.empty:
+            frames.append(r)
+    if not frames:
+        raise RuntimeError("no leagues produced scored matches in this window")
+
+    allrows = pd.concat(frames, ignore_index=True)
+
+    def pick_top(by: str) -> pd.DataFrame:
+        return (allrows.sort_values(by, ascending=False)
+                       .groupby("date", group_keys=False)
+                       .head(top))
+
+    conf = summarise(pick_top("confidence"), "confidence", top); conf["top"] = top
+    ev   = summarise(pick_top("ev"),         "ev",         top); ev["top"]   = top
+
+    payload = {
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "window_days": days,
+        "from": str(cutoff.date()),
+        "to": str(end.date()),
+        "top_n": top,
+        "matches_scored": int(len(allrows)),
+        "match_days": int(allrows["date"].nunique()),
+        "leagues": int(allrows["league"].nunique()),
+        "by_confidence": conf,
+        "by_ev": ev,
+        "full_days": conf.get("days", 0),
+    }
+
+    targets = [ROOT / "data" / "top5-daily.json"]
+    if json_path is not None:
+        targets.append(Path(json_path))
+    for out in targets:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(_json.dumps(payload, indent=2))
+    return payload
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=30)

@@ -1779,3 +1779,27 @@ def admin_pick_health(x_admin_token: str = Header(default="")) -> dict:
             "grading_failures": fail_count,
         },
     }
+
+
+@app.get("/picks/top5-daily")
+@limiter.limit("60/minute")
+def top5_daily(request: Request) -> dict:
+    """Precomputed Top-5-per-day report (Diamond panel).
+
+    Served from disk, not computed per request: generating it trains a model
+    per league and takes ~21s. `refresh_upcoming_picks` regenerates it on the
+    daily cron, so this endpoint is what keeps the panel current — the copy
+    committed under web/public/ can only change on a deploy, which is how it
+    came to claim "last 30 days" over a window that had ended five days
+    earlier.
+    """
+    from pathlib import Path
+    import json as _json
+
+    path = Path(__file__).resolve().parents[1] / "club" / "data" / "top5-daily.json"
+    if not path.exists():
+        raise HTTPException(404, detail="report not generated yet")
+    try:
+        return _json.loads(path.read_text())
+    except Exception as e:
+        raise HTTPException(500, detail=f"could not read report: {e}")

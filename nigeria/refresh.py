@@ -67,6 +67,20 @@ def refresh_upcoming_picks(n: int = 20) -> int:
 
     invalidate_picks_cache()
 
+    # Keep the Diamond Top-5 report current. It is precomputed because it
+    # trains a model per league (~21s), and it used to be a file committed
+    # under web/public that only changed on a deploy — so the panel kept
+    # claiming "last 30 days" over a window that had closed days earlier.
+    # Failure here must not abort the picks refresh: a stale report is worse
+    # than no report only if it lies about its window, and the panel now
+    # states the window it actually covers.
+    try:
+        from club.top5_daily import build_report
+        build_report(days=30, top=5)
+        print("→ regenerated Top 5 daily report")
+    except Exception as e:
+        print(f"! Top 5 daily report not regenerated ({e}) — panel will show its last window")
+
     print(f"→ regenerating top {n} upcoming picks…")
     picks = rank_multi_market(n=n, mode="upcoming")
     if not picks:
