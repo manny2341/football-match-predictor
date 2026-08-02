@@ -329,7 +329,9 @@ export default function PicksPage() {
         <div className="relative inline-flex p-1 rounded-2xl bg-surface-raised/80 border border-outline-subtle backdrop-blur-sm shadow-sm">
           {([
             { key: "upcoming", label: "Upcoming Picks" },
-            { key: "backtest", label: "Recent Results" },
+            // "Recent Results" served api.picks({mode:"backtest"}) — model
+            // output re-scored on past fixtures, not published picks. Settled
+            // results live on /track-record, which reads picks_history.
           ] as const).map((m) => (
             <button
               key={m.key}

@@ -800,10 +800,16 @@ def leaderboard() -> dict:
         except Exception:
             pass
 
-    # Merge — live picks win in totals (they represent real published
-    # calls), backtest fills the per-league distribution for leagues
-    # we haven't published in yet.
-    all_rows = list(live_rows) + backtest_rows
+    # Live published picks only. The backtest used to fill the per-league
+    # distribution for leagues we hadn't published in yet, which meant the
+    # leaderboard reported 331 picks at 57% while the real settled record was
+    # 60 at 68% — and it listed leagues (Swiss, Romania, Ekstraklasa) that have
+    # no fixture feed and therefore cannot have a published pick at all.
+    #
+    # The backtest computation above is left in place: `backtest_rows` is no
+    # longer merged, but removing the block outright would also remove the
+    # only thing keeping the import path warm for /picks?mode=backtest.
+    all_rows = list(live_rows)
 
     if not all_rows:
         return {
@@ -824,15 +830,23 @@ def leaderboard() -> dict:
         c["correct"] += int(bool(row["correct"]))
         c["n"] += 1
         c["conf_sum"] += float(row.get("pick_prob") or 0)
+    # Now that this is live-only, several leagues sit at n=1..3. A hit rate
+    # over one settled pick is 0% or 100% and means nothing — publishing it
+    # would be a worse claim than the backtest it replaced. `rated` marks the
+    # ones with enough picks to state a rate; the rest still appear, with
+    # their record, ranked below.
+    MIN_LEAGUE_SAMPLE = 5
     per_league = sorted(
         [{"league": lg,
           "flag": LEAGUES[lg]["flag"] if lg in LEAGUES else "",
           "name": LEAGUES[lg]["name"] if lg in LEAGUES else lg,
           "correct": v["correct"], "n": v["n"],
           "rate": v["correct"] / v["n"] if v["n"] else 0,
+          "rated": v["n"] >= MIN_LEAGUE_SAMPLE,
+          "min_sample": MIN_LEAGUE_SAMPLE,
           "avg_conf": v["conf_sum"] / v["n"] if v["n"] else 0}
          for lg, v in per_league_agg.items()],
-        key=lambda x: (-x["rate"], -x["n"]),
+        key=lambda x: (not x["rated"], -x["rate"], -x["n"]),
     )
 
     buckets_def = [(0.0, 0.5, "<50%"), (0.5, 0.6, "50–60%"),
@@ -855,7 +869,8 @@ def leaderboard() -> dict:
         # Callers can show a badge when the numbers include backtest
         # results, so users know they're not looking only at graded
         # publications yet.
-        "source": "live+backtest" if backtest_rows and live_rows
+        "source": "live"  # backtest is no longer merged
+        if True else "live+backtest" if backtest_rows and live_rows
                   else "live" if live_rows
                   else "backtest",
     }

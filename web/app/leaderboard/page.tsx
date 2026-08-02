@@ -6,8 +6,14 @@ import Link from "next/link";
 import { api, type Leaderboard } from "@/lib/api";
 import { SectionHeader } from "@/components/more/primitives";
 
-interface LeaderboardResp extends Leaderboard {
+interface LeaderboardResp extends Omit<Leaderboard, "per_league"> {
   source?: "live" | "backtest" | "live+backtest" | "empty";
+  per_league: (Leaderboard["per_league"][number] & {
+    /** False when the league has too few settled picks to state a rate.
+     *  A percentage over one or two picks is noise presented as performance. */
+    rated?: boolean;
+    min_sample?: number;
+  })[];
 }
 
 export default function LeaderboardPage() {
@@ -56,9 +62,9 @@ export default function LeaderboardPage() {
 
   const source = data.source ?? "live";
   const sourceLabel =
-    source === "backtest" ? "Backtest hit rates (leak-free · last 60 days)"
-    : source === "live" ? "Live published picks"
-    : "Live + backtest merged";
+    source === "live" ? "Live published picks — settled results only"
+    : source === "empty" ? "No settled picks yet"
+    : "Live published picks";
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 sm:py-10 space-y-8">
@@ -118,8 +124,15 @@ export default function LeaderboardPage() {
                   <span aria-hidden="true">{l.flag}</span>
                   <span className="text-ink-primary font-semibold truncate">{l.name}</span>
                 </div>
-                <div className={`p-3 text-right font-display font-extrabold tabular-nums ${tone}`}>
-                  {rate.toFixed(1)}%
+                <div className={`p-3 text-right font-display font-extrabold tabular-nums ${
+                  l.rated === false ? "text-ink-tertiary" : tone
+                }`}>
+                  {/* Withhold the rate below the API's minimum sample. The
+                      record still shows in the next column — 3/3 is honest,
+                      "100.0%" over three picks is not. */}
+                  {l.rated === false
+                    ? <span className="text-caption font-normal">too few</span>
+                    : `${rate.toFixed(1)}%`}
                 </div>
                 <div className="p-3 text-right text-ink-tertiary tabular-nums">
                   {l.correct}/{l.n}
