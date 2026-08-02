@@ -42,7 +42,13 @@ import predictRomLaz from "@/data/predict-I1_Roma_Lazio.json";
 import predictPSGMar from "@/data/predict-F1_Paris_SG_Marseille.json";
 
 const extra = (Constants.expoConfig?.extra || {}) as { apiUrl?: string };
-const API_BASE = extra.apiUrl || "http://localhost:8080";
+// app.json used to carry "http://localhost:8080", which on a phone resolves to
+// the phone itself — so any build talked to nothing and every screen silently
+// fell back to bundled sample data behind the prototype banner. The committed
+// default is now production; EXPO_PUBLIC_API_URL overrides it for local work,
+// so pointing at a laptop no longer requires editing committed config.
+const API_BASE =
+  process.env.EXPO_PUBLIC_API_URL || extra.apiUrl || "https://bankerai-production.up.railway.app";
 
 const TEAMS_MAP: Record<string, string[]> = {
   E0: teamsE0, SP1: teamsSP1, D1: teamsD1, I1: teamsI1,
@@ -65,19 +71,42 @@ const PREDICT_MAP: Record<string, any> = {
 
 // Cache the API-up state per app-launch to avoid hammering it.
 let apiUpCache: boolean | null = null;
+let apiUpCacheAt = 0;
+// Retry a negative result soon: a Railway container that was merely cold is
+// warm within seconds, and pinning the session to sample data over one slow
+// request is worse than briefly showing an empty state.
+const API_DOWN_TTL_MS = 20_000;
 
-async function isApiUp(): Promise<boolean> {
-  if (apiUpCache !== null) return apiUpCache;
+async function ping(ms: number): Promise<boolean> {
   try {
     const ctrl = new AbortController();
-    const timeout = setTimeout(() => ctrl.abort(), 2500);
+    const timeout = setTimeout(() => ctrl.abort(), ms);
     const r = await fetch(`${API_BASE}/`, { signal: ctrl.signal });
     clearTimeout(timeout);
-    apiUpCache = r.ok;
+    return r.ok;
   } catch {
-    apiUpCache = false;
+    return false;
   }
-  return apiUpCache;
+}
+
+async function isApiUp(): Promise<boolean> {
+  // 2.5s against a backend that cold-starts in 10-15s, with `false` cached
+  // for the life of the process: one slow first launch pinned the whole app
+  // to bundled sample data behind the prototype banner, permanently, with no
+  // way back short of a restart. Same defect the web client had at 12s.
+  //
+  // A confirmed `true` sticks — the API rarely drops mid-session. A `false`
+  // expires, because "cold" and "down" look identical at the first request
+  // and only one of them stays true.
+  const now = Date.now();
+  if (apiUpCache === true) return true;
+  if (apiUpCache === false && now - apiUpCacheAt < API_DOWN_TTL_MS) return false;
+
+  let ok = await ping(15_000);
+  if (!ok) ok = await ping(8_000);
+  apiUpCache = ok;
+  apiUpCacheAt = now;
+  return ok;
 }
 
 export async function isPrototypeMode(): Promise<boolean> {

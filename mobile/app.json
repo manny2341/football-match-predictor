@@ -29,7 +29,7 @@
       "bundler": "metro"
     },
     "extra": {
-      "apiUrl": "http://localhost:8080",
+      "apiUrl": "https://bankerai-production.up.railway.app",
       "router": {},
       "eas": {
         "projectId": "2405e1f4-5a86-426d-902a-f86aee0ea6e7"
