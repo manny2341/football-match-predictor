@@ -113,16 +113,38 @@ export async function isPrototypeMode(): Promise<boolean> {
   return !(await isApiUp());
 }
 
+/** Endpoints currently answering with bundled sample data instead of the API. */
+const servedFromSample = new Set<string>();
+
+/** True once any request has quietly fallen back to bundled data. */
+export function isShowingSampleData(): boolean {
+  return servedFromSample.size > 0;
+}
+
+export function sampleDataEndpoints(): string[] {
+  return [...servedFromSample];
+}
+
 async function apiOrFallback<T>(path: string, fallback: T, init?: RequestInit): Promise<T> {
+  // The fallback itself is fine — an app that shows nothing offline is worse
+  // than one showing samples. What was wrong is that it was SILENT at the
+  // per-call level: the prototype banner is driven by isApiUp(), so a reachable
+  // API that 500s or throws on one endpoint returned bundled sample data while
+  // the app still presented itself as live. Record every fallback so the banner
+  // reflects the data on screen rather than the result of one ping.
   if (await isApiUp()) {
     try {
       const r = await fetch(`${API_BASE}${path}`, {
         ...init,
         headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
       });
-      if (r.ok) return r.json();
-    } catch { /* fall through */ }
+      if (r.ok) {
+        servedFromSample.delete(path);
+        return r.json();
+      }
+    } catch { /* fall through to the sample */ }
   }
+  servedFromSample.add(path);
   return fallback;
 }
 

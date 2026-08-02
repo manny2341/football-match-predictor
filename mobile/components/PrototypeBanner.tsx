@@ -1,12 +1,22 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { isPrototypeMode } from "@/lib/api";
+import { isPrototypeMode, isShowingSampleData } from "@/lib/api";
 
 export function PrototypeBanner() {
   const [showing, setShowing] = useState<boolean | null>(null);
 
+  // The ping alone was the trigger, so a reachable API that failed on one
+  // endpoint served bundled samples with no banner at all. Re-check as calls
+  // complete, so the banner tracks the data actually on screen.
   useEffect(() => {
-    isPrototypeMode().then(setShowing);
+    let alive = true;
+    const check = () =>
+      isPrototypeMode().then((offline) => {
+        if (alive) setShowing(offline || isShowingSampleData());
+      });
+    check();
+    const id = setInterval(check, 5000);
+    return () => { alive = false; clearInterval(id); };
   }, []);
 
   if (!showing) return null;
