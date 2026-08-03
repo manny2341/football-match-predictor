@@ -154,7 +154,14 @@ export interface PredictionMarkets {
  *  and can never imply the record is more current than it is. */
 export interface SavedSlip {
   id: number;
-  legs: { league: string; home: string; away: string; pick_label: string; match_date: string; fair_odds?: number | null }[];
+  legs: {
+    league: string; home: string; away: string; pick_label: string;
+    match_date: string; fair_odds?: number | null;
+    /** Resolved on read from picks_history — null while the leg is ungraded. */
+    correct?: number | null;
+    actual_h?: number | null;
+    actual_a?: number | null;
+  }[];
   leg_count: number;
   combined_odds: number;
   combined_prob: number | null;

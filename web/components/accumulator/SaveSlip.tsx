@@ -1,8 +1,9 @@
 "use client";
 
-import { Check, Loader2, Save } from "lucide-react";
-import { useState } from "react";
+import { Check, ChevronDown, Loader2, Save, X } from "lucide-react";
+import { Fragment, useState } from "react";
 import { api, type SavedSlip, type SlipsResponse } from "@/lib/api";
+import { describePick } from "@/lib/pickLabel";
 
 /**
  * Saving a slip, and the record of saved slips.
@@ -105,6 +106,7 @@ function statusOf(s: SavedSlip): { label: string; cls: string } {
 }
 
 export function SavedSlipsRecord({ data }: { data: SlipsResponse | null }) {
+  const [expanded, setExpanded] = useState<number | null>(null);
   if (!data || data.slips.length === 0) return null;
   const { totals } = data;
 
@@ -146,21 +148,82 @@ export function SavedSlipsRecord({ data }: { data: SlipsResponse | null }) {
           <tbody>
             {data.slips.map((s) => {
               const st = statusOf(s);
+              const open = expanded === s.id;
               return (
-                <tr key={s.id} className="border-t border-ds-border">
-                  <td className="p-2.5 tabular-nums text-ds-muted whitespace-nowrap">
-                    {s.created_at.slice(0, 10)}
-                  </td>
-                  <td className="p-2.5 text-ds-fg">
-                    {s.tier_label || "Custom"}
-                    <span className="block text-ds-xs text-ds-subtle">
-                      {s.legs.map((l) => `${l.home} v ${l.away}`).join(" · ")}
-                    </span>
-                  </td>
-                  <td className="p-2.5 text-right tabular-nums text-ds-fg">{s.leg_count}</td>
-                  <td className="p-2.5 text-right tabular-nums text-ds-fg">{s.combined_odds.toFixed(2)}×</td>
-                  <td className={`p-2.5 text-right font-semibold ${st.cls}`}>{st.label}</td>
-                </tr>
+                <Fragment key={s.id}>
+                  <tr className="border-t border-ds-border">
+                    <td className="p-2.5 tabular-nums text-ds-muted whitespace-nowrap">
+                      {s.created_at.slice(0, 10)}
+                    </td>
+                    <td className="p-2.5 text-ds-fg">
+                      {/* The whole row toggles: a lost slip has to be able to
+                          say WHICH leg lost it, and with legs across three
+                          countries that is the first thing anyone asks. */}
+                      <button
+                        type="button"
+                        onClick={() => setExpanded(open ? null : s.id)}
+                        aria-expanded={open}
+                        className="flex items-center gap-1.5 text-left hover:underline"
+                      >
+                        <ChevronDown
+                          size={14}
+                          strokeWidth={2}
+                          aria-hidden="true"
+                          className={`shrink-0 text-ds-subtle transition-transform duration-ds ${open ? "rotate-180" : ""}`}
+                        />
+                        <span>
+                          {s.tier_label || "Custom"}
+                          <span className="block text-ds-xs text-ds-subtle">
+                            {s.legs.map((l) => `${l.home} v ${l.away}`).join(" · ")}
+                          </span>
+                        </span>
+                      </button>
+                    </td>
+                    <td className="p-2.5 text-right tabular-nums text-ds-fg">{s.leg_count}</td>
+                    <td className="p-2.5 text-right tabular-nums text-ds-fg">{s.combined_odds.toFixed(2)}×</td>
+                    <td className={`p-2.5 text-right font-semibold ${st.cls}`}>{st.label}</td>
+                  </tr>
+                  {open && (
+                    <tr className="border-t border-ds-border/60 bg-ds-inset">
+                      <td colSpan={5} className="p-0">
+                        <ul className="divide-y divide-ds-border/60">
+                          {s.legs.map((l, i) => {
+                            const d = describePick(l.pick_label, l.home, l.away);
+                            const graded = l.correct === 0 || l.correct === 1;
+                            return (
+                              <li key={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5">
+                                <span className="w-5 shrink-0">
+                                  {!graded ? (
+                                    <span className="text-ds-xs text-ds-subtle" title="Not graded yet">—</span>
+                                  ) : l.correct === 1 ? (
+                                    <Check size={15} strokeWidth={2.5} aria-hidden="true" className="text-ds-win" />
+                                  ) : (
+                                    <X size={15} strokeWidth={2.5} aria-hidden="true" className="text-ds-loss" />
+                                  )}
+                                  <span className="sr-only">
+                                    {!graded ? "Not settled" : l.correct === 1 ? "Won" : "Lost"}
+                                  </span>
+                                </span>
+                                <span className="min-w-0 flex-1 text-ds-sm text-ds-fg">
+                                  {l.home} <span className="text-ds-subtle">v</span> {l.away}
+                                </span>
+                                <span className="text-ds-sm text-ds-fg">
+                                  {d.selection}
+                                  {d.market && <span className="ml-1.5 text-ds-xs text-ds-subtle">{d.market}</span>}
+                                </span>
+                                <span className="w-14 text-right text-ds-sm tabular-nums text-ds-muted">
+                                  {graded && l.actual_h !== null && l.actual_h !== undefined
+                                    ? `${l.actual_h}–${l.actual_a}`
+                                    : "—"}
+                                </span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
               );
             })}
           </tbody>

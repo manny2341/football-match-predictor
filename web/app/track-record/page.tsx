@@ -70,6 +70,12 @@ export default function TrackRecordPage() {
       setScoredPicks(live.picks);
       setSource("live");
     }).catch(() => { setSource("live"); });
+    // Deliberately anonymous — do NOT add `email` here. /picks is tier-gated,
+    // so an identified request returns a different slate, and this call feeds
+    // the commitment hash rendered below as "anyone can verify". A hash that
+    // varies by the viewer's tier is unverifiable: a Diamond member would hash
+    // 25 picks and a visitor 3, and neither could reproduce the other. The
+    // commitment has to cover one public slate, the same for everybody.
     api.picks({ mode: "upcoming", n: 25 }).then(async (r) => {
       setUpcomingPicks(r.picks);
       setCommitmentHash(await computeCommitmentHash(r.picks));

@@ -80,6 +80,7 @@ const PLAN_UI: Record<string, { tagline: string; cta: string; highlights: string
 
 import Link from "next/link";
 import { TIERS as TIER_CATALOG } from "@/lib/tiers";
+import { FIRST_PICK_LABEL, TRAINING_MATCHES, TRAINING_SPAN } from "@/lib/trackRecord";
 import { useSession } from "@/lib/useSession";
 
 export default function Home() {
@@ -107,15 +108,22 @@ export default function Home() {
   // historical fixture as "Today's pick" and "Last matchday" reported the
   // model's performance from a simulation.
   useEffect(() => {
+    // Wait for the session, then identify the caller — /picks is tier-gated on
+    // the email query param, so an anonymous request is answered as "waitlist"
+    // and capped at 3 regardless of what the caller actually pays for. This
+    // page asked anonymously, so a Diamond member's hero card was picked from
+    // the free slate instead of their own 25. Same fix already applied on
+    // /picks; the two must stay in step.
+    if (sessionLoading) return;
     // Hero card: a real upcoming pick, because it is labelled "Today's pick".
-    api.picks({ mode: "upcoming", n: 5 })
+    api.picks({ mode: "upcoming", n: 5, email: user?.email || undefined })
       .then((r) => setHeroPick(r.picks[0]))
       .catch(() => setHeroPick(undefined));
     // "Last matchday": settled picks only, same rule as everywhere else.
     api.picksHistory({ n: 10 })
       .then((r) => setPicks(r.picks.filter((x) => x.correct !== null)))
       .catch(() => setPicks([]));
-  }, []);
+  }, [sessionLoading, user?.email]);
 
   const correctCount = (picks ?? []).filter((p) => p.correct).length;
 
@@ -273,10 +281,25 @@ export default function Home() {
               have never collected. Removed rather than restyled; the same
               judgement as every other unearned claim on this site. (They were
               also stacking vertically, because lucide SVGs render display:block.) */}
+          {/* Both claims that stood here were false. "100K+ predictions
+              analysed since 2024" counted training matches as predictions and
+              backdated them two years — the first pick was published on
+              FIRST_PICK_DATE. "Growing community of Naija football fans"
+              described a user base that does not exist yet. Replaced with the
+              two facts that are actually checkable: the size of the training
+              set (recount: scripts/count_training_matches.py) and the date the
+              live record opens, linked to the page that proves it. */}
           <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-ds-xs text-ds-subtle">
-            <span>Growing community of Naija football fans</span>
+            <span>
+              Trained on {TRAINING_MATCHES.toLocaleString()} matches, {TRAINING_SPAN}
+            </span>
             <span className="opacity-40" aria-hidden="true">·</span>
-            <span>100K+ predictions analysed since 2024</span>
+            <span>
+              Publishing picks since {FIRST_PICK_LABEL} —{" "}
+              <Link href="/track-record" className="underline underline-offset-2 hover:text-ds-fg">
+                every result on the record
+              </Link>
+            </span>
           </div>
         </div>
 
@@ -917,11 +940,18 @@ export default function Home() {
                 name="tier"
                 className="w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-2.5 text-body-sm text-ink-primary focus:border-ng-green transition-colors"
               >
+                {/* Built from TIER_CATALOG, not typed out. Hardcoding drifted
+                    from the source of truth in both directions: Silver was
+                    advertised "unlimited" when nigeria/paystack.py caps it at
+                    10/day, and Gold was advertised 10 when it actually gets 25.
+                    Reading the catalog means the price and the allowance can
+                    only ever be what the backend enforces. */}
                 <option value="">Not sure yet</option>
-                <option value="Free">Free — 3 predictions/day</option>
-                <option value="Silver">Silver — ₦1,500/mo · unlimited</option>
-                <option value="Gold">Gold — ₦3,500/mo · 10 daily picks</option>
-                <option value="Diamond">Diamond — ₦10,000/mo · 25 picks + Coach</option>
+                {TIER_CATALOG.map((t) => (
+                  <option key={t.key} value={t.label}>
+                    {t.label} — {t.price_naira === 0 ? "free" : t.price_display} · {t.picks_per_day}
+                  </option>
+                ))}
               </select>
             </div>
             <label className="md:col-span-2 flex items-start gap-2 text-body-sm text-ink-secondary mt-1">

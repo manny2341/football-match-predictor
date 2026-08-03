@@ -12,6 +12,24 @@
  */
 import type { Pick } from "@/lib/api";
 
+/**
+ * The day the first pick was published. Everything before this date is model
+ * training, not a published call, and must never be described as a record.
+ * Kept here so copy anywhere on the site cites one date rather than drifting.
+ */
+export const FIRST_PICK_DATE = "2026-07-24";
+export const FIRST_PICK_LABEL = "24 July 2026";
+
+/**
+ * Size of the historical set the model is fitted on — counted from the match
+ * CSVs in club/data, data/ and epl/data, deduplicated on (date, home, away).
+ * This is training data, NOT predictions: the site said "100K+ predictions
+ * analysed since 2024" when no pick existed before FIRST_PICK_DATE.
+ * Recount before changing: scripts/count_training_matches.py
+ */
+export const TRAINING_MATCHES = 143_411;
+export const TRAINING_SPAN = "2012–2026";
+
 export interface RollingMetrics {
   hits: number;
   total: number;
