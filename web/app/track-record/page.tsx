@@ -11,6 +11,7 @@ import {
   computeMonthlySeries, confidenceBand,
 } from "@/lib/trackRecord";
 import { TrackRecordCharts } from "@/components/TrackRecordCharts";
+import { describePick } from "@/lib/pickLabel";
 
 type DateRangeKey = "all" | "7" | "30" | "90" | "365";
 const DATE_RANGE_OPTIONS: { key: DateRangeKey; label: string }[] = [
@@ -555,7 +556,23 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
                       {p.date ? new Date(p.date).toISOString().slice(0, 10) : "—"}
                     </td>
                     <td className="p-3 text-ink-primary">{p.flag} {p.home} vs {p.away}</td>
-                    <td className="p-3 font-semibold text-ink-primary">{p.pick_team}</td>
+                    {/* Selection AND market. Showing pick_team alone made a
+                        Draw No Bet look like a straight win bet, which is
+                        exactly why a grader marking those as losses survived
+                        unnoticed — the market was never on screen. */}
+                    <td className="p-3">
+                      {(() => {
+                        const d = describePick(p.selection || "", p.home, p.away);
+                        return (
+                          <>
+                            <span className="font-semibold text-ink-primary">{d.selection}</span>
+                            {d.market && (
+                              <span className="block text-caption text-ink-tertiary">{d.market}</span>
+                            )}
+                          </>
+                        );
+                      })()}
+                    </td>
                     <td className="p-3">
                       <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-caption font-semibold border ${band.fg} ${band.bg} ${band.border}`}>
                         <span className="tabular-nums">{Math.round(p.pick_prob * 100)}%</span>
