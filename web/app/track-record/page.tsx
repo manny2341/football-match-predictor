@@ -731,7 +731,13 @@ function MonthlyChart({ data }: { data: import("@/lib/trackRecord").MonthlyPoint
             const profitPositive = d.profit_units >= 0;
             return (
               <div key={d.month} className="flex-1 flex flex-col items-center gap-1 min-w-[52px]">
-                <div className="w-full h-[160px] flex items-end gap-1">
+                {/* items-stretch, not items-end. The two bar tracks contain
+                    only absolutely-positioned children, so under items-end
+                    they shrank to zero content height — and every fill inside
+                    was sized as a percentage OF that zero. The month labels
+                    still rendered, which is why the chart looked like it had
+                    axes and no data rather than like a layout fault. */}
+                <div className="w-full h-[160px] flex items-stretch gap-1">
                   <div className="flex-1 bg-surface-hover rounded-t relative overflow-hidden" title={`Hit rate: ${(d.hit_rate * 100).toFixed(1)}% (${d.hits}/${d.total})`}>
                     <div
                       className="absolute bottom-0 left-0 right-0 bg-ng-green-light transition-all"
