@@ -30,6 +30,14 @@ export const FIRST_PICK_LABEL = "24 July 2026";
 export const TRAINING_MATCHES = 143_411;
 export const TRAINING_SPAN = "2012–2026";
 
+/**
+ * Leagues the model supports. Used only as the initial value for the hero
+ * stat, which then replaces it with the live count from /leagues — the
+ * constant exists so the most prominent number on the page is never blank
+ * while that request is in flight, not as a second source of truth.
+ */
+export const SUPPORTED_LEAGUES = 34;
+
 export interface RollingMetrics {
   hits: number;
   total: number;

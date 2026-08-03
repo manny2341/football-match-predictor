@@ -80,7 +80,7 @@ const PLAN_UI: Record<string, { tagline: string; cta: string; highlights: string
 
 import Link from "next/link";
 import { TIERS as TIER_CATALOG } from "@/lib/tiers";
-import { FIRST_PICK_LABEL, TRAINING_MATCHES, TRAINING_SPAN } from "@/lib/trackRecord";
+import { FIRST_PICK_LABEL, SUPPORTED_LEAGUES, TRAINING_MATCHES, TRAINING_SPAN } from "@/lib/trackRecord";
 import { useSession } from "@/lib/useSession";
 
 export default function Home() {
@@ -95,6 +95,8 @@ export default function Home() {
   const [picks, setPicks] = useState<Pick[] | null>(null);
   const [heroPick, setHeroPick] = useState<Pick | undefined>(undefined);
   const [signup, setSignup] = useState<{ code?: string; error?: string }>({});
+  const [tierInfo, setTierInfo] = useState<{ limit: number; label: string } | null>(null);
+  const [leagueCount, setLeagueCount] = useState<number>(SUPPORTED_LEAGUES);
 
   useEffect(() => {
     const tick = () => setDays(Math.max(0, Math.floor((LAUNCH - Date.now()) / 86_400_000)));
@@ -117,13 +119,36 @@ export default function Home() {
     if (sessionLoading) return;
     // Hero card: a real upcoming pick, because it is labelled "Today's pick".
     api.picks({ mode: "upcoming", n: 5, email: user?.email || undefined })
-      .then((r) => setHeroPick(r.picks[0]))
+      .then((r) => {
+        setHeroPick(r.picks[0]);
+        // The envelope already states what this caller is entitled to, so the
+        // hero stat can quote the reader's own allowance instead of pinning
+        // every visitor to the free tier's 3.
+        //
+        // Only trust it when the backend actually recognised the account. An
+        // unreachable API falls back to a bundled envelope that hardcodes
+        // tier_limit: 3, and a request that raced the session sends no email —
+        // both answer "waitlist". Labelling either as "your picks a day" would
+        // tell a Diamond member their allowance is 3, which is the failure mode
+        // this whole change exists to remove. Unknown falls through to the
+        // generic free-tier tile, which is true no matter who reads it.
+        if (r.tier && r.tier !== "waitlist") {
+          setTierInfo({ limit: r.tier_limit, label: r.tier_label });
+        }
+      })
       .catch(() => setHeroPick(undefined));
     // "Last matchday": settled picks only, same rule as everywhere else.
     api.picksHistory({ n: 10 })
       .then((r) => setPicks(r.picks.filter((x) => x.correct !== null)))
       .catch(() => setPicks([]));
   }, [sessionLoading, user?.email]);
+
+  // League count comes from the same endpoint the rest of the site uses, so
+  // adding a league updates the headline without anyone editing copy. Keeps
+  // the constant on failure rather than blanking the stat.
+  useEffect(() => {
+    api.leagues().then((ls) => { if (ls.length) setLeagueCount(ls.length); }).catch(() => {});
+  }, []);
 
   const correctCount = (picks ?? []).filter((p) => p.correct).length;
 
@@ -221,11 +246,18 @@ export default function Home() {
               routinely blank. Volume figures are stable and honest, so they
               lead; accuracy lives on /track-record where it carries its
               sample size. */}
+          {/* Every figure here is read from its source, not typed in. The
+              hardcoded set drifted: "142k" understated a training set that had
+              grown to 143,411, and "free picks a day · 3" was shown to signed-in
+              subscribers who are entitled to more — a paying member was being
+              quoted the free tier's allowance on their own home page. */}
           <dl className="mt-8 max-w-xl grid grid-cols-3 divide-x divide-ds-border border-y border-ds-border">
             {[
-              { v: "34", l: "leagues covered" },
-              { v: "142k", l: "matches analysed" },
-              { v: "3", l: "free picks a day" },
+              { v: String(leagueCount), l: "leagues covered" },
+              { v: `${Math.round(TRAINING_MATCHES / 1000)}k`, l: "matches analysed" },
+              signedIn && tierInfo
+                ? { v: String(tierInfo.limit), l: "your picks a day" }
+                : { v: "3", l: "free picks a day" },
             ].map((s_) => (
               <div key={s_.l} className="px-4 py-4 first:pl-0">
                 <dt className="text-ds-xs text-ds-subtle">{s_.l}</dt>
