@@ -126,6 +126,13 @@
     "has_fixtures": true
   },
   {
+    "code": "FIN",
+    "name": "Veikkausliiga",
+    "country": "Finland",
+    "flag": "🇫🇮",
+    "has_fixtures": true
+  },
+  {
     "code": "POL",
     "name": "Ekstraklasa",
     "country": "Poland",
