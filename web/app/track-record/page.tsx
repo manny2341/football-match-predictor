@@ -147,6 +147,18 @@ export default function TrackRecordPage() {
     return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   };
   const latestGradedLabel = fmtDate(grading?.latestGraded ?? newestGradedDate);
+
+  // When the live record actually begins. Read from the data, never a
+  // constant: a start date that drifts from the picks would misdate the whole
+  // record, and this page's job is to be checkable.
+  const firstGradedDate = useMemo(() => {
+    const dates = scoredPicks
+      .filter((p) => p.correct !== null && p.date)
+      .map((p) => String(p.date).slice(0, 10))
+      .sort();
+    return dates.length ? dates[0] : null;
+  }, [scoredPicks]);
+  const firstGradedLabel = fmtDate(firstGradedDate);
   const pendingCount = grading?.pending ?? totalPending;
 
   const displayed = filteredScoped
@@ -186,7 +198,10 @@ export default function TrackRecordPage() {
           <div className="min-w-0 text-body-sm text-ink-secondary leading-relaxed">
             {latestGradedLabel ? (
               <>
-                <b className="text-ink-primary">Latest graded match: {latestGradedLabel}.</b>{" "}
+                <b className="text-ink-primary">
+                  {firstGradedLabel && <>Live record since {firstGradedLabel}. </>}
+                  Latest graded match: {latestGradedLabel}.
+                </b>{" "}
                 {pendingCount > 0 && (
                   <>
                     {pendingCount} prediction{pendingCount === 1 ? " is" : "s are"} waiting
@@ -436,6 +451,9 @@ export default function TrackRecordPage() {
         <h2 className="text-xl font-semibold mb-1">Monthly performance</h2>
         <p className="text-caption text-ink-tertiary mb-4">
           Hit rate and returns per calendar month, from graded picks only.
+          {firstGradedLabel && <> The live record starts {firstGradedLabel}, so months before
+            that are absent rather than empty.</>}{" "}
+          A rolling 12 months is shown; use the range filter above for older periods.
         </p>
         <div className="grid gap-5 lg:grid-cols-2">
           <div className="card p-5"><HitRateChart data={monthly} /></div>

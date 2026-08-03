@@ -20,6 +20,21 @@ import type { MonthlyPoint } from "@/lib/trackRecord";
 const CHART_H = 180;          // plot area, px
 const TARGET_HIT_RATE = 0.60; // reference line — the band the product treats as strong
 
+/* Density thresholds. All four are functions of how many months exist, so the
+ * charts stay readable as the record grows without the reader configuring
+ * anything. The page already has league and date-range filters; a second,
+ * chart-specific range control would just be two ranges that can disagree. */
+const MAX_MONTHS   = 12;  // rolling year — the natural comparison, and it never grows past 12 bars
+const LABEL_LIMIT  = 6;   // above this, the axis + tooltip carry the value instead of a label per bar
+const TABLE_LIMIT  = 4;   // above this, cards become a table: 12 cards is a wall, 12 rows scans
+
+/** Most recent MAX_MONTHS, oldest first. Older months stay reachable through
+ *  the page's date filter and the pick table — they are not deleted, just not
+ *  drawn. */
+function windowed(data: MonthlyPoint[]): MonthlyPoint[] {
+  return data.length <= MAX_MONTHS ? data : data.slice(-MAX_MONTHS);
+}
+
 /* ---------- shared primitives ------------------------------------------- */
 
 function EmptyChart({ label }: { label: string }) {
@@ -44,10 +59,14 @@ function ChartTable({ caption, rows }: { caption: string; rows: string[] }) {
   );
 }
 
-function monthShort(month: string) {
+function monthShort(month: string, dense = false) {
   const [y, m] = month.split("-");
-  const name = new Date(Number(y), Number(m) - 1, 1)
-    .toLocaleDateString("en-GB", { month: "short" });
+  const d = new Date(Number(y), Number(m) - 1, 1);
+  // At twelve bars "Jul" no longer fits; the single initial still reads as a
+  // month sequence and the year sits underneath.
+  const name = dense
+    ? d.toLocaleDateString("en-GB", { month: "narrow" })
+    : d.toLocaleDateString("en-GB", { month: "short" });
   return { name, year: y.slice(2) };
 }
 
@@ -65,8 +84,10 @@ function tooltipFor(d: MonthlyPoint) {
 
 /* ---------- hit rate ----------------------------------------------------- */
 
-export function HitRateChart({ data }: { data: MonthlyPoint[] }) {
+export function HitRateChart({ data: raw }: { data: MonthlyPoint[] }) {
   const labelId = useId();
+  const data = windowed(raw);
+  const showValues = data.length <= LABEL_LIMIT;
   if (data.length === 0) return <EmptyChart label="hit rate" />;
 
   return (
@@ -111,12 +132,14 @@ export function HitRateChart({ data }: { data: MonthlyPoint[] }) {
                   className="absolute inset-x-0 bottom-0 rounded-t-ds-sm bg-ds-win transition-[height] duration-500 ease-ds motion-reduce:transition-none"
                   style={{ height: `${Math.max(d.hit_rate * 100, 1)}%` }}
                 />
-                <div
-                  className="absolute inset-x-0 text-center text-ds-xs font-bold tabular-nums text-ds-fg"
-                  style={{ bottom: `calc(${Math.max(d.hit_rate * 100, 1)}% + 4px)` }}
-                >
-                  {(d.hit_rate * 100).toFixed(1)}%
-                </div>
+                {showValues && (
+                  <div
+                    className="absolute inset-x-0 text-center text-ds-xs font-bold tabular-nums text-ds-fg"
+                    style={{ bottom: `calc(${Math.max(d.hit_rate * 100, 1)}% + 4px)` }}
+                  >
+                    {(d.hit_rate * 100).toFixed(1)}%
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -124,7 +147,7 @@ export function HitRateChart({ data }: { data: MonthlyPoint[] }) {
 
         <div className="mt-2 flex gap-3 sm:gap-5">
           {data.map((d) => {
-            const { name, year } = monthShort(d.month);
+            const { name, year } = monthShort(d.month, data.length > LABEL_LIMIT);
             return (
               <div key={d.month} className="flex-1 text-center">
                 <div className="text-ds-xs font-medium text-ds-fg">{name}</div>
@@ -145,8 +168,10 @@ export function HitRateChart({ data }: { data: MonthlyPoint[] }) {
 
 /* ---------- profit / loss ------------------------------------------------ */
 
-export function ProfitLossChart({ data }: { data: MonthlyPoint[] }) {
+export function ProfitLossChart({ data: raw }: { data: MonthlyPoint[] }) {
   const labelId = useId();
+  const data = windowed(raw);
+  const showValues = data.length <= LABEL_LIMIT;
   if (data.length === 0) return <EmptyChart label="profit and loss" />;
 
   // Symmetric scale around zero so a +2u month and a -2u month are drawn the
@@ -194,7 +219,7 @@ export function ProfitLossChart({ data }: { data: MonthlyPoint[] }) {
                       ? { bottom: "50%", height: `${Math.max(pct, 0.5)}%` }
                       : { top: "50%", height: `${Math.max(pct, 0.5)}%` }}
                   />
-                  <div
+                  {showValues && <div
                     className={`absolute inset-x-0 text-center text-ds-xs font-bold tabular-nums ${
                       pos ? "text-ds-win" : "text-ds-loss"
                     }`}
@@ -206,7 +231,7 @@ export function ProfitLossChart({ data }: { data: MonthlyPoint[] }) {
                     style={pos ? { top: "calc(50% + 6px)" } : { bottom: "calc(50% + 6px)" }}
                   >
                     {pos ? "+" : "−"}{Math.abs(d.profit_units).toFixed(2)}u
-                  </div>
+                  </div>}
                 </div>
               );
             })}
@@ -215,7 +240,7 @@ export function ProfitLossChart({ data }: { data: MonthlyPoint[] }) {
 
         <div className="mt-2 flex gap-3 sm:gap-5">
           {data.map((d) => {
-            const { name, year } = monthShort(d.month);
+            const { name, year } = monthShort(d.month, data.length > LABEL_LIMIT);
             return (
               <div key={d.month} className="flex-1 text-center">
                 <div className="text-ds-xs font-medium text-ds-fg">{name}</div>
@@ -250,9 +275,56 @@ function Metric({ label, value, tone }: {
 
 export function MonthlySummaryCards({ data }: { data: MonthlyPoint[] }) {
   if (data.length === 0) return null;
+  const rows = [...data].reverse();   // newest first
+
+  // Cards read better at two or three months; at twelve they are a wall of
+  // scrolling. A table scans vertically and aligns the numbers so months can
+  // actually be compared, which is the whole point of the section.
+  if (rows.length > TABLE_LIMIT) {
+    return (
+      <div className="overflow-x-auto rounded-ds-md border border-ds-border" tabIndex={0} role="region" aria-label="Monthly breakdown">
+        <table className="w-full text-ds-sm">
+          <thead className="bg-ds-hover text-ds-subtle">
+            <tr>
+              <th scope="col" className="p-2.5 text-left font-medium">Month</th>
+              <th scope="col" className="p-2.5 text-right font-medium">Hit rate</th>
+              <th scope="col" className="p-2.5 text-right font-medium">P&amp;L</th>
+              <th scope="col" className="p-2.5 text-right font-medium">ROI</th>
+              <th scope="col" className="p-2.5 text-right font-medium">Picks</th>
+              <th scope="col" className="p-2.5 text-right font-medium">W</th>
+              <th scope="col" className="p-2.5 text-right font-medium">L</th>
+              <th scope="col" className="p-2.5 text-right font-medium">Avg odds</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((d) => {
+              const tone = d.profit_units >= 0 ? "text-ds-win" : "text-ds-loss";
+              return (
+                <tr key={d.month} className="border-t border-ds-border">
+                  <td className="p-2.5 font-medium text-ds-fg whitespace-nowrap">{d.label}</td>
+                  <td className="p-2.5 text-right tabular-nums text-ds-fg">{(d.hit_rate * 100).toFixed(1)}%</td>
+                  <td className={`p-2.5 text-right tabular-nums font-semibold ${tone}`}>
+                    {d.profit_units >= 0 ? "+" : "−"}{Math.abs(d.profit_units).toFixed(2)}u
+                  </td>
+                  <td className={`p-2.5 text-right tabular-nums ${tone}`}>
+                    {d.roi >= 0 ? "+" : "−"}{Math.abs(d.roi * 100).toFixed(1)}%
+                  </td>
+                  <td className="p-2.5 text-right tabular-nums text-ds-fg">{d.total}</td>
+                  <td className="p-2.5 text-right tabular-nums text-ds-win">{d.hits}</td>
+                  <td className="p-2.5 text-right tabular-nums text-ds-loss">{d.losses}</td>
+                  <td className="p-2.5 text-right tabular-nums text-ds-muted">{d.avg_odds.toFixed(2)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {[...data].reverse().map((d) => {
+      {rows.map((d) => {
         const profitTone = d.profit_units >= 0 ? "win" : "loss";
         return (
           <div key={d.month} className="rounded-ds-md border border-ds-border bg-ds-raised p-4">
