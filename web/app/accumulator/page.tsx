@@ -21,6 +21,8 @@ import { AccaExplainer } from "@/components/accumulator/AccaExplainer";
 import { LiveCoverageCard } from "@/components/picks/LiveCoverageCard";
 import { SectionHeader } from "@/components/more/primitives";
 import { useSession } from "@/lib/useSession";
+import { SaveSlipButton, SavedSlipsRecord } from "@/components/accumulator/SaveSlip";
+import type { SlipsResponse } from "@/lib/api";
 
 const LEG_OPTIONS = [2, 3, 5, 7, 10];
 
@@ -52,6 +54,7 @@ export default function AccumulatorPage() {
   // logged-out user. Fetching the pool early sends no email and returns the
   // free-tier slate, so a paid user's accumulator was built from 3 picks.
   const { user, loading: sessionLoading } = useSession();
+  const [savedSlips, setSavedSlips] = useState<SlipsResponse | null>(null);
 
   useEffect(() => {
     // Use the diverse-pool endpoint instead of /picks. /picks sorts by
@@ -59,6 +62,7 @@ export default function AccumulatorPage() {
     // fill because there are no high-odds picks. /picks/pool mixes bankers
     // (for Safe/Balanced) with high-odds picks (for Go big).
     if (sessionLoading) return;
+    if (user?.email) api.slips(user.email).then(setSavedSlips).catch(() => {});
     api.picksPool({ mode: "upcoming", email: user?.email })
       .then((r) => setPool(r.picks))
       .catch(() => setPool([]))
@@ -530,6 +534,16 @@ export default function AccumulatorPage() {
         />
       )}
 
+      {/* Saved slips — the record the accumulator never had. Sits under the
+          builder rather than on the Track Record, because a slip hit rate and
+          a per-pick hit rate are different measures and must not be read as
+          one number. */}
+      {savedSlips && savedSlips.slips.length > 0 && (
+        <div className="mb-8">
+          <SavedSlipsRecord data={savedSlips} />
+        </div>
+      )}
+
       {/* Slips (tiered — hidden on Mega tab) */}
       <div className={`space-y-6 ${activeTab === "mega" ? "hidden" : ""}`}>
         {activeSlips.map((slip, i) => (
@@ -670,6 +684,24 @@ export default function AccumulatorPage() {
                 <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Share on WhatsApp
               </a>
               <SlipAuditButton legs={slip.legs} totalOdds={slip.total_odds} stake={stake} />
+            </div>
+            <div className="mt-5 border-t border-outline-subtle pt-4">
+              <SaveSlipButton
+                email={user?.email}
+                legs={slip.legs.map((l) => ({
+                  league: l.league,
+                  home: l.home,
+                  away: l.away,
+                  pick_label: l.pick_label,
+                  match_date: String(l.date ?? "").slice(0, 10),
+                  fair_odds: l.fair_odds ?? null,
+                  pick_prob: l.pick_prob ?? null,
+                }))}
+                combinedOdds={slip.total_odds}
+                combinedProb={slip.combined_prob}
+                stake={stake}
+                tierLabel={slip.label}
+              />
             </div>
           </div>
         ))}

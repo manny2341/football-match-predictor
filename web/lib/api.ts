@@ -152,6 +152,30 @@ export interface PredictionMarkets {
  *  The grading-state fields are computed server-side across the WHOLE table,
  *  not the page of rows returned, so the banner stays correct whatever `n` is
  *  and can never imply the record is more current than it is. */
+export interface SavedSlip {
+  id: number;
+  legs: { league: string; home: string; away: string; pick_label: string; match_date: string; fair_odds?: number | null }[];
+  leg_count: number;
+  combined_odds: number;
+  combined_prob: number | null;
+  stake: number | null;
+  tier_label: string | null;
+  /** null while any leg is ungraded. */
+  won: number | null;
+  settled_at: string | null;
+  created_at: string;
+}
+
+export interface SlipsResponse {
+  slips: SavedSlip[];
+  returned: number;
+  settled: number;
+  won: number;
+  /** null rather than 0 when nothing has settled. */
+  hit_rate: number | null;
+  totals: { total: number; settled: number; won: number; open: number };
+}
+
 export interface PicksHistoryResponse {
   picks: Pick[];
   graded: number;
@@ -438,6 +462,45 @@ export const api = {
    *  fall back to the backtest without special-casing errors. No static
    *  fallback file — a stale snapshot of "our real results" would be worse
    *  than showing nothing. */
+  /** Record a built slip so it can be graded later. Explicit, not automatic:
+   *  auto-saving every slip the builder generates would fill the record with
+   *  bets the user never intended to take, and a record of hypotheticals is
+   *  worth less than no record. */
+  saveSlip:    async (body: {
+                 email: string;
+                 legs: { league: string; home: string; away: string; pick_label: string;
+                         match_date: string; fair_odds?: number | null; pick_prob?: number | null }[];
+                 combined_odds: number;
+                 combined_prob?: number | null;
+                 stake?: number | null;
+                 tier_label?: string | null;
+               }) => {
+                 const r = await fetch(`${API_BASE}/accumulator/slips`, {
+                   method: "POST",
+                   headers: { "Content-Type": "application/json" },
+                   body: JSON.stringify(body),
+                   signal: AbortSignal.timeout(15_000),
+                 });
+                 if (!r.ok) {
+                   const d = await r.json().catch(() => ({}));
+                   throw new Error(d.detail || `Could not save slip (${r.status}).`);
+                 }
+                 return await r.json() as { ok: boolean; id: number };
+               },
+
+  /** A user's saved slips with their outcome. `won` is null while any leg
+   *  is still open — a slip is decided by its last leg. */
+  slips:       async (email: string) => {
+                 try {
+                   const r = await fetch(
+                     `${API_BASE}/accumulator/slips?email=${encodeURIComponent(email)}`,
+                     { cache: "no-store", signal: AbortSignal.timeout(15_000) },
+                   );
+                   if (!r.ok) return null;
+                   return await r.json() as SlipsResponse;
+                 } catch { return null; }
+               },
+
   picksHistory: async (params: { n?: number } = {}) => {
                  const q = new URLSearchParams();
                  if (params.n) q.set("n", String(params.n));
