@@ -1,0 +1,39 @@
+{
+  "league_code": "FIN",
+  "league_name": "Veikkausliiga",
+  "bookmaker_baseline": {
+    "accuracy": 0.5161290322580645,
+    "log_loss": 0.9856300754212592,
+    "f1_macro": 0.3854272234841867,
+    "n": 279
+  },
+  "xgb": {
+    "accuracy": 0.5161290322580645,
+    "log_loss": 0.9942589592790276,
+    "f1_macro": 0.39967830980871355
+  },
+  "lgb": {
+    "accuracy": 0.5161290322580645,
+    "log_loss": 1.0164345484976884,
+    "f1_macro": 0.4011030957458071
+  },
+  "blend": {
+    "accuracy": 0.5125448028673835,
+    "log_loss": 1.0103084336838828,
+    "f1_macro": 0.3979150759106105
+  },
+  "poisson": {
+    "mae_home_goals": 0.9600535035133362,
+    "mae_away_goals": 0.9227478504180908
+  },
+  "aux_poisson": {},
+  "blend_weight_xgb": 0.2,
+  "optimal_draw_boost": 1.9,
+  "dixon_coles_rho": -0.04000000000000001,
+  "calibrated": false,
+  "test_seasons": [
+    "2025",
+    "2026"
+  ],
+  "test_n": 279
+}

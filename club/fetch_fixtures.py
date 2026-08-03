@@ -67,6 +67,7 @@ ESPN_LEAGUE_PATHS = {
     "JPN": "jpn.1",         # J1 League
     "SWE": "swe.1",         # Allsvenskan
     "NOR": "nor.1",         # Eliteserien
+    "FIN": "fin.1",         # Veikkausliiga
     # European top-5 — added because football-data.co.uk's fixtures bundle
     # doesn't publish next-season fixtures until a week before kickoff.
     # ESPN carries the pre-season schedules earlier, so users can see
@@ -780,6 +781,92 @@ def fetch_fd_season_fixtures(code: str, season: str = "2627") -> Path | None:
     return out_path
 
 
+NEW_LEAGUE_FIXTURES_URL = "https://www.football-data.co.uk/new_league_fixtures.csv"
+
+
+def fetch_new_league_fixtures(code: str) -> Path | None:
+    """Fixtures for the single-file leagues, from football-data.co.uk.
+
+    The `new_leagues_single_file` leagues (Nordics, Americas, Poland, Romania…)
+    keep their fixtures in a separate bundle from the European one — the
+    `mmz4281/` per-season path used by fetch_fd_season_fixtures does not exist
+    for them at all, so ESPN was their only fixture source.
+
+    That is a single point of failure, and Finland is where it showed: ESPN's
+    fin.1 endpoint answers with league metadata but has never returned a single
+    event, in any date window, while the league is demonstrably playing. A
+    league that trains fine and prices fine then shows "no scheduled fixtures"
+    forever.
+
+    Two things make this bundle the better source for these leagues anyway:
+    the team names are football-data's own, so nothing needs aliasing, and the
+    rows carry pre-match Pinnacle and max prices — so picks reach the ranker
+    with a market to price against instead of falling back to raw confidence.
+
+    Returns None when the league isn't in the bundle (Japan and Russia aren't)
+    or has no upcoming rows.
+    """
+    info = league_info(code)
+    if info.get("source") != "new_leagues_single_file":
+        return None
+    country = info.get("country")
+    if not country:
+        return None
+
+    print(f"→ Fetching {code} fixtures from football-data.co.uk new-league bundle…")
+    try:
+        r = requests.get(NEW_LEAGUE_FIXTURES_URL, timeout=30)
+        r.raise_for_status()
+    except Exception as e:
+        print(f"  ! {code}: {e}")
+        return None
+
+    from io import BytesIO
+    try:
+        df = pd.read_csv(BytesIO(r.content), encoding="latin-1")
+    except Exception as e:
+        print(f"  ! {code}: parse failed: {e}")
+        return None
+
+    # The file ships with a UTF-8 BOM, so the first column reads as
+    # "﻿Country" and a plain df["Country"] lookup raises KeyError.
+    df = df.rename(columns={c: c.lstrip("﻿ï»¿").strip() for c in df.columns})
+    if "Country" not in df.columns:
+        print(f"  ! {code}: bundle has no Country column")
+        return None
+
+    sub = df[df["Country"].astype(str).str.strip() == country].copy()
+    if sub.empty:
+        print(f"  · {code}: no {country} rows in the bundle")
+        return None
+
+    sub = sub.rename(columns={"Home": "HomeTeam", "Away": "AwayTeam"})
+    sub["Date"] = pd.to_datetime(sub["Date"], errors="coerce", dayfirst=True)
+    sub = sub.dropna(subset=["Date", "HomeTeam", "AwayTeam"])
+    if sub.empty:
+        print(f"  ! {code}: 0 fixtures after date parse")
+        return None
+
+    # Same odds columns the European path carries, so downstream value
+    # ranking behaves identically for these leagues.
+    ODDS_COLS = ["B365H", "B365D", "B365A", "PSH", "PSD", "PSA",
+                 "AvgH", "AvgD", "AvgA", "MaxH", "MaxD", "MaxA"]
+    keep_odds = [c for c in ODDS_COLS if c in sub.columns]
+    out_df = (sub[["Date", "HomeTeam", "AwayTeam"] + keep_odds]
+              .drop_duplicates(subset=["Date", "HomeTeam", "AwayTeam"])
+              .sort_values("Date"))
+    if keep_odds:
+        print(f"  · carrying {len(keep_odds)} odds column(s) into fixtures.csv")
+
+    out_path = league_data_dir(code, ROOT) / "fixtures.csv"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_df.to_csv(out_path, index=False)
+    date_range = f"{out_df['Date'].min().date()} → {out_df['Date'].max().date()}"
+    print(f"  → {info['flag']} {info['name']}: saved {out_path.relative_to(ROOT)} "
+          f"({len(out_df)} upcoming matches, {date_range})")
+    return out_path
+
+
 # Leagues that have no ESPN coverage — fall back to football-data.co.uk's
 # per-season CSV. Order in fetch_all_fixtures: ESPN first, then this list
 # for anything ESPN skipped.
@@ -809,13 +896,33 @@ def fetch_all_fixtures() -> dict:
                 print(f"  ! {code} (european): {e}")
                 result["failed"].append(code)
 
+    espn_empty: list[str] = []
     for code in ESPN_LEAGUE_PATHS:
         try:
             if fetch_espn_fixtures(code) is not None:
                 result["espn"] += 1
+            else:
+                espn_empty.append(code)
         except Exception as e:
             print(f"  ! {code} (espn): {e}")
             result["failed"].append(code)
+            espn_empty.append(code)
+
+    # Single-file leagues fall back to football-data's new-league bundle when
+    # ESPN gives us nothing — either because it has no path for them (POL, ROU)
+    # or because it answers with an empty event list forever, which is what
+    # fin.1 does. Only leagues ESPN failed on are retried here, so the ones it
+    # serves well keep their existing source and behaviour.
+    single_file = [c for c in all_codes()
+                   if league_info(c).get("source") == "new_leagues_single_file"]
+    for code in [c for c in single_file if c in espn_empty or c not in ESPN_LEAGUE_PATHS]:
+        try:
+            if fetch_new_league_fixtures(code) is not None:
+                result["new_league"] = result.get("new_league", 0) + 1
+                if code in result["failed"]:
+                    result["failed"].remove(code)
+        except Exception as e:
+            print(f"  ! {code} (new-league bundle): {e}")
 
     # Per-season CSV fallback for anything ESPN doesn't cover.
     for code in FD_ONLY_LEAGUES:
@@ -827,7 +934,8 @@ def fetch_all_fixtures() -> dict:
             result["failed"].append(code)
 
     print(f"\n→ fetch_all_fixtures: {result['european']} european + "
-          f"{result['espn']} espn + {result['fd_season']} fd-season leagues refreshed")
+          f"{result['espn']} espn + {result.get('new_league', 0)} new-league-bundle + "
+          f"{result['fd_season']} fd-season leagues refreshed")
     return result
 
 
@@ -841,7 +949,12 @@ def main() -> None:
         # Single-league mode: pick the right source and run just that one.
         code = args.league
         if code in ESPN_LEAGUE_PATHS:
-            fetch_espn_fixtures(code)
+            # Fall through to the new-league bundle when ESPN yields nothing,
+            # so a single-league run behaves like the full refresh.
+            if fetch_espn_fixtures(code) is None:
+                fetch_new_league_fixtures(code)
+        elif league_info(code).get("source") == "new_leagues_single_file":
+            fetch_new_league_fixtures(code)
         elif code in FD_ONLY_LEAGUES:
             fetch_fd_season_fixtures(code)
         else:

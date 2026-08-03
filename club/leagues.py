@@ -167,6 +167,17 @@ LEAGUES: dict[str, dict] = {
         "source": "new_leagues_single_file",
         "source_url": "https://www.football-data.co.uk/new/NOR.csv",
     },
+    "FIN": {
+        "name": "Veikkausliiga",
+        "country": "Finland",
+        "flag": "🇫🇮",
+        "seasons": [],
+        # 12 clubs, and the season runs April-October like the other Nordics,
+        # so it is in-season over the European summer break.
+        "teams_per_season": 12,
+        "source": "new_leagues_single_file",
+        "source_url": "https://www.football-data.co.uk/new/FIN.csv",
+    },
     # ---- UEFA qualifier feeder leagues (added Jul 2026 for UELQ/UCLQ coverage) ----
     # These leagues supply teams that regularly appear in European qualifying rounds.
     # Adding them expands the cross-league Elo registry and unlocks predictions for
