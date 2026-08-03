@@ -1826,3 +1826,73 @@ def top5_daily(request: Request) -> dict:
         return _json.loads(path.read_text())
     except Exception as e:
         raise HTTPException(500, detail=f"could not read report: {e}")
+
+
+# ---------------------------------------------------------------------------
+# Accumulator slips — a slip is one bet, recorded and graded as one
+# ---------------------------------------------------------------------------
+class SlipLeg(BaseModel):
+    league: str
+    home: str
+    away: str
+    pick_label: str
+    match_date: str
+    fair_odds: float | None = None
+    pick_prob: float | None = None
+
+
+class SlipIn(BaseModel):
+    email: str
+    legs: list[SlipLeg]
+    combined_odds: float
+    combined_prob: float | None = None
+    stake: float | None = None
+    tier_label: str | None = None
+
+
+@app.post("/accumulator/slips")
+@limiter.limit("30/minute")
+def save_slip(request: Request, body: SlipIn) -> dict:
+    """Record a built slip so it can be graded later.
+
+    Accumulators were never persisted: the builder computed slips in the
+    browser and nothing reached the database, so a subscriber could build for
+    weeks with no record of whether any landed while the Track Record two
+    clicks away claimed to show every published pick.
+
+    Stored separately from picks_history on purpose — a slip's legs are
+    correlated and it wins or loses whole, so four legs recorded as four picks
+    would inflate the pick count and misstate the hit rate.
+    """
+    from nigeria.db import record_slip, InvalidPick
+    try:
+        slip_id = record_slip(
+            email=body.email,
+            legs=[l.model_dump() for l in body.legs],
+            combined_odds=body.combined_odds,
+            combined_prob=body.combined_prob,
+            stake=body.stake,
+            tier_label=body.tier_label,
+        )
+    except InvalidPick as e:
+        raise HTTPException(400, detail=str(e))
+    return {"ok": True, "id": slip_id}
+
+
+@app.get("/accumulator/slips")
+@limiter.limit("60/minute")
+def list_slips(request: Request, email: str, limit: int = 50) -> dict:
+    """A user's slips with their outcome. `won` is null while any leg is open."""
+    from nigeria.db import slips_for, slip_health
+    slips = slips_for(email, max(1, min(limit, 200)))
+    settled = [s for s in slips if s.get("won") is not None]
+    hits = sum(1 for s in settled if s["won"])
+    return {
+        "slips": slips,
+        "returned": len(slips),
+        "settled": len(settled),
+        "won": hits,
+        # Never a rate over an empty sample.
+        "hit_rate": (hits / len(settled)) if settled else None,
+        "totals": slip_health(),
+    }

@@ -507,6 +507,12 @@ def main() -> int:
             backfill_results()
         except Exception as e:
             print(f"! backfill error: {e}", file=sys.stderr)
+        # After grading, never before: a slip is decided by its last leg.
+        try:
+            from nigeria.db import settle_slips
+            print(f"→ slips: {settle_slips()}")
+        except Exception as e:
+            print(f"! slip settlement error: {e}", file=sys.stderr)
 
     if args.only in (None, "upcoming"):
         try:

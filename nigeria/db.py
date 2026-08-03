@@ -92,6 +92,28 @@ CREATE INDEX IF NOT EXISTS idx_picks_league ON picks_history (league);
 CREATE INDEX IF NOT EXISTS idx_picks_correct ON picks_history (correct);
 CREATE INDEX IF NOT EXISTS idx_picks_date ON picks_history (match_date);
 
+-- Accumulator slips. A slip is ONE bet, not N picks: the legs are correlated
+-- and it either wins whole or loses whole, so recording four legs as four
+-- independent picks would inflate the pick count and misstate the hit rate.
+-- Kept out of picks_history for exactly that reason.
+CREATE TABLE IF NOT EXISTS accumulator_slips (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    email           TEXT NOT NULL,
+    legs            TEXT NOT NULL,      -- JSON array of {league,home,away,pick_label,pick_prob,fair_odds,match_date}
+    leg_count       INTEGER NOT NULL,
+    combined_odds   REAL NOT NULL,
+    combined_prob   REAL,
+    stake           REAL,
+    tier_label      TEXT,               -- Safe / Balanced / Go big / Dream payout
+    -- NULL until every leg has settled. A slip is only decided when the last
+    -- leg is, so a partially-graded slip must not report a result.
+    won             INTEGER,
+    settled_at      TEXT,
+    created_at      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_slips_email ON accumulator_slips (email);
+CREATE INDEX IF NOT EXISTS idx_slips_won ON accumulator_slips (won);
+
 CREATE TABLE IF NOT EXISTS referrals (
     id                  INTEGER PRIMARY KEY AUTOINCREMENT,
     referrer_code       TEXT NOT NULL,
@@ -200,6 +222,28 @@ CREATE TABLE IF NOT EXISTS picks_history (
 CREATE INDEX IF NOT EXISTS idx_picks_league ON picks_history (league);
 CREATE INDEX IF NOT EXISTS idx_picks_correct ON picks_history (correct);
 CREATE INDEX IF NOT EXISTS idx_picks_date ON picks_history (match_date);
+
+-- Accumulator slips. A slip is ONE bet, not N picks: the legs are correlated
+-- and it either wins whole or loses whole, so recording four legs as four
+-- independent picks would inflate the pick count and misstate the hit rate.
+-- Kept out of picks_history for exactly that reason.
+CREATE TABLE IF NOT EXISTS accumulator_slips (
+    id              SERIAL PRIMARY KEY,
+    email           TEXT NOT NULL,
+    legs            TEXT NOT NULL,      -- JSON array of {league,home,away,pick_label,pick_prob,fair_odds,match_date}
+    leg_count       INTEGER NOT NULL,
+    combined_odds   REAL NOT NULL,
+    combined_prob   REAL,
+    stake           REAL,
+    tier_label      TEXT,               -- Safe / Balanced / Go big / Dream payout
+    -- NULL until every leg has settled. A slip is only decided when the last
+    -- leg is, so a partially-graded slip must not report a result.
+    won             INTEGER,
+    settled_at      TEXT,
+    created_at      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_slips_email ON accumulator_slips (email);
+CREATE INDEX IF NOT EXISTS idx_slips_won ON accumulator_slips (won);
 
 CREATE TABLE IF NOT EXISTS referrals (
     id                  SERIAL PRIMARY KEY,
@@ -819,6 +863,130 @@ def pick_health_by_league() -> list[dict]:
         ).fetchall()
         return [(r._d if IS_POSTGRES else dict(r)) for r in rows]
 
+
+
+# ---- Accumulator slips -----------------------------------------------------
+def record_slip(*, email: str, legs: list[dict], combined_odds: float,
+                combined_prob: float | None = None, stake: float | None = None,
+                tier_label: str | None = None) -> int:
+    """Store a built slip as a single bet. Returns its id.
+
+    A slip is one wager over correlated legs, so it is deliberately NOT written
+    to picks_history: four legs recorded as four picks would inflate the pick
+    count and misstate the hit rate. It wins or loses whole, and that is the
+    only outcome recorded.
+    """
+    import json as _json
+    if not email or not str(email).strip():
+        raise InvalidPick("a slip needs an owner")
+    if len(legs) < 2:
+        raise InvalidPick(f"a slip needs at least 2 legs, got {len(legs)}")
+    for lg in legs:
+        for k in ("league", "home", "away", "pick_label", "match_date"):
+            if not str(lg.get(k) or "").strip():
+                raise InvalidPick(f"slip leg missing {k}: {lg!r}")
+
+    ensure_schema()
+    with get_conn() as c:
+        cur = c.execute(
+            "INSERT INTO accumulator_slips "
+            "(email, legs, leg_count, combined_odds, combined_prob, stake, "
+            " tier_label, won, settled_at, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?)"
+            + (" RETURNING id" if IS_POSTGRES else ""),
+            (email.strip().lower(), _json.dumps(legs), len(legs), float(combined_odds),
+             combined_prob, stake, tier_label, now_iso()),
+        )
+        if IS_POSTGRES:
+            row = cur.fetchone()
+            return int(list((row._d if hasattr(row, "_d") else dict(row)).values())[0])
+        return int(cur.lastrowid)
+
+
+def slips_for(email: str, limit: int = 50) -> list[dict]:
+    import json as _json
+    ensure_schema()
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT * FROM accumulator_slips WHERE email = ? "
+            "ORDER BY created_at DESC LIMIT ?", (email.strip().lower(), limit),
+        ).fetchall()
+    out = []
+    for r in rows:
+        d = (r._d if IS_POSTGRES else dict(r))
+        try:
+            d["legs"] = _json.loads(d["legs"])
+        except Exception:
+            d["legs"] = []
+        out.append(d)
+    return out
+
+
+def settle_slips() -> dict:
+    """Resolve slips whose every leg has a graded result.
+
+    A slip is decided only when the LAST leg settles: any ungraded leg means
+    the slip is still open, and one lost leg is enough to lose it. Reporting a
+    partially-graded slip would be inventing an outcome.
+    """
+    import json as _json
+    ensure_schema()
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT id, legs FROM accumulator_slips WHERE won IS NULL"
+        ).fetchall()
+    rows = [(r._d if IS_POSTGRES else dict(r)) for r in rows]
+    if not rows:
+        return {"settled": 0, "open": 0, "won": 0}
+
+    settled = won_n = still_open = 0
+    for r in rows:
+        try:
+            legs = _json.loads(r["legs"])
+        except Exception:
+            continue
+        results = []
+        with get_conn() as c:
+            for lg in legs:
+                row = c.execute(
+                    "SELECT correct FROM picks_history WHERE match_date = ? AND league = ? "
+                    "AND home = ? AND away = ? AND pick_label = ?",
+                    (str(lg.get("match_date"))[:10], lg.get("league"),
+                     lg.get("home"), lg.get("away"), lg.get("pick_label")),
+                ).fetchone()
+                d = (row._d if (row is not None and IS_POSTGRES) else (dict(row) if row else None))
+                results.append(None if d is None else d.get("correct"))
+
+        if any(x is None for x in results):
+            still_open += 1
+            continue
+        outcome = 1 if all(x == 1 for x in results) else 0
+        with get_conn() as c:
+            c.execute(
+                "UPDATE accumulator_slips SET won = ?, settled_at = ? WHERE id = ?",
+                (outcome, now_iso(), r["id"]),
+            )
+        settled += 1
+        won_n += outcome
+
+    return {"settled": settled, "open": still_open, "won": won_n}
+
+
+def slip_health() -> dict:
+    """Slip record, for the Track Record and the ops dashboard."""
+    ensure_schema()
+    with get_conn() as c:
+        def one(sql):
+            r = c.execute(sql).fetchone()
+            if r is None:
+                return 0
+            return list((r._d if IS_POSTGRES else dict(r)).values())[0] or 0
+        return {
+            "total":   one("SELECT COUNT(*) AS n FROM accumulator_slips"),
+            "settled": one("SELECT COUNT(*) AS n FROM accumulator_slips WHERE won IS NOT NULL"),
+            "won":     one("SELECT COUNT(*) AS n FROM accumulator_slips WHERE won = 1"),
+            "open":    one("SELECT COUNT(*) AS n FROM accumulator_slips WHERE won IS NULL"),
+        }
 
 # ---- Invites ---------------------------------------------------------------
 def create_invite(*, code: str, label: str = "", max_uses: int = 1,
