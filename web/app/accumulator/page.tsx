@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertTriangle, Calendar, Gem, Lightbulb, Lock, MessageCircle, Moon, Settings, Ticket } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api, type Pick } from "@/lib/api";
 import { loadPreferences } from "@/lib/preferences";
@@ -55,6 +55,10 @@ export default function AccumulatorPage() {
   // free-tier slate, so a paid user's accumulator was built from 3 picks.
   const { user, loading: sessionLoading } = useSession();
   const [savedSlips, setSavedSlips] = useState<SlipsResponse | null>(null);
+  const refreshSlips = useCallback(() => {
+    if (!user?.email) return;
+    api.slips(user.email).then(setSavedSlips).catch(() => {});
+  }, [user?.email]);
 
   useEffect(() => {
     // Use the diverse-pool endpoint instead of /picks. /picks sorts by
@@ -62,7 +66,7 @@ export default function AccumulatorPage() {
     // fill because there are no high-odds picks. /picks/pool mixes bankers
     // (for Safe/Balanced) with high-odds picks (for Go big).
     if (sessionLoading) return;
-    if (user?.email) api.slips(user.email).then(setSavedSlips).catch(() => {});
+    refreshSlips();
     api.picksPool({ mode: "upcoming", email: user?.email })
       .then((r) => setPool(r.picks))
       .catch(() => setPool([]))
@@ -701,6 +705,7 @@ export default function AccumulatorPage() {
                 combinedProb={slip.combined_prob}
                 stake={stake}
                 tierLabel={slip.label}
+                onSaved={refreshSlips}
               />
             </div>
           </div>

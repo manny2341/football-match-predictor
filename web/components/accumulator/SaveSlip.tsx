@@ -25,13 +25,17 @@ export interface SlipLegInput {
   pick_prob?: number | null;
 }
 
-export function SaveSlipButton({ email, legs, combinedOdds, combinedProb, stake, tierLabel }: {
+export function SaveSlipButton({ email, legs, combinedOdds, combinedProb, stake, tierLabel, onSaved }: {
   email: string | undefined;
   legs: SlipLegInput[];
   combinedOdds: number;
   combinedProb?: number | null;
   stake?: number | null;
   tierLabel?: string | null;
+  /** Refresh the record after a save. Without it the slip was stored but the
+   *  list on screen still showed the state from page load, so a user who had
+   *  just saved saw nothing happen. */
+  onSaved?: () => void;
 }) {
   const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -59,6 +63,7 @@ export function SaveSlipButton({ email, legs, combinedOdds, combinedProb, stake,
         tier_label: tierLabel ?? null,
       });
       setState("saved");
+      onSaved?.();
     } catch (e) {
       setState("idle");
       setError(e instanceof Error ? e.message : "Could not save slip.");
@@ -76,8 +81,17 @@ export function SaveSlipButton({ email, legs, combinedOdds, combinedProb, stake,
         {state === "saving" ? <Loader2 size={15} strokeWidth={2} aria-hidden="true" className="animate-spin" />
           : state === "saved" ? <Check size={15} strokeWidth={2.5} aria-hidden="true" className="text-ds-win" />
           : <Save size={15} strokeWidth={2} aria-hidden="true" />}
-        {state === "saved" ? "Saved — will be graded" : state === "saving" ? "Saving…" : "Save this slip"}
+        {state === "saved" ? "Saved" : state === "saving" ? "Saving…" : "Save this slip"}
       </button>
+      {state === "saved" && (
+        <span className="text-caption text-ink-tertiary">
+          Added to{" "}
+          <a href="#saved-slips" className="text-ds-accent underline underline-offset-2">
+            your saved slips
+          </a>{" "}
+          — graded when every leg finishes.
+        </span>
+      )}
       {error && <span role="alert" className="text-caption text-ds-loss">{error}</span>}
     </div>
   );
@@ -95,7 +109,7 @@ export function SavedSlipsRecord({ data }: { data: SlipsResponse | null }) {
   const { totals } = data;
 
   return (
-    <section className="space-y-3">
+    <section id="saved-slips" className="scroll-mt-20 space-y-3">
       <div>
         <h2 className="text-xl font-semibold text-ink-primary">Your saved slips</h2>
         <p className="text-caption text-ink-tertiary mt-0.5">
