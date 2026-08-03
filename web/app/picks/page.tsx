@@ -82,21 +82,38 @@ export default function PicksPage() {
   // Waitlist banner while a paid user's /picks response is in flight or
   // returns something stale. null = not yet resolved.
   const [meTier, setMeTier] = useState<{ tier: string; label: string } | null>(null);
+  const [meFailed, setMeFailed] = useState(false);
 
   useEffect(() => { setHasPrefs(hasPreferences()); }, []);
 
+  // /me had no timeout and no retry, and swallowed failures. One blip — a
+  // Railway cold start is 10-15s — left meTier null, the /picks envelope's
+  // waitlist value won the fallback chain, and a Diamond member was shown
+  // the free tier: 3 picks a day and an upgrade prompt for a plan they pay
+  // for. A failed request must never downgrade someone.
   useEffect(() => {
-    if (!user?.email) { setMeTier(null); return; }
+    if (!user?.email) { setMeTier(null); setMeFailed(false); return; }
+    let cancelled = false;
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
-    fetch(`${apiUrl.replace(/\/$/, "")}/me?email=${encodeURIComponent(user.email)}`, { cache: "no-store" })
-      .then((r) => r.ok ? r.json() : null)
-      .then((d) => {
-        if (!d) return;
-        const raw = (d.tier || "waitlist").toString().trim().toLowerCase();
-        const valid = ["waitlist", "free", "silver", "gold", "diamond"].includes(raw) ? raw : "waitlist";
-        setMeTier({ tier: valid, label: d.tier_label || labelForTier(valid) });
-      })
-      .catch(() => {});
+    const url = `${apiUrl.replace(/\/$/, "")}/me?email=${encodeURIComponent(user.email)}`;
+    (async () => {
+      for (const ms of [15_000, 8_000]) {
+        try {
+          const r = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(ms) });
+          if (!r.ok) continue;
+          const d = await r.json();
+          if (cancelled || !d) return;
+          const raw = (d.tier || "waitlist").toString().trim().toLowerCase();
+          const valid = ["waitlist", "free", "silver", "gold", "diamond"].includes(raw) ? raw : "waitlist";
+          setMeTier({ tier: valid, label: d.tier_label || labelForTier(valid) });
+          setMeFailed(false);
+          return;
+        } catch { /* retry on the shorter budget */ }
+      }
+      // Couldn't establish the tier. Say so rather than assuming the cheapest.
+      if (!cancelled) setMeFailed(true);
+    })();
+    return () => { cancelled = true; };
   }, [user?.email]);
 
   useEffect(() => {
@@ -200,9 +217,17 @@ export default function PicksPage() {
   // "waitlist" is only the answer once we KNOW there's no session. While it's
   // still restoring, the honest state is "loading" — showing a downgrade to a
   // paying customer is worse than showing a spinner.
+  // A signed-in user is never demoted by a failed lookup. The /picks envelope
+  // reports waitlist when it was fetched without an email or the API was
+  // cold, so for a logged-in account it is only trusted once it says
+  // something a free account could not be.
+  const envelopeTrustworthy =
+    !user?.email || (envelopeTier != null && envelopeTier !== "waitlist" && envelopeTier !== "free");
   const tier = sessionLoading
     ? "loading"
-    : meTier?.tier || envelopeTier || (user?.email ? "loading" : "waitlist");
+    : meTier?.tier
+      || (envelopeTrustworthy ? envelopeTier : null)
+      || (user?.email ? "loading" : "waitlist");
   const tierResolved = tier !== "loading";
   const tierLimit = tier === "diamond" ? 25
     : tier === "gold"    ? 25
@@ -270,7 +295,16 @@ export default function PicksPage() {
             </div>
             <div className="font-semibold text-ink-primary truncate">
               {!tierResolved ? (
-                <span className="inline-block w-40 h-4 bg-surface-hover rounded animate-pulse align-middle" />
+                meFailed ? (
+                  // Unresolved, not downgraded. Silently showing the free tier
+                  // to a paying member is the failure this replaces.
+                  <span className="text-caption font-normal text-ink-secondary">
+                    Couldn&apos;t confirm your plan just now — reload in a moment.
+                    Your access hasn&apos;t changed.
+                  </span>
+                ) : (
+                  <span className="inline-block w-40 h-4 bg-surface-hover rounded animate-pulse align-middle" />
+                )
               ) : (
                 <>{tierLabel} · {tierLimit} picks/day</>
               )}
