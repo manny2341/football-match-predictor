@@ -13,6 +13,7 @@ import {
   getMyReferralCode, buildReferralLink, buildWhatsAppShare,
 } from "@/lib/referrals";
 import { SectionHeader } from "@/components/more/primitives";
+import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 
 export default function SettingsPage() {
   const [prefs, setPrefs] = useState<UserPreferences>(loadPreferences());
@@ -146,7 +147,7 @@ export default function SettingsPage() {
         />
         <div className="rounded-2xl border border-outline-subtle bg-surface-raised/60 backdrop-blur-sm p-4">
           <p className="text-caption text-ink-tertiary mb-3">
-            Leave empty to see picks from all 34 leagues.
+            Leave empty to see picks from all {SUPPORTED_LEAGUES} leagues.
           </p>
           <div className="flex flex-wrap gap-1.5">
             {leagues.map((l) => {

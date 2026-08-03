@@ -31,12 +31,20 @@ export const TRAINING_MATCHES = 143_411;
 export const TRAINING_SPAN = "2012–2026";
 
 /**
- * Leagues the model supports. Used only as the initial value for the hero
- * stat, which then replaces it with the live count from /leagues — the
- * constant exists so the most prominent number on the page is never blank
- * while that request is in flight, not as a second source of truth.
+ * Leagues the model supports.
+ *
+ * Every "N leagues" line on the site reads this — marketing copy, metadata,
+ * the footer, the handbook. The count was hardcoded in 17 places across 12
+ * files, so adding Finland made all 17 wrong at once and each would have had
+ * to be found by hand.
+ *
+ * The hero stat still prefers the live count from /leagues and uses this only
+ * as its initial value, so it self-corrects even if this constant lags. Prose
+ * can't do that mid-sentence, hence the constant.
+ *
+ * Update when a league is added: `curl $API/leagues | jq length`.
  */
-export const SUPPORTED_LEAGUES = 34;
+export const SUPPORTED_LEAGUES = 35;
 
 export interface RollingMetrics {
   hits: number;

@@ -3,6 +3,7 @@
 import { Goal, Mail, MessageSquare, ShieldAlert, Smartphone, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { whatsappLink, SUPPORT_EMAIL, WA_TEMPLATES } from "@/lib/whatsapp";
+import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 
 /**
  * Premium site footer — same design language as the More sheet, account
@@ -61,7 +62,7 @@ export function Footer() {
               </div>
             </Link>
             <p className="text-body-sm text-ink-secondary leading-relaxed max-w-sm">
-              AI-powered football predictions across 34 leagues. Built in Lagos
+              AI-powered football predictions across {SUPPORTED_LEAGUES} leagues. Built in Lagos
               for Naija punters. Transparent track record, no gut feels.
             </p>
             <div className="flex flex-wrap gap-1.5">

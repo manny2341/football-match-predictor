@@ -4,6 +4,7 @@ import { Stethoscope } from "lucide-react";
 
 import { useEffect, useState } from "react";
 import { allInjuries, injuriesUpdatedAt, type InjuryEntry } from "@/lib/playerProps";
+import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 
 export default function InjuriesPage() {
   const [teams, setTeams] = useState<Record<string, InjuryEntry[]>>({});
@@ -46,7 +47,7 @@ export default function InjuriesPage() {
       <div>
         <h1 className="text-3xl font-bold"><span className="inline-flex items-center gap-2.5"><Stethoscope size={26} strokeWidth={2} aria-hidden="true" className="text-ink-tertiary" />EPL injuries &amp; suspensions</span></h1>
         {/* Scope stated up front, not as a footnote. This feed covers 20 clubs
-            of the 34 leagues we model, so a user looking for Serie A news needs
+            of the {SUPPORTED_LEAGUES} leagues we model, so a user looking for Serie A news needs
             to know that before they start hunting, not after. */}
         <div className="mt-3 rounded-xl border border-outline-strong bg-surface-raised/50 p-3 text-body-sm text-ink-secondary">
           <b className="text-ink-primary">Premier League only.</b>{" "}

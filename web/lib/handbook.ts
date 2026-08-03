@@ -11,6 +11,7 @@
  * Plain data so the page can filter it — searching a PDF is impossible, which
  * is the whole reason this exists alongside the download.
  */
+import { SUPPORTED_LEAGUES, TRAINING_MATCHES } from "@/lib/trackRecord";
 export interface HandbookSection {
   id: string;
   title: string;
@@ -39,7 +40,7 @@ export const HANDBOOK: HandbookSection[] = [
     group: "Start here",
     keywords: ["leagues", "coverage", "matches", "data", "history", "34"],
     body: [
-      "The model is trained on 142,362 completed matches across 34 leagues, with 12 to 16 seasons of history per league.",
+      `The model is trained on ${TRAINING_MATCHES.toLocaleString()} completed matches across ${SUPPORTED_LEAGUES} leagues, with 12 to 16 seasons of history per league.`,
       "Coverage is not uniform. Some leagues carry richer source data than others, and a few are between seasons at any given time. If a league has no upcoming fixtures in the next 30 days, it will not appear in your picks — that is the season gate working, not a fault.",
     ],
   },
@@ -62,7 +63,7 @@ export const HANDBOOK: HandbookSection[] = [
     body: [
       "Team strength as an Elo rating, updated after every match. Recent form over the last 5 and 10 games — points, goals scored, goals conceded. Head-to-head history between the two clubs. Home advantage, fitted per league rather than assumed. Rest days and fixture congestion. And the bookmaker's own price, where our feed carries one.",
       "On expected goals, be precise about what we have: we compute an xG PROXY from shot counts, not true xG from a shot-quality model. In 21 leagues that proxy is shots-based and carries real information. In the other 13 the source data has no shot counts, so the proxy falls back to goals — meaning it adds nothing there. We would rather say that than imply a shot-quality model we do not have.",
-      "Elo ratings are published for 12 of the 34 leagues. Where a league is not covered, the reasoning panel says so instead of showing a number.",
+      `Elo ratings are published for 12 of the ${SUPPORTED_LEAGUES} leagues. Where a league is not covered, the reasoning panel says so instead of showing a number.`,
     ],
   },
   {

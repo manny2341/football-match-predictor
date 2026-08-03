@@ -196,7 +196,7 @@ export default function Home() {
         <div className="hero-glow">
           <div className="flex items-center gap-2 text-ds-xs font-medium text-ds-subtle">
             <span className="w-1.5 h-1.5 rounded-ds-full bg-ds-accent" aria-hidden="true" />
-            {signedIn ? "Live · 34 leagues · updated every matchday" : "Live · free tier open · no card required"}
+            {signedIn ? `Live · ${leagueCount} leagues · updated every matchday` : "Live · free tier open · no card required"}
           </div>
           {/* Two weights, one colour. The second line was a green gradient
               fill — the clearest "AI landing page" tell on the whole screen,
@@ -213,7 +213,7 @@ export default function Home() {
             <span className="text-ds-muted">Backed by data, not guesswork.</span>
           </h1>
           <p className="mt-5 text-ink-secondary text-body-lg leading-relaxed max-w-xl">
-            AI picks across 34 leagues, priced against real bookmaker odds
+            AI picks across {leagueCount} leagues, priced against real bookmaker odds
             and explained in plain English. Every prediction is hash-committed
             <b className="text-ink-primary"> before</b> kickoff — nothing gets
             cherry-picked after the fact.
@@ -386,7 +386,7 @@ export default function Home() {
         <section className="py-14 md:py-20 border-t border-outline-subtle">
           <SectionAnchor label="Coverage" />
           <h2 className="font-display text-ds-xl font-bold text-ds-fg mt-2">
-            34 leagues, 4 continents
+            {leagueCount} leagues, 4 continents
           </h2>
           <p className="text-body-sm text-ink-secondary mt-2 max-w-xl">
             Every fixture from the top-flight cathedrals to the underdog basements. Every match graded and hash-committed.
@@ -459,7 +459,7 @@ export default function Home() {
             {[
               {
                 step: "01", icon: Brain, title: "AI analyses",
-                metric: "100,000+ matches", metricHint: "across 34 leagues",
+                metric: `${TRAINING_MATCHES.toLocaleString()} matches`, metricHint: `across ${SUPPORTED_LEAGUES} leagues`,
                 body: "Every fixture scored against team form, expected goals, injuries, H2H history, home/away splits, market movement — 100+ signals per match.",
               },
               {
@@ -710,7 +710,7 @@ export default function Home() {
           <h2 className="font-display text-ds-xl font-bold text-ds-fg mb-5">How it works</h2>
           <div className="grid md:grid-cols-3 gap-4">
             {[
-              { t: "Data goes in", d: "100,000+ matches across 34 leagues (top flights + European second and third tiers). Elo, attack/defence, form, streaks, xG proxy, and market odds — updated every matchday." },
+              { t: "Data goes in", d: `${TRAINING_MATCHES.toLocaleString()} matches across ${SUPPORTED_LEAGUES} leagues (top flights + European second and third tiers). Elo, attack/defence, form, streaks, xG proxy, and market odds — updated every matchday.` },
               { t: "AI ranks picks", d: "XGBoost + LightGBM ensemble scores every fixture on confidence AND edge vs bookmakers. Only the top 10 make the weekly drop." },
               { t: "You get the code", d: "Picks land on WhatsApp/Telegram Friday evening — confidence, expected score, and a plain-English reason for each. Code ready." },
             ].map((c, i) => (

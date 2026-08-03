@@ -12,6 +12,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
 import { ReferralTracker } from "@/components/ReferralTracker";
 import { SITE_URL } from "@/lib/site";
+import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -45,7 +46,7 @@ export const metadata: Metadata = {
     template: "%s · BankerAI",
   },
   description:
-    "AI-powered football predictions across 34 leagues (top flights + European lower tiers). Hash-committed track record. WhatsApp-ready accumulators. Built in Lagos for Naija punters.",
+    `AI-powered football predictions across ${SUPPORTED_LEAGUES} leagues (top flights + European lower tiers). Hash-committed track record. WhatsApp-ready accumulators. Built in Lagos for Naija punters.`,
   applicationName: "BankerAI",
   keywords: [
     "AI football tips", "Nigeria betting predictions", "BankerAI",
@@ -57,7 +58,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "BankerAI — AI football tips for Nigeria",
     description:
-      "34 leagues. AI predictions with hash-committed track record. Free tier + Gold from ₦3,500.",
+      `${SUPPORTED_LEAGUES} leagues. AI predictions with hash-committed track record. Free tier + Gold from ₦3,500.`,
     type: "website",
     locale: "en_NG",
     siteName: "BankerAI",
@@ -65,7 +66,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "BankerAI — AI football tips for Nigeria",
-    description: "34 leagues. Data-driven picks. Naija-first.",
+    description: `${SUPPORTED_LEAGUES} leagues. Data-driven picks. Naija-first.`,
   },
   appleWebApp: {
     capable: true,

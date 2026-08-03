@@ -4,6 +4,7 @@ import { Activity, History, TrendingUp, Info } from "lucide-react";
 import type { TeamForm, H2H } from "@/lib/api";
 import type { EloPair } from "@/lib/elo";
 import { Card, CardHeader } from "@/components/ui/Card";
+import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 
 /**
  * Why the model leans the way it does — and nothing more.
@@ -117,7 +118,7 @@ export function ReasoningPanel({
           <ul className="-my-1">{rows}</ul>
           {!elo && (
             <p className="mt-3 text-ds-xs text-ds-subtle">
-              Elo ratings are published for 12 of our 34 leagues. This league is not
+              Elo ratings are published for 12 of our {SUPPORTED_LEAGUES} leagues. This league is not
               one of them, so no strength rating is shown.
             </p>
           )}

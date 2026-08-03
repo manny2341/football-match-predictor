@@ -13,6 +13,7 @@
  */
 
 import { SITE_URL } from "./site";
+import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 
 const REFERRED_BY_KEY = "bankerai_referred_by";
 const MY_CODE_KEY     = "bankerai_my_referral_code";
@@ -52,6 +53,6 @@ export function buildReferralLink(code: string): string {
 
 export function buildWhatsAppShare(code: string): string {
   const link = buildReferralLink(code);
-  const msg = `🚀 Ehen! Check out BankerAI — AI football tips for Nigeria. Verified track record, 34 leagues, no wahala. Use my invite: ${link}`;
+  const msg = `🚀 Ehen! Check out BankerAI — AI football tips for Nigeria. Verified track record, ${SUPPORTED_LEAGUES} leagues, no wahala. Use my invite: ${link}`;
   return `https://wa.me/?text=${encodeURIComponent(msg)}`;
 }
