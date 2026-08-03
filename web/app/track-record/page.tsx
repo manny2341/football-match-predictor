@@ -15,6 +15,9 @@ import { describePick } from "@/lib/pickLabel";
 import { HitRateChart, ProfitLossChart, MonthlySummaryCards } from "@/components/charts/MonthlyCharts";
 
 type DateRangeKey = "all" | "7" | "30" | "90" | "365";
+/** Rows shown before the reader asks for the rest. */
+const ROWS_PER_PAGE = 25;
+
 const DATE_RANGE_OPTIONS: { key: DateRangeKey; label: string }[] = [
   { key: "all",  label: "All time" },
   { key: "7",    label: "Last 7 days" },
@@ -28,6 +31,11 @@ export default function TrackRecordPage() {
   const [upcomingPicks, setUpcomingPicks] = useState<Pick[]>([]);
   const [commitmentHash, setCommitmentHash] = useState<string>("");
   const [filter, setFilter] = useState<"all" | "wins" | "losses">("all");
+  // The table rendered up to 100 rows, which is a long scroll before anything
+  // else on the page is reachable. Show a readable slice and let the reader
+  // ask for the rest — the full record is still one tap away, so nothing is
+  // hidden, just not forced.
+  const [showAllRows, setShowAllRows] = useState(false);
   const [leagueFilter, setLeagueFilter] = useState<string>("all");
   const [dateRange, setDateRange] = useState<DateRangeKey>("all");
   const [allLeagues, setAllLeagues] = useState<League[]>([]);
@@ -571,7 +579,7 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
               </tr>
             </thead>
             <tbody>
-              {displayed.slice(0, 100).map((p, i) => {
+              {(showAllRows ? displayed : displayed.slice(0, ROWS_PER_PAGE)).map((p, i) => {
                 const band = confidenceBand(p.pick_prob);
                 return (
                   <tr key={`${p.date}-${p.home}-${i}`} className="border-t border-outline-subtle">
@@ -680,12 +688,24 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
           </ul>
         </div>
 
-        {displayed.length > 100 && (
-          <div className="text-ink-tertiary text-caption mt-2 text-right">
-            Showing first 100 of {displayed.length}. Full archive downloadable at{" "}
-            <a className="text-ds-accent hover:underline" href="/data/picks-backtest.json">
-              /data/picks-backtest.json
-            </a>
+        {displayed.length > ROWS_PER_PAGE && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-caption text-ink-tertiary">
+              Showing{" "}
+              <b className="text-ink-secondary">
+                {showAllRows ? displayed.length : Math.min(ROWS_PER_PAGE, displayed.length)}
+              </b>{" "}
+              of {displayed.length} picks in this filter.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowAllRows((v) => !v)}
+              className="min-h-[40px] rounded-ds-md border border-ds-border-strong px-4 text-ds-sm font-semibold text-ds-fg hover:bg-ds-hover transition-colors duration-ds"
+            >
+              {showAllRows
+                ? `Show first ${ROWS_PER_PAGE}`
+                : `Review all ${displayed.length} picks`}
+            </button>
           </div>
         )}
       </section>
