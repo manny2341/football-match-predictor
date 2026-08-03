@@ -95,7 +95,7 @@ Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams,Provisional
 2026-09-19 14:00:00+00:00,QPR,Preston,True,,
 2026-09-19 14:00:00+00:00,Wrexham,Southampton,True,,
 2026-09-20 11:00:00+00:00,Wolves,West Brom,True,,
-2026-10-10 14:00:00+00:00,Charlton,Bristol City,True,,
-2026-10-10 14:00:00+00:00,Blackburn,Cardiff,True,,
-2026-10-10 14:00:00+00:00,Bolton,Stoke,True,,
-2026-10-10 14:00:00+00:00,Derby,Wrexham,True,,
+2026-10-09 19:00:00+00:00,West Ham,QPR,False,West Ham,West Ham
+2026-10-10 11:30:00+00:00,Swansea,Norwich,True,,
+2026-10-10 11:30:00+00:00,Charlton,Bristol City,True,,
+2026-10-10 11:30:00+00:00,West Brom,Birmingham,True,,

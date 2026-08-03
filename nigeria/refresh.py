@@ -236,7 +236,7 @@ def backfill_from_espn() -> int:
     for r in rows:
         by_key[(r["league"], str(r["match_date"])[:10])].append(r)
 
-    filled, unmatched = 0, []
+    filled, unmatched, pushed = 0, [], []
     for (code, day), group in by_key.items():
         path = ESPN_LEAGUE_PATHS.get(code)
         if not path:
@@ -288,6 +288,11 @@ def backfill_from_espn() -> int:
                 continue
             ah, aa = hit
             correct = _decide_correct(r["pick_label"], ah, aa)
+            if correct is None:
+                # Push — stake refunded, so it is neither a hit nor a miss.
+                # Recording it as either would misstate the record.
+                pushed.append(f"{r['home']} v {r['away']} ({r['pick_label']})")
+                continue
             with get_conn() as c:
                 c.execute(
                     "UPDATE picks_history SET actual_h = ?, actual_a = ?, correct = ? "
@@ -296,6 +301,8 @@ def backfill_from_espn() -> int:
             filled += 1
 
     print(f"✓ ESPN graded {filled} of {len(rows)} pending picks")
+    if pushed:
+        print(f"  · {len(pushed)} push(es), left ungraded: " + "; ".join(pushed[:3]))
     if unmatched:
         print(f"  · {len(unmatched)} not final on ESPN yet: " + "; ".join(unmatched[:3])
               + (f" … +{len(unmatched) - 3} more" if len(unmatched) > 3 else ""))
@@ -378,6 +385,8 @@ def backfill_results(refresh_csv: bool = True) -> int:
             actual_h = int(m["FTHG"])
             actual_a = int(m["FTAG"])
             correct = _decide_correct(r["pick_label"], actual_h, actual_a)
+            if correct is None:
+                continue          # push — neither a hit nor a miss
 
             with get_conn() as c:
                 c.execute(
@@ -398,7 +407,7 @@ def backfill_results(refresh_csv: bool = True) -> int:
     return filled
 
 
-def _decide_correct(pick_label: str, home: int, away: int) -> int:
+def _decide_correct(pick_label: str, home: int, away: int) -> int | None:
     """Return 1 if the pick_label hit given the actual score, 0 otherwise.
 
     pick_label examples: 'H', 'D', 'A' (1X2); '1X', 'X2', '12' (DC);
@@ -435,6 +444,31 @@ def _decide_correct(pick_label: str, home: int, away: int) -> int:
             threshold = float(lbl[1:])
             return int(total < threshold)
         except ValueError:
+            return 0
+
+    # Draw No Bet — stake refunded on a draw, so a draw is neither a hit nor
+    # a miss. There was no case for this at all: DNB_H fell through to the
+    # catch-all `return 0`, so every Draw No Bet pick was graded a loss no
+    # matter the result. 6 of 6 in production, including two home wins.
+    if lbl in ("DNB_H", "DNBH"):
+        return None if home == away else int(home > away)
+    if lbl in ("DNB_A", "DNBA"):
+        return None if home == away else int(away > home)
+
+    # Asian handicap, e.g. AH_H-0.5, AH_A+1.5. Also had no case, and worse:
+    # "AH_H-0.5" contains a hyphen, so it was caught by the correct-score
+    # branch below, failed to parse, and returned 0. Half-lines cannot push;
+    # whole lines can, hence the None.
+    if lbl.startswith("AH_"):
+        try:
+            body = lbl[3:]                       # "H-0.5" / "A+1.5"
+            side, handicap = body[0], float(body[1:])
+            adj_h = home + (handicap if side == "H" else 0.0)
+            adj_a = away + (handicap if side == "A" else 0.0)
+            if adj_h == adj_a:
+                return None                      # exact push on a whole line
+            return int(adj_h > adj_a) if side == "H" else int(adj_a > adj_h)
+        except (ValueError, IndexError):
             return 0
 
     # Correct score "CS_2-1" or "2-1"

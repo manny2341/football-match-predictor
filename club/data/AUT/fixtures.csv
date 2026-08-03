@@ -1,7 +1,4 @@
 Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams,Provisional
-2026-07-31 17:30:00+00:00,LASK,Grazer AK,True,,
-2026-08-01 15:00:00+00:00,Tirol,Sturm Graz,True,,
-2026-08-01 17:30:00+00:00,Salzburg,Hartberg,True,,
 2026-08-02 15:00:00+00:00,A. Lustenau,Ried,True,,
 2026-08-02 15:00:00+00:00,Wolfsberger AC,Austria Vienna,True,,
 2026-08-02 17:00:00+00:00,SK Rapid,Altach,True,,
@@ -11,3 +8,9 @@ Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams,Provisional
 2026-08-09 15:00:00+00:00,Ried,SK Rapid,True,,
 2026-08-09 15:00:00+00:00,Wolfsberger AC,Salzburg,True,,
 2026-08-09 17:00:00+00:00,Austria Vienna,LASK,True,,
+2026-08-14 17:30:00+00:00,LASK,Ried,True,,
+2026-08-15 15:00:00+00:00,A. Lustenau,Wolfsberger AC,True,,
+2026-08-15 17:30:00+00:00,Sturm Graz,Altach,True,,
+2026-08-16 15:00:00+00:00,Hartberg,Austria Vienna,True,,
+2026-08-16 15:00:00+00:00,Tirol,Salzburg,True,,
+2026-08-16 17:00:00+00:00,SK Rapid,Grazer AK,True,,
