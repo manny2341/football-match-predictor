@@ -82,6 +82,7 @@ import Link from "next/link";
 import { TIERS as TIER_CATALOG } from "@/lib/tiers";
 import { FIRST_PICK_LABEL, SUPPORTED_LEAGUES, TRAINING_MATCHES, TRAINING_SPAN } from "@/lib/trackRecord";
 import { useSession } from "@/lib/useSession";
+import { useTier } from "@/lib/useTier";
 
 export default function Home() {
   // The landing page had no session awareness at all, so a signed-in customer
@@ -95,8 +96,11 @@ export default function Home() {
   const [picks, setPicks] = useState<Pick[] | null>(null);
   const [heroPick, setHeroPick] = useState<Pick | undefined>(undefined);
   const [signup, setSignup] = useState<{ code?: string; error?: string }>({});
-  const [tierInfo, setTierInfo] = useState<{ limit: number; label: string } | null>(null);
   const [leagueCount, setLeagueCount] = useState<number>(SUPPORTED_LEAGUES);
+  // Entitlement comes from /me with retry, not from the /picks envelope. The
+  // envelope degrades to "waitlist" whenever the API is cold, which is exactly
+  // when a paying member would be shown the free tier's allowance.
+  const tierState = useTier(signedIn ? user?.email : undefined);
 
   useEffect(() => {
     const tick = () => setDays(Math.max(0, Math.floor((LAUNCH - Date.now()) / 86_400_000)));
@@ -119,23 +123,7 @@ export default function Home() {
     if (sessionLoading) return;
     // Hero card: a real upcoming pick, because it is labelled "Today's pick".
     api.picks({ mode: "upcoming", n: 5, email: user?.email || undefined })
-      .then((r) => {
-        setHeroPick(r.picks[0]);
-        // The envelope already states what this caller is entitled to, so the
-        // hero stat can quote the reader's own allowance instead of pinning
-        // every visitor to the free tier's 3.
-        //
-        // Only trust it when the backend actually recognised the account. An
-        // unreachable API falls back to a bundled envelope that hardcodes
-        // tier_limit: 3, and a request that raced the session sends no email —
-        // both answer "waitlist". Labelling either as "your picks a day" would
-        // tell a Diamond member their allowance is 3, which is the failure mode
-        // this whole change exists to remove. Unknown falls through to the
-        // generic free-tier tile, which is true no matter who reads it.
-        if (r.tier && r.tier !== "waitlist") {
-          setTierInfo({ limit: r.tier_limit, label: r.tier_label });
-        }
-      })
+      .then((r) => setHeroPick(r.picks[0]))
       .catch(() => setHeroPick(undefined));
     // "Last matchday": settled picks only, same rule as everywhere else.
     api.picksHistory({ n: 10 })
@@ -255,8 +243,15 @@ export default function Home() {
             {[
               { v: String(leagueCount), l: "leagues covered" },
               { v: `${Math.round(TRAINING_MATCHES / 1000)}k`, l: "matches analysed" },
-              signedIn && tierInfo
-                ? { v: String(tierInfo.limit), l: "your picks a day" }
+              // Signed out, "free picks a day · 3" is a true statement about the
+              // free plan. Signed in it is a statement about *you*, so it must
+              // never be answered from a default: a member on Gold or Diamond
+              // reading "3" on their own home page is the thing being fixed.
+              // While the lookup is in flight or has failed we show "—" rather
+              // than the cheapest number — unknown is honest, wrong is not.
+              signedIn
+                ? { v: tierState.limit != null ? String(tierState.limit) : "—",
+                    l: "your picks a day" }
                 : { v: "3", l: "free picks a day" },
             ].map((s_) => (
               <div key={s_.l} className="px-4 py-4 first:pl-0">
