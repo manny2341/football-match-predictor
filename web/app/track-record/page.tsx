@@ -12,6 +12,7 @@ import {
 } from "@/lib/trackRecord";
 import { TrackRecordCharts } from "@/components/TrackRecordCharts";
 import { describePick } from "@/lib/pickLabel";
+import { HitRateChart, ProfitLossChart, MonthlySummaryCards } from "@/components/charts/MonthlyCharts";
 
 type DateRangeKey = "all" | "7" | "30" | "90" | "365";
 const DATE_RANGE_OPTIONS: { key: DateRangeKey; label: string }[] = [
@@ -418,12 +419,27 @@ export default function TrackRecordPage() {
       </section>
 
       {/* Monthly bar chart — reveals seasonality and consistency. */}
-      {monthly.length > 0 && (
-        <section>
-          <h2 className="text-xl font-semibold mb-3">Monthly performance</h2>
-          <MonthlyChart data={monthly} />
-        </section>
-      )}
+      {/* Monthly performance — two charts, never one.
+          A percentage and a unit P&L were previously drawn as adjacent bars,
+          each scaled to its own maximum, so equal heights meant "79%" and
+          "-3.1u". Separate charts with their own axes remove the comparison
+          the eye was being invited to make and cannot support. */}
+      <section>
+        <h2 className="text-xl font-semibold mb-1">Monthly performance</h2>
+        <p className="text-caption text-ink-tertiary mb-4">
+          Hit rate and returns per calendar month, from graded picks only.
+        </p>
+        <div className="grid gap-5 lg:grid-cols-2">
+          <div className="card p-5"><HitRateChart data={monthly} /></div>
+          <div className="card p-5"><ProfitLossChart data={monthly} /></div>
+        </div>
+        {monthly.length > 0 && (
+          <div className="mt-5">
+            <h3 className="text-body-sm font-semibold text-ink-primary mb-3">Month by month</h3>
+            <MonthlySummaryCards data={monthly} />
+          </div>
+        )}
+      </section>
 
       {/* Rolling windows */}
       <section>
@@ -477,7 +493,7 @@ export default function TrackRecordPage() {
             </div>
           </div>
           <details className="text-ds-muted text-xs">
-            <summary className="cursor-pointer hover:text-white">
+            <summary className="cursor-pointer hover:text-ds-fg">
               How to verify (click)
             </summary>
             <pre className="mt-3 p-3 bg-bg-dark rounded overflow-auto text-[11px] leading-relaxed">
@@ -509,7 +525,7 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
                 onClick={() => setFilter(f)}
                 className={`px-3 py-1.5 capitalize ${
                   filter === f
-                    ? "bg-gradient-brand text-white font-semibold"
+                    ? "bg-ds-accent text-ds-accent-fg font-semibold"
                     : "text-ink-secondary hover:text-ink-primary"
                 }`}>
                 {f}
@@ -534,7 +550,14 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
           </p>
         )}
 
-        <div className="card overflow-x-auto">
+        <div
+          className="card overflow-x-auto"
+          // A horizontally scrolling region must be reachable by keyboard, or
+          // its off-screen columns are unreachable without a mouse.
+          tabIndex={0}
+          role="region"
+          aria-label="Every pick in the current filter"
+        >
           <table className="w-full text-sm">
             <thead className="bg-surface-hover border-b border-outline-subtle">
               <tr className="text-left text-ink-tertiary text-caption uppercase tracking-widest">
@@ -673,9 +696,10 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
 function BigMetric({
   label, value, sub, highlight, negative,
 }: { label: string; value: string; sub?: string; highlight?: boolean; negative?: boolean }) {
+  // text-white is 1.02:1 on a light card — invisible. The theme token flips.
   const color = highlight ? "text-ds-warn"
-    : negative ? "text-red-400"
-    : "text-white";
+    : negative ? "text-ds-loss"
+    : "text-ds-fg";
   return (
     <div className="card p-4">
       <div className="text-ds-subtle text-xs uppercase tracking-wider">{label}</div>
@@ -695,7 +719,7 @@ function WindowCard({ label, m }: { label: string; m: ReturnType<typeof computeM
         <div className="text-ds-subtle text-sm">{m.hits}/{m.total}</div>
       </div>
       <div className="text-xs mt-2">
-        <span className={m.total_units >= 0 ? "text-ds-accent" : "text-red-400"}>
+        <span className={m.total_units >= 0 ? "text-ds-accent" : "text-ds-loss"}>
           {m.total_units >= 0 ? "+" : ""}{m.total_units.toFixed(2)}u
         </span>
         <span className="text-ds-subtle"> · ROI {(m.roi_per_bet * 100).toFixed(1)}%</span>
@@ -704,70 +728,3 @@ function WindowCard({ label, m }: { label: string; m: ReturnType<typeof computeM
   );
 }
 
-function MonthlyChart({ data }: { data: import("@/lib/trackRecord").MonthlyPoint[] }) {
-  // Two bars per month: hit-rate (blue) and profit-in-units (green/red).
-  // Independent scales so a small profit doesn't get lost next to a big win-rate bar.
-  const maxProfitAbs = Math.max(1, ...data.map((d) => Math.abs(d.profit_units)));
-  const monthLabel = (m: string) => {
-    const [y, mo] = m.split("-");
-    const name = new Date(Number(y), Number(mo) - 1, 1)
-      .toLocaleString(undefined, { month: "short" });
-    return `${name}\n${y.slice(2)}`;
-  };
-  return (
-    <div className="card p-5">
-      <div className="flex items-center gap-4 text-caption text-ink-tertiary mb-4">
-        <span className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded bg-ng-green-light" /> Hit rate
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded bg-gold" /> Profit / loss (units)
-        </span>
-      </div>
-      <div className="overflow-x-auto">
-        <div className="flex items-end gap-3 min-h-[180px]" style={{ minWidth: `${data.length * 60}px` }}>
-          {data.map((d) => {
-            const profitPct = (Math.abs(d.profit_units) / maxProfitAbs) * 100;
-            const profitPositive = d.profit_units >= 0;
-            return (
-              <div key={d.month} className="flex-1 flex flex-col items-center gap-1 min-w-[52px]">
-                {/* items-stretch, not items-end. The two bar tracks contain
-                    only absolutely-positioned children, so under items-end
-                    they shrank to zero content height — and every fill inside
-                    was sized as a percentage OF that zero. The month labels
-                    still rendered, which is why the chart looked like it had
-                    axes and no data rather than like a layout fault. */}
-                <div className="w-full h-[160px] flex items-stretch gap-1">
-                  <div className="flex-1 bg-surface-hover rounded-t relative overflow-hidden" title={`Hit rate: ${(d.hit_rate * 100).toFixed(1)}% (${d.hits}/${d.total})`}>
-                    <div
-                      className="absolute bottom-0 left-0 right-0 bg-ng-green-light transition-all"
-                      style={{ height: `${d.hit_rate * 100}%` }}
-                    />
-                    <div className="absolute top-1 left-0 right-0 text-center text-[10px] font-bold text-ink-primary z-10">
-                      {(d.hit_rate * 100).toFixed(0)}%
-                    </div>
-                  </div>
-                  <div className="flex-1 bg-surface-hover rounded-t relative overflow-hidden" title={`P&L: ${d.profit_units.toFixed(2)}u`}>
-                    <div
-                      className={`absolute left-0 right-0 transition-all ${profitPositive ? "bottom-0 bg-gold" : "top-1/2 bg-danger"}`}
-                      style={{ height: `${profitPct / 2}%` }}
-                    />
-                    <div className="absolute top-1 left-0 right-0 text-center text-[10px] font-bold text-ink-primary z-10">
-                      {d.profit_units >= 0 ? "+" : ""}{d.profit_units.toFixed(1)}
-                    </div>
-                  </div>
-                </div>
-                <div className="text-[10px] text-ink-tertiary text-center whitespace-pre leading-tight">
-                  {monthLabel(d.month)}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      <div className="text-caption text-ink-tertiary mt-3">
-        Each month shows the hit rate on graded picks (left bar) and the profit or loss at 1u flat stake (right bar).
-      </div>
-    </div>
-  );
-}

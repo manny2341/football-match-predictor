@@ -131,9 +131,15 @@ export function filterByWindow(picks: Pick[], days: number): Pick[] {
 export interface MonthlyPoint {
   month: string;         // "2026-07"
   hits: number;
+  losses: number;
   total: number;
-  hit_rate: number;
+  hit_rate: number;      // 0..1
   profit_units: number;  // net units at 1u flat stake
+  roi: number;           // profit_units / total, 0..1 (can be negative)
+  avg_odds: number;      // mean fair odds across the month's graded picks
+  /** Month rendered for display, e.g. "July 2026". Computed here so every
+   *  consumer formats it identically. */
+  label: string;
 }
 
 /**
@@ -142,27 +148,40 @@ export interface MonthlyPoint {
  */
 export function computeMonthlySeries(picks: Pick[]): MonthlyPoint[] {
   const scored = picks.filter((p) => p.correct !== null && p.date);
-  const buckets: Record<string, { hits: number; total: number; profit: number }> = {};
+  const buckets: Record<string, {
+    hits: number; total: number; profit: number; odds_sum: number;
+  }> = {};
   for (const p of scored) {
     const month = (p.date || "").slice(0, 7);  // "YYYY-MM"
     if (!month) continue;
-    if (!buckets[month]) buckets[month] = { hits: 0, total: 0, profit: 0 };
-    buckets[month].total += 1;
+    if (!buckets[month]) buckets[month] = { hits: 0, total: 0, profit: 0, odds_sum: 0 };
+    const b = buckets[month];
+    b.total += 1;
+    b.odds_sum += p.fair_odds || 0;
     if (p.correct) {
-      buckets[month].hits += 1;
-      buckets[month].profit += (p.fair_odds || 1) - 1;
+      b.hits += 1;
+      b.profit += (p.fair_odds || 1) - 1;
     } else {
-      buckets[month].profit -= 1;
+      b.profit -= 1;
     }
   }
   return Object.entries(buckets)
-    .map(([month, b]) => ({
-      month,
-      hits: b.hits,
-      total: b.total,
-      hit_rate: b.total ? b.hits / b.total : 0,
-      profit_units: b.profit,
-    }))
+    .map(([month, b]) => {
+      const [y, m] = month.split("-");
+      const label = new Date(Number(y), Number(m) - 1, 1)
+        .toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+      return {
+        month,
+        hits: b.hits,
+        losses: b.total - b.hits,
+        total: b.total,
+        hit_rate: b.total ? b.hits / b.total : 0,
+        profit_units: b.profit,
+        roi: b.total ? b.profit / b.total : 0,
+        avg_odds: b.total ? b.odds_sum / b.total : 0,
+        label,
+      };
+    })
     .sort((a, b) => a.month.localeCompare(b.month));
 }
 
