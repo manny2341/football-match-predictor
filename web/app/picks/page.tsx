@@ -190,6 +190,34 @@ export default function PicksPage() {
   const picks: PersonalizedPick[] = personalizePicks(filteredRaw ?? [], prefs, n);
   const filtersActive = minConfidence > 0 || activeMarkets.length > 0 || activeLeagues.length > 0;
 
+  /**
+   * The soonest date we actually have picks for, and how many land on it.
+   *
+   * The date filter persists in localStorage, so a "Today" chosen last week is
+   * still applied on a day with no fixtures — and 4 Aug 2026 had zero across
+   * all 35 leagues. The page then rendered "Your leagues are between seasons,
+   * personalise your feed", which is a diagnosis it never made: the seasons
+   * started three days later, the pool held 25 picks, and changing settings
+   * would not have surfaced one of them. Naming the next matchday is both true
+   * and the thing the reader wants.
+   */
+  const nextFixture = useMemo(() => {
+    const now = Date.now();
+    const upcoming = (rawPicks ?? [])
+      .map((p) => (p.date ? new Date(p.date) : null))
+      .filter((d): d is Date => !!d && !isNaN(d.getTime()) && d.getTime() >= now - 6 * 3600_000)
+      .sort((a, b) => a.getTime() - b.getTime());
+    if (!upcoming.length) return null;
+    const first = upcoming[0];
+    const sameDay = upcoming.filter((d) => d.toDateString() === first.toDateString()).length;
+    return { date: first, count: sameDay };
+  }, [rawPicks]);
+
+  // The date window emptied the feed on its own — every other filter is off,
+  // and widening the window would bring picks back.
+  const emptiedByDateWindow =
+    picks.length === 0 && !filtersActive && dateFilter !== "all" && (rawPicks?.length ?? 0) > 0;
+
   // personalizePicks ALSO filters — by risk band, favourite leagues and
   // preferred markets from Settings — and it does so silently. That is how the
   // page could offer "Today (5)" and show one pick: four were removed by
@@ -469,7 +497,36 @@ export default function PicksPage() {
       {rawPicks == null ? (
         <PickListSkeleton count={5} />
       ) : picks.length === 0 ? (
-        filtersActive ? (
+        emptiedByDateWindow ? (
+          <div className="rounded-ds-lg border border-ds-border bg-ds-raised p-6 text-center">
+            <h3 className="text-ds-lg font-semibold text-ink-primary">
+              No fixtures {dateFilter === "today" ? "today" : dateFilter === "tomorrow" ? "tomorrow" : "this weekend"}
+            </h3>
+            <p className="mt-1.5 text-body-sm text-ink-secondary max-w-md mx-auto leading-relaxed">
+              {nextFixture ? (
+                <>
+                  Nothing is scheduled — the model is working normally. The next{" "}
+                  <b className="text-ink-primary tabular-nums">{nextFixture.count}</b>{" "}
+                  pick{nextFixture.count === 1 ? " lands" : "s land"} on{" "}
+                  <b className="text-ink-primary">
+                    {nextFixture.date.toLocaleDateString(undefined, {
+                      weekday: "long", day: "numeric", month: "long",
+                    })}
+                  </b>.
+                </>
+              ) : (
+                <>Nothing is scheduled in this window. The model is working normally.</>
+              )}
+            </p>
+            <button
+              type="button"
+              onClick={() => setDateFilter("all")}
+              className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-ds-md bg-ds-accent px-5 text-ds-sm font-semibold text-ds-accent-fg hover:brightness-[1.08] transition-[filter] duration-ds"
+            >
+              Show all {rawPicks?.length ?? 0} upcoming picks
+            </button>
+          </div>
+        ) : filtersActive ? (
           <EmptyState
             kind="picks"
             title="No picks match these filters"

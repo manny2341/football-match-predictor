@@ -448,6 +448,19 @@ export default function AccumulatorPage() {
             )}
           </div>
           <div className="flex flex-wrap gap-2 pt-1">
+            {/* The date window is the most common reason the builder comes up
+                empty, and it persists between visits — a "Today" picked last
+                week still applies on a day with no fixtures. The copy above
+                already says to widen it; this makes it one tap instead of
+                asking the reader to go and find the chip. */}
+            {dateFilter !== "all" && pool.length > filteredPool.length && (
+              <button
+                onClick={() => setDateFilter("all")}
+                className="text-caption bg-gradient-brand text-white font-semibold px-3 py-1.5 rounded-md shadow-glow-brand hover:brightness-110"
+              >
+                Show all {pool.length} picks
+              </button>
+            )}
             {numLegs > 2 && (
               <button
                 onClick={() => setNumLegs(Math.max(2, numLegs - 2))}
