@@ -922,6 +922,80 @@ def slips_for(email: str, limit: int = 50) -> list[dict]:
     return out
 
 
+def match_score(match_date: str, league: str, home: str, away: str) -> tuple[int, int] | None:
+    """Final score for a match, independent of which market was picked.
+
+    Slip legs used to be graded by joining picks_history on pick_label, which
+    only works if the exact market in the slip was ALSO published as a daily
+    pick. It usually isn't: slips are built from /picks/pool (every viable
+    market per match) while picks_history stores the narrower published slate.
+    So a slip could hold "Halmstad v Sirius BTTS_Y" while the table held the
+    same match under "12" and "O1.5", already graded 0-2 — and the leg stayed
+    ungraded forever. 11 saved slips, every leg unresolved, none settled.
+
+    A score is a property of the match, not of the market, so it is looked up
+    per match here and each leg's own label is evaluated against it.
+    """
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT actual_h, actual_a FROM picks_history "
+            "WHERE match_date = ? AND league = ? AND home = ? AND away = ? "
+            "AND actual_h IS NOT NULL AND actual_a IS NOT NULL LIMIT 1",
+            (str(match_date)[:10], league, home, away),
+        ).fetchone()
+    d = (row._d if (row is not None and IS_POSTGRES) else (dict(row) if row else None))
+    if d and d.get("actual_h") is not None and d.get("actual_a") is not None:
+        return int(d["actual_h"]), int(d["actual_a"])
+    # Not in picks_history at all. Slips are built from the pool, so a leg can
+    # be a match we never published a pick on — Lanus v Instituto had no row of
+    # any kind. Fall back to the league results CSV, the same source the daily
+    # backfill grades from, so those legs can still settle.
+    return _score_from_csv(str(match_date)[:10], league, home, away)
+
+
+def _score_from_csv(match_date: str, league: str, home: str, away: str) -> tuple[int, int] | None:
+    """Final score from the league's results CSV. Returns None if the file is
+    missing, the match isn't in it yet, or it hasn't been played."""
+    try:
+        import pandas as pd
+        from nigeria.refresh import _latest_csv_for_league, _team_matches
+    except Exception:
+        return None
+    path = _latest_csv_for_league(league)
+    if path is None or not path.exists():
+        return None
+    try:
+        df = pd.read_csv(path, encoding="latin-1")
+    except Exception:
+        return None
+    if "HG" in df.columns and "HomeTeam" not in df.columns:
+        df = df.rename(columns={"Home": "HomeTeam", "Away": "AwayTeam",
+                                "HG": "FTHG", "AG": "FTAG", "Res": "FTR"})
+    if not {"HomeTeam", "AwayTeam", "FTHG", "FTAG", "Date"}.issubset(df.columns):
+        return None
+    df["Date"] = pd.to_datetime(df["Date"], dayfirst=True, errors="coerce")
+    target = pd.to_datetime(match_date, errors="coerce")
+    if pd.isna(target):
+        return None
+    hit = df[(df["Date"].dt.date == target.date())
+             & (df["HomeTeam"].apply(lambda x: _team_matches(x, home)))
+             & (df["AwayTeam"].apply(lambda x: _team_matches(x, away)))]
+    if hit.empty:
+        return None
+    row = hit.iloc[0]
+    if pd.isna(row["FTHG"]) or pd.isna(row["FTAG"]):
+        return None
+    return int(row["FTHG"]), int(row["FTAG"])
+
+
+def grade_leg(pick_label: str, home: int, away: int) -> int | None:
+    """1 hit, 0 miss, None push. Delegates to the single market grader in
+    nigeria.refresh so slips and daily picks can never disagree about what a
+    label means. Imported lazily — refresh imports this module."""
+    from nigeria.refresh import _decide_correct
+    return _decide_correct(pick_label, home, away)
+
+
 def settle_slips() -> dict:
     """Resolve slips whose every leg has a graded result.
 
@@ -946,21 +1020,34 @@ def settle_slips() -> dict:
         except Exception:
             continue
         results = []
-        with get_conn() as c:
-            for lg in legs:
-                row = c.execute(
-                    "SELECT correct FROM picks_history WHERE match_date = ? AND league = ? "
-                    "AND home = ? AND away = ? AND pick_label = ?",
-                    (str(lg.get("match_date"))[:10], lg.get("league"),
-                     lg.get("home"), lg.get("away"), lg.get("pick_label")),
-                ).fetchone()
-                d = (row._d if (row is not None and IS_POSTGRES) else (dict(row) if row else None))
-                results.append(None if d is None else d.get("correct"))
+        for lg in legs:
+            score = match_score(
+                str(lg.get("match_date"))[:10], lg.get("league"),
+                lg.get("home"), lg.get("away"),
+            )
+            if score is None:
+                results.append("unknown")
+                continue
+            results.append(grade_leg(str(lg.get("pick_label") or ""), score[0], score[1]))
 
-        if any(x is None for x in results):
-            still_open += 1
+        # A confirmed losing leg settles the slip immediately — an accumulator
+        # is dead the moment any leg misses, whatever the others do. The old
+        # rule waited for EVERY leg to grade before deciding anything, so a
+        # slip already lost on Sunday sat "Open" until its last leg happened to
+        # be published and graded, which for pool-built legs might be never.
+        if any(x == 0 for x in results):
+            outcome = 0
+        elif any(x == "unknown" for x in results):
+            still_open += 1        # still winning so far, but not home yet
             continue
-        outcome = 1 if all(x == 1 for x in results) else 0
+        else:
+            decided = [x for x in results if x is not None]  # None = push
+            # Every leg pushed: nothing was risked, so there is no outcome to
+            # report. Leave it open rather than invent a win.
+            if not decided:
+                still_open += 1
+                continue
+            outcome = 1
         with get_conn() as c:
             c.execute(
                 "UPDATE accumulator_slips SET won = ?, settled_at = ? WHERE id = ?",

@@ -1888,30 +1888,50 @@ def save_slip(request: Request, body: SlipIn) -> dict:
 @limiter.limit("60/minute")
 def list_slips(request: Request, email: str, limit: int = 50) -> dict:
     """A user's slips with their outcome. `won` is null while any leg is open."""
-    from nigeria.db import slips_for, slip_health, get_conn, IS_POSTGRES
+    from nigeria.db import slips_for, slip_health, match_score, grade_leg
     slips = slips_for(email, max(1, min(limit, 200)))
 
-    # Attach each leg's outcome. settle_slips() already looks these up to
-    # decide the slip but keeps only the verdict, so a lost slip could not say
-    # WHICH leg lost it — with three legs across three countries that is the
-    # first thing a reader wants. Resolved on read rather than duplicated into
-    # the slip row, so a regrade (as happened with Draw No Bet) is reflected
-    # here without a migration.
-    with get_conn() as c:
-        for sl in slips:
-            for lg in sl.get("legs", []):
-                row = c.execute(
-                    "SELECT correct, actual_h, actual_a, pick_team FROM picks_history "
-                    "WHERE match_date = ? AND league = ? AND home = ? AND away = ? "
-                    "AND pick_label = ?",
-                    (str(lg.get("match_date"))[:10], lg.get("league"),
-                     lg.get("home"), lg.get("away"), lg.get("pick_label")),
-                ).fetchone()
-                d = (row._d if (row is not None and IS_POSTGRES) else (dict(row) if row else None))
-                lg["correct"] = None if d is None else d.get("correct")
-                lg["actual_h"] = None if d is None else d.get("actual_h")
-                lg["actual_a"] = None if d is None else d.get("actual_a")
-                lg["pick_team"] = (d or {}).get("pick_team") or lg.get("pick_team")
+    # Attach each leg's outcome. settle_slips() decides the slip but keeps only
+    # the verdict, so a lost slip could not say WHICH leg lost it — with three
+    # legs across three countries that is the first thing a reader wants.
+    # Resolved on read rather than duplicated into the slip row, so a regrade
+    # (as happened with Draw No Bet) is reflected without a migration.
+    #
+    # Graded from the match score, NOT by joining on pick_label. The label join
+    # only resolved when the slip's exact market was also a published daily
+    # pick, which it rarely is — slips come from the wider pool. Every leg of
+    # all 11 saved slips read as ungraded because of it.
+    for sl in slips:
+        for lg in sl.get("legs", []):
+            score = match_score(str(lg.get("match_date"))[:10], lg.get("league"),
+                                lg.get("home"), lg.get("away"))
+            if score is None:
+                lg["correct"] = lg["actual_h"] = lg["actual_a"] = None
+                continue
+            lg["actual_h"], lg["actual_a"] = score
+            # None here means a push (DNB draw, exact Asian line) — stake back,
+            # which is neither a tick nor a cross.
+            lg["correct"] = grade_leg(str(lg.get("pick_label") or ""), score[0], score[1])
+
+        # Derive the verdict from the legs we just resolved rather than trusting
+        # the stored column. settle_slips() only writes it on the daily refresh,
+        # so a slip decided this afternoon would read "Open" until tomorrow;
+        # the stored value is a cache, these legs are the evidence. Same rule as
+        # settle_slips: one lost leg loses the slip immediately, a win needs
+        # every leg in, and a push is neither.
+        outcomes = [lg.get("correct") for lg in sl.get("legs", [])]
+        unresolved = any(
+            o is None and lg.get("actual_h") is None
+            for o, lg in zip(outcomes, sl.get("legs", []))
+        )
+        if any(o == 0 for o in outcomes):
+            sl["won"] = 0
+        elif unresolved:
+            sl["won"] = None
+        else:
+            decided = [o for o in outcomes if o is not None]
+            sl["won"] = 1 if decided else None
+
     settled = [s for s in slips if s.get("won") is not None]
     hits = sum(1 for s in settled if s["won"])
     return {
