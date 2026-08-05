@@ -23,6 +23,8 @@ from __future__ import annotations
 
 import os
 import sys
+import threading
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 
@@ -1809,6 +1811,43 @@ def admin_pick_health(x_admin_token: str = Header(default="")) -> dict:
     }
 
 
+_TOP5_LOCK = threading.Lock()
+_TOP5_MAX_AGE_SEC = 26 * 3600      # a nightly cron plus slack
+_TOP5_REBUILDING = False
+
+
+def _maybe_rebuild_top5(report: dict) -> None:
+    """Kick off a background rebuild when the report is older than a day."""
+    global _TOP5_REBUILDING
+    try:
+        gen = report.get("generated_at")
+        if not gen:
+            return
+        age = (datetime.now(timezone.utc)
+               - datetime.fromisoformat(str(gen))).total_seconds()
+    except Exception:
+        return
+    if age < _TOP5_MAX_AGE_SEC:
+        return
+    with _TOP5_LOCK:
+        if _TOP5_REBUILDING:
+            return
+        _TOP5_REBUILDING = True
+
+    def _run() -> None:
+        global _TOP5_REBUILDING
+        try:
+            from club.top5_daily import build_report
+            build_report(days=30, top=5)
+            print("→ Top 5 daily report rebuilt (was stale)")
+        except Exception as e:
+            print(f"! Top 5 rebuild failed ({e}) — serving the previous window")
+        finally:
+            _TOP5_REBUILDING = False
+
+    threading.Thread(target=_run, daemon=True).start()
+
+
 @app.get("/picks/top5-daily")
 @limiter.limit("60/minute")
 def top5_daily(request: Request) -> dict:
@@ -1828,9 +1867,20 @@ def top5_daily(request: Request) -> dict:
     if not path.exists():
         raise HTTPException(404, detail="report not generated yet")
     try:
-        return _json.loads(path.read_text())
+        report = _json.loads(path.read_text())
     except Exception as e:
         raise HTTPException(500, detail=f"could not read report: {e}")
+    # This file is committed, and Railway resets the container filesystem on
+    # every deploy — so a deploy silently reverts the report to whatever was in
+    # git, undoing the nightly rebuild. Eight deploys in a day left the panel
+    # showing a window that had closed three days earlier.
+    #
+    # Rebuilding takes ~22s (a model per league), so it happens on a background
+    # thread: this request still answers instantly with the current report,
+    # which states its own age, and the next reader gets the fresh one. Guarded
+    # so only one rebuild can be in flight.
+    _maybe_rebuild_top5(report)
+    return report
 
 
 # ---------------------------------------------------------------------------
