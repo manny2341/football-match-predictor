@@ -1888,7 +1888,7 @@ def save_slip(request: Request, body: SlipIn) -> dict:
 @limiter.limit("60/minute")
 def list_slips(request: Request, email: str, limit: int = 50) -> dict:
     """A user's slips with their outcome. `won` is null while any leg is open."""
-    from nigeria.db import slips_for, slip_health, match_score, grade_leg
+    from nigeria.db import slips_for, match_score, grade_leg
     slips = slips_for(email, max(1, min(limit, 200)))
 
     # Attach each leg's outcome. settle_slips() decides the slip but keeps only
@@ -1941,5 +1941,14 @@ def list_slips(request: Request, email: str, limit: int = 50) -> dict:
         "won": hits,
         # Never a rate over an empty sample.
         "hit_rate": (hits / len(settled)) if settled else None,
-        "totals": slip_health(),
+        # Counted from the same verdicts the rows above show, NOT from
+        # slip_health(), which reads the stored `won` column that only the
+        # daily refresh writes. Sourcing the tiles and the table differently
+        # is how a table of settled slips sat under a "SETTLED 0" headline.
+        "totals": {
+            "total": len(slips),
+            "settled": len(settled),
+            "won": hits,
+            "open": len(slips) - len(settled),
+        },
     }
