@@ -860,6 +860,35 @@ def fetch_new_league_fixtures(code: str) -> Path | None:
 
     out_path = league_data_dir(code, ROOT) / "fixtures.csv"
     out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    # MERGE rather than overwrite. This bundle is a very short rolling window —
+    # it held 117 rows across 14 countries one day and 3 Argentine rows the
+    # next — so a straight overwrite deletes good future fixtures every time
+    # the window happens to be thin, which is most days. Accumulating instead
+    # means each run can only add.
+    #
+    # Rows already kicked off are dropped on the way out: without that the file
+    # grows without bound and feeds played matches back into the upcoming pool.
+    if out_path.exists():
+        try:
+            prev = pd.read_csv(out_path)
+            prev["Date"] = pd.to_datetime(prev["Date"], errors="coerce", utc=True)
+            prev = prev.dropna(subset=["Date"])
+            merged = pd.concat([prev, out_df.assign(
+                Date=pd.to_datetime(out_df["Date"], utc=True))], ignore_index=True)
+            # Keep the freshest copy of a fixture — later rows carry newer odds.
+            out_df = (merged.drop_duplicates(subset=["Date", "HomeTeam", "AwayTeam"],
+                                             keep="last")
+                            .sort_values("Date"))
+        except Exception as e:
+            print(f"  · {code}: couldn't merge previous fixtures ({e}) — writing fresh")
+
+    out_df["Date"] = pd.to_datetime(out_df["Date"], errors="coerce", utc=True)
+    out_df = out_df.dropna(subset=["Date"])
+    out_df = out_df[out_df["Date"] >= pd.Timestamp.utcnow().normalize()]
+    if out_df.empty:
+        print(f"  · {code}: nothing upcoming after merge — leaving file untouched")
+        return None
     out_df.to_csv(out_path, index=False)
     date_range = f"{out_df['Date'].min().date()} → {out_df['Date'].max().date()}"
     print(f"  → {info['flag']} {info['name']}: saved {out_path.relative_to(ROOT)} "
