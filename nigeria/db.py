@@ -922,6 +922,59 @@ def slips_for(email: str, limit: int = 50) -> list[dict]:
     return out
 
 
+def match_scores(
+    keys: "list[tuple[str, str, str, str]]",
+) -> "dict[tuple[str, str, str, str], tuple[int, int]]":
+    """Final scores for many matches in ONE query.
+
+    match_score() opens its own connection per call, which is fine for a single
+    lookup and wrong inside a loop: rendering 11 saved slips of 3 legs issued 33
+    connections and 33 queries for a page, and every leg that missed the table
+    then re-parsed an 840KB results CSV. This resolves the whole page in one
+    round trip.
+
+    Over-fetches slightly — it filters on the distinct dates and leagues rather
+    than exact tuples, so it stays on the (match_date, ...) index prefix and
+    portable across SQLite and Postgres — then matches exactly in memory.
+
+    Returns only the matches it could resolve; callers treat a missing key as
+    "no result yet", exactly as they treat None from match_score().
+    """
+    norm = [(str(d)[:10], lg, h, a) for d, lg, h, a in keys]
+    uniq = list(dict.fromkeys(norm))
+    if not uniq:
+        return {}
+
+    dates = list(dict.fromkeys(k[0] for k in uniq))
+    leagues = list(dict.fromkeys(k[1] for k in uniq))
+    ph_d = ",".join(["?"] * len(dates))
+    ph_l = ",".join(["?"] * len(leagues))
+
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT match_date, league, home, away, actual_h, actual_a "
+            f"FROM picks_history WHERE match_date IN ({ph_d}) AND league IN ({ph_l}) "
+            "AND actual_h IS NOT NULL AND actual_a IS NOT NULL",
+            tuple(dates) + tuple(leagues),
+        ).fetchall()
+    rows = [(r._d if IS_POSTGRES else dict(r)) for r in rows]
+
+    out: dict = {}
+    for r in rows:
+        k = (str(r["match_date"])[:10], r["league"], r["home"], r["away"])
+        if k not in out:
+            out[k] = (int(r["actual_h"]), int(r["actual_a"]))
+
+    # Anything the table doesn't know about falls back to the league results
+    # CSV — now parsed at most once per league thanks to _load_results_df.
+    for k in uniq:
+        if k not in out:
+            hit = _score_from_csv(*k)
+            if hit is not None:
+                out[k] = hit
+    return out
+
+
 def match_score(match_date: str, league: str, home: str, away: str) -> tuple[int, int] | None:
     """Final score for a match, independent of which market was picked.
 
@@ -953,6 +1006,38 @@ def match_score(match_date: str, league: str, home: str, away: str) -> tuple[int
     return _score_from_csv(str(match_date)[:10], league, home, away)
 
 
+# Parsed results CSVs, keyed by path and invalidated on mtime. These files are
+# 400-840KB and 3-6k rows; re-reading one per slip leg meant a single page of
+# 11 slips could parse the same file a dozen times. The daily refresh rewrites
+# them, so mtime is the correct invalidation signal.
+_RESULTS_CSV_CACHE: dict[str, tuple[float, object]] = {}
+
+
+def _load_results_df(path):
+    """Parsed, column-normalised results frame for a league, cached by mtime."""
+    import pandas as pd
+    key = str(path)
+    try:
+        mtime = path.stat().st_mtime
+    except OSError:
+        return None
+    hit = _RESULTS_CSV_CACHE.get(key)
+    if hit is not None and hit[0] == mtime:
+        return hit[1]
+    try:
+        df = pd.read_csv(path, encoding="latin-1")
+    except Exception:
+        return None
+    if "HG" in df.columns and "HomeTeam" not in df.columns:
+        df = df.rename(columns={"Home": "HomeTeam", "Away": "AwayTeam",
+                                "HG": "FTHG", "AG": "FTAG", "Res": "FTR"})
+    if not {"HomeTeam", "AwayTeam", "FTHG", "FTAG", "Date"}.issubset(df.columns):
+        return None
+    df["Date"] = pd.to_datetime(df["Date"], dayfirst=True, errors="coerce")
+    _RESULTS_CSV_CACHE[key] = (mtime, df)
+    return df
+
+
 def _score_from_csv(match_date: str, league: str, home: str, away: str) -> tuple[int, int] | None:
     """Final score from the league's results CSV. Returns None if the file is
     missing, the match isn't in it yet, or it hasn't been played."""
@@ -964,16 +1049,9 @@ def _score_from_csv(match_date: str, league: str, home: str, away: str) -> tuple
     path = _latest_csv_for_league(league)
     if path is None or not path.exists():
         return None
-    try:
-        df = pd.read_csv(path, encoding="latin-1")
-    except Exception:
+    df = _load_results_df(path)
+    if df is None:
         return None
-    if "HG" in df.columns and "HomeTeam" not in df.columns:
-        df = df.rename(columns={"Home": "HomeTeam", "Away": "AwayTeam",
-                                "HG": "FTHG", "AG": "FTAG", "Res": "FTR"})
-    if not {"HomeTeam", "AwayTeam", "FTHG", "FTAG", "Date"}.issubset(df.columns):
-        return None
-    df["Date"] = pd.to_datetime(df["Date"], dayfirst=True, errors="coerce")
     target = pd.to_datetime(match_date, errors="coerce")
     if pd.isna(target):
         return None
@@ -1013,6 +1091,18 @@ def settle_slips() -> dict:
     if not rows:
         return {"settled": 0, "open": 0, "won": 0}
 
+    # Resolve every leg of every open slip in one query rather than one per
+    # leg. Parsing the legs twice is far cheaper than the round trips it saves.
+    all_keys: list[tuple[str, str, str, str]] = []
+    for r in rows:
+        try:
+            for lg in _json.loads(r["legs"]):
+                all_keys.append((str(lg.get("match_date"))[:10], lg.get("league"),
+                                 lg.get("home"), lg.get("away")))
+        except Exception:
+            continue
+    scores = match_scores(all_keys)
+
     settled = won_n = still_open = 0
     for r in rows:
         try:
@@ -1021,10 +1111,8 @@ def settle_slips() -> dict:
             continue
         results = []
         for lg in legs:
-            score = match_score(
-                str(lg.get("match_date"))[:10], lg.get("league"),
-                lg.get("home"), lg.get("away"),
-            )
+            score = scores.get((str(lg.get("match_date"))[:10], lg.get("league"),
+                                lg.get("home"), lg.get("away")))
             if score is None:
                 results.append("unknown")
                 continue

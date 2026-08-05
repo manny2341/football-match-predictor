@@ -1938,7 +1938,7 @@ def save_slip(request: Request, body: SlipIn) -> dict:
 @limiter.limit("60/minute")
 def list_slips(request: Request, email: str, limit: int = 50) -> dict:
     """A user's slips with their outcome. `won` is null while any leg is open."""
-    from nigeria.db import slips_for, match_score, grade_leg
+    from nigeria.db import slips_for, match_scores, grade_leg
     slips = slips_for(email, max(1, min(limit, 200)))
 
     # Attach each leg's outcome. settle_slips() decides the slip but keeps only
@@ -1951,10 +1951,19 @@ def list_slips(request: Request, email: str, limit: int = 50) -> dict:
     # only resolved when the slip's exact market was also a published daily
     # pick, which it rarely is — slips come from the wider pool. Every leg of
     # all 11 saved slips read as ungraded because of it.
+    # One query for every leg on the page. This was a per-leg lookup, each
+    # opening its own connection: 11 slips of 3 legs meant 33 round trips to
+    # render one list, and any leg missing from picks_history additionally
+    # re-parsed an 840KB results CSV.
+    scores = match_scores([
+        (str(lg.get("match_date"))[:10], lg.get("league"), lg.get("home"), lg.get("away"))
+        for sl in slips for lg in sl.get("legs", [])
+    ])
+
     for sl in slips:
         for lg in sl.get("legs", []):
-            score = match_score(str(lg.get("match_date"))[:10], lg.get("league"),
-                                lg.get("home"), lg.get("away"))
+            score = scores.get((str(lg.get("match_date"))[:10], lg.get("league"),
+                                lg.get("home"), lg.get("away")))
             if score is None:
                 lg["correct"] = lg["actual_h"] = lg["actual_a"] = None
                 continue
