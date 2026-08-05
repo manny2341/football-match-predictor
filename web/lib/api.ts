@@ -11,10 +11,27 @@
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
-/** Global confidence band for surfaced picks. Anything below 45% is treated
- *  as too risky to recommend; anything above 90% is over-confident and gets
- *  dropped so the product doesn't oversell certainty. Applied centrally in
- *  api.picks() so every consumer respects the same band. */
+/**
+ * Global confidence band for surfaced picks. Applied centrally in api.picks()
+ * and api.picksPool() so every consumer respects the same band.
+ *
+ * Below 45% is too risky to recommend. The upper bound is 99%, not 90%: it was
+ * raised deliberately in da52c9a ("surface banker picks") because 0.90 was
+ * cutting the model's strongest selections. The comment here kept saying 90%
+ * for months afterwards, which is the kind of disagreement that gets "fixed"
+ * in the wrong direction by whoever reads it next — on a recent pool, 8 of 47
+ * picks sat between 0.90 and 0.99, including Real Madrid v Malaga at 0.963.
+ * Restoring 0.90 would delete exactly the picks the change existed to surface.
+ *
+ * The upper bound is close to a no-op by design: its only job is to catch a
+ * degenerate ~1.0 probability, not to second-guess a confident model.
+ *
+ * NOTE ON ORDERING: this runs client-side, AFTER the server has already capped
+ * the response to the caller's tier. So it can only ever shrink a paid slate —
+ * a Diamond member asking for 25 would receive fewer if any were out of band.
+ * Nothing is currently dropped (a recent pool ranged 0.518-0.934), but if the
+ * band is ever tightened, move it server-side ahead of the tier cap first.
+ */
 export const CONFIDENCE_MIN = 0.45;
 export const CONFIDENCE_MAX = 0.99;
 
@@ -501,10 +518,11 @@ export const api = {
                        picks: raw,
                      } as PicksEnvelope
                    : raw as PicksEnvelope;
-                 // Global confidence band — drop picks that are too risky
-                 // (< 45%) or over-confident (> 90%). Applies once here so
-                 // every downstream consumer (picks list, accumulator, dream
-                 // payout builder, banker surfacing) respects the same rule.
+                 // Global confidence band — drop picks below CONFIDENCE_MIN
+                 // (45%, too risky to recommend) or above CONFIDENCE_MAX (99%,
+                 // a degenerate near-certainty). Applies once here so every
+                 // downstream consumer (picks list, accumulator, dream payout
+                 // builder, banker surfacing) respects the same rule.
                  envelope.picks = envelope.picks.filter(
                    (p) => p.pick_prob >= CONFIDENCE_MIN && p.pick_prob <= CONFIDENCE_MAX,
                  );
