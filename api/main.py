@@ -612,10 +612,11 @@ def picks_history(n: int = 100, graded_only: bool = True) -> dict:
     The Track Record page reads both: this first, backtest as the fallback
     while live history is still filling up.
     """
-    rows = all_picks()
-    if graded_only:
-        rows = [r for r in rows if r.get("correct") is not None]
-    rows = rows[: max(1, min(n, 500))]
+    # Filtered and capped in SQL. This read the whole table and sliced in
+    # Python, so `n` never reached the query and the cost grew with every pick
+    # ever published.
+    from nigeria.db import recent_picks
+    rows = recent_picks(limit=max(1, min(n, 500)), graded_only=graded_only)
 
     picks = []
     for r in rows:
@@ -774,7 +775,9 @@ def leaderboard() -> dict:
     Merged so as picks_history grows, live picks take precedence and
     backtest numbers get pushed down but never disappear.
     """
-    live_rows = [p for p in all_picks() if p.get("correct") is not None]
+    # Whole-table by nature — the leaderboard aggregates every settled pick —
+    # but the filter belongs in SQL rather than discarding half the rows here.
+    live_rows = all_picks(graded_only=True)
 
     # Pull backtest results — same recipe as /picks?mode=backtest but
     # widened to 60 days + up to 30 picks/league so under-served leagues

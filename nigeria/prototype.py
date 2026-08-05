@@ -503,7 +503,7 @@ def page_leaderboard():
     prototype_banner()
     st.title("🏆 Leaderboard — hit rate per league")
 
-    picks = [p for p in all_picks() if p.get("correct") is not None]
+    picks = all_picks(graded_only=True)
     if not picks:
         st.info("No scored picks yet — run `python -m nigeria.seed_leaderboard`.")
         return

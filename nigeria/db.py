@@ -798,11 +798,43 @@ def record_pick(*, match_date: str, league: str, home: str, away: str,
             )
 
 
-def all_picks() -> list[dict]:
+def all_picks(graded_only: bool = False) -> list[dict]:
+    """Every stored pick, newest first.
+
+    Genuinely whole-table: the leaderboard aggregates across all settled picks,
+    so it cannot be paged. `graded_only` pushes that filter into SQL rather
+    than fetching everything and discarding half in Python.
+
+    For anything that shows a *page* of picks, use recent_picks() — this
+    function's cost grows with the table forever.
+    """
     ensure_schema()
+    where = "WHERE correct IS NOT NULL " if graded_only else ""
     with get_conn() as c:
         rows = c.execute(
-            "SELECT * FROM picks_history ORDER BY match_date DESC"
+            f"SELECT * FROM picks_history {where}ORDER BY match_date DESC, id DESC"
+        ).fetchall()
+        return [(r._d if IS_POSTGRES else dict(r)) for r in rows]
+
+
+def recent_picks(limit: int = 100, graded_only: bool = True) -> list[dict]:
+    """The most recent `limit` picks, filtered and capped in SQL.
+
+    /picks/history?n=10 used to call all_picks(), load the entire table, filter
+    it in Python and then slice to ten. At 124 rows that is invisible; at
+    100,000 it reads 100,000 rows to return ten, and the cost grows with every
+    pick ever published. The `n` the caller asked for never reached the query.
+
+    Ordered by (match_date, id) so the ordering is total — match_date alone
+    ties freely, which makes any LIMIT non-deterministic.
+    """
+    ensure_schema()
+    where = "WHERE correct IS NOT NULL " if graded_only else ""
+    with get_conn() as c:
+        rows = c.execute(
+            f"SELECT * FROM picks_history {where}"
+            "ORDER BY match_date DESC, id DESC LIMIT ?",
+            (max(1, int(limit)),),
         ).fetchall()
         return [(r._d if IS_POSTGRES else dict(r)) for r in rows]
 
