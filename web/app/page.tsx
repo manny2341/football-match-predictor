@@ -97,6 +97,11 @@ export default function Home() {
   const [heroPick, setHeroPick] = useState<Pick | undefined>(undefined);
   const [signup, setSignup] = useState<{ code?: string; error?: string }>({});
   const [leagueCount, setLeagueCount] = useState<number>(SUPPORTED_LEAGUES);
+  // Whether the last-matchday fetch actually failed. Without this an empty
+  // list is rendered as "no graded picks", which is a claim about the record
+  // rather than about the request — and the record is the one thing this
+  // section exists to be honest about.
+  const [historyFailed, setHistoryFailed] = useState(false);
   // Entitlement comes from /me with retry, not from the /picks envelope. The
   // envelope degrades to "waitlist" whenever the API is cold, which is exactly
   // when a paying member would be shown the free tier's allowance.
@@ -127,8 +132,11 @@ export default function Home() {
       .catch(() => setHeroPick(undefined));
     // "Last matchday": settled picks only, same rule as everywhere else.
     api.picksHistory({ n: 10 })
-      .then((r) => setPicks(r.picks.filter((x) => x.correct !== null)))
-      .catch(() => setPicks([]));
+      .then((r) => {
+        setHistoryFailed(!!r.unavailable);
+        setPicks(r.picks.filter((x) => x.correct !== null));
+      })
+      .catch(() => { setHistoryFailed(true); setPicks([]); });
   }, [sessionLoading, user?.email]);
 
   // League count comes from the same endpoint the rest of the site uses, so
@@ -672,11 +680,22 @@ export default function Home() {
           {picks == null ? (
             <PickListSkeleton count={5} />
           ) : picks.length === 0 ? (
-            <EmptyState
-              kind="picks"
-              title="No picks to show"
-              subtitle="No graded picks to show right now — check back after the next matchday."
-            />
+            /* Two different states that look identical if you conflate them:
+               a record with nothing graded yet, and a request that failed.
+               Only the first is a statement about the model. */
+            historyFailed ? (
+              <EmptyState
+                kind="picks"
+                title="Couldn't load the last matchday"
+                subtitle="The results couldn't be fetched just now — this isn't an empty record. The model may be waking up; it usually clears in under a minute."
+              />
+            ) : (
+              <EmptyState
+                kind="picks"
+                title="No picks to show"
+                subtitle="No graded picks to show right now — check back after the next matchday."
+              />
+            )
           ) : (
             /* Results land one at a time, newest first — the model reporting
                back after the whistle. The summary pill arrives first, the way
