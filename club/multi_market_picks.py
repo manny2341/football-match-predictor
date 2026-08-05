@@ -15,6 +15,8 @@ The result: instead of 10 "Team X to win" picks, users see a mix of
 from __future__ import annotations
 
 import argparse
+import os
+import time
 from pathlib import Path
 
 import numpy as np
@@ -484,6 +486,92 @@ def _date_proximity_boost(match_date) -> float:
 # ---------------------------------------------------------------------------
 # Main ranking
 # ---------------------------------------------------------------------------
+# In-process TTL cache for the candidate set, mirroring club/top_picks.py.
+#
+# Building candidates means running predict_match over every fixture in the
+# pool and extracting every market from each — measured at 15s warm and up to
+# 55s under load on Railway, on EVERY request, because this path had no cache
+# while rank_diverse_pool beside it did. Any client timeout short enough to be
+# usable was therefore guaranteed to fire, which is what sent the web app to
+# its stale bundled snapshot and put already-played fixtures under "Upcoming
+# Picks".
+#
+# Keyed on mode alone: `n` and `min_edge` only affect the cheap filter/cap
+# stage below, so one computation serves every caller regardless of how many
+# picks they asked for. Busted by invalidate_multi_market_cache() from
+# /admin/refresh, same as the other cache.
+_MM_CACHE: dict[str, tuple[float, list[dict]]] = {}
+_MM_TTL_SEC = int(os.environ.get("PICKS_CACHE_TTL_SEC", "1800"))
+
+
+def invalidate_multi_market_cache() -> None:
+    """Drop cached candidates so the next request recomputes."""
+    _MM_CACHE.clear()
+
+
+def _rank_from_candidates(all_candidates: list[dict], n: int,
+                          min_edge: float) -> list[dict]:
+    """Filter, diversify and cap a candidate set. Cheap — no model calls,
+    so it runs per request while the candidates themselves are cached."""
+    def market_family(m: str, label: str = "") -> str:
+        if m.startswith("Over/Under"):   return "totals"
+        if m.startswith("Corners O/U"):  return "corners"
+        if m.startswith("Cards O/U"):    return "cards"
+        if m == "Double Chance":         return "dc"
+        if m == "1X2":                   return "1x2"
+        if m == "BTTS":                  return "btts"
+        if m == "Correct Score":         return "cs"
+        # Draw No Bet is the same directional view as the 1X2 win — fold it in
+        # so one match can't fill the pick list with three flavours of "Team X".
+        if m == "Draw No Bet":           return "1x2"
+        # Asian Handicap ±0.5 is 1X2 (-0.5, must win) or Double Chance (+0.5,
+        # win-or-draw) in disguise — fold by the actual selection, not market
+        # name, so per-match diversity can't emit duplicate views.
+        if m == "Asian Handicap":        return "1x2" if "-0.5" in label else "dc"
+        if m == "Half-time result":      return "ht"
+        return m.lower()
+
+    # Market pool: model agrees with (or beats) the market on this selection
+    # (edge >= min_edge, default 0), ranked by the market-anchored probability —
+    # most-likely-first among picks the model endorses. Fallback pool: no market
+    # to price against (soft leagues) or the model actively dislikes the price —
+    # ranked by model confidence so the product always has picks to show.
+    def _in_market_pool(c: dict) -> bool:
+        return c["has_market"] and c["edge"] >= min_edge
+
+    value = [c for c in all_candidates if _in_market_pool(c)]
+    fallback = [c for c in all_candidates if not _in_market_pool(c)]
+    value.sort(key=lambda x: -x["value_score"])
+    fallback.sort(key=lambda x: -x["confidence"])
+
+    # Loosened from max(6, n // 2) → max(8, n // 2 + 2). With n=25 (Diamond
+    # cap) old formula gave 12 per league; new gives 14 so a big league week
+    # (all 5 EPL matches active) doesn't get chopped down.
+    per_league_cap = max(8, n // 2 + 2)
+    kept: list[dict] = []
+    match_family_used: dict[tuple, set] = {}
+    league_count: dict[str, int] = {}
+
+    def _consume(pool_list: list[dict]) -> None:
+        for c in pool_list:
+            if len(kept) >= n:
+                return
+            key = (c["league"], c["home"], c["away"])
+            fams = match_family_used.get(key, set())
+            fam = market_family(c["market"], c["pick_label"])
+            if fam in fams:
+                continue
+            if league_count.get(c["league"], 0) >= per_league_cap:
+                continue
+            kept.append(c)
+            fams.add(fam); match_family_used[key] = fams
+            league_count[c["league"]] = league_count.get(c["league"], 0) + 1
+
+    _consume(value)
+    _consume(fallback)
+    return kept
+
+
 def rank_multi_market(n: int = 10, mode: str = "backtest",
                       min_edge: float = MIN_EDGE) -> list[dict]:
     """Rank picks by **expected value against real bookmaker odds**, not by raw
@@ -497,6 +585,11 @@ def rank_multi_market(n: int = 10, mode: str = "backtest",
     confidence ranking and are appended after the value picks, flagged
     `has_market=False`.
     """
+    cached = _MM_CACHE.get(mode)
+    if cached and (time.time() - cached[0]) < _MM_TTL_SEC:
+        all_candidates = cached[1]
+        return _rank_from_candidates(all_candidates, n=n, min_edge=min_edge)
+
     pool = _pool_backtest() if mode == "backtest" else _pool_upcoming()
     if not pool:
         return []
@@ -576,63 +669,8 @@ def rank_multi_market(n: int = 10, mode: str = "backtest",
                 "reasons": _value_reasons(vf) + _market_reasons(mk, pred, home, away),
             })
 
-    def market_family(m: str, label: str = "") -> str:
-        if m.startswith("Over/Under"):   return "totals"
-        if m.startswith("Corners O/U"):  return "corners"
-        if m.startswith("Cards O/U"):    return "cards"
-        if m == "Double Chance":         return "dc"
-        if m == "1X2":                   return "1x2"
-        if m == "BTTS":                  return "btts"
-        if m == "Correct Score":         return "cs"
-        # Draw No Bet is the same directional view as the 1X2 win — fold it in
-        # so one match can't fill the pick list with three flavours of "Team X".
-        if m == "Draw No Bet":           return "1x2"
-        # Asian Handicap ±0.5 is 1X2 (-0.5, must win) or Double Chance (+0.5,
-        # win-or-draw) in disguise — fold by the actual selection, not market
-        # name, so per-match diversity can't emit duplicate views.
-        if m == "Asian Handicap":        return "1x2" if "-0.5" in label else "dc"
-        if m == "Half-time result":      return "ht"
-        return m.lower()
-
-    # Market pool: model agrees with (or beats) the market on this selection
-    # (edge >= min_edge, default 0), ranked by the market-anchored probability —
-    # most-likely-first among picks the model endorses. Fallback pool: no market
-    # to price against (soft leagues) or the model actively dislikes the price —
-    # ranked by model confidence so the product always has picks to show.
-    def _in_market_pool(c: dict) -> bool:
-        return c["has_market"] and c["edge"] >= min_edge
-
-    value = [c for c in all_candidates if _in_market_pool(c)]
-    fallback = [c for c in all_candidates if not _in_market_pool(c)]
-    value.sort(key=lambda x: -x["value_score"])
-    fallback.sort(key=lambda x: -x["confidence"])
-
-    # Loosened from max(6, n // 2) → max(8, n // 2 + 2). With n=25 (Diamond
-    # cap) old formula gave 12 per league; new gives 14 so a big league week
-    # (all 5 EPL matches active) doesn't get chopped down.
-    per_league_cap = max(8, n // 2 + 2)
-    kept: list[dict] = []
-    match_family_used: dict[tuple, set] = {}
-    league_count: dict[str, int] = {}
-
-    def _consume(pool_list: list[dict]) -> None:
-        for c in pool_list:
-            if len(kept) >= n:
-                return
-            key = (c["league"], c["home"], c["away"])
-            fams = match_family_used.get(key, set())
-            fam = market_family(c["market"], c["pick_label"])
-            if fam in fams:
-                continue
-            if league_count.get(c["league"], 0) >= per_league_cap:
-                continue
-            kept.append(c)
-            fams.add(fam); match_family_used[key] = fams
-            league_count[c["league"]] = league_count.get(c["league"], 0) + 1
-
-    _consume(value)
-    _consume(fallback)
-    return kept
+    _MM_CACHE[mode] = (time.time(), all_candidates)
+    return _rank_from_candidates(all_candidates, n=n, min_edge=min_edge)
 
 
 def _value_reasons(vf: dict) -> list[str]:

@@ -529,8 +529,9 @@ export default function TrackRecordPage() {
               How to verify (click)
             </summary>
             <pre className="mt-3 p-3 bg-bg-dark rounded overflow-auto text-[11px] leading-relaxed">
-{`# 1. Grab the picks JSON we publish once matches finish
-curl https://bankerai.ng/data/picks-upcoming.json -o picks.json
+{`# 1. Grab the same slate this page hashed, straight from the model
+curl "https://bankerai-production.up.railway.app/picks?mode=upcoming&n=25" \\
+  | python3 -c "import sys,json; json.dump(json.load(sys.stdin)['picks'], open('picks.json','w'))"
 
 # 2. Recompute the commitment hash (Python)
 python3 -c "

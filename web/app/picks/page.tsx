@@ -497,7 +497,30 @@ export default function PicksPage() {
       {rawPicks == null ? (
         <PickListSkeleton count={5} />
       ) : picks.length === 0 ? (
-        emptiedByDateWindow ? (
+        envelope?.unavailable ? (
+          /* An empty list because we could not reach the model is not the same
+             as an empty list because nobody is playing, and the reader cannot
+             tell them apart. Previously this case was papered over with a
+             bundled snapshot, which is how already-played July fixtures came
+             to sit under "Upcoming Picks". */
+          <div className="rounded-ds-lg border border-ds-warn/40 bg-ds-raised p-6 text-center">
+            <h3 className="text-ds-lg font-semibold text-ink-primary">
+              Couldn&apos;t reach the model
+            </h3>
+            <p className="mt-1.5 text-body-sm text-ink-secondary max-w-md mx-auto leading-relaxed">
+              Today&apos;s picks couldn&apos;t be loaded, so none are shown — rather than
+              showing you an old slate. The model may be waking up; this usually
+              clears in under a minute.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-ds-md bg-ds-accent px-5 text-ds-sm font-semibold text-ds-accent-fg hover:brightness-[1.08] transition-[filter] duration-ds"
+            >
+              Try again
+            </button>
+          </div>
+        ) : emptiedByDateWindow ? (
           <div className="rounded-ds-lg border border-ds-border bg-ds-raised p-6 text-center">
             <h3 className="text-ds-lg font-semibold text-ink-primary">
               No fixtures {dateFilter === "today" ? "today" : dateFilter === "tomorrow" ? "tomorrow" : "this weekend"}

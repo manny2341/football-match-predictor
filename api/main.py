@@ -1029,7 +1029,12 @@ def admin_refresh(
     # Bust the in-process picks cache so users see the freshly-computed
     # picks on their next request instead of a 30-min-stale snapshot.
     from club.top_picks import invalidate_picks_cache
+    from club.multi_market_picks import invalidate_multi_market_cache
     invalidate_picks_cache()
+    # /picks?mode=upcoming reads its own candidate cache. Missing it here meant
+    # a refresh could publish new fixtures while the main picks feed kept
+    # serving the previous window for up to the full TTL.
+    invalidate_multi_market_cache()
     result["cache_cleared"] = True
     return result
 

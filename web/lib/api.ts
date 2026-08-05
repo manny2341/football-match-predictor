@@ -318,6 +318,47 @@ export interface PicksEnvelope {
   asked:       number;   // what the client requested
   returned:    number;   // how many picks in .picks
   picks:       Pick[];
+  /** True when the model could not be reached. An empty list then means
+   *  "we don't know", not "no games" — the UI must say so rather than
+   *  present it as a quiet matchday. */
+  unavailable?: boolean;
+}
+
+/**
+ * Drop anything that has already kicked off.
+ *
+ * "Upcoming" has to mean upcoming whatever the source. A bundled snapshot of
+ * upcoming picks went stale and served 23 already-played July fixtures as
+ * today's slate — matches a reader could have staked on believing they had not
+ * started. Any cached or mirrored response can do the same, so the guarantee
+ * belongs here rather than at one call site.
+ *
+ * Dateless picks are kept: we cannot prove they are stale, and hiding a valid
+ * pick is its own failure.
+ */
+function dropKickedOff(picks: Pick[]): Pick[] {
+  const now = Date.now();
+  return picks.filter((p) => {
+    if (!p.date) return true;
+    const t = new Date(p.date).getTime();
+    return isNaN(t) || t >= now;
+  });
+}
+
+/** Fetch the API directly, with one retry on a shorter budget. Used where a
+ *  bundled fallback would be worse than an honest failure. */
+async function fetchApiOnly<T>(path: string): Promise<T | null> {
+  for (const ms of [15_000, 8_000]) {
+    try {
+      const r = await fetch(`${API_BASE}${path}`, {
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(ms),
+      });
+      if (r.ok) return (await r.json()) as T;
+    } catch { /* retry on the shorter budget */ }
+  }
+  return null;
 }
 
 export interface Leaderboard {
@@ -431,15 +472,25 @@ export const api = {
                  if (params.n)     q.set("n",     String(params.n));
                  if (params.edge)  q.set("edge",  String(params.edge));
                  if (params.email) q.set("email", params.email);
-                 const staticFile = params.mode === "upcoming"
-                   ? "/data/picks-upcoming.json"
-                   : "/data/picks-backtest.json";
-                 // Backend returns an envelope { tier, tier_limit, picks: [...] }.
-                 // Static fallback is a plain array — we wrap it into the same
-                 // envelope shape so callers have a consistent contract.
-                 const raw = await tryApiThenStatic<PicksEnvelope | Pick[]>(
-                   `/picks?${q.toString()}`, staticFile,
-                 );
+                 // Upcoming picks have NO bundled fallback. A snapshot of
+                 // "upcoming" is wrong the moment it is written: the shipped
+                 // file went stale and served 23 already-played July fixtures
+                 // as the current slate, under a heading reading "Upcoming
+                 // Picks". Saying "we could not reach the model" costs a
+                 // reader nothing; showing them a finished match as bettable
+                 // costs them a stake.
+                 const isUpcoming = params.mode !== "backtest";
+                 const raw = isUpcoming
+                   ? await fetchApiOnly<PicksEnvelope | Pick[]>(`/picks?${q.toString()}`)
+                   : await tryApiThenStatic<PicksEnvelope | Pick[]>(
+                       `/picks?${q.toString()}`, "/data/picks-backtest.json",
+                     );
+                 if (raw == null) {
+                   return {
+                     tier: "waitlist", tier_label: "Waitlist / Free", tier_limit: 3,
+                     asked: params.n ?? 10, returned: 0, picks: [], unavailable: true,
+                   } as PicksEnvelope;
+                 }
                  const envelope = Array.isArray(raw)
                    ? {
                        tier: "waitlist",
@@ -457,6 +508,7 @@ export const api = {
                  envelope.picks = envelope.picks.filter(
                    (p) => p.pick_prob >= CONFIDENCE_MIN && p.pick_prob <= CONFIDENCE_MAX,
                  );
+                 if (isUpcoming) envelope.picks = dropKickedOff(envelope.picks);
                  envelope.returned = envelope.picks.length;
                  return envelope;
                },
@@ -536,10 +588,18 @@ export const api = {
                  const q = new URLSearchParams();
                  if (params.mode)  q.set("mode",  params.mode);
                  if (params.email) q.set("email", params.email);
-                 const staticFile = "/data/picks-upcoming.json";
-                 const raw = await tryApiThenStatic<PicksEnvelope | Pick[]>(
-                   `/picks/pool?${q.toString()}`, staticFile, undefined, 25_000,
+                 // Same rule as picks(): no bundled fallback for a live pool.
+                 // The accumulator drew its legs from that stale file too, so a
+                 // builder that looked full was offering finished matches.
+                 const raw = await fetchApiOnly<PicksEnvelope | Pick[]>(
+                   `/picks/pool?${q.toString()}`,
                  );
+                 if (raw == null) {
+                   return {
+                     tier: "waitlist", tier_label: "Waitlist / Free", tier_limit: 0,
+                     asked: 0, returned: 0, picks: [], unavailable: true,
+                   } as PicksEnvelope;
+                 }
                  const envelope = Array.isArray(raw)
                    ? {
                        tier: "waitlist",
@@ -550,9 +610,9 @@ export const api = {
                        picks: raw,
                      } as PicksEnvelope
                    : raw as PicksEnvelope;
-                 envelope.picks = envelope.picks.filter(
+                 envelope.picks = dropKickedOff(envelope.picks.filter(
                    (p) => p.pick_prob >= CONFIDENCE_MIN && p.pick_prob <= CONFIDENCE_MAX,
-                 );
+                 ));
                  envelope.returned = envelope.picks.length;
                  return envelope;
                },
