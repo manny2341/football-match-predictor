@@ -75,7 +75,12 @@ export function useTier(email: string | undefined): TierState {
       // short-circuits on an isApiUp() probe and falls back to a bundled file
       // that hardcodes "waitlist". For entitlement, a slow API must mean
       // "wait", never "downgrade them".
-      for (const ms of [15_000, 8_000]) {
+      const budgets = [15_000, 8_000, 8_000];
+      for (let i = 0; i < budgets.length; i++) {
+        // Same backoff as api.ts: the first request from a fresh page load
+        // fails on a dropped connection, and an instant retry repeats it.
+        if (i > 0) await new Promise((r) => setTimeout(r, 500 * i));
+        const ms = budgets[i];
         try {
           const r = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(ms) });
           if (!r.ok) continue;

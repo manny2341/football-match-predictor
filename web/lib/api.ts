@@ -364,16 +364,33 @@ function dropKickedOff(picks: Pick[]): Pick[] {
 
 /** Fetch the API directly, with one retry on a shorter budget. Used where a
  *  bundled fallback would be worse than an honest failure. */
-async function fetchApiOnly<T>(path: string): Promise<T | null> {
-  for (const ms of [15_000, 8_000]) {
+async function fetchApiOnly<T>(
+  path: string,
+  budgets: number[] = [30_000, 20_000, 20_000],
+): Promise<T | null> {
+  for (let i = 0; i < budgets.length; i++) {
+    // Back off before retrying, and try a third time.
+    //
+    // Measured on production: the FIRST request from a freshly loaded page
+    // fails with "TypeError: Failed to fetch" in ~350ms — a dropped
+    // connection, not a timeout — and all nine after it succeed in ~400ms.
+    // Retrying instantly just repeats the same bad moment, so both attempts
+    // failed together and the page announced "Couldn't reach the model" while
+    // the API was answering fine. The previous code never surfaced this
+    // because it fell back to a bundled snapshot instead.
+    //
+    // Budgets are also sized from measurement: /picks answers in ~15.5s warm
+    // and /picks/pool in ~50s cold, so the old 15s/8s pair could not have
+    // succeeded on a cold pool no matter how many times it retried.
+    if (i > 0) await new Promise((r) => setTimeout(r, 500 * i));
     try {
       const r = await fetch(`${API_BASE}${path}`, {
         headers: { "Content-Type": "application/json" },
         cache: "no-store",
-        signal: AbortSignal.timeout(ms),
+        signal: AbortSignal.timeout(budgets[i]),
       });
       if (r.ok) return (await r.json()) as T;
-    } catch { /* retry on the shorter budget */ }
+    } catch { /* fall through to the next attempt */ }
   }
   return null;
 }
@@ -609,8 +626,11 @@ export const api = {
                  // Same rule as picks(): no bundled fallback for a live pool.
                  // The accumulator drew its legs from that stale file too, so a
                  // builder that looked full was offering finished matches.
+                 // Longer budget: the pool takes ~50s to build when its cache
+                 // is cold (every deploy resets it), and a ceiling below the
+                 // endpoint's real latency is a guaranteed failure.
                  const raw = await fetchApiOnly<PicksEnvelope | Pick[]>(
-                   `/picks/pool?${q.toString()}`,
+                   `/picks/pool?${q.toString()}`, [75_000, 45_000, 30_000],
                  );
                  if (raw == null) {
                    return {
