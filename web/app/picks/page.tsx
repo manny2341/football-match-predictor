@@ -72,6 +72,11 @@ export default function PicksPage() {
   const [n, setN] = useState(10);
   const [rawPicks, setRawPicks] = useState<Pick[] | null>(null);
   const [envelope, setEnvelope] = useState<PicksEnvelope | null>(null);
+  // How many leagues actually carry fixtures right now. Shown in the empty
+  // state because "no games today" and "we only looked at a few leagues" are
+  // indistinguishable from the reader's side, and the second is what people
+  // reasonably assume when a whole day comes back empty.
+  const [leaguesCovered, setLeaguesCovered] = useState<number | null>(null);
   const [hasPrefs, setHasPrefs] = useState(false);
   const [minConfidence, setMinConfidence] = useState(0);
   const [activeMarkets, setActiveMarkets] = useState<string[]>([]);
@@ -115,6 +120,12 @@ export default function PicksPage() {
     })();
     return () => { cancelled = true; };
   }, [user?.email]);
+
+  useEffect(() => {
+    api.leagues()
+      .then((ls) => setLeaguesCovered(ls.filter((l) => l.has_fixtures !== false).length))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     // Wait for the session before asking for picks. Firing early sends no
@@ -541,6 +552,11 @@ export default function PicksPage() {
                 <>Nothing is scheduled in this window. The model is working normally.</>
               )}
             </p>
+            {leaguesCovered != null && (
+              <p className="mt-2 text-caption text-ink-tertiary">
+                Checked all {leaguesCovered} leagues currently carrying fixtures.
+              </p>
+            )}
             <button
               type="button"
               onClick={() => setDateFilter("all")}
