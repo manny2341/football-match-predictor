@@ -25,6 +25,14 @@ interface Side {
   days: number;
   acca_wins: number;
   acca_rate: number;
+  /** Market-implied hit rate for the same picks — the benchmark that makes
+   *  the model's rate readable. Computed all along, never displayed. */
+  book_hit_rate?: number;
+  /** Return from staking the day's full N-fold, per day. Shown because it can
+   *  point the opposite way to the singles ROI, and the accumulator builder is
+   *  what most readers actually use. */
+  acca_roi?: number;
+  acca_units?: number;
 }
 interface Report {
   from: string;
@@ -32,6 +40,9 @@ interface Report {
   top_n: number;
   window_days: number;
   matches_scored: number;
+  /** Days in the window that had ANY match, vs `days` which counts only days
+   *  with a full top-N. The gap is match days we dropped, not off-season. */
+  match_days?: number;
   by_confidence: Side;
   by_ev: Side;
 }
@@ -96,9 +107,22 @@ export function Top5DailyPanel() {
       </div>
       <p className="mt-1.5 text-body-sm text-ink-secondary leading-relaxed">
         What the {d.top_n} highest-ranked picks each day actually returned, scored against
-        real closing prices, over the {d.window_days} days to {d.to}. Only{" "}
-        {d.by_confidence.days} of those days had {d.top_n} picks to rank — the rest fell in
-        the off-season. Models were trained only on matches before this window.
+        real closing prices, over the {d.window_days} days to {d.to}. Models were trained
+        only on matches before this window.
+        {/* The old copy said the non-qualifying days "fell in the off-season".
+            They mostly didn't: most had football but fewer than N picks, and
+            dropping them biases the sample toward busy matchdays. Say so. */}
+        {d.match_days != null && d.match_days > d.by_confidence.days ? (
+          <>
+            {" "}Of the {d.match_days} days with matches, {d.by_confidence.days} had a full{" "}
+            {d.top_n} to rank; the other {d.match_days - d.by_confidence.days} had fewer and
+            are excluded, so this leans toward busy matchdays.
+          </>
+        ) : (
+          <>
+            {" "}Only {d.by_confidence.days} of those days had {d.top_n} picks to rank.
+          </>
+        )}
       </p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -135,8 +159,27 @@ export function Top5DailyPanel() {
                 {s.units.toFixed(2)} u · avg odds {s.avg_price.toFixed(2)})
               </span>
             </div>
+            {/* The benchmark. A hit rate without the price it was struck at
+                says nothing — 44% is poor at 1.7 and strong at 2.4. */}
+            {s.book_hit_rate != null && (
+              <div className="mt-1 text-caption text-ink-tertiary">
+                Market implied {pct(s.book_hit_rate)} ·{" "}
+                <span className={s.hit_rate >= s.book_hit_rate ? "text-ds-accent" : "text-danger"}>
+                  {s.hit_rate >= s.book_hit_rate ? "+" : ""}
+                  {((s.hit_rate - s.book_hit_rate) * 100).toFixed(1)} pts vs market
+                </span>
+              </div>
+            )}
             <div className="mt-2 text-caption text-ink-tertiary">
               All {d.top_n} landed on {s.acca_wins} of {s.days} full days ({pct(s.acca_rate)})
+              {s.acca_roi != null && (
+                <>
+                  {" — "}
+                  <span className={s.acca_roi >= 0 ? "text-ds-accent" : "text-danger"}>
+                    {signed(s.acca_roi)} as a {d.top_n}-fold
+                  </span>
+                </>
+              )}
             </div>
           </div>
         ))}
@@ -148,6 +191,18 @@ export function Top5DailyPanel() {
         settle anything. The ROI margin of error spans roughly ±30 points, so neither
         result is proven, and the higher win rate is currently the one losing money.
         Ranking by value takes shorter odds less often and longer prices more often.
+        {/* The paradox worth naming: a line can beat the market's implied rate
+            and still lose, because what matters is the price the winners came
+            at, not the average across all picks. */}
+        {rows.some(({ s }) =>
+          s.book_hit_rate != null && s.hit_rate > s.book_hit_rate && s.roi < 0,
+        ) && (
+          <>
+            {" "}Note that a line here beats the market&apos;s implied rate and still loses
+            money: the picks that won came at shorter prices than the average, so the edge
+            did not hold where the odds were longest.
+          </>
+        )}
       </p>
     </section>
   );
