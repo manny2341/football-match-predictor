@@ -49,7 +49,9 @@ export function ConfidenceRing({
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={`${dash} ${c - dash}`}
-          style={{ transition: "stroke-dasharray 0.6s ease-out" }}
+          // Tokenised so reduced-motion applies; 600ms was also the slowest
+          // thing in the UI by 3x.
+          style={{ transition: "stroke-dasharray var(--motion-slow) var(--ease)" }}
         />
       </svg>
       <div className="absolute inset-0 grid place-items-center">

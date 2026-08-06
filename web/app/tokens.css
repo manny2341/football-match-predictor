@@ -72,8 +72,14 @@
   --glow-gold:   0 0 24px -6px rgba(240, 195, 74, 0.34), 0 1px 3px rgba(0, 0, 0, 0.40);
 
   /* ---- Motion — functional only ------------------------------------ */
-  --motion-fast: 120ms;
-  --motion-base: 180ms;
+  /* Every duration in the app must come from here. A component that hardcodes
+     its own is invisible to the reduced-motion block below, which can only
+     zero these variables — that is how Reveal kept animating for people who
+     had explicitly asked it not to. */
+  --motion-fast: 120ms;   /* colour, border, small state changes */
+  --motion-base: 180ms;   /* the default for anything interactive */
+  --motion-slow: 320ms;   /* entrances and reveals — the ceiling, not a target */
+  --motion-stagger: 60ms; /* gap between items in a sequence */
   --ease: cubic-bezier(0.2, 0, 0.2, 1);
 }
 
@@ -169,5 +175,20 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root { --motion-fast: 0ms; --motion-base: 0ms; }
+  /* Zeroing the tokens covers everything that reads them. The blanket rules
+     below catch what CSS alone cannot: keyframe loops like the skeleton
+     shimmer, and any third-party or legacy inline transition. Motion is
+     removed, never the content — nothing here changes what is on screen. */
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+    --motion-stagger: 0ms;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
