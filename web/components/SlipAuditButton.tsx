@@ -7,7 +7,14 @@ import { Siren } from "lucide-react";
  * modal open/close plumbing.
  */
 import { useState } from "react";
-import { SlipAuditModal } from "./SlipAuditModal";
+import dynamic from "next/dynamic";
+
+/** Loaded on open, not on page load — the audit modal is behind a click and
+ *  pulls the same heavy chunks as the coach. */
+const SlipAuditModal = dynamic(
+  () => import("./SlipAuditModal").then((m) => m.SlipAuditModal),
+  { ssr: false },
+);
 import type { Pick } from "@/lib/api";
 
 interface SlipAuditButtonProps {

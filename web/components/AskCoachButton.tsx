@@ -7,7 +7,32 @@ import { Bot } from "lucide-react";
  * context so the first question is naturally about that pairing.
  */
 import { useState, useEffect } from "react";
-import { CoachChat, type MatchContext } from "./CoachChat";
+import dynamic from "next/dynamic";
+import type { MatchContext } from "./CoachChat";
+
+/**
+ * The chat is loaded only when the modal opens.
+ *
+ * CoachChat pulls react-markdown (with remark/micromark/mdast) and the AI SDK
+ * — a 144KB markdown chunk plus a 168KB SDK chunk. This button sits on every
+ * pick card, so importing it statically meant every visitor to /picks
+ * downloaded a markdown parser and an LLM client to render a button they may
+ * never press. /picks was 303KB of First Load JS on that account.
+ *
+ * ssr:false because the chat is interactive-only and has no meaningful
+ * server-rendered form.
+ */
+const CoachChat = dynamic(
+  () => import("./CoachChat").then((m) => m.CoachChat),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[55vh] grid place-items-center text-caption text-ink-tertiary">
+        Loading coach…
+      </div>
+    ),
+  },
+);
 
 interface AskCoachButtonProps {
   matchContext: MatchContext;
