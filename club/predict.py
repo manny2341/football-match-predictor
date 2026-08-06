@@ -289,8 +289,16 @@ def build_markets(lam_h: float, lam_a: float,
     p_h3p = float(grid[diff >= 3].sum()); p_a1 = float(grid[diff == -1].sum())
     p_a2 = float(grid[diff == -2].sum()); p_a3p = float(grid[diff <= -3].sum())
 
-    # HT lambdas — prefer the trained aux Poisson; else fall back to lam/2
-    if ht_lambdas is not None:
+    # HT lambdas — prefer the trained aux Poisson; else fall back to lam/2.
+    #
+    # The fallback is a guess: "half the goals arrive by half-time" ignores
+    # that second halves are higher-scoring. It is fine as a displayed
+    # estimate, but a league reaches it precisely because its data source has
+    # no HTHG/HTAG column — which is also why such a pick can never be graded.
+    # `ht_modelled` says which of the two produced these numbers so callers can
+    # refuse to publish a pick they could not settle.
+    ht_modelled = ht_lambdas is not None
+    if ht_modelled:
         ht_lh, ht_la = ht_lambdas
     else:
         ht_lh, ht_la = lam_h / 2, lam_a / 2
@@ -308,6 +316,7 @@ def build_markets(lam_h: float, lam_a: float,
         "home_margin_1": p_h1, "home_margin_2": p_h2, "home_margin_3plus": p_h3p,
         "away_margin_1": p_a1, "away_margin_2": p_a2, "away_margin_3plus": p_a3p,
         "ht_home": ht_h, "ht_draw": ht_d, "ht_away": ht_a,
+        "ht_modelled": bool(ht_modelled),
         "lambda_ht_home": float(ht_lh), "lambda_ht_away": float(ht_la),
     }
 

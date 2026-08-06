@@ -269,11 +269,18 @@ def _extract_markets(pred: dict, home: str, away: str) -> list[dict]:
     # Backtest scoring uses HT goals if present in the fixture row (set on
     # the pred dict by the pool loader). If missing, check=None so the row
     # scores as unresolved and Aggressive filters skip it.
-    for lbl, key, side in [
+    # Only when half-time was actually modelled. Without a trained HT Poisson,
+    # predict() falls back to "half the full-time goals" — and a league lands
+    # on that fallback because its results feed has no HTHG/HTAG column, which
+    # is the same reason the pick could never be settled. "Newells Old Boys
+    # HT_ht_draw" sat on the record as a loss for that reason: an estimate we
+    # published, then had no way to score.
+    ht_ok = bool(pred.get("ht_modelled"))
+    for lbl, key, side in ([] if not ht_ok else [
         (f"{home} lead at HT", "ht_home", "H"),
         (f"{away} lead at HT", "ht_away", "A"),
         ("Level at HT",         "ht_draw", "D"),
-    ]:
+    ]):
         if pred.get(key, 0) >= 0.30:
             out.append({
                 "market": "Half-time result", "selection": lbl,
