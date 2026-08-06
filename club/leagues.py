@@ -16,8 +16,14 @@ from pathlib import Path
 
 # football-data.co.uk hosts back to ~1993, but we cap at 2014/15 (10 seasons)
 # for consistency with the parent EPL project and to keep training runs fast.
+# The CURRENT season must be in this list or nothing from it is ever
+# downloaded — which silently breaks grading, not just training: backfill
+# looks up a match in the newest local CSV, and without 2627 the newest was
+# 2025/26, so no fixture played this season could be found at all.
+# football-data publishes a season file from its first matchday; a code that
+# isn't out yet 404s and is skipped, so listing it early is safe.
 COMMON_SEASONS = ["1415", "1516", "1617", "1718", "1819", "1920",
-                  "2021", "2122", "2223", "2324", "2425", "2526"]
+                  "2021", "2122", "2223", "2324", "2425", "2526", "2627"]
 
 
 LEAGUES: dict[str, dict] = {

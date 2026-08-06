@@ -287,10 +287,14 @@ def backfill_from_espn() -> int:
                 unmatched.append(f"{r['match_date']} {r['home']} v {r['away']}")
                 continue
             ah, aa = hit
+            # ESPN's scoreboard gives goals, not bookings or half-time, so
+            # cards and HT markets come back undecidable here and are left for
+            # the CSV pass below, which has HY/AY/HTHG/HTAG.
             correct = _decide_correct(r["pick_label"], ah, aa)
             if correct is None:
-                # Push — stake refunded, so it is neither a hit nor a miss.
-                # Recording it as either would misstate the record.
+                # Either a push (stake refunded) or a market this feed cannot
+                # decide. Recording it as a hit or a miss would misstate the
+                # record; leaving it pending lets the CSV pass finish the job.
                 pushed.append(f"{r['home']} v {r['away']} ({r['pick_label']})")
                 continue
             with get_conn() as c:
@@ -384,16 +388,36 @@ def backfill_results(refresh_csv: bool = True) -> int:
             m = candidates.iloc[0]
             actual_h = int(m["FTHG"])
             actual_a = int(m["FTAG"])
-            correct = _decide_correct(r["pick_label"], actual_h, actual_a)
-            if correct is None:
-                continue          # push — neither a hit nor a miss
 
+            # Outcome data for markets the goals score can't decide. Both live
+            # in the same CSV row we already matched: HY/AY are the yellow-card
+            # counts and HTHG/HTAG the half-time goals. Without these, "Under
+            # 4.5 bookings" had nothing to be judged on.
+            def _int_or_none(col):
+                v = m.get(col)
+                return None if v is None or pd.isna(v) else int(v)
+
+            hy, ay = _int_or_none("HY"), _int_or_none("AY")
+            cards = (hy + ay) if (hy is not None and ay is not None) else None
+            ht_h, ht_a = _int_or_none("HTHG"), _int_or_none("HTAG")
+            ht = (ht_h, ht_a) if (ht_h is not None and ht_a is not None) else None
+
+            correct = _decide_correct(r["pick_label"], actual_h, actual_a,
+                                      cards=cards, ht=ht)
+
+            # Store the outcome data even when the verdict is undecidable, so a
+            # later re-grade doesn't have to re-read the CSV.
             with get_conn() as c:
                 c.execute(
-                    "UPDATE picks_history SET actual_h = ?, actual_a = ?, correct = ? "
+                    "UPDATE picks_history SET actual_h = ?, actual_a = ?, "
+                    "actual_cards = ?, actual_ht_h = ?, actual_ht_a = ?, correct = ? "
                     "WHERE id = ?",
-                    (actual_h, actual_a, correct, r["id"]),
+                    (actual_h, actual_a, cards, ht_h, ht_a, correct, r["id"]),
                 )
+            if correct is None:
+                # Undecidable (a push, or a market we still lack data for).
+                # Recorded above, but not counted as graded.
+                continue
             league_filled += 1
             filled += 1
         print(f"  {code}: filled {league_filled}/{len(group)}")
@@ -407,13 +431,30 @@ def backfill_results(refresh_csv: bool = True) -> int:
     return filled
 
 
-def _decide_correct(pick_label: str, home: int, away: int) -> int | None:
-    """Return 1 if the pick_label hit given the actual score, 0 otherwise.
+def _decide_correct(
+    pick_label: str,
+    home: int,
+    away: int,
+    *,
+    cards: int | None = None,
+    ht: tuple[int, int] | None = None,
+) -> int | None:
+    """Return 1 if the pick_label hit, 0 if it missed, None if undecidable.
 
     pick_label examples: 'H', 'D', 'A' (1X2); '1X', 'X2', '12' (DC);
-    'BTTS_Y', 'BTTS_N'; 'O2.5', 'U2.5'; 'CS_2-1'; and various handicaps.
-    We keep it simple — only the common families are checked. Unknown
-    labels return 0 (safer than falsely awarding a win).
+    'BTTS_Y', 'BTTS_N'; 'O2.5', 'U2.5'; 'CS_2-1'; handicaps; 'YU4.5'/'YO3.5'
+    (total bookings); 'HT_ht_home' etc. (half-time result).
+
+    Not every market is decided by the goals score. `cards` is the match total
+    of yellow cards (HY+AY) and `ht` the half-time score; pass them when known.
+    A market that needs data we don't have returns None — undecidable — not 0.
+
+    An unknown label also returns None. It used to return 0, defended as
+    "safer than falsely awarding a win", which had it backwards: cards and
+    half-time picks had no branch here, so every one of them was recorded as a
+    loss no matter the result. No scoreline could make 'YU4.5' win. A
+    fabricated loss is not safer than no verdict, it just understates the
+    record instead of overstating it.
     """
     total = home + away
     lbl = pick_label.upper().strip()
@@ -471,6 +512,31 @@ def _decide_correct(pick_label: str, home: int, away: int) -> int | None:
         except (ValueError, IndexError):
             return 0
 
+    # Total bookings, e.g. "YO3.5" (over) / "YU4.5" (under). Scored on the
+    # match total of yellow cards, HY+AY, matching club/backtest_aux_markets.
+    if lbl.startswith(("YO", "YU")) and any(ch.isdigit() for ch in lbl):
+        if cards is None:
+            return None                      # no bookings data for this match
+        try:
+            line = float(lbl[2:])
+        except ValueError:
+            return None
+        return int(cards > line) if lbl.startswith("YO") else int(cards < line)
+
+    # Half-time result, e.g. "HT_ht_home" / "HT_ht_away" / "HT_ht_draw".
+    if lbl.startswith("HT_"):
+        if ht is None:
+            return None                      # no half-time score for this match
+        hh, ha = ht
+        key = lbl[3:].lower()
+        if key in ("HT_HOME".lower(), "ht_home", "home", "h"):
+            return int(hh > ha)
+        if key in ("ht_away", "away", "a"):
+            return int(ha > hh)
+        if key in ("ht_draw", "draw", "d"):
+            return int(hh == ha)
+        return None
+
     # Correct score "CS_2-1" or "2-1"
     if lbl.startswith("CS_") or "-" in lbl:
         try:
@@ -478,9 +544,9 @@ def _decide_correct(pick_label: str, home: int, away: int) -> int | None:
             h, a = digits.split("-")
             return int(int(h) == home and int(a) == away)
         except (ValueError, KeyError):
-            return 0
+            return None
 
-    return 0
+    return None
 
 
 # ---------------------------------------------------------------------------

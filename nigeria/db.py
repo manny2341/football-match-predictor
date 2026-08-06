@@ -84,6 +84,13 @@ CREATE TABLE IF NOT EXISTS picks_history (
     expected_a      INTEGER,
     actual_h        INTEGER,
     actual_a        INTEGER,
+    -- Outcome data for markets that are not decided by the goals score.
+    -- Cards (total yellows, HY+AY) and half-time goals live in the results
+    -- CSVs but never reached the database, so "Under 4.5 bookings" had
+    -- nothing to be graded against and was silently recorded as a loss.
+    actual_cards    INTEGER,
+    actual_ht_h     INTEGER,
+    actual_ht_a     INTEGER,
     correct         INTEGER,
     created_at      TEXT NOT NULL,
     UNIQUE(match_date, league, home, away, pick_label)
@@ -215,6 +222,13 @@ CREATE TABLE IF NOT EXISTS picks_history (
     expected_a      INTEGER,
     actual_h        INTEGER,
     actual_a        INTEGER,
+    -- Outcome data for markets that are not decided by the goals score.
+    -- Cards (total yellows, HY+AY) and half-time goals live in the results
+    -- CSVs but never reached the database, so "Under 4.5 bookings" had
+    -- nothing to be graded against and was silently recorded as a loss.
+    actual_cards    INTEGER,
+    actual_ht_h     INTEGER,
+    actual_ht_a     INTEGER,
     correct         INTEGER,
     created_at      TEXT NOT NULL,
     UNIQUE(match_date, league, home, away, pick_label)
@@ -431,6 +445,40 @@ def ensure_schema() -> None:
             for col, ddl in migrations:
                 if col not in existing:
                     c.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
+
+        # picks_history gained outcome columns for non-goals markets.
+        pick_migrations = [
+            ("actual_cards", "INTEGER"),
+            ("actual_ht_h",  "INTEGER"),
+            ("actual_ht_a",  "INTEGER"),
+        ]
+        if IS_POSTGRES:
+            for col, ddl in pick_migrations:
+                c.execute(f"ALTER TABLE picks_history ADD COLUMN IF NOT EXISTS {col} {ddl}")
+        else:
+            have = {r["name"] for r in c.execute("PRAGMA table_info(picks_history)").fetchall()}
+            for col, ddl in pick_migrations:
+                if col not in have:
+                    c.execute(f"ALTER TABLE picks_history ADD COLUMN {col} {ddl}")
+
+        # One-off re-grade: rows for markets the old grader could not decide.
+        # Cards ("YU4.5") and half-time ("HT_ht_draw") labels had no branch in
+        # _decide_correct, so they fell through to a catch-all `return 0` and
+        # were recorded as losses no matter the result — Celtic v Dundee was
+        # 1-0 with two yellow cards, so "under 4.5 bookings" won, and the
+        # record showed it lost.
+        #
+        # Clearing `correct` puts them back in the backfill queue so they are
+        # graded properly against the data now stored alongside. Self-limiting:
+        # once regraded the outcome columns are populated, so the WHERE no
+        # longer matches and this cannot loop.
+        c.execute(
+            "UPDATE picks_history SET correct = NULL "
+            "WHERE correct IS NOT NULL "
+            "AND (pick_label LIKE 'YU%' OR pick_label LIKE 'YO%' "
+            "     OR pick_label LIKE 'HT!_%' ESCAPE '!') "
+            "AND actual_cards IS NULL AND actual_ht_h IS NULL"
+        )
 
         _migrate_picks_history_key(c)
 
