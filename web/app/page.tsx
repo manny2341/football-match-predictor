@@ -202,7 +202,13 @@ export default function Home() {
         {/* hero-glow sits on this column, not the section, so the ambient light
             stays behind the headline and never reaches the pick card. */}
         <div className="hero-glow">
-          <div className="flex items-center gap-2 text-ds-xs font-medium text-ds-subtle">
+          {/* Entrance is applied to the supporting elements only — never to the
+              h1 below. The headline is this page's LCP element, and starting
+              it at opacity 0 delays Largest Contentful Paint by exactly the
+              animation duration on the one screen where load speed converts.
+              The pill and the CTAs arriving around a headline that is already
+              there reads as composed; the reverse reads as slow. */}
+          <div className="motion-rise flex items-center gap-2 text-ds-xs font-medium text-ds-subtle">
             <span className="w-1.5 h-1.5 rounded-ds-full bg-ds-accent" aria-hidden="true" />
             {signedIn ? `Live · ${leagueCount} leagues · updated every matchday` : "Live · free tier open · no card required"}
           </div>
@@ -272,7 +278,8 @@ export default function Home() {
           </dl>
 
           {/* Dual CTA */}
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+          <div className="motion-rise mt-8 flex flex-wrap items-center gap-3"
+               style={{ animationDelay: "calc(var(--motion-stagger) * 2)" }}>
             <Link
               href="/picks"
               className="inline-flex items-center gap-2 bg-ds-accent text-ds-accent-fg px-5 min-h-[48px] rounded-ds-md text-ds-sm font-semibold shadow-ds-glow hover:brightness-[1.08] active:brightness-95 transition-[filter] duration-ds"
@@ -324,7 +331,8 @@ export default function Home() {
               two facts that are actually checkable: the size of the training
               set (recount: scripts/count_training_matches.py) and the date the
               live record opens, linked to the page that proves it. */}
-          <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-ds-xs text-ds-subtle">
+          <div className="motion-rise mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-ds-xs text-ds-subtle"
+               style={{ animationDelay: "calc(var(--motion-stagger) * 3)" }}>
             <span>
               Trained on {TRAINING_MATCHES.toLocaleString()} matches, {TRAINING_SPAN}
             </span>
