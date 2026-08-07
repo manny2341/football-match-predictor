@@ -194,7 +194,7 @@ export function MobileTabBar() {
               <button
                 onClick={() => setMoreOpen(false)}
                 aria-label="Close menu"
-                className="shrink-0 w-10 h-10 rounded-xl border border-outline-subtle bg-surface-hover text-ink-secondary hover:text-ink-primary hover:border-ng-green/40 active:scale-[0.95] transition-all grid place-items-center"
+                className="motion-press shrink-0 w-10 h-10 rounded-xl border border-outline-subtle bg-surface-hover text-ink-secondary hover:text-ink-primary hover:border-ng-green/40 transition-all grid place-items-center"
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -227,13 +227,13 @@ export function MobileTabBar() {
                   <div className="grid grid-cols-2 gap-2">
                     <Link
                       href="/login"
-                      className="bg-gradient-brand text-white font-semibold text-center py-3 rounded-xl shadow-glow-brand hover:brightness-110 active:scale-[0.98] transition-all duration-200 min-h-[48px] flex items-center justify-center"
+                      className="motion-press bg-gradient-brand text-white font-semibold text-center py-3 rounded-xl shadow-glow-brand hover:brightness-110 transition-all duration-200 min-h-[48px] flex items-center justify-center"
                     >
                       Log in
                     </Link>
                     <Link
                       href="/#signup"
-                      className="border border-outline-strong text-ink-primary font-semibold text-center py-3 rounded-xl hover:bg-surface-hover active:scale-[0.98] transition-all duration-200 min-h-[48px] flex items-center justify-center"
+                      className="motion-press border border-outline-strong text-ink-primary font-semibold text-center py-3 rounded-xl hover:bg-surface-hover transition-all duration-200 min-h-[48px] flex items-center justify-center"
                     >
                       Join free
                     </Link>

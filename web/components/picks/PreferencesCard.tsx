@@ -17,7 +17,7 @@ export function PreferencesCard() {
           </p>
           <Link
             href="/settings"
-            className="mt-3 inline-flex items-center gap-1.5 bg-gradient-brand text-white font-semibold text-body-sm px-4 py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 active:scale-[0.97] transition-all duration-200"
+            className="motion-press mt-3 inline-flex items-center gap-1.5 bg-gradient-brand text-white font-semibold text-body-sm px-4 py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 transition-all duration-200"
           >
             Personalise Now
             <span aria-hidden="true">→</span>

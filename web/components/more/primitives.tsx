@@ -86,7 +86,7 @@ export function MenuItem({ icon, title, desc, badge, onClick, onNavigate, href, 
     "group flex items-center gap-3.5 p-3.5 rounded-2xl border w-full text-left",
     "transition-all duration-200 ease-out",
     "min-h-[64px]",
-    "active:scale-[0.985]",
+    "",
     emphasise
       ? "bg-ng-green/8 border-ng-green/30 hover:bg-ng-green/12 hover:border-ng-green/50 hover:shadow-glow-brand"
       : "bg-surface-base/60 border-outline-subtle hover:bg-surface-hover hover:border-ng-green/40 hover:shadow-lg",

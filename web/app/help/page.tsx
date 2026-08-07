@@ -46,7 +46,7 @@ export default function HelpPage() {
       {/* Handbook — now an in-app searchable page, with the PDF offered there */}
       <Link
         href="/handbook"
-        className="group flex items-center gap-4 p-4 rounded-2xl border border-gold/40 bg-gold/10 hover:bg-gold/20 active:scale-[0.99] transition-all min-h-[48px]"
+        className="motion-press group flex items-center gap-4 p-4 rounded-2xl border border-gold/40 bg-gold/10 hover:bg-gold/20 transition-all min-h-[48px]"
       >
         <span className="shrink-0 w-11 h-11 rounded-xl bg-gold/20 border border-gold/40 grid place-items-center text-2xl" aria-hidden="true"><BookOpen size={16} strokeWidth={2} aria-hidden="true" /></span>
         <span className="flex-1 min-w-0">
@@ -62,7 +62,7 @@ export default function HelpPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <a
           href={`mailto:${SUPPORT_EMAIL}`}
-          className="flex items-center gap-2 p-3 rounded-xl bg-info/10 border border-info/30 text-info font-semibold hover:bg-info/20 active:scale-[0.98] transition-all min-h-[48px]"
+          className="motion-press flex items-center gap-2 p-3 rounded-xl bg-info/10 border border-info/30 text-info font-semibold hover:bg-info/20 transition-all min-h-[48px]"
         >
           <span><Mail size={16} strokeWidth={2} aria-hidden="true" /></span> Email us
         </a>
@@ -70,7 +70,7 @@ export default function HelpPage() {
           href={whatsappLink(WA_TEMPLATES.general)}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-2 p-3 rounded-xl bg-ng-green/15 border border-ng-green/40 text-ds-accent font-semibold hover:bg-ng-green/25 active:scale-[0.98] transition-all min-h-[48px]"
+          className="motion-press flex items-center gap-2 p-3 rounded-xl bg-ng-green/15 border border-ng-green/40 text-ds-accent font-semibold hover:bg-ng-green/25 transition-all min-h-[48px]"
         >
           <span><MessageCircle size={16} strokeWidth={2} aria-hidden="true" /></span> WhatsApp
         </a>
@@ -80,7 +80,7 @@ export default function HelpPage() {
               window.dispatchEvent(new Event("open-feedback"));
             }
           }}
-          className="flex items-center gap-2 p-3 rounded-xl bg-gold/10 border border-gold/40 text-ds-warn font-semibold hover:bg-gold/20 active:scale-[0.98] transition-all min-h-[48px]"
+          className="motion-press flex items-center gap-2 p-3 rounded-xl bg-gold/10 border border-gold/40 text-ds-warn font-semibold hover:bg-gold/20 transition-all min-h-[48px]"
         >
           <span><MessageSquare size={16} strokeWidth={2} aria-hidden="true" /></span> Live Chat
         </button>

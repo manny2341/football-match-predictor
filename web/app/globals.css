@@ -233,13 +233,19 @@ a { color: inherit; text-decoration: none; }
   to   { opacity: 1; transform: none; }
 }
 
-/* Interactive press. Applied to buttons and card links for physical feedback
-   on tap — the thing that most makes a mobile UI feel native rather than a
-   web page. Pointer-fine only: on touch, :active fires during scroll and the
-   whole list appears to flinch. */
-@media (hover: hover) and (pointer: fine) {
-  .motion-press:active { transform: scale(0.985); }
-}
+/* Interactive press — the canonical tap/click feedback for every control.
+   Replaces 49 hand-written active:scale utilities that used SEVEN different
+   values (0.95, 0.95, 0.96, 0.97, 0.98, 0.985, 0.99) across 20 files, so the
+   same gesture felt different depending on which button you hit.
+
+   0.97 because it was already the most common (21 of 49) — this standardises
+   the outliers rather than restyling the majority.
+
+   Deliberately NOT gated on pointer:fine. The first draft was, which would
+   have removed press feedback from every phone — on a product read almost
+   entirely on mobile, and where all 49 existing usages already fire on touch.
+   Gating it would have been an unrequested regression dressed as a fix. */
+.motion-press:active { transform: scale(0.97); }
 .motion-press {
   transition: transform var(--motion-fast) var(--ease),
               background-color var(--motion-fast) var(--ease),

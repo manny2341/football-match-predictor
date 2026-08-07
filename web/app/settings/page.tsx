@@ -117,7 +117,7 @@ export default function SettingsPage() {
               <button
                 key={r}
                 onClick={() => update("risk_tolerance", r)}
-                className={`text-left border rounded-2xl p-4 transition-all duration-200 active:scale-[0.98] ${
+                className={`motion-press text-left border rounded-2xl p-4 transition-all duration-200 ${
                   active
                     ? "border-ng-green bg-ng-green/10 shadow-glow-brand"
                     : "border-outline-subtle bg-surface-base/60 backdrop-blur-sm hover:border-ng-green/40 hover:bg-surface-hover"
@@ -157,7 +157,7 @@ export default function SettingsPage() {
                   key={l.code}
                   onClick={() => update("favourite_leagues",
                                        toggle(prefs.favourite_leagues, l.code))}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-body-sm font-semibold transition-all duration-200 active:scale-[0.96] min-h-[36px] ${
+                  className={`motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-body-sm font-semibold transition-all duration-200 min-h-[36px] ${
                     on
                       ? "bg-ds-accent text-ds-accent-fg border-ng-green shadow-glow-brand"
                       : "bg-surface-base/60 border-outline-subtle text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary"
@@ -206,7 +206,7 @@ export default function SettingsPage() {
                   key={t}
                   onClick={() => update("favourite_teams",
                                        prefs.favourite_teams.filter((x) => x !== t))}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-ds-accent text-ds-accent-fg text-body-sm font-semibold hover:brightness-110 active:scale-[0.96] transition-all min-h-[36px]"
+                  className="motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-ds-accent text-ds-accent-fg text-body-sm font-semibold hover:brightness-110 transition-all min-h-[36px]"
                 >
                   <span>{t}</span>
                   <span aria-hidden="true">×</span>
@@ -226,7 +226,7 @@ export default function SettingsPage() {
                       update("favourite_teams", [...prefs.favourite_teams, t.name]);
                       setTeamQuery("");
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-outline-subtle bg-surface-base text-body-sm text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary active:scale-[0.96] transition-all min-h-[36px]"
+                    className="motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-outline-subtle bg-surface-base text-body-sm text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary transition-all min-h-[36px]"
                   >
                     <span aria-hidden="true">+</span>
                     <span>{t.name}</span>
@@ -260,7 +260,7 @@ export default function SettingsPage() {
                   key={m}
                   onClick={() => update("preferred_markets",
                                        toggle(prefs.preferred_markets, m))}
-                  className={`px-3 py-1.5 rounded-full border text-body-sm font-semibold transition-all duration-200 active:scale-[0.96] min-h-[36px] ${
+                  className={`motion-press px-3 py-1.5 rounded-full border text-body-sm font-semibold transition-all duration-200 min-h-[36px] ${
                     on
                       ? "bg-ds-accent text-ds-accent-fg border-ng-green shadow-glow-brand"
                       : "bg-surface-base/60 border-outline-subtle text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary"
@@ -295,7 +295,7 @@ export default function SettingsPage() {
                   setTimeout(() => setCopiedLink(false), 2000);
                 }).catch(() => {});
               }}
-              className="bg-surface-hover border border-outline-subtle hover:border-outline-strong text-ink-primary text-body-sm font-semibold px-3 py-2 rounded-lg transition-colors active:scale-[0.97]"
+              className="motion-press bg-surface-hover border border-outline-subtle hover:border-outline-strong text-ink-primary text-body-sm font-semibold px-3 py-2 rounded-lg transition-colors"
             >
               {copiedLink ? "Copied" : "Copy"}
             </button>
@@ -304,7 +304,7 @@ export default function SettingsPage() {
             href={buildWhatsAppShare(myCode)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 bg-gradient-brand text-white font-semibold px-4 py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 active:scale-[0.97] transition-all text-body-sm"
+            className="motion-press inline-flex items-center gap-2 bg-gradient-brand text-white font-semibold px-4 py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 transition-all text-body-sm"
           >
             <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Share on WhatsApp
           </a>
@@ -326,7 +326,7 @@ export default function SettingsPage() {
           <button
             onClick={submit}
             disabled={!dirty && !saved}
-            className={`px-4 py-2.5 rounded-xl font-semibold text-body-sm transition-all active:scale-[0.97] min-h-[44px] ${
+            className={`motion-press px-4 py-2.5 rounded-xl font-semibold text-body-sm transition-all min-h-[44px] ${
               saved
                 ? "bg-ng-green/15 text-ds-accent"
                 : dirty

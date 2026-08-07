@@ -311,7 +311,7 @@ export default function AccumulatorPage() {
               <button
                 key={n}
                 onClick={() => setNumLegs(n)}
-                className={`min-w-[64px] px-4 py-2 rounded-xl border text-body-sm font-semibold transition-all duration-200 active:scale-[0.96] min-h-[44px] ${
+                className={`motion-press min-w-[64px] px-4 py-2 rounded-xl border text-body-sm font-semibold transition-all duration-200 min-h-[44px] ${
                   numLegs === n
                     ? "bg-gradient-brand text-white border-ng-green shadow-glow-brand"
                     : "bg-surface-base/60 border-outline-subtle text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary"
@@ -352,7 +352,7 @@ export default function AccumulatorPage() {
               <button
                 key={s}
                 onClick={() => setStake(s)}
-                className={`min-w-[76px] px-3.5 py-2 rounded-xl border text-body-sm font-semibold transition-all duration-200 active:scale-[0.96] min-h-[44px] tabular-nums ${
+                className={`motion-press min-w-[76px] px-3.5 py-2 rounded-xl border text-body-sm font-semibold transition-all duration-200 min-h-[44px] tabular-nums ${
                   stake === s
                     ? "bg-gradient-brand text-white border-ng-green shadow-glow-brand"
                     : "bg-surface-base/60 border-outline-subtle text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary"

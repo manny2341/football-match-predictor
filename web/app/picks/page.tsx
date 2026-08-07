@@ -352,7 +352,7 @@ export default function PicksPage() {
           {tierResolved && nextTierUp && (
             <Link
               href={`/subscribe/${nextTierUp.key}`}
-              className="shrink-0 text-caption bg-gradient-brand text-white font-semibold px-3 py-2 rounded-lg shadow-glow-brand hover:brightness-110 active:scale-[0.96] transition-all"
+              className="motion-press shrink-0 text-caption bg-gradient-brand text-white font-semibold px-3 py-2 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
             >
               Upgrade →
             </Link>
@@ -360,7 +360,7 @@ export default function PicksPage() {
           {tierResolved && !nextTierUp && isPaid && (
             <Link
               href="/account"
-              className="shrink-0 text-caption border border-outline-subtle hover:border-ng-green/40 text-ink-primary font-semibold px-3 py-2 rounded-lg transition-all active:scale-[0.96]"
+              className="motion-press shrink-0 text-caption border border-outline-subtle hover:border-ng-green/40 text-ink-primary font-semibold px-3 py-2 rounded-lg transition-all"
             >
               Manage →
             </Link>
@@ -385,7 +385,7 @@ export default function PicksPage() {
           </div>
           <Link
             href="/login?next=/picks"
-            className="shrink-0 border border-outline-strong text-ink-primary px-3.5 py-2 rounded-lg text-caption font-semibold hover:bg-surface-hover active:scale-[0.97] transition-all"
+            className="motion-press shrink-0 border border-outline-strong text-ink-primary px-3.5 py-2 rounded-lg text-caption font-semibold hover:bg-surface-hover transition-all"
           >
             Log in →
           </Link>
@@ -615,7 +615,7 @@ export default function PicksPage() {
               </div>
               <Link
                 href={`/subscribe/${nextTierUp.key}`}
-                className="inline-flex bg-gradient-brand text-white font-semibold px-5 py-3 rounded-xl shadow-glow-brand hover:brightness-110 active:scale-[0.97] transition-all"
+                className="motion-press inline-flex bg-gradient-brand text-white font-semibold px-5 py-3 rounded-xl shadow-glow-brand hover:brightness-110 transition-all"
               >
                 Upgrade to {nextTierUp.label} · {nextTierUp.price}
               </Link>

@@ -190,7 +190,7 @@ export default function AccountPage() {
         <div className="flex items-center justify-center gap-2 flex-wrap">
           <button
             onClick={retryMe}
-            className="bg-gradient-brand text-white font-semibold px-5 py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 active:scale-[0.97] transition-all"
+            className="motion-press bg-gradient-brand text-white font-semibold px-5 py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 transition-all"
           >
             Retry
           </button>
@@ -198,7 +198,7 @@ export default function AccountPage() {
             href={whatsappLink(`Hi BankerAI — /me is failing for ${user.email}. Please check.`)}
             target="_blank"
             rel="noopener noreferrer"
-            className="border border-outline-strong text-ink-primary font-semibold px-5 py-2.5 rounded-xl hover:bg-surface-hover active:scale-[0.97] transition-all"
+            className="motion-press border border-outline-strong text-ink-primary font-semibold px-5 py-2.5 rounded-xl hover:bg-surface-hover transition-all"
           >
             WhatsApp support
           </a>
@@ -306,7 +306,7 @@ export default function AccountPage() {
             type="button"
             onClick={dismissWelcome}
             aria-label="Dismiss handbook tip"
-            className="absolute top-3 right-3 w-8 h-8 grid place-items-center rounded-lg text-ink-tertiary hover:text-ink-primary hover:bg-surface-hover active:scale-95 transition-all"
+            className="motion-press absolute top-3 right-3 w-8 h-8 grid place-items-center rounded-lg text-ink-tertiary hover:text-ink-primary hover:bg-surface-hover transition-all"
           >
             <X size={16} strokeWidth={2} aria-hidden="true" />
           </button>
@@ -408,7 +408,7 @@ export default function AccountPage() {
                   setCopied(true); setTimeout(() => setCopied(false), 2000);
                 }).catch(() => {});
               }}
-              className="bg-surface-hover border border-outline-subtle hover:border-outline-strong text-ink-primary text-body-sm font-semibold px-3 py-2 rounded-lg transition-colors active:scale-[0.97]"
+              className="motion-press bg-surface-hover border border-outline-subtle hover:border-outline-strong text-ink-primary text-body-sm font-semibold px-3 py-2 rounded-lg transition-colors"
             >
               {copied ? "Copied" : "Copy"}
             </button>
@@ -417,7 +417,7 @@ export default function AccountPage() {
             href={buildWhatsAppShare(myCode)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 bg-gradient-brand text-white font-semibold px-4 py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 active:scale-[0.97] transition-all text-body-sm"
+            className="motion-press inline-flex items-center gap-2 bg-gradient-brand text-white font-semibold px-4 py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 transition-all text-body-sm"
           >
             <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Share on WhatsApp
           </a>
@@ -441,7 +441,7 @@ export default function AccountPage() {
         <button
           onClick={signOut}
           disabled={signingOut}
-          className="bg-surface-raised border border-outline-strong text-ink-primary hover:border-danger hover:text-danger font-semibold px-6 py-2.5 rounded-xl transition-colors disabled:opacity-50 active:scale-[0.97] duration-200"
+          className="motion-press bg-surface-raised border border-outline-strong text-ink-primary hover:border-danger hover:text-danger font-semibold px-6 py-2.5 rounded-xl transition-colors disabled:opacity-50 duration-200"
         >
           {signingOut ? "Signing out…" : "Sign out"}
         </button>
@@ -516,7 +516,7 @@ function UpgradeCTA({ currentTier }: { currentTier: DashboardTier }) {
       </div>
       <Link
         href={`/subscribe/${next}`}
-        className="inline-flex bg-gradient-brand text-white font-semibold px-5 py-3 rounded-xl shadow-glow-brand hover:brightness-110 active:scale-[0.97] transition-all"
+        className="motion-press inline-flex bg-gradient-brand text-white font-semibold px-5 py-3 rounded-xl shadow-glow-brand hover:brightness-110 transition-all"
       >
         Upgrade to {meta.label} · {meta.price_display}
       </Link>

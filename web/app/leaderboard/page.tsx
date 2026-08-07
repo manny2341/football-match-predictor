@@ -49,10 +49,10 @@ export default function LeaderboardPage() {
           contribute results now; Euro top-flights join once their 2026/27 seasons kick off.
         </p>
         <div className="pt-2 flex items-center justify-center gap-2 flex-wrap">
-          <Link href="/picks" className="inline-flex items-center gap-1.5 bg-gradient-brand text-white font-semibold px-4 py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 active:scale-[0.97] transition-all">
+          <Link href="/picks" className="motion-press inline-flex items-center gap-1.5 bg-gradient-brand text-white font-semibold px-4 py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 transition-all">
             See today's picks →
           </Link>
-          <Link href="/track-record" className="inline-flex items-center gap-1.5 border border-outline-strong text-ink-primary font-semibold px-4 py-2.5 rounded-xl hover:bg-surface-hover active:scale-[0.97] transition-all">
+          <Link href="/track-record" className="motion-press inline-flex items-center gap-1.5 border border-outline-strong text-ink-primary font-semibold px-4 py-2.5 rounded-xl hover:bg-surface-hover transition-all">
             View track record
           </Link>
         </div>

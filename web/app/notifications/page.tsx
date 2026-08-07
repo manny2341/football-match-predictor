@@ -85,7 +85,7 @@ export default function NotificationsPage() {
           href={whatsappLink(user?.email ? `${WA_TEMPLATES.general} My email: ${user.email}` : WA_TEMPLATES.general)}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex mt-3 items-center gap-2 bg-ds-accent text-ds-accent-fg font-semibold px-4 py-2.5 rounded-xl hover:brightness-110 active:scale-[0.98] transition-all"
+          className="motion-press inline-flex mt-3 items-center gap-2 bg-ds-accent text-ds-accent-fg font-semibold px-4 py-2.5 rounded-xl hover:brightness-110 transition-all"
         >
           <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Open WhatsApp
         </a>

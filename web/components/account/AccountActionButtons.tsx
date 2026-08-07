@@ -14,7 +14,7 @@ interface ActionProps {
 }
 
 function ActionRow({ icon, label, desc, href, onClick, destructive, disabled }: ActionProps) {
-  const cls = `group flex items-center gap-3 p-3.5 rounded-xl border text-left w-full transition-all duration-200 active:scale-[0.985] min-h-[56px] ${
+  const cls = `motion-press group flex items-center gap-3 p-3.5 rounded-xl border text-left w-full transition-all duration-200 min-h-[56px] ${
     destructive
       ? "bg-transparent border-outline-subtle text-ink-tertiary hover:border-danger/30 hover:text-danger"
       : "bg-surface-base/60 border-outline-subtle text-ink-primary hover:border-ng-green/40 hover:bg-surface-hover"

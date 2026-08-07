@@ -126,7 +126,7 @@ export function LiveCoverageCard() {
             {live.length > 8 && (
               <button
                 onClick={() => setExpanded((v) => !v)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-ng-green/40 bg-ng-green/10 text-body-sm text-ds-accent font-semibold hover:bg-ng-green/20 active:scale-[0.96] transition-all"
+                className="motion-press inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-ng-green/40 bg-ng-green/10 text-body-sm text-ds-accent font-semibold hover:bg-ng-green/20 transition-all"
               >
                 {expanded ? "Collapse ↑" : `View all ${live.length} →`}
               </button>

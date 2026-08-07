@@ -173,7 +173,7 @@ export function FeedbackModal() {
           href={whatsappLink(WA_TEMPLATES.general)}
           target="_blank"
           rel="noopener noreferrer"
-          className="fixed z-30 right-4 bottom-[86px] md:bottom-6 flex items-center gap-2 bg-ds-accent text-ds-accent-fg text-caption font-bold px-3 py-2 rounded-full shadow-lg hover:brightness-110 active:scale-95 transition-all animate-slide-up group"
+          className="motion-press fixed z-30 right-4 bottom-[86px] md:bottom-6 flex items-center gap-2 bg-ds-accent text-ds-accent-fg text-caption font-bold px-3 py-2 rounded-full shadow-lg hover:brightness-110 transition-all animate-slide-up group"
           aria-label="WhatsApp support"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

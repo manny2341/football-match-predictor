@@ -62,7 +62,7 @@ export function ActionRow({ pick }: Props) {
     } catch { /* ignore */ }
   };
 
-  const btn = "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-caption font-semibold transition-all duration-200 active:scale-[0.95] min-h-[40px]";
+  const btn = "motion-press inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-caption font-semibold transition-all duration-200 min-h-[40px]";
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">

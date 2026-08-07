@@ -753,7 +753,7 @@ export default function Home() {
               is where curiosity peaks — before signup, not after. */}
           <a
             href="/handbook"
-                        className="group mt-4 flex items-center gap-4 p-4 rounded-2xl border border-gold/40 bg-gold/10 hover:bg-gold/20 active:scale-[0.99] transition-all min-h-[48px]"
+                        className="motion-press group mt-4 flex items-center gap-4 p-4 rounded-2xl border border-gold/40 bg-gold/10 hover:bg-gold/20 transition-all min-h-[48px]"
           >
             <span className="shrink-0 w-11 h-11 rounded-xl bg-gold/20 border border-gold/40 grid place-items-center text-2xl" aria-hidden="true"><BookOpen size={16} strokeWidth={2} aria-hidden="true" /></span>
             <span className="flex-1 min-w-0">
@@ -884,7 +884,7 @@ export default function Home() {
 
                   <Link
                     href={t.key === "free" ? "/#signup" : `/subscribe/${t.key}`}
-                    className={`mt-6 block w-full rounded-xl py-3 text-center text-body-sm font-semibold transition-all active:scale-[0.98] ${
+                    className={`motion-press mt-6 block w-full rounded-xl py-3 text-center text-body-sm font-semibold transition-all ${
                       t.featured
                         ? "bg-ds-accent text-ds-accent-fg hover:brightness-[1.08]"
                         : "border border-outline-strong text-ink-primary hover:border-ng-green/60 hover:bg-surface-hover"
@@ -921,13 +921,13 @@ export default function Home() {
               </Link>
               <Link
                 href="/track-record"
-                className="inline-flex items-center gap-2 border border-outline-strong px-5 py-3 rounded-xl text-body-sm font-semibold text-ink-primary hover:border-ng-green/40 hover:bg-surface-hover active:scale-[0.97] transition-all"
+                className="motion-press inline-flex items-center gap-2 border border-outline-strong px-5 py-3 rounded-xl text-body-sm font-semibold text-ink-primary hover:border-ng-green/40 hover:bg-surface-hover transition-all"
               >
                 <TrendingUp size={16} strokeWidth={2} aria-hidden="true" /> Track record
               </Link>
               <Link
                 href="/account"
-                className="inline-flex items-center gap-2 border border-outline-strong px-5 py-3 rounded-xl text-body-sm font-semibold text-ink-primary hover:border-ng-green/40 hover:bg-surface-hover active:scale-[0.97] transition-all"
+                className="motion-press inline-flex items-center gap-2 border border-outline-strong px-5 py-3 rounded-xl text-body-sm font-semibold text-ink-primary hover:border-ng-green/40 hover:bg-surface-hover transition-all"
               >
                 <Settings size={16} strokeWidth={2} aria-hidden="true" /> Manage plan
               </Link>

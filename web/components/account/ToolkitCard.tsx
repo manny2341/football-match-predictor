@@ -52,14 +52,14 @@ export function ToolkitCard({ icon, title, desc, status, action, href, onClick, 
         <div className="text-body-sm text-ink-tertiary leading-relaxed mt-1">{desc}</div>
       </div>
       {status !== "used" && status !== "coming_soon" && (
-        <div className={`mt-4 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-caption ${btn} active:scale-[0.97] transition-all duration-200`}>
+        <div className={`motion-press mt-4 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-caption ${btn} transition-all duration-200`}>
           {action} <span aria-hidden="true">→</span>
         </div>
       )}
     </>
   );
 
-  const wrapperCls = `group block rounded-2xl border p-4 shadow-md hover:shadow-lg active:scale-[0.99] transition-all duration-200 ${surface}`;
+  const wrapperCls = `group block rounded-2xl border p-4 shadow-md hover:shadow-lg transition-all duration-200 ${surface}`;
 
   if (href) {
     return <Link href={href} className={wrapperCls}>{contents}</Link>;

@@ -7,7 +7,7 @@ interface Props {
   onLiveChat: () => void;
 }
 
-const BASE = "flex items-center gap-2 p-3 rounded-xl border transition-all duration-200 min-h-[48px] active:scale-[0.97] text-body-sm font-semibold";
+const BASE = "motion-press flex items-center gap-2 p-3 rounded-xl border transition-all duration-200 min-h-[48px] text-body-sm font-semibold";
 
 export function SupportBlock({ onLiveChat }: Props) {
   return (

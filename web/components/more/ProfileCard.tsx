@@ -72,7 +72,7 @@ export function ProfileCard({ email, onSignOut, onNavigate }: Props) {
         <Link
           href="/account"
           onClick={onNavigate}
-          className="flex-1 text-center bg-gradient-brand text-white text-body-sm font-semibold py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 active:scale-[0.98] transition-all duration-200"
+          className="motion-press flex-1 text-center bg-gradient-brand text-white text-body-sm font-semibold py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 transition-all duration-200"
         >
           Manage Account →
         </Link>
