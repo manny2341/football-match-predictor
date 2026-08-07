@@ -213,6 +213,51 @@ a { color: inherit; text-decoration: none; }
   animation: shimmer 1.6s linear infinite;
   border-radius: 8px;
 }
+/* ---- Motion vocabulary -------------------------------------------------
+   Three classes cover every entrance and interaction in the product. Kept in
+   CSS rather than a library: the whole vocabulary is ~40 lines and adds zero
+   bytes of JavaScript, against ~34KB gzipped for the smallest animation
+   runtime that would do the same job. /picks sits at 196KB and the budget is
+   200KB, so that trade was never close.
+
+   All three read the motion tokens, so the reduced-motion block disables them
+   without any component knowing. */
+
+/* Entrance: fade + short lift. `backwards` holds the from-state during the
+   stagger delay, otherwise a delayed item flashes at full opacity first. */
+.motion-rise {
+  animation: motionRise var(--motion-slow) var(--ease) backwards;
+}
+@keyframes motionRise {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Interactive press. Applied to buttons and card links for physical feedback
+   on tap — the thing that most makes a mobile UI feel native rather than a
+   web page. Pointer-fine only: on touch, :active fires during scroll and the
+   whole list appears to flinch. */
+@media (hover: hover) and (pointer: fine) {
+  .motion-press:active { transform: scale(0.985); }
+}
+.motion-press {
+  transition: transform var(--motion-fast) var(--ease),
+              background-color var(--motion-fast) var(--ease),
+              border-color var(--motion-fast) var(--ease),
+              filter var(--motion-fast) var(--ease);
+}
+
+/* Card hover: lift on the border and shadow, not the position. Moving a card
+   under the cursor makes a dense list feel unstable, and this list is dense. */
+.motion-card {
+  transition: border-color var(--motion-base) var(--ease),
+              box-shadow var(--motion-base) var(--ease),
+              background-color var(--motion-base) var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .motion-card:hover { border-color: var(--border-strong); box-shadow: var(--e-2); }
+}
+
 @keyframes shimmer {
   0%   { background-position: -400px 0; }
   100% { background-position: 400px 0; }

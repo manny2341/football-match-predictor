@@ -21,8 +21,17 @@ export function PremiumMatchCard({ pick: p, rank }: Props) {
 
   return (
     <article
-      className="group relative rounded-3xl border border-outline-subtle bg-surface-raised/70 backdrop-blur-sm shadow-md hover:shadow-xl hover:border-ng-green/30 transition-all duration-300 overflow-hidden opacity-0 animate-slide-up"
-      style={{ animationDelay: `${Math.min(rank - 1, 8) * 50}ms`, animationFillMode: "forwards" }}
+      /* motion-rise supplies the entrance (its `backwards` fill holds the
+         from-state through the delay, which is what the old opacity-0 +
+         fillMode:forwards pair was working around). motion-card replaces
+         `transition-all`, which transitioned layout properties too and forced
+         a style recalc on every hover of a dense list. */
+      className="group motion-rise motion-card relative rounded-3xl border border-outline-subtle bg-surface-raised/70 backdrop-blur-sm shadow-md overflow-hidden"
+      style={{
+        // Step comes from the token, capped so the last card in a 25-pick
+        // feed isn't blank for a second and a half.
+        animationDelay: `calc(var(--motion-stagger) * ${Math.min(rank - 1, 8)})`,
+      }}
     >
       {/* Rank strip */}
       <div className={`absolute left-0 top-0 bottom-0 w-1 ${band.bg.replace("/15", "")} ${band.bg.replace("/20", "")} opacity-80`} aria-hidden="true" />
