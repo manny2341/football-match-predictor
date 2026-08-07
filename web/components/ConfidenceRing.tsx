@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 /**
  * Circular confidence gauge — stroke arc, centre label.
  * Colour scales green (high) → gold (mid) → grey (low).
@@ -25,6 +28,18 @@ export function ConfidenceRing({
 
   const pct = Math.round(clamped * 100);
 
+  // Draw on mount rather than appearing filled. Without this the ring only
+  // animates when the value CHANGES, so the first render — the one people
+  // actually see — pops in complete. Two frames of delay lets the browser
+  // paint the empty ring first so the transition has somewhere to travel
+  // from. Under reduced motion the transition is ~0ms, so it simply appears.
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => setDrawn(true)));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  const shown = drawn ? dash : 0;
+
   return (
     <div
       className="relative inline-grid place-items-center shrink-0"
@@ -48,7 +63,7 @@ export function ConfidenceRing({
           stroke={colour}
           strokeWidth={stroke}
           strokeLinecap="round"
-          strokeDasharray={`${dash} ${c - dash}`}
+          strokeDasharray={`${shown} ${c - shown}`}
           // Tokenised so reduced-motion applies; 600ms was also the slowest
           // thing in the UI by 3x.
           style={{ transition: "stroke-dasharray var(--motion-slow) var(--ease)" }}

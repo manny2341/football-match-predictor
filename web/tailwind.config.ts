@@ -146,7 +146,11 @@ const config: Config = {
         "xl3": "20px",
       },
       transitionTimingFunction: { "ds": "var(--ease)" },
-      transitionDuration: { "ds-fast": "var(--motion-fast)", "ds": "var(--motion-base)" },
+      transitionDuration: {
+        "ds-fast": "var(--motion-fast)",
+        "ds":      "var(--motion-base)",
+        "ds-slow": "var(--motion-slow)",
+      },
       animation: {
         "shimmer":     "shimmer 1.6s linear infinite",
         "fade-in":     "fadeIn 0.4s ease-out",

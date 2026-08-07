@@ -40,8 +40,12 @@ export function AIInsightPanel({ reasons, personalTag }: Props) {
             <span>{r.text}</span>
           </li>
         ))}
+        {/* The honest version of an "AI is thinking" moment: the reasons
+            stagger in, but every line is a real model input the pick already
+            carried. Nothing here implies work happening now. */}
         {open && rest.map((r, i) => (
-          <li key={`x${i}`} className="flex gap-2.5 opacity-0 animate-slide-up" style={{ animationFillMode: "forwards", animationDelay: `${i * 40}ms` }}>
+          <li key={`x${i}`} className="flex gap-2.5 motion-rise"
+              style={{ animationDelay: `calc(var(--motion-stagger) * ${Math.min(i, 6)})` }}>
             <span className="shrink-0 leading-6" aria-hidden="true">{r.icon}</span>
             <span>{r.text}</span>
           </li>
@@ -51,10 +55,11 @@ export function AIInsightPanel({ reasons, personalTag }: Props) {
       {hasMore && (
         <button
           onClick={() => setOpen((v) => !v)}
-          className="mt-2.5 text-caption font-semibold text-info hover:brightness-125 transition-colors inline-flex items-center gap-1"
+          aria-expanded={open}
+          className="motion-press mt-2.5 text-caption font-semibold text-info hover:brightness-125 inline-flex items-center gap-1"
         >
           {open ? "Show less" : `Show ${rest.length} more reason${rest.length > 1 ? "s" : ""}`}
-          <span aria-hidden="true" className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`}>▾</span>
+          <span aria-hidden="true" className={`transition-transform duration-ds ease-ds ${open ? "rotate-180" : ""}`}>▾</span>
         </button>
       )}
     </div>

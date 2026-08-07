@@ -96,7 +96,10 @@ function CumulativePnLChart({ points }: { points: TimeSeriesPoint[] }) {
         </defs>
         <path d={area}     fill="url(#pnl-fill)" />
         <path d={zeroPathD} stroke="currentColor" className="text-outline-strong" strokeWidth="1" strokeDasharray="4 4" />
-        <path d={pathD}    fill="none" stroke={stroke} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        {/* pathLength="1" normalises the dash maths so one keyframe draws any
+            path regardless of its real length — no JS measurement needed. */}
+        <path d={pathD} pathLength={1} className="motion-draw"
+              fill="none" stroke={stroke} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
       </svg>
 
       <div className="flex justify-between text-caption text-ink-tertiary mt-2">
@@ -162,7 +165,12 @@ function RollingHitRateChart({ points }: { points: TimeSeriesPoint[] }) {
           );
         })}
         {bars.map((b, i) => (
-          <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} fill={b.colour} rx="1" />
+          <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} fill={b.colour} rx="1"
+                className="motion-grow"
+                style={{
+                  transformOrigin: `center ${b.y + b.h}px`,
+                  animationDelay: `calc(var(--motion-stagger) * ${Math.min(i, 8)})`,
+                }} />
         ))}
       </svg>
 

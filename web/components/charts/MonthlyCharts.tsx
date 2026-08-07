@@ -129,7 +129,7 @@ export function HitRateChart({ data: raw }: { data: MonthlyPoint[] }) {
             {data.map((d) => (
               <div key={d.month} className="relative flex-1" title={tooltipFor(d)} tabIndex={0}>
                 <div
-                  className="absolute inset-x-0 bottom-0 rounded-t-ds-sm bg-ds-win transition-[height] duration-500 ease-ds motion-reduce:transition-none"
+                  className="absolute inset-x-0 bottom-0 rounded-t-ds-sm bg-ds-win transition-[height] duration-ds-slow ease-ds motion-reduce:transition-none"
                   style={{ height: `${Math.max(d.hit_rate * 100, 1)}%` }}
                 />
                 {showValues && (
@@ -212,7 +212,7 @@ export function ProfitLossChart({ data: raw }: { data: MonthlyPoint[] }) {
               return (
                 <div key={d.month} className="relative flex-1" title={tooltipFor(d)} tabIndex={0}>
                   <div
-                    className={`absolute inset-x-0 transition-[height] duration-500 ease-ds motion-reduce:transition-none ${
+                    className={`absolute inset-x-0 transition-[height] duration-ds-slow ease-ds motion-reduce:transition-none ${
                       pos ? "rounded-t-ds-sm bg-ds-win" : "rounded-b-ds-sm bg-ds-loss"
                     }`}
                     style={pos
