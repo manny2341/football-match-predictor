@@ -357,8 +357,25 @@ function dropKickedOff(picks: Pick[]): Pick[] {
   const now = Date.now();
   return picks.filter((p) => {
     if (!p.date) return true;
-    const t = new Date(p.date).getTime();
-    return isNaN(t) || t >= now;
+    const d = new Date(p.date);
+    const t = d.getTime();
+    if (isNaN(t)) return true;
+
+    // A fixture whose feed gives a DATE but no kickoff time serialises as
+    // midnight. Comparing that against `now` said every one of them kicked
+    // off at 00:00 and hid them for the rest of the day — which is all of
+    // FIN, POL, SWZ, UCLQ and UELQ, because their fixture source carries no
+    // time. On 8 Aug the free tier's three picks were all Swiss, so the
+    // Picks page went empty while the accumulator still showed 33 games.
+    //
+    // Midnight is treated as "some time that day" and kept until the day
+    // ends. A genuine 00:00 kickoff stays visible a few hours too long,
+    // which is the right way round: showing a started match briefly is a
+    // smaller error than hiding five leagues daily.
+    const isDateOnly =
+      d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0;
+    if (isDateOnly) return t + 24 * 3600_000 >= now;
+    return t >= now;
   });
 }
 

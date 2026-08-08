@@ -491,6 +491,37 @@ TIER_PICK_LIMIT = {
 }
 
 
+def _drop_kicked_off(rows: list[dict]) -> list[dict]:
+    """Remove fixtures that have already started.
+
+    Mirrors dropKickedOff() in web/lib/api.ts, including its midnight rule: a
+    feed that gives a date but no kickoff time yields 00:00, and treating that
+    as "started at midnight" hides whole leagues (FIN, POL, SWZ, UCLQ, UELQ
+    all carry date-only fixtures). Those are kept until the day ends.
+
+    Applied server-side BEFORE the tier cap so the cap is spent on picks the
+    caller can actually use. The client filter stays as a backstop for rows
+    that expire between the response and the render.
+    """
+    now = pd.Timestamp.now(tz="UTC")
+    keep = []
+    for r in rows:
+        d = r.get("date")
+        if d is None or (isinstance(d, float) and pd.isna(d)):
+            keep.append(r)
+            continue
+        try:
+            ts = pd.Timestamp(d)
+            ts = ts.tz_localize("UTC") if ts.tzinfo is None else ts.tz_convert("UTC")
+        except Exception:
+            keep.append(r)
+            continue
+        date_only = ts.hour == 0 and ts.minute == 0 and ts.second == 0
+        if (ts + pd.Timedelta(days=1) if date_only else ts) >= now:
+            keep.append(r)
+    return keep
+
+
 @app.get("/picks")
 @limiter.limit("60/minute")
 def picks(
@@ -530,7 +561,15 @@ def picks(
     # Over/Under, etc.) — not just "Home to win" for every match. Backtest
     # keeps rank_top_picks for stable historical accuracy tracking.
     if mode == "upcoming":
-        rows = rank_multi_market(n=actual_n, mode="upcoming")
+        # Ask for more than the cap, drop anything already kicked off, THEN
+        # cap. The candidate set is cached for 30 minutes, so fixtures that
+        # start inside that window stay in it — and the date-proximity boost
+        # ranks the most imminent first, which is exactly the ones about to
+        # expire. Capping first spent a Waitlist user's whole 3-pick
+        # allowance on matches the client then filtered out, leaving the
+        # Picks page empty while 40 upcoming picks sat in the pool.
+        rows = rank_multi_market(n=max(actual_n * 4, 40), mode="upcoming")
+        rows = _drop_kicked_off(rows)
     else:
         rows = rank_top_picks(n=actual_n, mode=mode, edge_filter=edge)
     # Enforce tier cap after ranking. rank_multi_market's per-tier bucket
