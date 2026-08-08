@@ -372,18 +372,38 @@ def predict(request: Request, req: PredictRequest) -> dict:
     if req.home == req.away:
         raise HTTPException(400, "Pick two different teams.")
 
+    # ---- Sign-in required ----
+    # Predict was open to anyone. The free-tier daily cap counted events for
+    # "anonymous", but the logging below only ran `if req.email`, so nothing
+    # was ever recorded under that key and used_today was permanently 0 —
+    # unlimited predictions, no account, forever. Verified against production:
+    # four identical anonymous calls, four answers.
+    #
+    # Gated here rather than in the UI because hiding the form changes nothing
+    # for anyone willing to POST the endpoint directly.
+    if not req.email:
+        raise HTTPException(
+            status_code=401,
+            detail={
+                "error": "login_required",
+                "message": "Create a free account to run predictions. "
+                           "The free tier includes "
+                           f"{FREE_PREDICT_DAILY_LIMIT} prediction per day.",
+                "login_url": "/login",
+            },
+        )
+
     # ---- Tier lookup + free-tier rate limit ----
     tier = "waitlist"
     used_today = 0
     is_paid = False
-    if req.email:
-        u = get_user_by_email(req.email)
-        if u and u.get("tier"):
-            tier = u["tier"]
+    u = get_user_by_email(req.email)
+    if u and u.get("tier"):
+        tier = u["tier"]
     is_paid = tier in PAID_TIERS
 
     if not is_paid:
-        used_today = count_events_today(email=req.email or "anonymous", event_type="predict_call")
+        used_today = count_events_today(email=req.email, event_type="predict_call")
         if used_today >= FREE_PREDICT_DAILY_LIMIT:
             raise HTTPException(
                 status_code=429,
@@ -405,7 +425,9 @@ def predict(request: Request, req: PredictRequest) -> dict:
         raise HTTPException(404, str(e))
 
     # ---- Log call for rate-limit accounting (free tier only — no need to log paid) ----
-    if not is_paid and req.email:
+    # email is guaranteed present now, so every free-tier call is counted —
+    # which is what makes the daily limit above actually bite.
+    if not is_paid:
         log_event(email=req.email, event_type="predict_call",
                   event_data=f'{{"league":"{req.league}","home":"{req.home}","away":"{req.away}"}}')
         used_today += 1

@@ -162,9 +162,15 @@ export default function PredictPage() {
     const a = fixture ? fixture.away : away;
     if (!h || !a) { setError("Choose a fixture first."); return; }
     if (h === a) { setError("Pick two different teams."); return; }
+    // The server rejects unauthenticated calls, so this is only to give a
+    // useful message instead of a 401 — it is not the gate.
+    if (!user?.email) {
+      setError("Create a free account to run predictions — it takes a minute and includes a prediction a day.");
+      return;
+    }
     setLoading(true); setError(null); setLimitInfo(null); setInjuries(null); setScorers(null);
     try {
-      const p = await api.predict({ league, home: h, away: a, email: user?.email });
+      const p = await api.predict({ league, home: h, away: a, email: user.email });
       setPred(p);
       // Player-props panels only meaningful for EPL (only league we have data for)
       if (league === "E0") {
@@ -233,8 +239,12 @@ export default function PredictPage() {
       )}
 
       {fixture && !pred && (
-        <Button variant="primary" size="lg" fullWidth onClick={predict} disabled={loading}>
-          {loading ? "Running the model…" : `Predict ${fixture.home} v ${fixture.away}`}
+        <Button variant="primary" size="lg" fullWidth onClick={predict} disabled={loading || !user?.email}>
+          {loading
+            ? "Running the model…"
+            : !user?.email
+              ? "Log in to predict"
+              : `Predict ${fixture.home} v ${fixture.away}`}
         </Button>
       )}
 
@@ -246,13 +256,15 @@ export default function PredictPage() {
           size="lg"
           fullWidth
           onClick={predict}
-          disabled={loading || !pairReady}
+          disabled={loading || !pairReady || !user?.email}
         >
           {loading
             ? "Running the model…"
-            : pairReady
-              ? `Predict ${home} v ${away}`
-              : "Choose two teams"}
+            : !user?.email
+              ? "Log in to predict"
+              : pairReady
+                ? `Predict ${home} v ${away}`
+                : "Choose two teams"}
         </Button>
       )}
 
