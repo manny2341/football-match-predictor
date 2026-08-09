@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import threading
 import time
 from pathlib import Path
 
@@ -43,6 +44,36 @@ ROOT = Path(__file__).resolve().parent
 # `/admin/refresh` endpoint calls after the weekly cron completes.
 _PICKS_CACHE: dict[tuple, tuple[float, list[dict]]] = {}
 _PICKS_TTL_SEC = int(os.environ.get("PICKS_CACHE_TTL_SEC", "1800"))
+
+
+_PICKS_REBUILDING: set = set()
+_PICKS_LOCK = threading.Lock()
+
+
+def _rebuild_async(key, builder) -> None:
+    """Recompute a cache entry off the request path.
+
+    Both readers in this module expired hard, so once every TTL a single
+    visitor absorbed the whole rebuild — 16.3s measured on /picks/pool — while
+    every other request that window took 0.15s. That is precisely the shape of
+    "the site is sometimes slow". Stale data here is a few minutes old at
+    worst; the daily refresh is what actually changes it.
+    """
+    with _PICKS_LOCK:
+        if key in _PICKS_REBUILDING:
+            return
+        _PICKS_REBUILDING.add(key)
+
+    def _run():
+        try:
+            _PICKS_CACHE[key] = (time.time(), builder())
+        except Exception as e:
+            print(f"! background rebuild failed for {key} ({e})")
+        finally:
+            with _PICKS_LOCK:
+                _PICKS_REBUILDING.discard(key)
+
+    threading.Thread(target=_run, daemon=True).start()
 
 
 def invalidate_picks_cache() -> None:
@@ -402,6 +433,10 @@ def rank_top_picks(n: int = 10, mode: str = "backtest",
         ts, cached = entry
         if now - ts < _PICKS_TTL_SEC:
             return cached[:n]
+        # Stale but usable — hand it back and refresh behind the request.
+        _rebuild_async(key, lambda: _rank_top_picks_uncached(
+            mode=mode, edge_filter=edge_filter, cap=200))
+        return cached[:n]
     full = _rank_top_picks_uncached(mode=mode, edge_filter=edge_filter, cap=200)
     _PICKS_CACHE[key] = (now, full)
     return full[:n]
@@ -515,6 +550,30 @@ def _rank_top_picks_uncached(mode: str = "backtest",
 _POOL_CACHE: dict[tuple, tuple[float, list[dict]]] = {}
 
 
+def _rebuild_pool_async(cache_key, mode, n_bankers, n_value,
+                        max_per_league, max_per_match, max_per_market_family) -> None:
+    """Recompute the diverse pool off the request path."""
+    with _PICKS_LOCK:
+        if cache_key in _PICKS_REBUILDING:
+            return
+        _PICKS_REBUILDING.add(cache_key)
+
+    def _run():
+        try:
+            _POOL_CACHE.pop(cache_key, None)      # force the slow path
+            rank_diverse_pool(mode=mode, n_bankers=n_bankers, n_value=n_value,
+                              max_per_league=max_per_league,
+                              max_per_match=max_per_match,
+                              max_per_market_family=max_per_market_family)
+        except Exception as e:
+            print(f"! background pool rebuild failed ({e})")
+        finally:
+            with _PICKS_LOCK:
+                _PICKS_REBUILDING.discard(cache_key)
+
+    threading.Thread(target=_run, daemon=True).start()
+
+
 def rank_diverse_pool(mode: str = "upcoming",
                        n_bankers: int = 30,
                        n_value: int = 30,
@@ -544,6 +603,12 @@ def rank_diverse_pool(mode: str = "upcoming",
         ts, cached = entry
         if now - ts < _PICKS_TTL_SEC:
             return cached
+        # Stale: serve it and rebuild behind the request. This is the 16.3s
+        # call — the accumulator's whole pool — so it is the one most worth
+        # never making a user wait for.
+        _rebuild_pool_async(cache_key, mode, n_bankers, n_value,
+                            max_per_league, max_per_match, max_per_market_family)
+        return cached
 
     pool_df = _pool_backtest() if mode == "backtest" else _pool_upcoming()
     if pool_df.empty:
