@@ -37,3 +37,23 @@ export function getSupabase() {
 
 /** True while the SDK env vars are wired but useful for debug badges. */
 export const supabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+
+
+/**
+ * Authorization header for API calls, or {} when signed out.
+ *
+ * The API used to take the caller's email from the request body or query
+ * string and trust it. Sending a subscriber's address returned their tier,
+ * and their saved slips. The email is still sent for backwards compatibility,
+ * but the server now grants tier and private data only on this token.
+ */
+export async function authHeader(): Promise<Record<string, string>> {
+  if (!supabaseConfigured) return {};
+  try {
+    const { data } = await getSupabase().auth.getSession();
+    const token = data.session?.access_token;
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}

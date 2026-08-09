@@ -8,6 +8,8 @@
  *
  * This means the site works standalone on Vercel with zero backend.
  */
+import { authHeader } from "@/lib/supabase";
+
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
@@ -91,7 +93,7 @@ async function tryApiThenStatic<T>(
       const signal = timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined;
       const r = await fetch(`${API_BASE}${apiPath}`, {
         ...init,
-        headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
+        headers: { "Content-Type": "application/json", ...(await authHeader()), ...(init?.headers || {}) },
         cache: "no-store",
         ...(signal ? { signal } : {}),
       });
@@ -402,7 +404,7 @@ async function fetchApiOnly<T>(
     if (i > 0) await new Promise((r) => setTimeout(r, 500 * i));
     try {
       const r = await fetch(`${API_BASE}${path}`, {
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await authHeader()) },
         cache: "no-store",
         signal: AbortSignal.timeout(budgets[i]),
       });
@@ -474,7 +476,7 @@ export const api = {
                  if (await isApiUp()) {
                    const r = await fetch(`${API_BASE}/predict`, {
                      method: "POST",
-                     headers: { "Content-Type": "application/json" },
+                     headers: { "Content-Type": "application/json", ...(await authHeader()) },
                      body: JSON.stringify(payload),
                      cache: "no-store",
                    });
@@ -686,7 +688,7 @@ export const api = {
                  if (await isApiUp()) {
                    const r = await fetch(`${API_BASE}/signup`, {
                      method: "POST",
-                     headers: { "Content-Type": "application/json" },
+                     headers: { "Content-Type": "application/json", ...(await authHeader()) },
                      body: JSON.stringify(payload),
                      cache: "no-store",
                    });
@@ -705,7 +707,7 @@ export const api = {
                  if (await isApiUp()) {
                    const r = await fetch(`${API_BASE}/feedback`, {
                      method: "POST",
-                     headers: { "Content-Type": "application/json" },
+                     headers: { "Content-Type": "application/json", ...(await authHeader()) },
                      body: JSON.stringify(payload),
                      cache: "no-store",
                    });

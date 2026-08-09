@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { authHeader } from "@/lib/supabase";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
 
@@ -28,7 +29,7 @@ export function ProfileCard({ email, onSignOut, onNavigate }: Props) {
 
   useEffect(() => {
     if (!email) { setTier(null); return; }
-    fetch(`${API_BASE}/me?email=${encodeURIComponent(email)}`, { cache: "no-store" })
+    authHeader().then((h) => fetch(`${API_BASE}/me?email=${encodeURIComponent(email)}`, { cache: "no-store", headers: h }))
       .then((r) => r.ok ? r.json() : null)
       .then((d) => { if (d?.tier) setTier(d.tier); })
       .catch(() => {});

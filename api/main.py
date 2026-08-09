@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
@@ -366,7 +367,8 @@ PAID_TIERS = {"silver", "gold", "diamond"}
 
 @app.post("/predict")
 @limiter.limit("30/minute")   # generous — the free-tier daily counter is the real gate
-def predict(request: Request, req: PredictRequest) -> dict:
+def predict(request: Request, req: PredictRequest,
+            authorization: str | None = Header(default=None)) -> dict:
     if req.league not in LEAGUES:
         raise HTTPException(400, f"Unknown league '{req.league}'")
     if req.home == req.away:
@@ -381,7 +383,8 @@ def predict(request: Request, req: PredictRequest) -> dict:
     #
     # Gated here rather than in the UI because hiding the form changes nothing
     # for anyone willing to POST the endpoint directly.
-    if not req.email:
+    email, verified = caller_identity(authorization, req.email)
+    if not verified:
         raise HTTPException(
             status_code=401,
             detail={
@@ -397,13 +400,13 @@ def predict(request: Request, req: PredictRequest) -> dict:
     tier = "waitlist"
     used_today = 0
     is_paid = False
-    u = get_user_by_email(req.email)
+    u = get_user_by_email(email)
     if u and u.get("tier"):
         tier = u["tier"]
     is_paid = tier in PAID_TIERS
 
     if not is_paid:
-        used_today = count_events_today(email=req.email, event_type="predict_call")
+        used_today = count_events_today(email=email, event_type="predict_call")
         if used_today >= FREE_PREDICT_DAILY_LIMIT:
             raise HTTPException(
                 status_code=429,
@@ -428,7 +431,7 @@ def predict(request: Request, req: PredictRequest) -> dict:
     # email is guaranteed present now, so every free-tier call is counted —
     # which is what makes the daily limit above actually bite.
     if not is_paid:
-        log_event(email=req.email, event_type="predict_call",
+        log_event(email=email, event_type="predict_call",
                   event_data=f'{{"league":"{req.league}","home":"{req.home}","away":"{req.away}"}}')
         used_today += 1
 
@@ -552,6 +555,7 @@ def picks(
     n: int = 10,
     edge: float | None = None,
     email: str | None = None,
+    authorization: str | None = Header(default=None),
 ) -> dict:
     """
     Returns picks tier-gated by the caller's subscription. Payload:
@@ -566,9 +570,13 @@ def picks(
     the frontend was updated to read `.picks`. If we ever need to keep an
     older client alive, pass `?legacy=1` and we can branch.
     """
+    # Tier only ever comes from a VERIFIED caller. An unverified email is
+    # ignored for entitlement — the failure mode is the free slate, never
+    # someone else's paid one.
+    who, verified = caller_identity(authorization, email)
     tier = "waitlist"
-    if email:
-        u = get_user_by_email(email)
+    if verified and who:
+        u = get_user_by_email(who)
         if u and u.get("tier"):
             tier = u["tier"]
     limit = TIER_PICK_LIMIT.get(tier, 3)
@@ -640,6 +648,84 @@ def picks(
             for p in rows
         ],
     }
+
+
+# ---------------------------------------------------------------------------
+# Caller identity — verified, not claimed
+# ---------------------------------------------------------------------------
+# Every tier-aware endpoint took the caller's email from the request and looked
+# up that account. Nothing proved the caller owned it. Sending a subscriber's
+# address returned their tier — unlimited predictions, the full 25-pick slate —
+# and GET /accumulator/slips returned their saved bets to anyone who knew it.
+#
+# Tokens are verified against Supabase's own /auth/v1/user. Both values below
+# are PUBLIC: the anon key ships in the browser bundle, and the project URL is
+# in every request the site makes. Nothing secret lives here, which is why this
+# works without new Railway config.
+#
+# Verified answers are cached briefly, keyed on the token, so a page issuing
+# several calls costs one round trip rather than one per call.
+SUPABASE_URL = os.environ.get(
+    "SUPABASE_URL", "https://eucceqoescbypggkrbce.supabase.co").rstrip("/")
+SUPABASE_ANON_KEY = os.environ.get(
+    "SUPABASE_ANON_KEY", "sb_publishable_qC8o5vrUoBjv6UjjSpYe6A_61Z_-zCA")
+
+_AUTH_CACHE: dict[str, tuple[float, str]] = {}
+_AUTH_TTL_SEC = 300
+
+
+def verified_email(authorization: str | None) -> str | None:
+    """Email proven by a Supabase access token, or None."""
+    if not authorization:
+        return None
+    parts = authorization.split(None, 1)
+    if len(parts) != 2 or parts[0].lower() != "bearer":
+        return None
+    token = parts[1].strip()
+    if not token:
+        return None
+
+    now = time.time()
+    hit = _AUTH_CACHE.get(token)
+    if hit and hit[0] > now:
+        return hit[1]
+
+    try:
+        import requests as _rq
+        r = _rq.get(
+            f"{SUPABASE_URL}/auth/v1/user",
+            headers={"apikey": SUPABASE_ANON_KEY, "Authorization": f"Bearer {token}"},
+            timeout=8,
+        )
+        if r.status_code != 200:
+            return None
+        email = ((r.json() or {}).get("email") or "").strip().lower()
+    except Exception:
+        # Auth service unreachable. Returning None means the caller is treated
+        # as signed-out — a downgrade, never an escalation.
+        return None
+
+    if not email:
+        return None
+    _AUTH_CACHE[token] = (now + _AUTH_TTL_SEC, email)
+    if len(_AUTH_CACHE) > 5000:
+        for k, (exp, _) in list(_AUTH_CACHE.items()):
+            if exp <= now:
+                _AUTH_CACHE.pop(k, None)
+    return email
+
+
+def caller_identity(authorization: str | None, claimed: str | None) -> tuple[str | None, bool]:
+    """(email, verified).
+
+    A claimed email is still returned so anonymous flows keep working, but
+    callers must not grant tier or private data on an unverified one.
+    """
+    v = verified_email(authorization)
+    if v:
+        return v, True
+    c = (claimed or "").strip().lower()
+    return (c or None), False
 
 
 # ---------------------------------------------------------------------------
@@ -737,6 +823,7 @@ def picks_pool(
     request: Request,
     mode: Literal["backtest", "upcoming"] = "upcoming",
     email: str | None = None,
+    authorization: str | None = Header(default=None),
 ) -> dict:
     """
     Returns a mixed pool of high-confidence AND high-odds picks (up to ~80
@@ -748,9 +835,11 @@ def picks_pool(
     which is a paid feature. Waitlist/free users get their normal 3-pick cap
     via /picks; they can't build accas anyway.
     """
+    # Same rule as /picks: entitlement only from a verified caller.
+    who, verified = caller_identity(authorization, email)
     tier = "waitlist"
-    if email:
-        u = get_user_by_email(email)
+    if verified and who:
+        u = get_user_by_email(who)
         if u and u.get("tier"):
             tier = u["tier"]
 
@@ -1109,11 +1198,22 @@ def admin_refresh(
 # Current-user lookup (used by /account page)
 # ---------------------------------------------------------------------------
 @app.get("/me")
-def me(email: str) -> dict:
+def me(email: str, authorization: str | None = Header(default=None)) -> dict:
     """Look up a user by their Supabase-auth email. Returns tier + referral
     info + free-tier daily quota + Coach LLM quota so the client can render
     badges and proactively surface remaining predictions and coach questions
     before the user submits."""
+    # /me reports a named person's plan, quota and referral code. Answering it
+    # for an unverified caller told anyone who knew an address what that
+    # account pays for and how much of its allowance is left.
+    who, verified = caller_identity(authorization, email)
+    if not verified or not who:
+        raise HTTPException(
+            status_code=401,
+            detail={"error": "login_required",
+                    "message": "Sign in to read your account."},
+        )
+    email = who
     u = get_user_by_email(email)
     tier = (u.get("tier") if u else None) or ("free" if not u else "waitlist")
     is_paid = tier in PAID_TIERS
@@ -1971,7 +2071,8 @@ class SlipIn(BaseModel):
 
 @app.post("/accumulator/slips")
 @limiter.limit("30/minute")
-def save_slip(request: Request, body: SlipIn) -> dict:
+def save_slip(request: Request, body: SlipIn,
+              authorization: str | None = Header(default=None)) -> dict:
     """Record a built slip so it can be graded later.
 
     Accumulators were never persisted: the builder computed slips in the
@@ -1983,10 +2084,19 @@ def save_slip(request: Request, body: SlipIn) -> dict:
     correlated and it wins or loses whole, so four legs recorded as four picks
     would inflate the pick count and misstate the hit rate.
     """
+    # Write under the verified caller, not whatever email was posted —
+    # otherwise slips can be planted in another account.
+    who, verified = caller_identity(authorization, body.email)
+    if not verified or not who:
+        raise HTTPException(
+            status_code=401,
+            detail={"error": "login_required",
+                    "message": "Sign in to save a slip."},
+        )
     from nigeria.db import record_slip, InvalidPick
     try:
         slip_id = record_slip(
-            email=body.email,
+            email=who,
             legs=[l.model_dump() for l in body.legs],
             combined_odds=body.combined_odds,
             combined_prob=body.combined_prob,
@@ -2000,10 +2110,22 @@ def save_slip(request: Request, body: SlipIn) -> dict:
 
 @app.get("/accumulator/slips")
 @limiter.limit("60/minute")
-def list_slips(request: Request, email: str, limit: int = 50) -> dict:
+def list_slips(request: Request, email: str, limit: int = 50,
+               authorization: str | None = Header(default=None)) -> dict:
     """A user's slips with their outcome. `won` is null while any leg is open."""
     from nigeria.db import slips_for, match_scores, grade_leg
-    slips = slips_for(email, max(1, min(limit, 200)))
+    # These are somebody's saved bets. The email came straight off the query
+    # string, so anyone who knew an address could read that account's slips,
+    # stakes and results. Identity must be proven, and the slips read are the
+    # verified caller's own — a supplied email is never honoured.
+    who, verified = caller_identity(authorization, email)
+    if not verified or not who:
+        raise HTTPException(
+            status_code=401,
+            detail={"error": "login_required",
+                    "message": "Sign in to see your saved slips."},
+        )
+    slips = slips_for(who, max(1, min(limit, 200)))
 
     # Attach each leg's outcome. settle_slips() decides the slip but keeps only
     # the verdict, so a lost slip could not say WHICH leg lost it — with three

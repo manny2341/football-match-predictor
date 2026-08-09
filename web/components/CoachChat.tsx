@@ -19,6 +19,7 @@ import remarkGfm from "remark-gfm";
 import { useSession } from "@/lib/useSession";
 import Link from "next/link";
 import { whatsappLink } from "@/lib/whatsapp";
+import { authHeader } from "@/lib/supabase";
 
 export interface MatchContext {
   league?: string;
@@ -134,8 +135,9 @@ export function CoachChat({
   // Re-runs when a message completes so the counter stays honest.
   useEffect(() => {
     if (!user?.email) { setQuota(null); return; }
+    const em = user.email;
     if (status === "streaming" || status === "submitted") return;
-    fetch(`${API_BASE}/me?email=${encodeURIComponent(user.email)}`, { cache: "no-store" })
+    authHeader().then((h) => fetch(`${API_BASE}/me?email=${encodeURIComponent(em)}`, { cache: "no-store", headers: h }))
       .then((r) => r.ok ? r.json() : null)
       .then((d) => {
         if (d && typeof d.coach_daily_limit === "number") {

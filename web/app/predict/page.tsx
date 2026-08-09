@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { teamInjuries, goalscorerProbs, type InjuryEntry } from "@/lib/playerProps";
 import { useSession } from "@/lib/useSession";
 import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
+import { authHeader } from "@/lib/supabase";
 
 interface LimitInfo {
   tier: string;
@@ -74,7 +75,8 @@ export default function PredictPage() {
   // after each successful predict so the counter stays accurate.
   useEffect(() => {
     if (!user?.email) { setMeQuota(null); return; }
-    fetch(`${API_BASE}/me?email=${encodeURIComponent(user.email)}`, { cache: "no-store" })
+    const em = user.email;
+    authHeader().then((h) => fetch(`${API_BASE}/me?email=${encodeURIComponent(em)}`, { cache: "no-store", headers: h }))
       .then((r) => r.ok ? r.json() : null)
       .then((d) => { if (d) setMeQuota(d); })
       .catch(() => {});

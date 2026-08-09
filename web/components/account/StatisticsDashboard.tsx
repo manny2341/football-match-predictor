@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { computeMetrics, filterByWindow } from "@/lib/trackRecord";
+import { authHeader } from "@/lib/supabase";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
 
@@ -79,7 +80,7 @@ export function StatisticsDashboard({ email, tierExpiresAt, premium }: Props) {
     async function load() {
       try {
         const [meResp, picksResp] = await Promise.all([
-          fetch(`${API_BASE}/me?email=${encodeURIComponent(email)}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null),
+          authHeader().then((h) => fetch(`${API_BASE}/me?email=${encodeURIComponent(email)}`, { cache: "no-store", headers: h })).then((r) => r.ok ? r.json() : null),
           // Settled record first. This used to be the backtest unconditionally,
           // labelled "Last 100 picks" — a simulation shown as the customer's
           // own accuracy on their account page.

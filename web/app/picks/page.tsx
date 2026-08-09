@@ -12,6 +12,7 @@ import { PickListSkeleton } from "@/components/Skeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { Top5DailyPanel } from "@/components/Top5DailyPanel";
 import { useSession } from "@/lib/useSession";
+import { authHeader } from "@/lib/supabase";
 import { LiveCoverageCard } from "@/components/picks/LiveCoverageCard";
 import { StatsBar } from "@/components/picks/StatsBar";
 import { PreferencesCard } from "@/components/picks/PreferencesCard";
@@ -104,7 +105,11 @@ export default function PicksPage() {
     (async () => {
       for (const ms of [15_000, 8_000]) {
         try {
-          const r = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(ms) });
+          const r = await fetch(url, {
+            cache: "no-store",
+            headers: await authHeader(),
+            signal: AbortSignal.timeout(ms),
+          });
           if (!r.ok) continue;
           const d = await r.json();
           if (cancelled || !d) return;

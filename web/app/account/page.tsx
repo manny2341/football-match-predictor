@@ -17,6 +17,7 @@ import { AccountActionButtons } from "@/components/account/AccountActionButtons"
 import { PrioritySupportCard } from "@/components/account/PrioritySupportCard";
 import { StatisticsDashboard } from "@/components/account/StatisticsDashboard";
 import { AccountDetails } from "@/components/account/AccountDetails";
+import { authHeader } from "@/lib/supabase";
 
 interface MeResponse {
   exists: boolean;
@@ -115,9 +116,10 @@ export default function AccountPage() {
 
   useEffect(() => {
     if (!user?.email) return;
+    const em = user.email;
     setMeState("pending");
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
-    fetch(`${apiUrl.replace(/\/$/, "")}/me?email=${encodeURIComponent(user.email)}`, { cache: "no-store" })
+    authHeader().then((h) => fetch(`${apiUrl.replace(/\/$/, "")}/me?email=${encodeURIComponent(em)}`, { cache: "no-store", headers: h }))
       .then((r) => (r.ok ? r.json() : null))
       .then((d: MeResponse | null) => {
         if (d) { setMe(d); setMeState("ok"); }
@@ -131,9 +133,10 @@ export default function AccountPage() {
 
   function retryMe() {
     if (!user?.email) return;
+    const em = user.email;
     setMeState("pending");
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
-    fetch(`${apiUrl.replace(/\/$/, "")}/me?email=${encodeURIComponent(user.email)}`, { cache: "no-store" })
+    authHeader().then((h) => fetch(`${apiUrl.replace(/\/$/, "")}/me?email=${encodeURIComponent(em)}`, { cache: "no-store", headers: h }))
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => { if (d) { setMe(d); setMeState("ok"); } else { setMeState("error"); } })
       .catch(() => setMeState("error"));

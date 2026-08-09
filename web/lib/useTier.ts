@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { TIERS } from "@/lib/tiers";
+import { authHeader } from "@/lib/supabase";
 
 /**
  * The signed-in reader's plan, resolved from /me.
@@ -82,7 +83,11 @@ export function useTier(email: string | undefined): TierState {
         if (i > 0) await new Promise((r) => setTimeout(r, 500 * i));
         const ms = budgets[i];
         try {
-          const r = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(ms) });
+          const r = await fetch(url, {
+            cache: "no-store",
+            headers: await authHeader(),
+            signal: AbortSignal.timeout(ms),
+          });
           if (!r.ok) continue;
           const d = await r.json();
           if (cancelled) return;

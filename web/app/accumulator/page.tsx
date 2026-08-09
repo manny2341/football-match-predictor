@@ -23,6 +23,7 @@ import { SectionHeader } from "@/components/more/primitives";
 import { useSession } from "@/lib/useSession";
 import { SaveSlipButton, SavedSlipsRecord } from "@/components/accumulator/SaveSlip";
 import type { SlipsResponse } from "@/lib/api";
+import { authHeader } from "@/lib/supabase";
 
 const LEG_OPTIONS = [2, 3, 5, 7, 10];
 
@@ -57,6 +58,7 @@ export default function AccumulatorPage() {
   const [savedSlips, setSavedSlips] = useState<SlipsResponse | null>(null);
   const refreshSlips = useCallback(() => {
     if (!user?.email) return;
+    const em = user.email;
     api.slips(user.email).then(setSavedSlips).catch(() => {});
   }, [user?.email]);
 
@@ -76,8 +78,9 @@ export default function AccumulatorPage() {
   // Look up the current tier so we know whether to gate the Mega tab.
   useEffect(() => {
     if (!user?.email) return;
+    const em = user.email;
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
-    fetch(`${apiUrl.replace(/\/$/, "")}/me?email=${encodeURIComponent(user.email)}`)
+    authHeader().then((h) => fetch(`${apiUrl.replace(/\/$/, "")}/me?email=${encodeURIComponent(em)}`, { headers: h }))
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => { if (d?.tier) setUserTier(d.tier); })
       .catch(() => {});
