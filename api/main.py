@@ -516,6 +516,73 @@ TIER_PICK_LIMIT = {
 }
 
 
+def _committed_rows(limit: int = 200) -> list[dict]:
+    """The published slate, shaped like ranker output so the response builder
+    below doesn't care where a pick came from."""
+    from nigeria.db import committed_picks
+    out = []
+    for r in committed_picks(limit=limit):
+        lg = r.get("league") or ""
+        meta = LEAGUES.get(lg, {})
+        try:
+            reasons = _json.loads(r.get("reasons") or "[]")
+        except Exception:
+            reasons = []
+        out.append({
+            "league": lg,
+            "league_name": meta.get("name", lg),
+            "flag": meta.get("flag", ""),
+            "date": pd.Timestamp(r["match_date"]),
+            "home": r.get("home"), "away": r.get("away"),
+            "pick_team": r.get("pick_team"), "pick_label": r.get("pick_label"),
+            "market": r.get("market") or _market_from_label(r.get("pick_label") or ""),
+            "selection": r.get("selection"),
+            "pick_prob": float(r.get("pick_prob") or 0),
+            "fair_odds": float(r.get("fair_odds") or 0),
+            "book_odds": r.get("book_odds"),
+            "edge": r.get("edge_vs_book") or 0,
+            "confidence": float(r.get("confidence") or 0),
+            "expected_score": (r.get("expected_h"), r.get("expected_a")),
+            "actual_score": None,
+            "correct": r.get("correct"),
+            "reasons": reasons,
+        })
+    return out
+
+
+def _record_served(rows: list[dict]) -> None:
+    """Write picks we are about to show but have not committed.
+
+    The invariant this whole path exists to protect is: nothing is displayed
+    that is not on the record. When the committed slate is empty — a fresh
+    database, or a refresh that has not run yet — we still serve something,
+    so it must be written before it reaches the reader.
+    """
+    from nigeria.db import record_pick
+    for p in rows:
+        try:
+            d = p.get("date")
+            date_str = (d.isoformat() if hasattr(d, "isoformat") else str(d))[:10]
+            if not date_str:
+                continue
+            exp = p.get("expected_score") or (None, None)
+            record_pick(
+                match_date=date_str, league=p["league"], home=p["home"], away=p["away"],
+                pick_label=p["pick_label"], pick_team=p.get("pick_team") or p["home"],
+                pick_prob=float(p["pick_prob"]),
+                confidence=float(p.get("confidence", p["pick_prob"])),
+                fair_odds=float(p["fair_odds"]) if p.get("fair_odds") else None,
+                edge_vs_book=float(p["edge"]) if p.get("edge") else None,
+                expected_h=exp[0] if isinstance(exp, (list, tuple)) else None,
+                expected_a=exp[1] if isinstance(exp, (list, tuple)) else None,
+                market=p.get("market"), selection=p.get("selection"),
+                book_odds=float(p["book_odds"]) if p.get("book_odds") else None,
+                reasons=_json.dumps(p.get("reasons") or []),
+            )
+        except Exception:
+            continue
+
+
 def _drop_kicked_off(rows: list[dict]) -> list[dict]:
     """Remove fixtures that have already started.
 
@@ -598,8 +665,20 @@ def picks(
         # expire. Capping first spent a Waitlist user's whole 3-pick
         # allowance on matches the client then filtered out, leaving the
         # Picks page empty while 40 upcoming picks sat in the pool.
-        rows = rank_multi_market(n=max(actual_n * 4, 40), mode="upcoming")
-        rows = _drop_kicked_off(rows)
+        # Serve the slate we COMMITTED, not a fresh ranking. Re-ranking per
+        # request meant the page could show picks the daily snapshot never
+        # wrote — ungradable, absent from the hit rate, and impossible to
+        # audit afterwards, while the track record claimed every row had been
+        # published before kickoff. It also means the commitment hash now
+        # covers a set that still exists tomorrow.
+        rows = _drop_kicked_off(_committed_rows(limit=200))
+        if not rows:
+            # Nothing committed yet (fresh DB, or the refresh has not run).
+            # Rank live so the product still works, but write what we serve so
+            # the invariant holds: nothing is shown that is not on the record.
+            rows = _drop_kicked_off(rank_multi_market(n=max(actual_n * 4, 40),
+                                                     mode="upcoming"))
+            _record_served(rows)
     else:
         rows = rank_top_picks(n=actual_n, mode=mode, edge_filter=edge)
     # Enforce tier cap after ranking. rank_multi_market's per-tier bucket

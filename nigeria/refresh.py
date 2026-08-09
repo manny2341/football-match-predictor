@@ -132,6 +132,14 @@ def refresh_upcoming_picks(n: int = 20) -> int:
                 confidence=float(p.get("confidence", p["pick_prob"])),
                 fair_odds=float(p["fair_odds"]) if p.get("fair_odds") else None,
                 edge_vs_book=float(p.get("edge", 0)) if p.get("edge") else None,
+                # Stored so the committed slate can be SERVED, not just audited.
+                # Without these the record keeps a label but loses the market it
+                # belonged to, the price it was struck at and the reasoning the
+                # reader saw — which is most of a pick card.
+                market=p.get("market"),
+                selection=p.get("selection"),
+                book_odds=float(p["book_odds"]) if p.get("book_odds") else None,
+                reasons=_json.dumps(p.get("reasons") or []),
                 expected_h=expected_h,
                 expected_a=expected_a,
                 actual_h=None,

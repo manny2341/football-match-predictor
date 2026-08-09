@@ -91,6 +91,14 @@ CREATE TABLE IF NOT EXISTS picks_history (
     actual_cards    INTEGER,
     actual_ht_h     INTEGER,
     actual_ht_a     INTEGER,
+    -- What the pick actually said, kept so the stored slate can be SERVED
+    -- rather than re-derived. Without these the record holds a label but not
+    -- the market it belonged to, the price it was struck at, or the reasoning
+    -- shown to the reader.
+    market          TEXT,
+    selection       TEXT,
+    book_odds       REAL,
+    reasons         TEXT,
     correct         INTEGER,
     created_at      TEXT NOT NULL,
     UNIQUE(match_date, league, home, away, pick_label)
@@ -229,6 +237,14 @@ CREATE TABLE IF NOT EXISTS picks_history (
     actual_cards    INTEGER,
     actual_ht_h     INTEGER,
     actual_ht_a     INTEGER,
+    -- What the pick actually said, kept so the stored slate can be SERVED
+    -- rather than re-derived. Without these the record holds a label but not
+    -- the market it belonged to, the price it was struck at, or the reasoning
+    -- shown to the reader.
+    market          TEXT,
+    selection       TEXT,
+    book_odds       REAL,
+    reasons         TEXT,
     correct         INTEGER,
     created_at      TEXT NOT NULL,
     UNIQUE(match_date, league, home, away, pick_label)
@@ -451,6 +467,10 @@ def ensure_schema() -> None:
             ("actual_cards", "INTEGER"),
             ("actual_ht_h",  "INTEGER"),
             ("actual_ht_a",  "INTEGER"),
+            ("market",       "TEXT"),
+            ("selection",    "TEXT"),
+            ("book_odds",    "REAL"),
+            ("reasons",      "TEXT"),
         ]
         if IS_POSTGRES:
             for col, ddl in pick_migrations:
@@ -803,6 +823,8 @@ def record_pick(*, match_date: str, league: str, home: str, away: str,
                 edge_vs_book: float | None = None,
                 expected_h: int | None = None, expected_a: int | None = None,
                 actual_h: int | None = None, actual_a: int | None = None,
+                market: str | None = None, selection: str | None = None,
+                book_odds: float | None = None, reasons: str | None = None,
                 correct: int | None = None) -> None:
     validate_pick({
         "match_date": match_date, "league": league, "home": home,
@@ -815,8 +837,9 @@ def record_pick(*, match_date: str, league: str, home: str, away: str,
                 """INSERT INTO picks_history
                    (match_date, league, home, away, pick_label, pick_team, pick_prob,
                     confidence, fair_odds, edge_vs_book, expected_h, expected_a,
-                    actual_h, actual_a, correct, created_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    actual_h, actual_a, market, selection, book_odds, reasons,
+                    correct, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                    ON CONFLICT (match_date, league, home, away, pick_label) DO UPDATE SET
                      pick_label = EXCLUDED.pick_label,
                      pick_team  = EXCLUDED.pick_team,
@@ -828,22 +851,53 @@ def record_pick(*, match_date: str, league: str, home: str, away: str,
                      expected_a = EXCLUDED.expected_a,
                      actual_h   = EXCLUDED.actual_h,
                      actual_a   = EXCLUDED.actual_a,
+                     market     = EXCLUDED.market,
+                     selection  = EXCLUDED.selection,
+                     book_odds  = EXCLUDED.book_odds,
+                     reasons    = EXCLUDED.reasons,
                      correct    = EXCLUDED.correct""",
                 (match_date, league, home, away, pick_label, pick_team, pick_prob,
                  confidence, fair_odds, edge_vs_book, expected_h, expected_a,
-                 actual_h, actual_a, correct, now_iso()),
+                 actual_h, actual_a, market, selection, book_odds, reasons,
+                 correct, now_iso()),
             )
         else:
             c.execute(
                 """INSERT OR REPLACE INTO picks_history
                    (match_date, league, home, away, pick_label, pick_team, pick_prob,
                     confidence, fair_odds, edge_vs_book, expected_h, expected_a,
-                    actual_h, actual_a, correct, created_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    actual_h, actual_a, market, selection, book_odds, reasons,
+                    correct, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (match_date, league, home, away, pick_label, pick_team, pick_prob,
                  confidence, fair_odds, edge_vs_book, expected_h, expected_a,
-                 actual_h, actual_a, correct, now_iso()),
+                 actual_h, actual_a, market, selection, book_odds, reasons,
+                 correct, now_iso()),
             )
+
+
+def committed_picks(limit: int = 200) -> list[dict]:
+    """The picks we published, still ahead of kickoff.
+
+    This is the slate the daily refresh committed and hashed. Serving it —
+    rather than re-ranking on every request — is what makes "every pick was
+    published before kickoff" true rather than aspirational: previously the
+    page re-ranked live and could show picks the 03:00 snapshot never wrote,
+    so they could never be graded, never reach the hit rate, and never be
+    audited. They simply stopped existing after the day ended.
+
+    Date-only fixtures (feeds that give a date but no kickoff time) are kept
+    until the day ends, matching the API and client filters.
+    """
+    ensure_schema()
+    today = datetime.now(timezone.utc).date().isoformat()
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT * FROM picks_history WHERE match_date >= ? AND correct IS NULL "
+            "ORDER BY match_date ASC, confidence DESC LIMIT ?",
+            (today, max(1, int(limit))),
+        ).fetchall()
+    return [(r._d if IS_POSTGRES else dict(r)) for r in rows]
 
 
 def all_picks(graded_only: bool = False) -> list[dict]:

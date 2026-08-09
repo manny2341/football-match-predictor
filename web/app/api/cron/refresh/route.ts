@@ -32,7 +32,11 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   const only = url.searchParams.get("only") || "both";
-  const n    = url.searchParams.get("n")    || "20";
+  // 20 was below the 25 a Diamond user is shown, and it is 20 across ALL
+  // future dates, not per day — so on a busy matchday the committed slate
+  // was smaller than what the page displayed. /picks now SERVES this slate,
+  // so anything not written here cannot be shown at all.
+  const n    = url.searchParams.get("n")    || "80";
 
   try {
     const resp = await fetch(
