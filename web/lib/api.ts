@@ -44,6 +44,12 @@ let apiUpCache: boolean | null = null;
 let apiUpCacheAt = 0;
 const API_DOWN_TTL_MS = 20_000;  // Retry after 20s if we saw a failure.
 
+function apiKnownDown(): boolean {
+  return apiUpCache === false && Date.now() - apiUpCacheAt < API_DOWN_TTL_MS;
+}
+function markApiDown(): void { apiUpCache = false; apiUpCacheAt = Date.now(); }
+function markApiUp(): void { apiUpCache = true; apiUpCacheAt = Date.now(); }
+
 async function pingRoot(timeoutMs: number): Promise<boolean> {
   try {
     const r = await fetch(`${API_BASE}/`, {
@@ -88,7 +94,13 @@ async function tryApiThenStatic<T>(
   init?: RequestInit,
   timeoutMs?: number,
 ): Promise<T> {
-  if (await isApiUp()) {
+  // No pre-flight ping. isApiUp() fired a separate request to `/` before the
+  // real one, adding a full round trip to the critical path — measured at
+  // 257ms on a throttled phone, ahead of every first call on a page. The
+  // request itself tells us everything the probe did: if it fails we fall
+  // through to the static file exactly as before. Only the failure path is
+  // slower now, and only once.
+  if (!apiKnownDown()) {
     try {
       const signal = timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined;
       const r = await fetch(`${API_BASE}${apiPath}`, {
@@ -97,8 +109,9 @@ async function tryApiThenStatic<T>(
         cache: "no-store",
         ...(signal ? { signal } : {}),
       });
-      if (r.ok) return r.json();
-    } catch { /* fall through to static */ }
+      if (r.ok) { markApiUp(); return r.json(); }
+      markApiDown();
+    } catch { markApiDown(); /* fall through to static */ }
   }
   const r = await fetch(staticPath, { cache: "no-store" });
   if (!r.ok) {

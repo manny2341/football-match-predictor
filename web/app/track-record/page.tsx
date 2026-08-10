@@ -54,7 +54,7 @@ export default function TrackRecordPage() {
     // haven't graded any live picks yet. Previously this page read the backtest
     // unconditionally, so real results could never appear here no matter how
     // many picks had settled.
-    api.picksHistory({ n: 200 }).then((live) => {
+    api.picksHistory({ n: 500 }).then((live) => {
       // Grading state comes from the server, computed over the whole table.
       // Deriving it from the returned rows would silently under-report as soon
       // as `n` truncates, and the banner has to be exact.
@@ -126,9 +126,19 @@ export default function TrackRecordPage() {
 
   // "Since launch" totals — everything we've ever published, including
   // pending picks that haven't been graded yet.
-  const totalPublished = scoredPicks.length + upcomingPicks.length;
-  const totalGraded = allTime.total;
-  const totalPending = totalPublished - totalGraded;
+  // Counts come from the database, not from adding two fetched lists.
+  //
+  // This was `scoredPicks.length + upcomingPicks.length`, which double-counts:
+  // upcoming picks are now served FROM picks_history, so they are already in
+  // scoredPicks. It also fluctuated — upcoming picks drop out as they kick
+  // off — so "Published" fell from 146 to 122 and back to 134 within a day.
+  // A cumulative total must never go down.
+  //
+  // stored/pending are computed over the whole table by pick_health(), so they
+  // are unaffected by the page's fetch limit.
+  const totalPublished = grading?.stored ?? scoredPicks.length;
+  const totalPending = grading?.pending ?? 0;
+  const totalGraded = grading ? Math.max(0, grading.stored - grading.pending) : allTime.total;
 
   // Newest date we actually have a result for. Read from the data rather than
   // assumed, so the note can never claim we're more current than we are.
