@@ -29,7 +29,10 @@ const DATE_RANGE_OPTIONS: { key: DateRangeKey; label: string }[] = [
 export interface TrackRecordSeed {
   picks: Pick[];
   leagues: League[];
-  grading: { latestGraded: string | null; pending: number; stored: number } | null;
+  grading: {
+    latestGraded: string | null; pending: number; stored: number;
+    unresolvable?: number;
+  } | null;
 }
 
 export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | null }) {
@@ -57,6 +60,7 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
   // been graded yet, which the empty state has to say out loud.
   const [grading, setGrading] = useState<{
     latestGraded: string | null; pending: number; stored: number;
+    unresolvable?: number;
   } | null>(seed?.grading ?? null);
 
   useEffect(() => {
@@ -72,6 +76,7 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
         latestGraded: live.latest_graded_date ?? null,
         pending: live.pending_count ?? 0,
         stored: live.stored_total ?? 0,
+        unresolvable: live.unresolvable_count ?? 0,
       });
       // Published picks only. This page is the product's credibility claim,
       // so substituting re-scored history when the live record is thin
@@ -186,6 +191,10 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
   }, [scoredPicks]);
   const firstGradedLabel = fmtDate(firstGradedDate);
   const pendingCount = grading?.pending ?? totalPending;
+  // Pending splits two ways: genuinely awaiting a result, and never going to
+  // get one. Only the first is a promise we can keep.
+  const unresolvableCount = grading?.unresolvable ?? 0;
+  const awaitingCount = Math.max(0, pendingCount - unresolvableCount);
 
   const displayed = filteredScoped
     .filter((p) => filter === "all"
@@ -228,10 +237,22 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
                   {firstGradedLabel && <>Live record since {firstGradedLabel}. </>}
                   Latest graded match: {latestGradedLabel}.
                 </b>{" "}
-                {pendingCount > 0 && (
+                {/* Split, because some of these will never resolve: a Draw No
+                    Bet on a draw is a push, and a cards or half-time pick in a
+                    league whose feed carries neither has nothing to judge it
+                    by. Counting them as "waiting for results" promises a
+                    result that is not coming, and makes grading look broken. */}
+                {awaitingCount > 0 && (
                   <>
-                    {pendingCount} prediction{pendingCount === 1 ? " is" : "s are"} waiting
+                    {awaitingCount} prediction{awaitingCount === 1 ? " is" : "s are"} waiting
                     for official match results.{" "}
+                  </>
+                )}
+                {unresolvableCount > 0 && (
+                  <>
+                    {unresolvableCount} {unresolvableCount === 1 ? "is" : "are"} settled as a
+                    push or cannot be scored, so {unresolvableCount === 1 ? "it is" : "they are"}{" "}
+                    excluded from the record rather than counted either way.{" "}
                   </>
                 )}
                 Results are graded automatically when our verified football data

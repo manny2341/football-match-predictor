@@ -70,6 +70,14 @@ function monthShort(month: string, dense = false) {
   return { name, year: y.slice(2) };
 }
 
+/** Show the year on the first bar and whenever it changes, not on every one.
+ *  With a record that starts in July 2026, repeating '26 under both bars adds
+ *  no information and reads as though the two labels mean different things. */
+function showYearAt(data: MonthlyPoint[], i: number): boolean {
+  if (i === 0) return true;
+  return data[i].month.slice(0, 4) !== data[i - 1].month.slice(0, 4);
+}
+
 /** Full detail for a month, shown natively on hover and focus. */
 function tooltipFor(d: MonthlyPoint) {
   return [
@@ -146,12 +154,14 @@ export function HitRateChart({ data: raw }: { data: MonthlyPoint[] }) {
         </div>
 
         <div className="mt-2 flex gap-3 sm:gap-5">
-          {data.map((d) => {
+          {data.map((d, i) => {
             const { name, year } = monthShort(d.month, data.length > LABEL_LIMIT);
             return (
               <div key={d.month} className="flex-1 text-center">
                 <div className="text-ds-xs font-medium text-ds-fg">{name}</div>
-                <div className="text-ds-xs text-ds-subtle tabular-nums">&apos;{year}</div>
+                <div className="text-ds-xs text-ds-subtle tabular-nums">
+                  {showYearAt(data, i) ? `\u2019${year}` : "\u00a0"}
+                </div>
               </div>
             );
           })}
@@ -239,12 +249,14 @@ export function ProfitLossChart({ data: raw }: { data: MonthlyPoint[] }) {
         </div>
 
         <div className="mt-2 flex gap-3 sm:gap-5">
-          {data.map((d) => {
+          {data.map((d, i) => {
             const { name, year } = monthShort(d.month, data.length > LABEL_LIMIT);
             return (
               <div key={d.month} className="flex-1 text-center">
                 <div className="text-ds-xs font-medium text-ds-fg">{name}</div>
-                <div className="text-ds-xs text-ds-subtle tabular-nums">&apos;{year}</div>
+                <div className="text-ds-xs text-ds-subtle tabular-nums">
+                  {showYearAt(data, i) ? `\u2019${year}` : "\u00a0"}
+                </div>
               </div>
             );
           })}

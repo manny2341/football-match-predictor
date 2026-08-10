@@ -224,6 +224,7 @@ export interface PicksHistoryResponse {
   latest_graded_date?: string | null;
   /** Stored picks with a valid date still awaiting an official result. */
   pending_count?: number;
+  unresolvable_count?: number;
   /** Everything ever stored, graded or not. */
   stored_total?: number;
   /** True when the request failed rather than the record being empty. An

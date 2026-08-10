@@ -19,6 +19,7 @@ interface HistoryResp {
   picks: Pick[];
   latest_graded_date?: string | null;
   pending_count?: number;
+  unresolvable_count?: number;
   stored_total?: number;
 }
 
@@ -35,6 +36,7 @@ export default async function TrackRecordPage() {
         grading: {
           latestGraded: history.latest_graded_date ?? null,
           pending: history.pending_count ?? 0,
+          unresolvable: history.unresolvable_count ?? 0,
           stored: history.stored_total ?? 0,
         },
       }

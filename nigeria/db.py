@@ -974,6 +974,17 @@ def pick_health() -> dict:
             "total":            one("SELECT COUNT(*) AS n FROM picks_history") or 0,
             "graded":           one("SELECT COUNT(*) AS n FROM picks_history WHERE correct IS NOT NULL") or 0,
             "pending":          one(f"SELECT COUNT(*) AS n FROM picks_history WHERE correct IS NULL AND {valid}") or 0,
+            # Of the pending rows, how many can never resolve. A Draw No Bet
+            # on a draw is a push — stake returned, no outcome to record — and
+            # a cards or half-time pick in a league whose feed carries neither
+            # has nothing to be judged against. Counting these as "awaiting
+            # results" promises a result that is not coming.
+            "unresolvable":     one(
+                f"SELECT COUNT(*) AS n FROM picks_history WHERE correct IS NULL AND {valid} "
+                "AND actual_h IS NOT NULL "
+                "AND (pick_label LIKE 'DNB%' OR pick_label LIKE 'YU%' "
+                "     OR pick_label LIKE 'YO%' OR pick_label LIKE 'HT!_%' ESCAPE '!')"
+            ) or 0,
             "missing_date":     one("SELECT COUNT(*) AS n FROM picks_history WHERE match_date IS NULL OR TRIM(match_date) = ''") or 0,
             "latest_graded":    one("SELECT MAX(match_date) AS d FROM picks_history WHERE correct IS NOT NULL"),
             "earliest_pending": one(f"SELECT MIN(match_date) AS d FROM picks_history WHERE correct IS NULL AND {valid}"),

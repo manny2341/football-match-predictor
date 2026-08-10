@@ -884,6 +884,9 @@ def picks_history(n: int = 100, graded_only: bool = True) -> dict:
     return {
         "latest_graded_date": health.get("latest_graded"),
         "pending_count":      health.get("pending", 0),
+        # Pending rows that will never resolve — pushes, and markets whose
+        # league feed carries no data to judge them by.
+        "unresolvable_count": health.get("unresolvable", 0),
         "stored_total":       health.get("total", 0),
         "returned": len(picks),
         "graded": len(graded),
