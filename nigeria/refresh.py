@@ -302,7 +302,19 @@ def backfill_from_espn() -> int:
             if correct is None:
                 # Either a push (stake refunded) or a market this feed cannot
                 # decide. Recording it as a hit or a miss would misstate the
-                # record; leaving it pending lets the CSV pass finish the job.
+                # record; leaving `correct` null lets the CSV pass finish the
+                # job for anything it has the data for.
+                #
+                # The SCORE is still written. Returning without it left a push
+                # indistinguishable from a fixture whose result had not arrived
+                # yet, so the track record counted 9 Draw No Bet pushes as
+                # "waiting for official match results" — a result that was
+                # already in and never coming.
+                with get_conn() as c:
+                    c.execute(
+                        "UPDATE picks_history SET actual_h = ?, actual_a = ? WHERE id = ?",
+                        (ah, aa, r["id"]),
+                    )
                 pushed.append(f"{r['home']} v {r['away']} ({r['pick_label']})")
                 continue
             with get_conn() as c:
