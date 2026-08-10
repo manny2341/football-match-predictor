@@ -1,3 +1,4 @@
+import { parsePickDate } from "@/lib/api";
 /**
  * Currency + number formatting helpers.
  *
@@ -68,7 +69,11 @@ export function matchesFixtureDateFilter(
 ): boolean {
   if (filter === "all") return true;
   if (!iso) return false;
-  const d = new Date(iso);
+  // Same naive-string trap as dropKickedOff: the API sends UTC without a
+  // designator, and new Date() would read it as local. At UTC+1 a midnight
+  // fixture shifted to the previous day, so "Today" counted it as yesterday.
+  const { t } = parsePickDate(iso);
+  const d = new Date(t);
   if (isNaN(d.getTime())) return false;
   const now = new Date();
   const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();

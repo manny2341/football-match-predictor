@@ -368,12 +368,32 @@ export interface PicksEnvelope {
  * Dateless picks are kept: we cannot prove they are stale, and hiding a valid
  * pick is its own failure.
  */
+/**
+ * Parse a fixture timestamp the way the API means it.
+ *
+ * The API sends timezone-NAIVE strings like "2026-08-10T00:00:00", and they
+ * are UTC. `new Date()` parses a naive datetime as LOCAL time, so at UTC+1 —
+ * Nigeria, the entire target market — that became 2026-08-09T23:00Z. The
+ * date-only check then read 23:00 instead of midnight, the fixture looked
+ * like it had kicked off an hour ago, and every date-only pick (FIN, POL,
+ * SWZ, UCLQ, UELQ) was filtered away. The earlier midnight fix worked only at
+ * UTC+0, which is why it tested clean and still failed in production.
+ *
+ * Date-only is decided from the STRING, before any timezone maths can move it.
+ */
+export function parsePickDate(iso: string): { t: number; dateOnly: boolean } {
+  const hasTz = /(Z|[+-]\d{2}:?\d{2})$/.test(iso);
+  const bare = iso.replace(/(Z|[+-]\d{2}:?\d{2})$/, "");
+  const dateOnly = !bare.includes("T") || /T00:00(:00)?(\.0+)?$/.test(bare);
+  // Treat a naive string as UTC, which is what the server meant.
+  return { t: new Date(hasTz ? iso : `${iso}Z`).getTime(), dateOnly };
+}
+
 function dropKickedOff(picks: Pick[]): Pick[] {
   const now = Date.now();
   return picks.filter((p) => {
     if (!p.date) return true;
-    const d = new Date(p.date);
-    const t = d.getTime();
+    const { t, dateOnly } = parsePickDate(p.date);
     if (isNaN(t)) return true;
 
     // A fixture whose feed gives a DATE but no kickoff time serialises as
@@ -387,9 +407,7 @@ function dropKickedOff(picks: Pick[]): Pick[] {
     // ends. A genuine 00:00 kickoff stays visible a few hours too long,
     // which is the right way round: showing a started match briefly is a
     // smaller error than hiding five leagues daily.
-    const isDateOnly =
-      d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0;
-    if (isDateOnly) return t + 24 * 3600_000 >= now;
+    if (dateOnly) return t + 24 * 3600_000 >= now;
     return t >= now;
   });
 }

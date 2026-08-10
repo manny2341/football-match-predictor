@@ -62,3 +62,36 @@ export function serverLeagues<T>(): Promise<T | null> {
 export function serverPublicPicks<T>(n = 25): Promise<T | null> {
   return get<T>(`/picks?mode=upcoming&n=${n}`);
 }
+
+
+/**
+ * The caller's own slate, fetched with their token during the server render.
+ *
+ * NEVER cached. The response is personal — tier-gated pick counts, and soon
+ * personalised ordering — so it is fetched per request with `no-store`, and
+ * every page using it must be `force-dynamic`. Caching this would serve one
+ * subscriber's picks to another.
+ *
+ * A shorter budget than the client's: the reader is waiting on the HTML, so a
+ * slow API must cost the seed, not the page. On timeout the client fetches as
+ * it always did and the page is no worse than before this existed.
+ */
+export async function serverPicksForCaller<T>(
+  token: string | null,
+  n = 30,
+): Promise<T | null> {
+  try {
+    const r = await fetch(`${API_BASE}/picks?mode=upcoming&n=${n}`, {
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!r.ok) return null;
+    return (await r.json()) as T;
+  } catch {
+    return null;
+  }
+}
