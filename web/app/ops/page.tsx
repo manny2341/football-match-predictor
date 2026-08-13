@@ -57,6 +57,10 @@ interface Health {
   leagues: LeagueHealth[];
   stale_leagues: string[];
   dormant_leagues: string[];
+  /** Payment gateway mode and any misconfiguration. Live secret key paired
+   *  with test plan codes fails at checkout, in front of a paying customer,
+   *  with nothing obviously broken upstream — so it is surfaced here. */
+  payments?: { mode: string; warnings: string[] };
   sync: {
     last_success: string | null;
     last_failure: string | null;
@@ -172,6 +176,39 @@ export default function OpsPage() {
               />
             </div>
           </section>
+
+          {data.payments && (
+            <section aria-labelledby="payments">
+              <h2 id="payments" className="text-ds-base font-semibold text-ds-fg mb-3">Payments</h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Metric
+                  label="Paystack mode"
+                  value={data.payments.mode}
+                  tone={data.payments.mode === "live" ? "ok" : "neutral"}
+                />
+                <Metric
+                  label="Config warnings"
+                  value={data.payments.warnings.length}
+                  tone={data.payments.warnings.length > 0 ? "bad" : "ok"}
+                />
+              </div>
+              {data.payments.warnings.length > 0 ? (
+                <ul className="mt-3 space-y-1.5">
+                  {data.payments.warnings.map((w, i) => (
+                    <li key={i} className="rounded-ds-md border border-ds-loss/40 bg-ds-loss/10 p-2.5 text-ds-sm text-ds-fg">
+                      {w}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-ds-xs text-ds-subtle">
+                  {data.payments.mode === "live"
+                    ? "Live key with live plan codes. Checkout is configured correctly."
+                    : "Test mode — no live payments will be taken."}
+                </p>
+              )}
+            </section>
+          )}
 
           <section aria-labelledby="sync">
             <h2 id="sync" className="text-ds-base font-semibold text-ds-fg mb-3">Sync</h2>
