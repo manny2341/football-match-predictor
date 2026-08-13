@@ -1948,6 +1948,15 @@ def admin_pick_health(x_admin_token: str = Header(default="")) -> dict:
 
     today = pd.Timestamp.utcnow().tz_localize(None).normalize()
     health = pick_health()
+
+    # Payments configuration. Plan codes are per-mode on Paystack, so a live
+    # key paired with test plan codes fails at checkout, in front of a paying
+    # customer, with nothing wrong upstream to point at. Surface it here.
+    from nigeria.paystack import is_live_mode, plan_config_warnings
+    payments = {
+        "mode": "live" if is_live_mode() else "test",
+        "warnings": plan_config_warnings(),
+    }
     per_league = {r["league"]: r for r in pick_health_by_league()}
     bad = invalid_picks()
 
@@ -2035,6 +2044,7 @@ def admin_pick_health(x_admin_token: str = Header(default="")) -> dict:
         fail_count = 0
 
     return {
+        "payments":     payments,
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "picks": {
             "total": health["total"],

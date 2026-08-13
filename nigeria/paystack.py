@@ -32,12 +32,45 @@ PAYSTACK_BASE = "https://api.paystack.co"
 # ---------------------------------------------------------------------------
 Tier = Literal["free", "silver", "gold", "diamond"]
 
+# Plan codes are per-MODE on Paystack: a plan created in test does not exist
+# in live. The codes below were created against the test key, so going live
+# without replacing them means every subscription attempt fails against a plan
+# the live account has never heard of — and it fails at checkout, in front of
+# a customer who is trying to pay.
+#
+# Read from the environment so switching modes is a Railway settings change,
+# not a code change. The test codes remain as the fallback, which is the right
+# default: a missing variable leaves you in test, never half-live.
 TIER_PLAN_CODE: dict[Tier, str] = {
     "free":    "",
-    "silver":  "PLN_ce18lj360asigun",   # ₦1,500 / month
-    "gold":    "PLN_lpefj9wvszr6vow",   # ₦3,500 / month
-    "diamond": "PLN_95ixryigo6pqks6",   # ₦10,000 / month
+    "silver":  os.getenv("PAYSTACK_PLAN_SILVER",  "PLN_ce18lj360asigun"),   # ₦1,500 / month
+    "gold":    os.getenv("PAYSTACK_PLAN_GOLD",    "PLN_lpefj9wvszr6vow"),   # ₦3,500 / month
+    "diamond": os.getenv("PAYSTACK_PLAN_DIAMOND", "PLN_95ixryigo6pqks6"),   # ₦10,000 / month
 }
+
+
+def is_live_mode() -> bool:
+    """True when running against a live Paystack key."""
+    return PAYSTACK_SECRET_KEY.startswith("sk_live_")
+
+
+def plan_config_warnings() -> list[str]:
+    """Mismatches between the key's mode and the configured plans.
+
+    Surfaced by /admin/pick-health so a half-configured switch to live is
+    visible before a customer finds it at checkout.
+    """
+    out: list[str] = []
+    if not PAYSTACK_SECRET_KEY:
+        return ["PAYSTACK_SECRET_KEY is not set — payments are disabled"]
+    if is_live_mode():
+        for tier in ("silver", "gold", "diamond"):
+            if not os.getenv(f"PAYSTACK_PLAN_{tier.upper()}"):
+                out.append(
+                    f"live key in use but PAYSTACK_PLAN_{tier.upper()} is unset — "
+                    f"'{tier}' would use a TEST plan code and checkout will fail"
+                )
+    return out
 
 TIER_AMOUNT_KOBO: dict[Tier, int] = {
     "free":     0,
