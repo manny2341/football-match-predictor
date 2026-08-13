@@ -21,6 +21,7 @@ Run locally:
 """
 from __future__ import annotations
 
+import json
 import os
 import sys
 import time
@@ -1773,6 +1774,60 @@ def admin_stats(x_admin_token: str = Header(default="")) -> dict:
         "by_tier": by_tier,
         "with_future_expiry": int(n_trial),
         "as_of": now_iso,
+    }
+
+
+@app.post("/admin/set_tier")
+def admin_set_tier(
+    email: str,
+    tier: Literal["waitlist", "free", "silver", "gold", "diamond"],
+    days: int | None = None,
+    x_admin_token: str = Header(default=""),
+) -> dict:
+    """Set ONE account's tier directly. For your own account, testers and
+    comped access.
+
+    grant_trial cannot do this: it works in bulk and deliberately refuses to
+    touch anyone already on a paid tier, so it skips exactly the account you
+    most often need to fix — your own, after a live test charge wrote `silver`
+    over `diamond`.
+
+    `days` sets tier_expires_at, so the grant lapses on its own and
+    /admin/sweep_expired_subs returns the account to waitlist. Omit it for
+    access that does not expire, which is what you want for your own account.
+
+    No subscription is created and no card is charged. The change is logged as
+    an analytics event so a tier that was granted rather than paid for is
+    distinguishable afterwards — otherwise comped accounts quietly inflate
+    whatever you count as paying customers.
+    """
+    expected = os.getenv("ADMIN_TOKEN", "").strip()
+    if not expected:
+        raise HTTPException(500, detail="ADMIN_TOKEN not configured")
+    if x_admin_token != expected:
+        raise HTTPException(401, detail="invalid admin token")
+
+    addr = (email or "").strip().lower()
+    if not addr:
+        raise HTTPException(400, detail="email required")
+    u = get_user_by_email(addr)
+    if not u:
+        raise HTTPException(404, detail=f"no account for {addr}")
+
+    expires = None
+    if days:
+        if days < 1 or days > 3650:
+            raise HTTPException(400, detail="days must be 1..3650")
+        from datetime import datetime, timedelta, timezone
+        expires = (datetime.now(timezone.utc) + timedelta(days=days)).isoformat()
+
+    previous = u.get("tier")
+    update_user_tier(email=addr, tier=tier, tier_expires_at=expires)
+    log_event(email=addr, event_type="admin_tier_grant",
+              event_data=json.dumps({"from": previous, "to": tier, "expires": expires}))
+    return {
+        "ok": True, "email": addr, "from": previous, "to": tier,
+        "expires_at": expires or "never",
     }
 
 
