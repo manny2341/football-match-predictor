@@ -639,7 +639,13 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
                 <th className="p-3">Match</th>
                 <th className="p-3">Pick</th>
                 <th className="p-3">Confidence</th>
-                <th className="p-3 text-right">Odds</th>
+                {/* "Odds" implied a bookmaker price. For leagues whose feed
+                    carries no market — Poland, Switzerland, Romania and the
+                    other single-file sources — this column is the model's OWN
+                    fair price, 1 / its probability. A reader would reasonably
+                    assume they could get 2.35 on a pick showing 2.35; a real
+                    bookmaker price carries margin and is always shorter. */}
+                <th className="p-3 text-right">Fair odds</th>
                 <th className="p-3">Actual</th>
                 <th className="p-3 text-center">Result</th>
               </tr>
@@ -677,7 +683,16 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
                         <span>{band.label}</span>
                       </span>
                     </td>
-                    <td className="p-3 text-right tabular-nums text-ink-secondary">{p.fair_odds}</td>
+                    <td className="p-3 text-right tabular-nums text-ink-secondary">
+                      {p.fair_odds}
+                      {p.book_odds == null && (
+                        <span
+                          className="ml-1 text-ds-subtle"
+                          title="Model's own fair price — this league's feed carries no bookmaker odds, so there was no market to price against."
+                          aria-label="model estimate, not a bookmaker price"
+                        >*</span>
+                      )}
+                    </td>
                     <td className="p-3 font-mono text-ink-tertiary">
                       {p.actual_score ? `${p.actual_score.home}–${p.actual_score.away}` : "—"}
                     </td>
@@ -727,6 +742,14 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
             </tbody>
           </table>
         </div>
+        {/* Explains the asterisk, and states the limitation once rather than
+            leaving readers to infer it from a symbol. */}
+        <p className="mt-2 text-caption text-ink-tertiary">
+          <span aria-hidden="true">*</span> Fair odds are the model&apos;s own price
+          (1 ÷ its probability), not a bookmaker quote. Leagues whose results feed
+          carries no market — currently all of them — have no bookmaker price to
+          compare against, so returns shown here are modelled, not achieved.
+        </p>
         {/* Objective 2 — say plainly how grading works, so a gap in recent
             results can't be read as losing picks being buried. */}
         <div className="mt-6 rounded-ds-lg border border-ds-border bg-ds-raised p-4">

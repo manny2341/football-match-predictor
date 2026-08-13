@@ -72,8 +72,18 @@ export function PremiumMatchCard({ pick: p, rank }: Props) {
           <span className={`text-body-sm px-3 py-1 rounded-full font-bold bg-gradient-brand text-white shadow-glow-brand`}>
             {p.selection || `${p.pick_team} to win`}
           </span>
-          <span className="text-caption bg-gold/15 text-ds-warn border border-gold/40 px-2.5 py-1 rounded-full font-bold tabular-nums">
-            @ {p.fair_odds.toFixed(2)}
+          {/* "@ 2.35" reads as a price you can take. It is the model's own
+              fair price — 1 / its probability — and for every league whose
+              feed carries no market there is no bookmaker quote to compare it
+              with. A real price carries margin and is always shorter, so
+              labelling this one honestly matters more than it looks. */}
+          <span
+            className="text-caption bg-gold/15 text-ds-warn border border-gold/40 px-2.5 py-1 rounded-full font-bold tabular-nums"
+            title={p.book_odds == null
+              ? "Model's own fair price (1 ÷ probability). No bookmaker market available for this league."
+              : "Model's fair price, shown next to the bookmaker's."}
+          >
+            {p.book_odds == null ? "Fair " : "@ "}{p.fair_odds.toFixed(2)}
           </span>
           {p.book_odds != null && (
             <span className="text-caption bg-surface-hover border border-outline-subtle text-ink-secondary px-2.5 py-1 rounded-full font-semibold tabular-nums">

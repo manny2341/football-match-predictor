@@ -38,6 +38,14 @@ from club.leagues import LEAGUES, all_codes, league_data_dir
 ROOT = Path(__file__).resolve().parent.parent
 
 
+# Mirrors CONFIDENCE_MIN / CONFIDENCE_MAX in web/lib/api.ts. Below the floor a
+# pick is too speculative to recommend; above the ceiling it is a degenerate
+# near-certainty. Enforced at the WRITE so the record and the page agree on
+# what was published — the band used to exist only in the browser.
+CONFIDENCE_MIN = 0.45
+CONFIDENCE_MAX = 0.99
+
+
 # ---------------------------------------------------------------------------
 # Upcoming picks
 # ---------------------------------------------------------------------------
@@ -85,6 +93,27 @@ def refresh_upcoming_picks(n: int = 20) -> int:
     picks = rank_multi_market(n=n, mode="upcoming")
     if not picks:
         print("! nothing generated — model may not be trained")
+        return 0
+
+    # Apply the display band BEFORE committing.
+    #
+    # The band lived only in the browser (lib/api.ts), so a pick below the
+    # floor was written to picks_history, hidden from /picks, then graded and
+    # counted in the hit rate — a pick nobody was ever shown. Eight rows got in
+    # that way, including a 42.5% one. The track record says every row was
+    # shown to users before kickoff; filtering here is what makes that true in
+    # both directions.
+    #
+    # Keep in step with CONFIDENCE_MIN / CONFIDENCE_MAX in web/lib/api.ts. The
+    # client still filters, as a backstop for anything served from elsewhere.
+    before = len(picks)
+    picks = [p for p in picks
+             if CONFIDENCE_MIN <= float(p.get("pick_prob") or 0) <= CONFIDENCE_MAX]
+    if before != len(picks):
+        print(f"  · dropped {before - len(picks)} pick(s) outside the "
+              f"{CONFIDENCE_MIN:.0%}-{CONFIDENCE_MAX:.0%} band before writing")
+    if not picks:
+        print("! nothing inside the confidence band")
         return 0
 
     written = 0
