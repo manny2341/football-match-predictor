@@ -1777,6 +1777,60 @@ def admin_stats(x_admin_token: str = Header(default="")) -> dict:
     }
 
 
+@app.post("/admin/test_email")
+def admin_test_email(
+    to: str,
+    kind: Literal["payment", "welcome"] = "payment",
+    x_admin_token: str = Header(default=""),
+) -> dict:
+    """Send one real email to a chosen address, to prove the pipeline works.
+
+    Exists because there was no way to verify email without taking a payment.
+    The webhook's send is wrapped in a try/except that only prints, so a
+    broken key looks exactly like a working one until a customer is charged
+    and hears nothing.
+
+    Unlike send_renewal_reminders, this touches nobody else — one address,
+    supplied by you. The real send function is used rather than a stub, so a
+    success here means a real customer's receipt would also arrive.
+    """
+    expected = os.getenv("ADMIN_TOKEN", "").strip()
+    if not expected:
+        raise HTTPException(500, detail="ADMIN_TOKEN not configured")
+    if x_admin_token != expected:
+        raise HTTPException(401, detail="invalid admin token")
+
+    from nigeria.email import (is_configured as email_configured,
+                               send_payment_confirmed, send_welcome)
+    if not email_configured():
+        raise HTTPException(
+            503,
+            detail="BREVO_API_KEY is not set — nothing would be sent. "
+                   "Note it must be the REST API key (xkeysib-...), not the "
+                   "SMTP key (xsmtpsib-...) used for Supabase magic links.",
+        )
+
+    addr = (to or "").strip().lower()
+    if "@" not in addr:
+        raise HTTPException(400, detail="a valid `to` address is required")
+
+    try:
+        if kind == "welcome":
+            ok = send_welcome(to_email=addr, name="Test", referral_code="TESTCODE")
+        else:
+            ok = send_payment_confirmed(
+                to_email=addr, tier="silver", method="paystack",
+                amount_display="₦1,500", expires_at="",
+            )
+    except Exception as e:
+        raise HTTPException(502, detail=f"send failed: {e}")
+
+    return {
+        "ok": bool(ok), "sent_to": addr, "kind": kind,
+        "note": "Check spam — a first send from a new API key is often filtered.",
+    }
+
+
 @app.post("/admin/set_tier")
 def admin_set_tier(
     email: str,
