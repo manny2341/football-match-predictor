@@ -60,7 +60,7 @@ interface Health {
   /** Payment gateway mode and any misconfiguration. Live secret key paired
    *  with test plan codes fails at checkout, in front of a paying customer,
    *  with nothing obviously broken upstream — so it is surfaced here. */
-  payments?: { mode: string; warnings: string[] };
+  payments?: { mode: string; email_configured?: boolean; warnings: string[] };
   sync: {
     last_success: string | null;
     last_failure: string | null;
@@ -190,6 +190,11 @@ export default function OpsPage() {
                   label="Config warnings"
                   value={data.payments.warnings.length}
                   tone={data.payments.warnings.length > 0 ? "bad" : "ok"}
+                />
+                <Metric
+                  label="Transactional email"
+                  value={data.payments.email_configured ? "configured" : "NOT configured"}
+                  tone={data.payments.email_configured ? "ok" : "bad"}
                 />
               </div>
               {data.payments.warnings.length > 0 ? (

@@ -2008,9 +2008,23 @@ def admin_pick_health(x_admin_token: str = Header(default="")) -> dict:
     # key paired with test plan codes fails at checkout, in front of a paying
     # customer, with nothing wrong upstream to point at. Surface it here.
     from nigeria.paystack import is_live_mode, plan_config_warnings
+    from nigeria.email import is_configured as email_configured
+    warnings = plan_config_warnings()
+    # Transactional email fails silently: the webhook wraps the send in a
+    # try/except that only prints. A live payment then succeeds, the tier
+    # upgrades, and the customer is charged with no confirmation and no error
+    # anywhere they can see. Brevo needs the API key (xkeysib-...), which is a
+    # DIFFERENT credential from the SMTP key (xsmtpsib-...) used for Supabase
+    # magic links — so having working login emails says nothing about this.
+    if not email_configured():
+        warnings.append(
+            "BREVO_API_KEY is not set — payment confirmation and welcome "
+            "emails are silently discarded"
+        )
     payments = {
         "mode": "live" if is_live_mode() else "test",
-        "warnings": plan_config_warnings(),
+        "email_configured": email_configured(),
+        "warnings": warnings,
     }
     per_league = {r["league"]: r for r in pick_health_by_league()}
     bad = invalid_picks()
