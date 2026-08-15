@@ -3,7 +3,7 @@
 import { AlertTriangle, BarChart3, Goal, Lock, Stethoscope } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { api, PredictLimitReachedError, type League, type Prediction,
+import { api, PredictLimitReachedError, PredictLoginRequiredError, type League, type Prediction,
          type Fixture, type FixtureList, type TeamForm, type H2H } from "@/lib/api";
 import { eloFor, type EloPair } from "@/lib/elo";
 import { FixturePicker, SelectedFixtureBar } from "@/components/predict/FixturePicker";
@@ -184,7 +184,11 @@ export default function PredictPage() {
         setScorers(sc);
       }
     } catch (e) {
-      if (e instanceof PredictLimitReachedError) {
+      if (e instanceof PredictLoginRequiredError) {
+        // The server refused an unauthenticated call. Offer the way in
+        // rather than a generic failure.
+        setError("Create a free account to run predictions — it takes about 10 seconds and includes 3 a day.");
+      } else if (e instanceof PredictLimitReachedError) {
         setLimitInfo({
           tier: e.tier,
           used_today: e.used_today,

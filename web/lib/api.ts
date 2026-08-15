@@ -319,6 +319,15 @@ export interface Prediction {
 }
 
 /** Thrown by api.predict() when the backend returns HTTP 429 (rate limit). */
+/** Thrown when /predict rejects an unauthenticated caller. Separate from the
+ *  quota error so the UI can offer sign-in rather than an upgrade. */
+export class PredictLoginRequiredError extends Error {
+  constructor(public readonly loginUrl = "/login") {
+    super("Sign in to run predictions.");
+    this.name = "PredictLoginRequiredError";
+  }
+}
+
 export class PredictLimitReachedError extends Error {
   constructor(
     public readonly tier: string,
@@ -521,6 +530,18 @@ export const api = {
                        d.daily_limit ?? 1,
                        d.upgrade_url || "/subscribe/silver",
                      );
+                   }
+                   if (r.status === 401) {
+                     // Do NOT fall through. The steps below compute a full
+                     // prediction in the browser from cached ratings, so
+                     // falling through would hand a signed-out visitor the
+                     // exact thing the server just refused — the gate would
+                     // exist only on paper. Same shape as the stale
+                     // picks-upcoming fallback: a rejection resolving to
+                     // serving the content anyway.
+                     const body = await r.json().catch(() => ({}));
+                     const d = body.detail || body;
+                     throw new PredictLoginRequiredError(d.login_url || "/login");
                    }
                    if (r.ok) return r.json() as Promise<Prediction>;
                  }
