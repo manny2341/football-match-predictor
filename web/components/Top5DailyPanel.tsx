@@ -81,7 +81,37 @@ export function Top5DailyPanel() {
 
   if (failed) return null;
   if (!d) {
-    return <div className="h-44 rounded-2xl bg-surface-hover/40 animate-pulse" />;
+    // Mirrors the real section: header, intro paragraph, and the two stat
+    // cards (which stack below sm). The old h-44 box was 176px against a panel
+    // several times that on a phone, so it reserved space and still shifted.
+    return (
+      <section
+        aria-hidden="true"
+        className="rounded-2xl border border-cyan-300/25 bg-gradient-to-b from-cyan-300/[0.06] to-transparent p-5 animate-pulse"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="h-6 w-56 rounded bg-surface-hover/60" />
+          <div className="h-3 w-28 rounded bg-surface-hover/60" />
+        </div>
+        <div className="mt-1.5 space-y-1.5">
+          <div className="h-3 w-full rounded bg-surface-hover/60" />
+          <div className="h-3 w-full rounded bg-surface-hover/60" />
+          <div className="h-3 w-full rounded bg-surface-hover/60" />
+          <div className="h-3 w-2/3 rounded bg-surface-hover/60" />
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {[0, 1].map((i) => (
+            <div key={i} className="rounded-xl border border-outline-subtle p-4">
+              <div className="h-3 w-32 rounded bg-surface-hover/60" />
+              <div className="mt-2 h-8 w-24 rounded bg-surface-hover/60" />
+              <div className="mt-1 h-4 w-44 rounded bg-surface-hover/60" />
+              <div className="mt-1 h-3 w-40 rounded bg-surface-hover/60" />
+              <div className="mt-2 h-3 w-48 rounded bg-surface-hover/60" />
+            </div>
+          ))}
+        </div>
+      </section>
+    );
   }
 
   const rows: { label: string; s: Side; tone: "gold" | "green" }[] = [

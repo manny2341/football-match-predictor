@@ -108,6 +108,12 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
   // the free tier: 3 picks a day and an upgrade prompt for a plan they pay
   // for. A failed request must never downgrade someone.
   useEffect(() => {
+    // "Session not restored yet" is not "signed out". This cleared the
+    // server-seeded tier on the very first effect run — before Supabase had
+    // read the cookie — so the tier page.tsx resolved from a verified token
+    // was thrown away every time and refetched after hydration. That is what
+    // kept tierResolved false through first paint.
+    if (sessionLoading) return;
     if (!user?.email) { setMeTier(null); setMeFailed(false); return; }
     let cancelled = false;
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
@@ -134,7 +140,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
       if (!cancelled) setMeFailed(true);
     })();
     return () => { cancelled = true; };
-  }, [user?.email]);
+  }, [sessionLoading, user?.email]);
 
   useEffect(() => {
     api.leagues()
@@ -282,11 +288,16 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
   // something a free account could not be.
   const envelopeTrustworthy =
     !user?.email || (envelopeTier != null && envelopeTier !== "waitlist" && envelopeTier !== "free");
-  const tier = sessionLoading
-    ? "loading"
-    : meTier?.tier
-      || (envelopeTrustworthy ? envelopeTier : null)
-      || (user?.email ? "loading" : "waitlist");
+  // meTier first, session second. It is either seeded by the server from a
+  // verified token or fetched from /me — both authoritative — so waiting on
+  // the session to trust it only delays what we already know. That delay is
+  // what made Top5DailyPanel mount after first paint and shove the picks list
+  // down the page on every Diamond load.
+  const tier = meTier?.tier
+    || (sessionLoading
+      ? "loading"
+      : (envelopeTrustworthy ? envelopeTier : null)
+        || (user?.email ? "loading" : "waitlist"));
   const tierResolved = tier !== "loading";
   const tierLimit = tier === "diamond" ? 25
     : tier === "gold"    ? 25
