@@ -769,12 +769,30 @@ def update_user_tier(
         sets.append("paystack_last_reference = ?"); args.append(paystack_last_reference)
     args.append(email_norm)
 
+    # Create the row if it does not exist, then update.
+    #
+    # This was UPDATE-only, and returned True whether or not it matched
+    # anything. A magic-link sign-in creates a Supabase session but no `users`
+    # row — nothing in the app created one except the landing-page signup form
+    # — so a customer could sign in, pay, and have the webhook update zero
+    # rows. Charged, never upgraded, no error anywhere. A payment must never be
+    # lost because a row was missing.
+    if not get_user_by_email(email_norm):
+        try:
+            create_user(name="", email=email_norm, whatsapp="", country="NG",
+                        tier=tier)
+        except Exception as e:
+            print(f"! update_user_tier: could not create row for {email_norm}: {e}")
+
     with get_conn() as c:
-        c.execute(
+        cur = c.execute(
             f"UPDATE users SET {', '.join(sets)} WHERE email = ?",
             tuple(args),
         )
-    return True
+        changed = getattr(cur, "rowcount", 1)
+    if not changed:
+        print(f"! update_user_tier matched no row for {email_norm}")
+    return bool(changed)
 
 
 def referral_stats(code: str) -> dict:

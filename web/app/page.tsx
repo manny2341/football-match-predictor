@@ -905,129 +905,32 @@ export default function Home() {
           section keeps its #signup anchor either way, because the pricing
           cards' "Start Free" button links to it. */}
       <section id="signup" className="py-14 border-t border-outline-subtle">
-        {signedIn ? (
-          <div className="card p-6 sm:p-8">
-            <h2 className="font-display text-ds-xl font-bold text-ds-fg">You&apos;re all set <Hand size={16} strokeWidth={2} aria-hidden="true" /></h2>
-            <p className="text-ink-secondary text-body-sm mt-2 max-w-xl leading-relaxed">
-              Your picks are refreshed every matchday. Jump straight in, or check how the
-              model has been performing lately.
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link
-                href="/picks"
-                className="inline-flex items-center gap-2 bg-ds-accent text-ds-accent-fg px-5 min-h-[44px] rounded-ds-md text-ds-sm font-semibold hover:brightness-[1.08] transition-[filter] duration-ds"
-              >
-                <Target size={16} strokeWidth={2} aria-hidden="true" /> Today&apos;s picks <span aria-hidden="true">→</span>
-              </Link>
-              <Link
-                href="/track-record"
-                className="motion-press inline-flex items-center gap-2 border border-outline-strong px-5 py-3 rounded-xl text-body-sm font-semibold text-ink-primary hover:border-ng-green/40 hover:bg-surface-hover transition-all"
-              >
-                <TrendingUp size={16} strokeWidth={2} aria-hidden="true" /> Track record
-              </Link>
-              <Link
-                href="/account"
-                className="motion-press inline-flex items-center gap-2 border border-outline-strong px-5 py-3 rounded-xl text-body-sm font-semibold text-ink-primary hover:border-ng-green/40 hover:bg-surface-hover transition-all"
-              >
-                <Settings size={16} strokeWidth={2} aria-hidden="true" /> Manage plan
-              </Link>
-            </div>
-          </div>
-        ) : (
-          <>
-        <h2 className="font-display text-ds-xl font-bold text-ds-fg"><Rocket size={16} strokeWidth={2} aria-hidden="true" /> Create your free account</h2>
-        <p className="text-ink-secondary text-body-sm mb-6">
-          Free tier included — 3 picks a day, no card required. Data stays in Nigeria.
+        {/* This was a lead-capture form from the waitlist era. It wrote a row
+            and showed "You're in", but never signed anyone in — no Supabase
+            session, no magic link — so a person who filled it in could not see
+            a single pick and had to find /login and enter their email again.
+            It also demanded a WhatsApp number to create a free account.
+
+            The magic link IS the signup: one field, a real session, and the
+            users row is created on first sign-in by useSession. */}
+        <h2 className="font-display text-ds-xl font-bold text-ds-fg">
+          <Rocket size={16} strokeWidth={2} aria-hidden="true" /> Create your free account
+        </h2>
+        <p className="text-ink-secondary text-body-sm mt-2 max-w-xl">
+          Free tier included — 3 picks a day, no card required. We send a sign-in
+          link to your email; there is no password to remember.
         </p>
-        {signup.code ? (
-          <div className="card p-6 space-y-5 animate-slide-up">
-            <div>
-              <div className="font-display text-h2 font-semibold mb-2">You're in <CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" /></div>
-              <div className="text-ink-secondary text-body-sm">
-                Every 3 friends who join with your invite code unlocks 1 free week of Silver.
-              </div>
-              <div className="font-mono text-brand-gradient text-3xl font-bold mt-3 tracking-widest">
-                {signup.code}
-              </div>
-            </div>
-            <div className="pt-4 border-t border-outline-subtle space-y-3">
-              <div>
-                <div className="font-semibold text-ink-primary mb-1">Your shareable link</div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <code className="flex-1 min-w-0 bg-surface-base border border-outline-subtle rounded-md px-3 py-2 text-caption text-ink-primary break-all">
-                    {buildReferralLink(signup.code)}
-                  </code>
-                  <button
-                    onClick={() => navigator.clipboard?.writeText(buildReferralLink(signup.code!)).catch(() => {})}
-                    className="bg-surface-base border border-outline-subtle hover:border-outline-strong text-ink-primary text-body-sm font-semibold px-3 py-2 rounded-md transition-colors"
-                  >
-                    <ClipboardList size={16} strokeWidth={2} aria-hidden="true" /> Copy
-                  </button>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <a
-                  href={buildWhatsAppShare(signup.code)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bg-ds-accent text-ds-accent-fg font-semibold px-4 min-h-[44px] rounded-ds-md hover:brightness-[1.08] transition-[filter] duration-ds text-ds-sm"
-                >
-                  <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Share on WhatsApp
-                </a>
-                <a
-                  href="/settings"
-                  className="bg-surface-base border border-outline-subtle hover:border-outline-strong text-ink-primary font-semibold px-4 py-2.5 rounded-lg text-body-sm transition-colors"
-                >
-                  <Settings size={16} strokeWidth={2} aria-hidden="true" /> Set my preferences →
-                </a>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <form action={submit} className="card p-6 grid md:grid-cols-2 gap-4">
-            <Field label="Email*"     name="email"    placeholder="you@example.com" type="email" />
-            <Field label="WhatsApp*"  name="whatsapp" placeholder="+234 …" />
-            <div className="md:col-span-2">
-              <label htmlFor="signup-tier" className="block text-ink-secondary text-caption mb-1.5 uppercase tracking-wide">Tier interest</label>
-              <select
-                id="signup-tier"
-                name="tier"
-                className="w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-2.5 text-body-sm text-ink-primary focus:border-ng-green transition-colors"
-              >
-                {/* Built from TIER_CATALOG, not typed out. Hardcoding drifted
-                    from the source of truth in both directions: Silver was
-                    advertised "unlimited" when nigeria/paystack.py caps it at
-                    10/day, and Gold was advertised 10 when it actually gets 25.
-                    Reading the catalog means the price and the allowance can
-                    only ever be what the backend enforces. */}
-                <option value="">Not sure yet</option>
-                {TIER_CATALOG.map((t) => (
-                  <option key={t.key} value={t.label}>
-                    {t.label} — {t.price_naira === 0 ? "free" : t.price_display} · {t.picks_per_day}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <label className="md:col-span-2 flex items-start gap-2 text-body-sm text-ink-secondary mt-1">
-              <input type="checkbox" required className="mt-1 accent-ng-green" />
-              I'm 18+ and understand this is for education and entertainment, not financial advice.
-            </label>
-            <button
-              type="submit"
-              className="md:col-span-2 bg-ds-accent text-ds-accent-fg font-semibold min-h-[48px] rounded-ds-md mt-2 shadow-ds-glow hover:brightness-[1.08] transition-[filter] duration-ds"
-            >
-              Create free account  <Wallet size={16} strokeWidth={2} aria-hidden="true" />
-            </button>
-            <p className="md:col-span-2 text-caption text-ink-tertiary text-center">
-              Takes 10 seconds. We'll ask a few more questions after you sign up.
-            </p>
-            {signup.error && (
-              <div className="md:col-span-2 text-danger text-body-sm">{signup.error}</div>
-            )}
-          </form>
-        )}
-          </>
-        )}
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <Link
+            href="/login"
+            className="motion-press inline-flex items-center gap-2 bg-ds-accent text-ds-accent-fg px-5 min-h-[48px] rounded-ds-md text-ds-sm font-semibold shadow-ds-glow hover:brightness-[1.08] transition-[filter] duration-ds"
+          >
+            Create free account
+          </Link>
+          <span className="text-ds-xs text-ds-subtle">
+            Takes about 10 seconds. 18+ · for information and entertainment, not financial advice.
+          </span>
+        </div>
       </section>
     </div>
   );

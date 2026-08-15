@@ -1781,6 +1781,43 @@ def admin_stats(x_admin_token: str = Header(default="")) -> dict:
     }
 
 
+class EnsureUserRequest(BaseModel):
+    referred_by: str | None = None
+
+
+@app.post("/auth/ensure_user")
+@limiter.limit("30/minute")
+def auth_ensure_user(request: Request, req: EnsureUserRequest,
+                     authorization: str | None = Header(default=None)) -> dict:
+    """Create the users row for a signed-in caller, if it does not exist.
+
+    A magic-link sign-in produces a Supabase session and nothing else. The only
+    thing that ever created a `users` row was the landing-page signup form, so
+    anyone arriving through "Start free" existed to Supabase but not to us:
+    no tier, no referral attribution, invisible to grant_trial, and — until
+    update_user_tier was made to upsert — able to pay without being upgraded.
+
+    Identity comes from the verified token, never from a supplied email, so
+    this cannot be used to create or claim someone else's account.
+    """
+    email = verified_email(authorization)
+    if not email:
+        raise HTTPException(401, detail={"error": "login_required"})
+
+    existing = get_user_by_email(email)
+    if existing:
+        return {"ok": True, "created": False, "tier": existing.get("tier")}
+
+    from nigeria.db import create_user
+    code, _is_new = create_user(
+        name="", email=email, whatsapp="", country="NG",
+        referred_by=(req.referred_by or None),
+    )
+    log_event(email=email, event_type="account_created_on_login",
+              event_data=json.dumps({"referred_by": req.referred_by}))
+    return {"ok": True, "created": True, "tier": "free", "referral_code": code}
+
+
 @app.post("/admin/test_email")
 def admin_test_email(
     to: str,
