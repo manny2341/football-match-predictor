@@ -48,7 +48,18 @@ export function LiveCoverageCard() {
       .catch(() => setData(null));
   }, []);
 
-  if (!data) return null;
+  // Reserve the space instead of occupying none.
+  //
+  // This returned null until the Railway fetch resolved, then inserted a 648px
+  // card (521px on desktop) above the picks list — measured CLS 0.332 on
+  // /picks and 0.350 on /accumulator, against 0.000 on the landing page, which
+  // is the one page that does not render this component. Anything below it
+  // jumped two-thirds of a phone screen, mid-read.
+  //
+  // The skeleton mirrors the real layout row for row rather than hard-coding a
+  // height, so the reserved box tracks the card at every breakpoint instead of
+  // being right at 393px and wrong at 1280px.
+  if (!data) return <CoverageSkeleton />;
   if (data.live_count === data.total_count) return null;   // nothing to explain
 
   const live = data.live;
@@ -145,6 +156,57 @@ export function LiveCoverageCard() {
           <div className="text-caption text-ink-secondary leading-relaxed">
             European leagues are in pre-season — fixtures appear automatically the moment they publish.
             We only ever display <b className="text-ink-primary">verified real fixtures</b>, never synthetic hypotheticals.
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Same shell, same rows, no data. Sized by structure, not by a magic number. */
+function CoverageSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="relative overflow-hidden min-w-0 rounded-3xl border border-ng-green/25 bg-gradient-to-br from-ng-green/12 via-surface-raised to-surface-hover p-5 shadow-xl animate-pulse"
+    >
+      <div className="relative">
+        <div className="flex items-start gap-4">
+          <div className="shrink-0 w-14 h-14 rounded-2xl bg-outline-subtle" />
+          <div className="flex-1 min-w-0 space-y-2">
+            <div className="h-4 w-32 rounded bg-outline-subtle" />
+            <div className="h-6 w-48 rounded bg-outline-subtle" />
+            <div className="h-3 w-full max-w-[18rem] rounded bg-outline-subtle" />
+          </div>
+        </div>
+
+        <div className="mt-4 h-1.5 w-full rounded-full bg-outline-subtle" />
+
+        <div className="mt-4 pt-4 border-t border-outline-subtle/60 grid grid-cols-3 gap-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="min-w-0 space-y-1.5">
+              <div className="h-2.5 w-12 rounded bg-outline-subtle" />
+              <div className="h-6 w-16 rounded bg-outline-subtle" />
+              <div className="h-2.5 w-10 rounded bg-outline-subtle" />
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-4 pt-4 border-t border-outline-subtle/60">
+          <div className="h-3 w-24 rounded bg-outline-subtle mb-2" />
+          <div className="flex flex-wrap gap-1.5">
+            {[28, 22, 26, 20, 30, 24, 26, 22, 18].map((w, i) => (
+              <div key={i} className="h-7 rounded-full bg-outline-subtle" style={{ width: `${w * 4}px` }} />
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-info/8 border border-info/25 p-3">
+          <div className="shrink-0 w-6 h-6 rounded-lg bg-outline-subtle" />
+          <div className="flex-1 space-y-1.5">
+            <div className="h-3 w-full rounded bg-outline-subtle" />
+            <div className="h-3 w-full rounded bg-outline-subtle" />
+            <div className="h-3 w-2/3 rounded bg-outline-subtle" />
           </div>
         </div>
       </div>
