@@ -140,11 +140,15 @@ export function Nav() {
               >
                 Log in
               </Link>
+              {/* Points at /login, not the #signup lead form. The hero CTA
+                  already did, so the two disagreed; and post-launch the way in
+                  is a magic link, not a form that collects a phone number and
+                  puts you in a queue that no longer exists. */}
               <Link
-                href="/#signup"
+                href="/login"
                 className="hidden sm:inline-flex items-center gap-1.5 bg-ds-accent text-ds-accent-fg px-4 py-2 rounded-lg text-body-sm font-semibold shadow-ds-glow hover:brightness-[1.08] transition-[filter] duration-ds"
               >
-                Join waitlist
+                Start free
               </Link>
             </>
           )}

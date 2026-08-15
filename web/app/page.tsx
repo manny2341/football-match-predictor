@@ -935,9 +935,9 @@ export default function Home() {
           </div>
         ) : (
           <>
-        <h2 className="font-display text-ds-xl font-bold text-ds-fg"><Rocket size={16} strokeWidth={2} aria-hidden="true" /> Join the launch waitlist</h2>
+        <h2 className="font-display text-ds-xl font-bold text-ds-fg"><Rocket size={16} strokeWidth={2} aria-hidden="true" /> Create your free account</h2>
         <p className="text-ink-secondary text-body-sm mb-6">
-          First 500 signups get 3 months of Silver tier free. Data stays in Nigeria.
+          Free tier included — 3 picks a day, no card required. Data stays in Nigeria.
         </p>
         {signup.code ? (
           <div className="card p-6 space-y-5 animate-slide-up">
@@ -1016,7 +1016,7 @@ export default function Home() {
               type="submit"
               className="md:col-span-2 bg-ds-accent text-ds-accent-fg font-semibold min-h-[48px] rounded-ds-md mt-2 shadow-ds-glow hover:brightness-[1.08] transition-[filter] duration-ds"
             >
-              Join the waitlist  <Wallet size={16} strokeWidth={2} aria-hidden="true" />
+              Create free account  <Wallet size={16} strokeWidth={2} aria-hidden="true" />
             </button>
             <p className="md:col-span-2 text-caption text-ink-tertiary text-center">
               Takes 10 seconds. We'll ask a few more questions after you sign up.
