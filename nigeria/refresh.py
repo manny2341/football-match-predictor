@@ -23,6 +23,7 @@ Postgres on Railway (see nigeria/db.py).
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -118,6 +119,7 @@ def refresh_upcoming_picks(n: int = 20) -> int:
 
     written = 0
     skipped_undated = 0
+    failures: list[str] = []
     for p in picks:
         try:
             date_str = ""
@@ -168,7 +170,7 @@ def refresh_upcoming_picks(n: int = 20) -> int:
                 market=p.get("market"),
                 selection=p.get("selection"),
                 book_odds=float(p["book_odds"]) if p.get("book_odds") else None,
-                reasons=_json.dumps(p.get("reasons") or []),
+                reasons=json.dumps(p.get("reasons") or []),
                 expected_h=expected_h,
                 expected_a=expected_a,
                 actual_h=None,
@@ -177,9 +179,22 @@ def refresh_upcoming_picks(n: int = 20) -> int:
             )
             written += 1
         except Exception as e:
+            failures.append(f"{p.get('home')} vs {p.get('away')}: {e!r}")
             print(f"! skip {p.get('home')} vs {p.get('away')}: {e}")
 
     print(f"✓ upserted {written} of {len(picks)} picks into picks_history")
+
+    # Generating picks and writing none is never a normal outcome — it means
+    # every single upsert raised. This exact state ran daily for six days: a
+    # NameError in the write loop, caught per-pick, reported as HTTP 200 with
+    # `errors: []`, while the site served a slate that stopped moving. The
+    # per-pick catch is right (one bad fixture must not lose the other 79) but
+    # it must not be able to swallow a whole run.
+    if picks and not written:
+        raise RuntimeError(
+            f"generated {len(picks)} picks but wrote 0 — "
+            f"first failures: {'; '.join(failures[:3])}"
+        )
     if skipped_undated:
         print(f"  ! skipped {skipped_undated} undated picks (no kickoff date — ungradable)")
     return written

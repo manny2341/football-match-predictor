@@ -26,6 +26,7 @@ import os
 import sys
 import time
 import threading
+from fastapi.responses import JSONResponse
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
@@ -1274,6 +1275,13 @@ def admin_refresh(
     # serving the previous window for up to the full TTL.
     invalidate_multi_market_cache()
     result["cache_cleared"] = True
+
+    # Answer with the failure, not just a note about it. This handler returned
+    # 200 with a populated `errors` list, so the daily Vercel Cron read every
+    # broken run as a success and the picks table quietly stopped growing.
+    # Whatever is watching the cron can only act on the status code.
+    if result["errors"]:
+        return JSONResponse(status_code=500, content=result)
     return result
 
 
