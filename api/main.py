@@ -1732,7 +1732,11 @@ def admin_sweep_expired_subs(x_admin_token: str = Header(default="")) -> dict:
         for r in rows:
             email = r["email"] if isinstance(r, dict) or hasattr(r, "keys") else r[0]
             c.execute(
-                f"UPDATE users SET tier = 'waitlist' WHERE email = {placeholder}",
+                # 'free', not 'waitlist' — someone whose trial lapsed has not
+                # rejoined a queue, they have dropped to the free plan. Sending
+                # them back to 'waitlist' would recreate the label this release
+                # removes, once per expiring trial.
+                f"UPDATE users SET tier = 'free' WHERE email = {placeholder}",
                 (email,),
             )
             downgraded.append(email)

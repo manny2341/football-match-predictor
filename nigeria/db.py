@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS users (
     country         TEXT DEFAULT 'NG',
     state           TEXT,
     favourite_team  TEXT,
-    tier            TEXT DEFAULT 'waitlist',
+    tier            TEXT DEFAULT 'free',
     tier_interest   TEXT,
     referral_code   TEXT UNIQUE NOT NULL,
     referred_by     TEXT,
@@ -198,7 +198,7 @@ CREATE TABLE IF NOT EXISTS users (
     country         TEXT DEFAULT 'NG',
     state           TEXT,
     favourite_team  TEXT,
-    tier            TEXT DEFAULT 'waitlist',
+    tier            TEXT DEFAULT 'free',
     tier_interest   TEXT,
     referral_code   TEXT UNIQUE NOT NULL,
     referred_by     TEXT,
@@ -500,6 +500,13 @@ def ensure_schema() -> None:
             "AND actual_cards IS NULL AND actual_ht_h IS NULL"
         )
 
+        # Post-launch, "waitlist" is the wrong word for someone who already has
+        # full free-tier access. The two tiers grant identical entitlements —
+        # 3 picks/day each — so this only changes the label a user reads, not
+        # what they can do. Before launch it was accurate; now it tells a
+        # signed-up user they are still queuing for a product that is live.
+        c.execute("UPDATE users SET tier = 'free' WHERE tier = 'waitlist'")
+
         _migrate_picks_history_key(c)
 
 
@@ -644,7 +651,7 @@ def create_user(*, name: str, email: str, whatsapp: str,
                 country: str = "NG", state: str = "",
                 favourite_team: str = "", tier_interest: str = "",
                 signup_source: str = "", referred_by: str | None = None,
-                tier: str = "waitlist") -> tuple[str, bool]:
+                tier: str = "free") -> tuple[str, bool]:
     """Returns (referral_code, is_new). Silent dedupe by email."""
     ensure_schema()
     email_norm = email.strip().lower()
