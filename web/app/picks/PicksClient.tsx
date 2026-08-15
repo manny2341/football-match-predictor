@@ -47,7 +47,9 @@ function labelForTier(tier: string): string {
     case "gold":     return "Gold";
     case "silver":   return "Silver";
     case "free":     return "Free";
-    default:         return "Waitlist";
+    // An unidentified or pre-launch account gets the free allowance, so
+    // that is what it is called. "Waitlist" told a live user they were queuing.
+    default:         return "Free";
   }
 }
 

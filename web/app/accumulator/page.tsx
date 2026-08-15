@@ -283,7 +283,7 @@ export default function AccumulatorPage() {
             {isAnonymous ? (
               <>The accumulator builder is a paid feature. Sign in to your account, then upgrade to <b className="text-ink-primary">Silver</b> (₦1,500/mo) or higher to build up to 10-leg slips with correlation-adjusted odds, target-payout mode, and WhatsApp-ready copy.</>
             ) : (
-              <>You're on the <b className="text-ink-primary">{userTier === "waitlist" ? "Waitlist" : "Free"}</b> tier. Upgrade to <b className="text-ink-primary">Silver</b> for the full slip builder, target-odds mode, anchor rotation, and copy-to-WhatsApp.</>
+              <>You're on the <b className="text-ink-primary">Free</b> tier. Upgrade to <b className="text-ink-primary">Silver</b> for the full slip builder, target-odds mode, anchor rotation, and copy-to-WhatsApp.</>
             )}
           </p>
           <div className="pt-2 flex flex-wrap gap-2 justify-center">

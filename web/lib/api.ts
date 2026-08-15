@@ -572,14 +572,14 @@ export const api = {
                      );
                  if (raw == null) {
                    return {
-                     tier: "waitlist", tier_label: "Waitlist / Free", tier_limit: 3,
+                     tier: "waitlist", tier_label: "Free", tier_limit: 3,
                      asked: params.n ?? 10, returned: 0, picks: [], unavailable: true,
                    } as PicksEnvelope;
                  }
                  const envelope = Array.isArray(raw)
                    ? {
                        tier: "waitlist",
-                       tier_label: "Waitlist / Free",
+                       tier_label: "Free",
                        tier_limit: 3,
                        asked: params.n ?? 10,
                        returned: raw.length,
@@ -685,14 +685,14 @@ export const api = {
                  );
                  if (raw == null) {
                    return {
-                     tier: "waitlist", tier_label: "Waitlist / Free", tier_limit: 0,
+                     tier: "waitlist", tier_label: "Free", tier_limit: 0,
                      asked: 0, returned: 0, picks: [], unavailable: true,
                    } as PicksEnvelope;
                  }
                  const envelope = Array.isArray(raw)
                    ? {
                        tier: "waitlist",
-                       tier_label: "Waitlist / Free",
+                       tier_label: "Free",
                        tier_limit: raw.length,
                        asked: raw.length,
                        returned: raw.length,

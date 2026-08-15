@@ -51,6 +51,10 @@ export function limitForTier(tier: string): number | null {
 }
 
 export function labelForTier(tier: string): string {
+  // "waitlist" is not in TIERS, so it fell through to the capitalise fallback
+  // and rendered as "Waitlist" — a queue that no longer exists. It grants the
+  // free allowance, so it is shown as Free.
+  if (tier === "waitlist") return "Free";
   return TIERS.find((t) => t.key === tier)?.label ?? tier.charAt(0).toUpperCase() + tier.slice(1);
 }
 

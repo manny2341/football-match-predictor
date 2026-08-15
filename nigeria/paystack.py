@@ -80,6 +80,12 @@ TIER_AMOUNT_KOBO: dict[Tier, int] = {
 }
 
 TIER_LABEL: dict[Tier, str] = {
+    # "waitlist" is an internal state — an unidentified caller, or a row
+    # predating launch. It grants exactly the free allowance, so that is what
+    # the reader is told. There was no entry here at all, so the label fell
+    # through to tier.title() and a visitor browsing on launch day was shown
+    # "Waitlist", as though queuing for something already live.
+    "waitlist": "Free",
     "free":     "Free",
     "silver":   "Silver",
     "gold":     "Gold",

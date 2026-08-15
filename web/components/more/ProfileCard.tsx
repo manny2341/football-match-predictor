@@ -11,7 +11,9 @@ const TIER_META: Record<string, { label: string; color: string; ring: string; ge
   gold:     { label: "Gold Member",    color: "text-ds-warn",       ring: "ring-gold/40",     gem: "🏆" },
   silver:   { label: "Silver Member",  color: "text-slate-200",  ring: "ring-slate-300/30", gem: "🥈" },
   free:     { label: "Free Tier",      color: "text-ink-secondary", ring: "ring-outline-strong", gem: "🟢" },
-  waitlist: { label: "Waitlist",       color: "text-ink-secondary", ring: "ring-outline-strong", gem: "⏳" },
+  // Internal state, shown as Free: it grants the free allowance, and the
+  // hourglass told a live user they were still waiting to be let in.
+  waitlist: { label: "Free",           color: "text-ink-secondary", ring: "ring-outline-strong", gem: "" },
 };
 
 interface Props {
