@@ -43,10 +43,38 @@ const MAX_OUTPUT_TOKENS = 320;
  *  paying to re-read one would be the easiest way to lose money here. */
 const MAX_HISTORY = 4;
 
+/**
+ * Strip every performance figure out of the reference.
+ *
+ * Telling the model not to quote a hit rate is not enough when the reference
+ * contains one — asked "what is the accumulator?", it faithfully reported
+ * "individual picks won 57% of the time" straight out of the handbook, which
+ * is a real backtest number and exactly the claim that must never appear in
+ * marketing-adjacent copy. A rule the reference contradicts loses.
+ *
+ * So the numbers are removed before the model can see them. It cannot quote
+ * what is not in its context. The qualitative lesson survives — "one wrong leg
+ * loses the whole slip", "the compounding is harsher than it looks" — and
+ * anyone who wants figures is sent to Track Record, where they are computed
+ * from settled picks and carry their sample size.
+ *
+ * This costs the "85% each land 44% of the time" illustration too. That is a
+ * fair price for a guarantee rather than an instruction.
+ */
+function redactFigures(sentence: string): boolean {
+  return !/\d\s?%|\bper cent\b|\b\d+ in \d+\b|\bbacktest\b|\bhit rate\b|\bROI\b/i.test(
+    sentence,
+  );
+}
+
 function knowledge(): string {
-  const sections = HANDBOOK.map(
-    (s) => `## ${s.title}\n${s.body.join("\n")}`,
-  ).join("\n\n");
+  const sections = HANDBOOK.map((s) => {
+    const body = s.body
+      .flatMap((para) => para.split(/(?<=\.)\s+/))
+      .filter(redactFigures)
+      .join(" ");
+    return `## ${s.title}\n${body}`;
+  }).join("\n\n");
   const plans = TIERS.map((t) => `- ${t.label}: ${t.price_display}`).join("\n");
   return `${sections}\n\n## Plans\n${plans}\n\n## Coverage\n${SUPPORTED_LEAGUES} leagues. Models trained on ${TRAINING_MATCHES.toLocaleString()} historical matches.`;
 }
@@ -72,6 +100,17 @@ STYLE
 - No sales language. No exclamation marks. No emoji.
 - Never open with "As an AI" or "Great question".
 - End with one concrete next step when there is an obvious one.
+
+WHERE THINGS LIVE (never name a page that is not on this list)
+- Picks — today's published predictions: /picks
+- Predict — choose a fixture yourself: /predict
+- Accumulator — combine several predictions: /accumulator
+- Track Record — published history, wins and losses, with the figures: /track-record
+- Handbook — the long explanation: /handbook
+- Plans — the pricing section of the home page: /#pricing
+
+Performance questions (accuracy, hit rate, ROI, profit) go to Track Record.
+Say the figures are published there with their sample size. Never state one.
 
 REFERENCE
 ${knowledge()}`;
