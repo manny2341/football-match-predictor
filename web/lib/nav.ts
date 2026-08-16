@@ -68,14 +68,16 @@ export const DESKTOP_MORE: NavRoute[] = [
 
 // Mobile: Home leads the bottom bar (thumb-reach landing); the 5th slot opens
 // the "More" sheet.
-// Predict sits third — the centre slot, where a thumb rests — because it is
-// the free tier's whole offering (3 a day) and the first thing a new visitor
-// should be able to reach. Coach held this slot but its free-tier quota is 0
-// (see LLM_QUOTAS in api/main.py), so the bar was promoting a feature most
-// visitors cannot use and burying the one they can. Coach moves to the More
-// sheet, where its paying users will still find it.
+// Predict comes before Picks: it is the free tier's whole offering (3 a day)
+// and the first thing a new visitor should reach, so it takes the first slot
+// after Home rather than the centre one.
+//
+// Coach used to hold a primary slot despite a free-tier quota of 0 (see
+// LLM_QUOTAS in api/main.py) — the bar was promoting a feature most visitors
+// cannot use and burying the one they can. It now lives in the More sheet,
+// where its paying users still find it.
 export const MOBILE_PRIMARY: NavRoute[] = [
-  ROUTES.home, ROUTES.picks, ROUTES.predict, ROUTES.accumulator,
+  ROUTES.home, ROUTES.predict, ROUTES.picks, ROUTES.accumulator,
 ];
 
 // Grouped into sections so a long menu doesn't feel like a wall of tiles.
