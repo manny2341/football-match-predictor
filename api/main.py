@@ -1150,6 +1150,40 @@ LLM_QUOTAS: dict[str, dict[str, int]] = {
 }
 
 
+class GuideQuotaRequest(BaseModel):
+    """Anonymous rate-limit probe for the BankerAI Guide.
+
+    `key` is a salted hash of the caller's IP computed by the Next.js route —
+    never a raw address, so nothing here is a stored identifier. Signed-out
+    visitors are the whole point of the Guide, so there is no tier to gate on;
+    a flat daily allowance per key is what keeps the token bill bounded.
+    """
+    key: str
+    increment: bool = True
+
+
+# Deliberately generous enough to answer a real onboarding conversation, and
+# far too small to be worth farming for free model access.
+GUIDE_DAILY_LIMIT = 12
+
+
+@app.post("/quota/guide")
+@limiter.limit("30/minute")
+def quota_guide(request: Request, req: GuideQuotaRequest) -> dict:
+    """Count today's Guide questions for one anonymous key."""
+    key = (req.key or "").strip()[:64]
+    if not key:
+        return {"ok": False, "used": 0, "limit": GUIDE_DAILY_LIMIT}
+    bucket = f"ip:{key}"
+    used = count_events_today(email=bucket, event_type="guide_call")
+    if used >= GUIDE_DAILY_LIMIT:
+        return {"ok": False, "used": used, "limit": GUIDE_DAILY_LIMIT}
+    if req.increment:
+        log_event(email=bucket, event_type="guide_call")
+        used += 1
+    return {"ok": True, "used": used, "limit": GUIDE_DAILY_LIMIT}
+
+
 @app.post("/quota/check")
 def quota_check(req: QuotaRequest) -> dict:
     """Called by the Next.js LLM endpoints before invoking Claude. Returns
