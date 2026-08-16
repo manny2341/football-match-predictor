@@ -7,14 +7,18 @@ import { Compass } from "lucide-react";
 import { guideAllowedOn } from "@/lib/guide/content";
 
 /**
- * Guide entry point — a header control, and the host for the panel.
+ * Guide entry point — a floating button, and the host for the panel.
  *
- * The first version put a floating invite card at bottom-[142px] on mobile. It
- * cleared the WhatsApp button, which is what I measured, and sat squarely on
- * top of the hero paragraph, which is what mattered. Nothing about the Guide
- * belongs in fixed position over the page any more: the invite is now an
- * inline card in the landing page's own flow (GuideInlineCard), and this is a
- * 36px button beside the theme toggle.
+ * Stacked directly above the WhatsApp action in the same corner. Measured
+ * rather than guessed: WhatsApp is 42x34 at right-4, sitting 86px from the
+ * bottom on mobile and 24px on desktop. This button is 44px (the touch
+ * minimum), so it starts at 86+34+12 = 132px on mobile and 24+34+12 = 70px on
+ * desktop, leaving a 12px gap and no overlap at either size.
+ *
+ * What made the first version intrusive was not the corner — it was the large
+ * invite CARD that opened there unasked and covered the hero. That is now an
+ * inline card in the landing page's own flow (GuideInlineCard). All that
+ * floats here is a button the size of the one beside it.
  *
  * The panel opens on an `open-guide` window event as well as a click, so the
  * inline card — which lives far away in the page tree — can open it without
@@ -40,21 +44,27 @@ export function GuideLauncher({ className = "" }: { className?: string }) {
 
   return (
     <>
-      <button
-        onClick={() => setOpen(true)}
-        aria-label="Open BankerAI Guide"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        title="BankerAI Guide"
-        className={
-          "w-9 h-9 grid place-items-center rounded-lg border border-outline-subtle " +
-          "bg-surface-raised text-ink-secondary hover:text-ink-primary " +
-          "hover:border-outline-strong transition-colors " +
-          className
-        }
-      >
-        <Compass size={16} strokeWidth={2} aria-hidden="true" />
-      </button>
+      {!open && (
+        <button
+          onClick={() => setOpen(true)}
+          aria-label="Open BankerAI Guide"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          title="BankerAI Guide"
+          className={
+            "motion-press fixed z-30 grid place-items-center w-11 h-11 rounded-full " +
+            // Same right edge as the WhatsApp action, stacked 12px above it.
+            "right-4 bottom-[132px] md:bottom-[70px] " +
+            // Deliberately quieter than WhatsApp, which is filled accent. This
+            // is secondary: an outline button that does not compete with it.
+            "bg-ds-raised border border-ds-border-strong text-ds-muted shadow-ds-1 " +
+            "hover:text-ds-accent hover:border-ds-accent transition-colors " +
+            className
+          }
+        >
+          <Compass size={18} strokeWidth={2} aria-hidden="true" />
+        </button>
+      )}
 
       {open && <GuidePanel onClose={() => setOpen(false)} />}
     </>
