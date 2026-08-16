@@ -13,7 +13,7 @@ const FAQ = [
   },
   {
     q: "How accurate is the model?",
-    a: "See the live number on the Track Record page. We publish the SHA-256 hash of tomorrow's picks BEFORE kickoff, so nothing can be edited after the fact.",
+    a: "See the live number on the Track Record page. Picks are written to the record before kickoff and the site serves that stored slate, so every pick you saw is graded and counted — losses included.",
   },
   {
     q: "What do the tiers cost?",

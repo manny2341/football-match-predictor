@@ -5,7 +5,7 @@
  * so anyone can verify by downloading our JSON and recomputing.
  *
  * The commitment hash gives the trust proof:
- *   1. We publish the SHA-256 hash of tomorrow's picks TODAY
+ *   1. We write tomorrow's picks to the record TODAY, before kickoff
  *   2. Tomorrow, the picks are revealed
  *   3. Anyone can rehash the revealed picks and compare
  *   4. If we changed a pick after the fact, the hash won't match
@@ -271,8 +271,14 @@ export function confidenceBand(pickProb: number): {
 }
 
 /**
- * SHA-256 hash of a stable, minimal representation of the picks.
- * We commit to the ordering, teams, and confidence so a tester can rehash.
+ * SHA-256 fingerprint of a stable, minimal representation of the picks.
+ *
+ * This is a CONSISTENCY check, not a time commitment. It is computed in the
+ * browser from the slate the API is serving right now, so a reader can confirm
+ * the page matches the model's output. Nothing stores it, and no past digest is
+ * retained — so it cannot prove the slate is unchanged since yesterday, and no
+ * copy anywhere should say that it can. Persisting a daily digest server-side
+ * is what would make that claim true; until then the UI says what this is.
  */
 export async function computeCommitmentHash(picks: Pick[]): Promise<string> {
   const rows = picks

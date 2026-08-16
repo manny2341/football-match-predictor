@@ -228,7 +228,7 @@ export default function Home() {
           </h1>
           <p className="mt-5 text-ink-secondary text-body-lg leading-relaxed max-w-xl">
             AI picks across {leagueCount} leagues, priced against real bookmaker odds
-            and explained in plain English. Every prediction is hash-committed
+            and explained in plain English. Every prediction is published
             <b className="text-ink-primary"> before</b> kickoff — nothing gets
             cherry-picked after the fact.
           </p>
@@ -237,7 +237,7 @@ export default function Home() {
               Tightened to 3 punchy ones; the 'no deleted history' one was
               a restatement of 'public track record'. */}
           <ul className="mt-6 grid gap-2 max-w-md">
-            <TrustCheck>Every prediction hash-committed <b>before</b> kickoff</TrustCheck>
+            <TrustCheck>Every prediction published <b>before</b> kickoff</TrustCheck>
             <TrustCheck>Full public track record — wins <em>and</em> losses shown</TrustCheck>
             <TrustCheck>Real bookmaker odds — value in plain English</TrustCheck>
           </ul>
@@ -405,7 +405,7 @@ export default function Home() {
             {leagueCount} leagues, 4 continents
           </h2>
           <p className="text-body-sm text-ink-secondary mt-2 max-w-xl">
-            Every fixture from the top-flight cathedrals to the underdog basements. Every match graded and hash-committed.
+            Every fixture from the top-flight cathedrals to the underdog basements. Every match published before kickoff, then graded.
           </p>
           <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
@@ -525,7 +525,7 @@ export default function Home() {
       </Reveal>
 
       {/* How BankerAI works — 2-col: What the model sees | How it decides.
-          Answers 'is this just random?' with a visible hash-commit badge. */}
+          Answers 'is this just random?' with the published-before-kickoff badge. */}
       <Reveal>
         <section className="py-14 md:py-20 border-t border-outline-subtle">
           <SectionAnchor label="Under the hood" tone="info" />
@@ -556,7 +556,7 @@ export default function Home() {
                 { icon: HouseIcon, label: "Home & away splits", hint: "per-team, per-season" },
                 { icon: TrendingUp, label: "Bookmaker movement", hint: "opening → closing line" },
                 { icon: Scale, label: "De-vigged fair odds", hint: "value gap in %" },
-                { icon: Lock, label: "SHA-256 hash-commit", hint: "verifiable before kickoff" },
+                { icon: Lock, label: "Published before kickoff", hint: "graded from the stored slate" },
               ]}
             />
           </div>
@@ -681,8 +681,8 @@ export default function Home() {
             </a>
           </div>
           <p className="text-ink-secondary text-body-sm mb-5">
-            Model was blind to these matches during training. Every future pick is hash-committed{" "}
-            <b>before</b> kickoff, so nothing gets cherry-picked.
+            Model was blind to these matches during training. Every future pick is written to
+            the record <b>before</b> kickoff and graded from it, so nothing gets cherry-picked.
           </p>
 
           {picks == null ? (

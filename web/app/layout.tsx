@@ -46,7 +46,7 @@ export const metadata: Metadata = {
     template: "%s · BankerAI",
   },
   description:
-    `AI-powered football predictions across ${SUPPORTED_LEAGUES} leagues (top flights + European lower tiers). Hash-committed track record. WhatsApp-ready accumulators. Built in Lagos for Naija punters.`,
+    `AI-powered football predictions across ${SUPPORTED_LEAGUES} leagues (top flights + European lower tiers). Public track record — wins and losses. WhatsApp-ready accumulators. Built in Lagos for Naija punters.`,
   applicationName: "BankerAI",
   keywords: [
     "AI football tips", "Nigeria betting predictions", "BankerAI",
@@ -58,7 +58,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "BankerAI — AI football tips for Nigeria",
     description:
-      `${SUPPORTED_LEAGUES} leagues. AI predictions with hash-committed track record. Free tier + Gold from ₦3,500.`,
+      `${SUPPORTED_LEAGUES} leagues. AI predictions with a public track record — wins and losses. Free tier + Gold from ₦3,500.`,
     type: "website",
     locale: "en_NG",
     siteName: "BankerAI",

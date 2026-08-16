@@ -539,16 +539,24 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
 
       {/* Commitment hash */}
       <section>
-        <h2 className="text-xl font-semibold mb-1"><Lock size={16} strokeWidth={2} aria-hidden="true" /> Tomorrow's picks — commitment proof</h2>
+        <h2 className="text-xl font-semibold mb-1"><Lock size={16} strokeWidth={2} aria-hidden="true" /> Tomorrow&apos;s picks — published before kickoff</h2>
         <p className="text-ds-muted text-sm mb-4 max-w-3xl">
-          We publish the SHA-256 hash of tomorrow's slate <b>before any of the matches kick off</b>.
-          Once the games have finished, we reveal the exact picks. Anyone can rehash the
-          revealed picks and confirm we didn't cherry-pick winners after the fact.
+          Picks are written to the record before the matches kick off, and this site serves
+          that stored slate rather than re-ranking on each visit. So a pick you see here is
+          the same pick that gets graded afterwards — win or lose, it stays on the record.
+        </p>
+        <p className="text-ds-muted text-sm mb-4 max-w-3xl">
+          The fingerprint below is a SHA-256 of the slate exactly as the API is serving it
+          now. You can recompute it yourself and confirm this page is not showing you
+          something different from the model&apos;s output.{" "}
+          <b className="text-ds-fg">What it is not:</b> we do not yet store past
+          fingerprints, so it cannot prove the slate is unchanged since yesterday.
+          Retaining a daily hash is the next step, and until it ships we will not claim it.
         </p>
         <div className="card p-6 space-y-4">
           <div>
             <div className="text-xs text-ds-subtle uppercase tracking-widest mb-1">
-              Committed at
+              Computed at
             </div>
             <div className="font-mono text-sm">{commitmentTimeStr}</div>
           </div>
@@ -560,9 +568,8 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
               {commitmentHash || "computing…"}
             </div>
             <div className="text-ds-subtle text-xs mt-2">
-              Covers {upcomingPicks.length} picks. Anyone can verify by
-              downloading the revealed picks JSON and running SHA-256 over the
-              same fields.
+              Covers {upcomingPicks.length} picks. Recompute it from the public
+              API with the commands below — it should match exactly.
             </div>
           </div>
           <details className="text-ds-muted text-xs">
@@ -583,7 +590,8 @@ rows = [f\\"{p['date']}|{p['league']}|{p['home']}|{p['away']}|{p['pick_team']}|{
 print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
 "
 
-# 3. Compare with the hash shown above ↑`}
+# 3. Compare with the fingerprint shown above ↑
+#    Matching means this page is serving the model's real output, unedited.`}
             </pre>
           </details>
         </div>
@@ -760,7 +768,7 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
           <ul className="mt-2.5 space-y-1.5 text-caption text-ink-secondary leading-relaxed">
             <li className="flex gap-2">
               <span aria-hidden="true" className="text-ds-accent">&bull;</span>
-              <span>Predictions are saved <b className="text-ink-primary">immediately</b>, before kickoff, and hash-committed so they can&apos;t be edited afterwards.</span>
+              <span>Predictions are saved <b className="text-ink-primary">immediately</b>, before kickoff, and the site serves that stored slate — so the pick you saw is the pick that gets graded.</span>
             </li>
             <li className="flex gap-2">
               <span aria-hidden="true" className="text-ds-accent">&bull;</span>
