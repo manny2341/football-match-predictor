@@ -350,6 +350,14 @@ const CONTEXTS: Record<string, GuideContext> = {
       { label: "Show me around", next: "tour-1" },
     ],
   },
+  "/coach": {
+    title: "You're in Coach",
+    body: "Coach answers questions about form and head-to-head data. It's part of the paid plans.",
+    actions: [
+      { label: "Compare plans", route: "plans", primary: true },
+      { label: "How the model works", next: "i-model" },
+    ],
+  },
   "/handbook": {
     title: "You're in the handbook",
     body: "This is the long version. I can give you the short one.",

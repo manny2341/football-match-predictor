@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { GuideLauncher } from "@/components/guide/GuideLauncher";
 import { useSession } from "@/lib/useSession";
 import { DESKTOP_PRIMARY as PRIMARY_LINKS, DESKTOP_MORE as MORE_LINKS } from "@/lib/nav";
 
@@ -114,6 +115,10 @@ export function Nav() {
         </div>
 
         <div className="flex items-center gap-2">
+          {/* Secondary to everything else in this cluster, and deliberately in
+              the header rather than floating: the bottom-right corner already
+              holds the WhatsApp action, the PWA prompt and the tab bar. */}
+          <GuideLauncher />
           <ThemeToggle />
           {/* One conditional governs all three states. "Join waitlist" used to
               sit outside it, so a signed-in customer was invited to join a

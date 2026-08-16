@@ -80,6 +80,7 @@ const PLAN_UI: Record<string, { tagline: string; cta: string; highlights: string
 
 import Link from "next/link";
 import { TIERS as TIER_CATALOG } from "@/lib/tiers";
+import { GuideInlineCard } from "@/components/guide/GuideInlineCard";
 import { FIRST_PICK_LABEL, SUPPORTED_LEAGUES, TRAINING_MATCHES, TRAINING_SPAN } from "@/lib/trackRecord";
 import { useSession } from "@/lib/useSession";
 import { useTier } from "@/lib/useTier";
@@ -227,8 +228,8 @@ export default function Home() {
             <span className="text-ds-muted">Backed by data, not guesswork.</span>
           </h1>
           <p className="mt-5 text-ink-secondary text-body-lg leading-relaxed max-w-xl">
-            AI picks across {leagueCount} leagues, priced against real bookmaker odds
-            and explained in plain English. Every prediction is published
+            AI picks across {leagueCount} leagues, each with the model&apos;s own fair
+            odds and explained in plain English. Every prediction is published
             <b className="text-ink-primary"> before</b> kickoff — nothing gets
             cherry-picked after the fact.
           </p>
@@ -239,7 +240,7 @@ export default function Home() {
           <ul className="mt-6 grid gap-2 max-w-md">
             <TrustCheck>Every prediction published <b>before</b> kickoff</TrustCheck>
             <TrustCheck>Full public track record — wins <em>and</em> losses shown</TrustCheck>
-            <TrustCheck>Real bookmaker odds — value in plain English</TrustCheck>
+            <TrustCheck>Model fair odds on every pick — in plain English</TrustCheck>
           </ul>
 
           {/* One band, not four tiles in four colours.
@@ -351,6 +352,12 @@ export default function Home() {
           <HeroPickMockup pick={heroPick} />
         </Reveal>
       </section>
+
+      {/* Onboarding sits in the flow, between the hero and the next section.
+          It was a fixed card at bottom-[142px] and covered the hero paragraph
+          on a phone — clearing the WhatsApp button is not the same as clearing
+          the content. Renders nothing for returning or dismissed visitors. */}
+      <GuideInlineCard />
 
       {/* Countdown + Accumulator — split into a 2-card strip so each concept
           reads cleanly instead of being crammed into one text-heavy widget. */}
@@ -479,9 +486,9 @@ export default function Home() {
                 body: "Every fixture scored against team form, expected goals, injuries, H2H history, home/away splits, market movement — 100+ signals per match.",
               },
               {
-                step: "02", icon: Target, title: "Finds value",
-                metric: "vs de-vigged odds", metricHint: "not raw bookmaker prices",
-                body: "The model prices every selection against real bookmaker odds after removing the vig. Only picks where the AI sees genuine edge make the cut.",
+                step: "02", icon: Target, title: "Prices it",
+                metric: "fair odds", metricHint: "what the probability is worth",
+                body: "Every selection gets the fair odds its probability implies, so you can compare it against whatever price your bookmaker is offering.",
               },
               {
                 step: "03", icon: Trophy, title: "Shows only the best",

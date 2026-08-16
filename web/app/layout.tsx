@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Instrument_Serif, Space_Grotesk } from "next/font/google";
-import { GuideLauncher } from "@/components/guide/GuideLauncher";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
@@ -142,7 +141,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <FeedbackModal />
         <PWAInstallPrompt />
         <ReferralTracker />
-        <GuideLauncher />
         <Analytics />
         <SpeedInsights />
       </body>

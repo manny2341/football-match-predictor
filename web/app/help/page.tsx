@@ -9,7 +9,7 @@ import { SUPPORTED_LEAGUES, TRAINING_MATCHES } from "@/lib/trackRecord";
 const FAQ = [
   {
     q: "How does BankerAI generate picks?",
-    a: `Every pick is scored by an XGBoost + Poisson model trained on ${TRAINING_MATCHES.toLocaleString()} historical matches across ${SUPPORTED_LEAGUES} leagues. We layer Dixon–Coles for the low-score correction, then compare each selection to real bookmaker odds to filter for value.`,
+    a: `Every pick is scored by an XGBoost + Poisson model trained on ${TRAINING_MATCHES.toLocaleString()} historical matches across ${SUPPORTED_LEAGUES} leagues. We layer Dixon–Coles for the low-score correction, then publish the fair odds each probability implies so you can compare it to your bookmaker's price.`,
   },
   {
     q: "How accurate is the model?",
