@@ -29,7 +29,8 @@ export const ROUTES = {
                  desc: "Generate AI-powered football predictions for any matchup.",
                  badge: "POPULAR" as NavBadge },
   accumulator: { href: "/accumulator",  label: "Accumulator",   short: "Acca" },
-  coach:       { href: "/coach",        label: "Coach" },
+  coach:       { href: "/coach",        label: "Coach",
+                 desc: "Chat about form and head-to-head data. Paid plans." },
   tracker:     { href: "/tracker",      label: "Bet Tracker",   short: "Tracker",
                  desc: "Track your bets, ROI and betting history." },
   injuries:    { href: "/injuries",     label: "Injuries",
@@ -67,15 +68,21 @@ export const DESKTOP_MORE: NavRoute[] = [
 
 // Mobile: Home leads the bottom bar (thumb-reach landing); the 5th slot opens
 // the "More" sheet.
+// Predict sits third — the centre slot, where a thumb rests — because it is
+// the free tier's whole offering (3 a day) and the first thing a new visitor
+// should be able to reach. Coach held this slot but its free-tier quota is 0
+// (see LLM_QUOTAS in api/main.py), so the bar was promoting a feature most
+// visitors cannot use and burying the one they can. Coach moves to the More
+// sheet, where its paying users will still find it.
 export const MOBILE_PRIMARY: NavRoute[] = [
-  ROUTES.home, ROUTES.picks, ROUTES.coach, ROUTES.accumulator,
+  ROUTES.home, ROUTES.picks, ROUTES.predict, ROUTES.accumulator,
 ];
 
 // Grouped into sections so a long menu doesn't feel like a wall of tiles.
 // Tools = things the user does. Insights = data the user reads. Account =
 // settings + support + meta.
 export const MOBILE_MORE_SECTIONS: { title: string; items: NavRoute[] }[] = [
-  { title: "Tools",    items: [ROUTES.predict, ROUTES.tracker, ROUTES.injuries] },
+  { title: "Tools",    items: [ROUTES.coach, ROUTES.tracker, ROUTES.injuries] },
   { title: "Insights", items: [ROUTES.trackRecord, ROUTES.leaderboard] },
   { title: "Account",  items: [ROUTES.notifications, ROUTES.settings, ROUTES.help, ROUTES.handbook, ROUTES.about] },
 ];
@@ -94,10 +101,10 @@ export const MOBILE_MORE: NavRoute[] = MOBILE_MORE_SECTIONS.flatMap((s) => s.ite
 // League FLAGS elsewhere in the product stay as emoji deliberately: they come
 // from the API as data, and with club/competition logos blocked on licensing
 // grounds they're the only visual league identifier we have.
-import { Bell, BookOpen, Brain, ClipboardList, Info, MessageCircle, Settings, Stethoscope, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
+import { Bell, Bot, BookOpen, ClipboardList, Info, MessageCircle, Settings, Stethoscope, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
 
 export const MOBILE_MORE_ICON: Record<string, LucideIcon> = {
-  "/predict":       Brain,
+  "/coach":         Bot,
   "/tracker":       ClipboardList,
   "/injuries":      Stethoscope,
   "/track-record":  TrendingUp,
@@ -112,7 +119,7 @@ export const MOBILE_MORE_ICON: Record<string, LucideIcon> = {
 // Tile hue per menu item — matches the icon's semantic category so the sheet
 // scans visually before you read a label.
 export const MOBILE_MORE_TILE_HUE: Record<string, "violet" | "cyan" | "gold" | "green"> = {
-  "/predict":       "violet",
+  "/coach":         "violet",
   "/tracker":       "violet",
   "/injuries":      "violet",
   "/track-record":  "cyan",

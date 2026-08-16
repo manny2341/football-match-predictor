@@ -15,7 +15,7 @@ import { MoreFooter } from "@/components/more/MoreFooter";
 
 // Icon per primary destination (function declarations below are hoisted).
 const ICON_BY_HREF: Record<string, ({ active }: { active: boolean }) => JSX.Element> = {
-  "/": HomeIcon, "/picks": FireIcon, "/coach": CoachIcon, "/accumulator": TicketIcon,
+  "/": HomeIcon, "/picks": FireIcon, "/predict": TargetIcon, "/accumulator": TicketIcon,
 };
 
 const PRIMARY_TABS = MOBILE_PRIMARY.map((r) => ({
