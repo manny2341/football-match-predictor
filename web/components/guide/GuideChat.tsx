@@ -94,9 +94,17 @@ export function GuideChat({ onBack }: { onBack: () => void }) {
 
       {turns.length === 0 && (
         <>
+          {/* An opening that says what this thing is good for and what it is
+              not, in that order. "Ask me anything" invites the questions it
+              cannot answer — live fixtures and odds — and the first thing a
+              new visitor should learn is where those actually live. */}
           <p className="text-ds-sm text-ds-fg leading-relaxed">
-            Ask me anything about how BankerAI works. I can only answer from the handbook —
-            I can&apos;t see today&apos;s fixtures, odds or results.
+            Ask me how BankerAI works — the model, the picks, the plans, or what any
+            number on the site means.
+          </p>
+          <p className="mt-2 text-ds-xs text-ds-muted leading-relaxed">
+            I can&apos;t see today&apos;s fixtures, odds or results. Those live on the
+            Picks page.
           </p>
           <div className="mt-3 grid gap-2">
             {SUGGESTIONS.map((s) => (
