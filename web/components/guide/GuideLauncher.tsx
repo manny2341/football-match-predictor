@@ -11,9 +11,15 @@ import { guideAllowedOn } from "@/lib/guide/content";
  *
  * Stacked directly above the WhatsApp action in the same corner. Measured
  * rather than guessed: WhatsApp is 42x34 at right-4, sitting 86px from the
- * bottom on mobile and 24px on desktop. This button is 44px (the touch
- * minimum), so it starts at 86+34+12 = 132px on mobile and 24+34+12 = 70px on
- * desktop, leaving a 12px gap and no overlap at either size.
+ * bottom on mobile and 24px on desktop. This sits at 132px / 70px, a 12px gap
+ * above it, with no overlap at any size tested.
+ *
+ * It carries a visible "Guide" label rather than being icon-only. WhatsApp can
+ * get away with a bare glyph because everyone already knows that logo; a
+ * compass tells a first-time visitor nothing, so an unlabelled button is one
+ * they have to tap to understand — which means most never will. The word is
+ * what makes it clickable on sight, and it costs about 50px of a corner
+ * nobody was using.
  *
  * What made the first version intrusive was not the corner — it was the large
  * invite CARD that opened there unasked and covered the hero. That is now an
@@ -52,17 +58,18 @@ export function GuideLauncher({ className = "" }: { className?: string }) {
           aria-expanded={open}
           title="BankerAI Guide"
           className={
-            "motion-press fixed z-30 grid place-items-center w-11 h-11 rounded-full " +
+            "motion-press fixed z-30 inline-flex items-center gap-2 h-11 pl-3.5 pr-4 rounded-full " +
             // Same right edge as the WhatsApp action, stacked 12px above it.
             "right-4 bottom-[132px] md:bottom-[70px] " +
             // Deliberately quieter than WhatsApp, which is filled accent. This
             // is secondary: an outline button that does not compete with it.
-            "bg-ds-raised border border-ds-border-strong text-ds-muted shadow-ds-1 " +
+            "bg-ds-raised border border-ds-border-strong text-ds-fg shadow-ds-1 " +
             "hover:text-ds-accent hover:border-ds-accent transition-colors " +
             className
           }
         >
-          <Compass size={18} strokeWidth={2} aria-hidden="true" />
+          <Compass size={17} strokeWidth={2} aria-hidden="true" className="shrink-0 text-ds-accent" />
+          <span className="text-ds-sm font-medium whitespace-nowrap">Guide</span>
         </button>
       )}
 
