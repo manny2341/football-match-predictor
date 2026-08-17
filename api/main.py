@@ -915,9 +915,10 @@ def picks_pool(
     endpoint sorts by confidence, so its top-25 is banker-only — a "Go big"
     7-leg build has nothing to draw from. This endpoint mixes both flavours.
 
-    Silver+ tier required — this is the raw ingredient for the accumulator,
-    which is a paid feature. Waitlist/free users get their normal 3-pick cap
-    via /picks; they can't build accas anyway.
+    Tier-capped, same table as /picks: free and waitlist get 3, Silver 10,
+    Gold and Diamond 25. This is the raw ingredient for the accumulator, so
+    the cap has to match — a free user seeing 3 predictions on /picks and 40
+    here is the same product leaking through a second door.
     """
     # Same rule as /picks: entitlement only from a verified caller.
     who, verified = caller_identity(authorization, email)
@@ -927,15 +928,31 @@ def picks_pool(
         if u and u.get("tier"):
             tier = u["tier"]
 
-    # Waitlist/free users get the full pool at read time so the accumulator
-    # UI has something to render. Downstream tier gating still limits how
-    # many they can copy/share. Everyone gets real fixtures from the same
-    # rank_diverse_pool source — no more calling the picks() route function
-    # (which needs a Request object we don't have here → was 500'ing).
+    # Apply the SAME per-tier cap as /picks.
+    #
+    # This served the whole pool to everyone and relied on "downstream tier
+    # gating" in the client to limit what a free user could do with it. That is
+    # not a gate: `curl /picks/pool` returned 40 full predictions — league,
+    # teams, market, probability, fair odds — to a caller with no token at all,
+    # while /picks correctly returned 3 to the same caller. The docstring above
+    # said Silver+ was required and the code computed `tier` and then ignored
+    # it. Same shape as the /predict 401 that fell through to a client-side
+    # prediction: a rule that exists in the comment and not in the response.
+    #
+    # Free and waitlist now get 3 here exactly as they do on /picks, so "3
+    # picks a day" means the same thing on every surface. `pool_total` is
+    # returned so the UI can say what is being withheld rather than silently
+    # showing a short list.
     rows = rank_diverse_pool(mode=mode)
+    pool_total = len(rows)
+    limit = TIER_PICK_LIMIT.get(tier, 3)
+    if len(rows) > limit:
+        rows = rows[:limit]
     return {
         "tier":       tier,
         "tier_label": TIER_LABEL.get(tier, tier.title()),
+        "tier_limit": limit,
+        "pool_total": pool_total,
         "returned":   len(rows),
         "picks": [
             {
