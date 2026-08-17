@@ -15,11 +15,10 @@ import { PickListSkeleton } from "@/components/Skeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { NotificationFeed } from "@/components/NotificationFeed";
 import {
-  getReferredBy, setMyReferralCode, buildReferralLink, buildWhatsAppShare,
+  buildReferralLink, buildWhatsAppShare,
 } from "@/lib/referrals";
 
 const LAUNCH = new Date("2026-08-15T12:30:00Z").getTime();
-const SIGNUP_FORMSPREE_URL = "https://formspree.io/f/xpqvanqa";
 
 /**
  * Presentation copy for the pricing cards — CTA wording, a one-line position,
@@ -96,7 +95,6 @@ export default function Home() {
   const [days, setDays] = useState<number | null>(null);
   const [picks, setPicks] = useState<Pick[] | null>(null);
   const [heroPick, setHeroPick] = useState<Pick | undefined>(undefined);
-  const [signup, setSignup] = useState<{ code?: string; error?: string }>({});
   const [leagueCount, setLeagueCount] = useState<number>(SUPPORTED_LEAGUES);
   // Whether the last-matchday fetch actually failed. Without this an empty
   // list is rendered as "no graded picks", which is a claim about the record
@@ -148,53 +146,6 @@ export default function Home() {
   }, []);
 
   const correctCount = (picks ?? []).filter((p) => p.correct).length;
-
-  async function submit(form: FormData) {
-    setSignup({});
-    const referredBy = getReferredBy();
-    const payload = {
-      name: String(form.get("name") || "").trim(),
-      email: String(form.get("email") || "").trim().toLowerCase(),
-      whatsapp: String(form.get("whatsapp") || "").trim(),
-      state: String(form.get("state") || "").trim(),
-      favourite_team: String(form.get("team") || "").trim(),
-      tier_interest: String(form.get("tier") || "").trim(),
-      referral_source: String(form.get("source") || "").trim(),
-      invite_code: String(form.get("invite") || "").trim() || null,
-      referred_by: referredBy || null,
-    };
-
-    try {
-      const res = await api.signup(payload);
-      // Remember the user's own referral code so the settings + referrals
-      // views know what to display without another round-trip.
-      if (res?.referral_code) setMyReferralCode(res.referral_code);
-
-      // Fire signup to Formspree in parallel so it lands in your inbox even
-      // when the FastAPI backend isn't reachable. Don't block or fail the
-      // signup UX on this — tester still gets their referral code instantly.
-      fetch(SIGNUP_FORMSPREE_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          _subject: `NEW SIGNUP · ${payload.name || "(no name)"} · ${payload.tier_interest || "no tier"}${
-            referredBy ? ` · via ${referredBy}` : ""
-          }`,
-          ...payload,
-          referral_code: res.referral_code,
-          submitted_at: new Date().toISOString(),
-          user_agent: typeof navigator !== "undefined" ? navigator.userAgent : "unknown",
-        }),
-      }).catch(() => { /* silent — signup already succeeded locally */ });
-
-      setSignup({ code: res.referral_code });
-    } catch (e) {
-      setSignup({ error: e instanceof Error ? e.message : "Signup failed." });
-    }
-  }
 
   return (
     <div className="max-w-6xl mx-auto px-4">
