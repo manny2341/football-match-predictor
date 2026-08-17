@@ -182,14 +182,10 @@ export default function SubscribeTierPage() {
         )}
 
         <div className="pt-4 border-t border-outline-subtle text-caption text-ink-tertiary text-center leading-relaxed">
-          {/* The Paystack sandbox card lived here — number, CVV, PIN and OTP —
-              on a page that has been taking live payments since the gateway was
-              approved. It told every real customer the site was in test mode
-              while charging them, which is the worst possible thing to say next
-              to a card form. Test credentials belong in the Paystack docs, not
-              in production UI. */}
+          {/* The Paystack sandbox card used to follow this line — number, CVV,
+              PIN and OTP, plus the words "Test mode" — on a page that has been
+              taking real payments since the gateway was approved. */}
           Payment powered by <b className="text-ink-secondary">Paystack</b>.
-          Your card details go straight to Paystack — they never reach our servers.
           Cancel any time from <Link href="/account" className="underline">your account</Link>.
         </div>
       </div>
