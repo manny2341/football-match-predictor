@@ -22,8 +22,10 @@ BRAND FACTS — use only these. Do not invent numbers, stats or claims.
   Proof   : Every pick is written to the record BEFORE kickoff, and the site
             serves that stored slate — so the pick a reader saw is the pick
             that gets graded. Wins AND losses are both shown on a public
-            Track Record page. (Do NOT claim a verifiable hash: no digest is
-            retained server-side, so that claim is not yet supported.)
+            Track Record page.
+            There is NO cryptographic hash claim. No digest is retained
+            server-side, so never imply picks are hash-locked, sealed,
+            tamper-proof or cryptographically verifiable.
   Nature  : BankerAI is strictly informational. It is NOT a bookmaker and
             does not take bets or hold money.
 
@@ -75,14 +77,13 @@ Angle    : Picks are published before kickoff and graded from that same
            Honesty is the product.
 Feeling  : "These people are not hiding anything."
 Craft    : The visual idea is a RECORD WRITTEN IN ADVANCE — a timestamp, a
-           padlock rendered as clean line art, or a card marked
-           "published 14:02, before kickoff". Avoid hash strings as texture:
-           they imply a cryptographic guarantee the product does not make.
-           You MAY show a small row of result markers
-           where some are clearly losses — that honesty IS the message —
-           but attach no percentages or totals to them.
-Watch out: Do not let this drift into looking like a crypto ad. The lock is
-           about accountability, not blockchain. Warmth over hardness.
+           padlock in clean line art, or a card marked "published 14:02,
+           before kickoff". Do NOT use hash strings as texture: they imply a
+           cryptographic guarantee the product does not make. You MAY show a
+           small row of result markers where some are clearly losses — that
+           honesty IS the message — but attach no percentages or totals.
+Watch out: Do not let this drift into looking like a crypto ad. A padlock
+           here means accountability, not blockchain. Warmth over hardness.
 Engagement: This is the post to invite a reply. End the caption with a real
            question that a football fan can answer in four words.
 
