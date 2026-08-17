@@ -14,7 +14,7 @@ import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
  *   - Brand column: logo mark + tagline + trust chips (bookmaker disclaimer)
  *   - Product column: primary destinations
  *   - Support column: contact channels + feedback
- *   - Compact copyright bar with founder + CAC status
+ *   - Compact copyright bar with the registered entity + RC number
  *
  * Mobile-first — column grid stacks on small screens, everything below the
  * 48px hit-target threshold.
@@ -180,15 +180,12 @@ export function Footer() {
         {/* ---- Bottom bar ---- */}
         <div className="pt-6 border-t border-outline-subtle/60 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 text-caption">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-muted">
-            <span>© 2026 BankerAI</span>
+            <span>© 2026 999 E.EMPIRE LIMITED</span>
             <span className="opacity-40" aria-hidden="true">·</span>
             <span>Lagos, Nigeria</span>
             <span className="opacity-40" aria-hidden="true">·</span>
-            <span
-              className="italic"
-              title="Corporate Affairs Commission registration in progress — RC number will be published here once issued."
-            >
-              CAC registration pending
+            <span title="Registered with the Corporate Affairs Commission of Nigeria">
+              RC 7102897
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-tertiary">

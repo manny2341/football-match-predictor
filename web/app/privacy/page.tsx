@@ -4,9 +4,11 @@ export default function PrivacyPage() {
       <h1>Privacy Policy</h1>
       <p className="text-ds-subtle text-sm">Effective 15 August 2026 · Last updated 25 July 2026</p>
       <p>
-        BankerAI ("we", "our", "us") complies with the Nigeria Data Protection
-        Regulation (NDPR). This policy explains how we collect, use, store, and
-        protect your personal information.
+        BankerAI is operated by 999 E.EMPIRE LIMITED (RC 7102897), the data
+        controller for the purposes of this policy ("we", "our", "us"). We
+        comply with the Nigeria Data Protection Regulation (NDPR). This policy
+        explains how we collect, use, store, and protect your personal
+        information.
       </p>
       <h2>What we collect</h2>
       <p>

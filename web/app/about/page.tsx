@@ -116,10 +116,9 @@ export default function AboutPage() {
             to end. Contactable directly via the channels below.
           </p>
           <p>
-            BankerAI is currently operating as a single-founder MVP. CAC
-            (Corporate Affairs Commission) registration will be filed within 90
-            days of validated product-market fit; the RC number will be
-            published in this section as soon as issued.
+            BankerAI is operated by 999 E.EMPIRE LIMITED, registered with the Corporate
+            Affairs Commission of Nigeria under RC 7102897. The registration is public
+            and can be verified on the CAC registry.
           </p>
         </div>
       </section>
