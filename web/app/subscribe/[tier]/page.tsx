@@ -182,9 +182,15 @@ export default function SubscribeTierPage() {
         )}
 
         <div className="pt-4 border-t border-outline-subtle text-caption text-ink-tertiary text-center leading-relaxed">
+          {/* The Paystack sandbox card lived here — number, CVV, PIN and OTP —
+              on a page that has been taking live payments since the gateway was
+              approved. It told every real customer the site was in test mode
+              while charging them, which is the worst possible thing to say next
+              to a card form. Test credentials belong in the Paystack docs, not
+              in production UI. */}
           Payment powered by <b className="text-ink-secondary">Paystack</b>.
+          Your card details go straight to Paystack — they never reach our servers.
           Cancel any time from <Link href="/account" className="underline">your account</Link>.
-          Test mode — use card <code className="text-ink-primary">4084 0840 8408 4081</code> · CVV 408 · exp 12/34 · PIN 0000 · OTP 123456.
         </div>
       </div>
     </div>
