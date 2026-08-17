@@ -87,7 +87,7 @@ export function Footer() {
             <FooterLink href="/help">Help centre</FooterLink>
             <FooterLink href="/handbook">Handbook</FooterLink>
             <FooterLink href="/leaderboard">Leaderboard</FooterLink>
-            <FooterLink href="/#pricing">Pricing</FooterLink>
+            <FooterLink href="/pricing">Pricing</FooterLink>
           </FooterCol>
 
           {/* Support column */}

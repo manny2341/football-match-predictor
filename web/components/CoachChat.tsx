@@ -386,7 +386,7 @@ export function CoachChat({
               Upgrade to unlock 10–110 questions per day, with priority answers on Diamond.
             </div>
             <Link
-              href="/#pricing"
+              href="/pricing"
               className="inline-block bg-gradient-premium text-surface-base font-bold px-3 py-1.5 rounded-md text-caption hover:brightness-110"
             >
               See plans

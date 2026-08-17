@@ -168,7 +168,7 @@ export default function SubscribeTierPage() {
             {busy ? "Preparing…" : `Pay with USDT · ${tier.key === "silver" ? "$2" : tier.key === "gold" ? "$5" : "$15"} (TRC-20)`}
           </button>
           <Link
-            href="/#pricing"
+            href="/pricing"
             className="block text-center text-ink-tertiary hover:text-ink-primary text-body-sm underline underline-offset-4"
           >
             ← Compare tiers

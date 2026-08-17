@@ -517,7 +517,7 @@ function buildToolkit(tier: DashboardTier, email: string): ToolkitItem[] {
   return [
     { icon: Target, title: "Today's 3 free picks", desc: "Basic 1X2 predictions.", status: "available", action: "Launch", href: "/picks" },
     { icon: Settings, title: "Preferences", desc: "Set your favourite leagues and risk profile.", status: "available", action: "Open", href: "/settings" },
-    { icon: TrendingUp, title: "See paid tiers", desc: "10-40 picks/day · all markets · WhatsApp VIP.", status: "available", action: "Compare", href: "/#pricing" },
+    { icon: TrendingUp, title: "See paid tiers", desc: "10-40 picks/day · all markets · WhatsApp VIP.", status: "available", action: "Compare", href: "/pricing" },
   ];
 }
 

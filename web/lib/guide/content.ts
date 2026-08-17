@@ -27,9 +27,10 @@ export const GUIDE_ROUTES = {
   accumulator: "/accumulator",
   trackRecord: "/track-record",
   handbook: "/handbook",
-  /** There is no /pricing route — plans are a section on the landing page,
-   *  and this is the anchor the rest of the app already links to. */
-  plans: "/#pricing",
+  /** There is one now. It used to be an anchor two-thirds down the landing
+   *  page, which is what "I don't know what comes with the paid tiers" was
+   *  actually about. */
+  plans: "/pricing",
   help: "/help",
   login: "/login",
 } as const;

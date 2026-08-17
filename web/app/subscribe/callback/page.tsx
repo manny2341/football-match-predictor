@@ -137,13 +137,13 @@ function Inner() {
         <p className="text-ink-secondary text-body-sm">{state.msg}</p>
         <div className="pt-4 flex flex-col gap-2">
           <Link
-            href={tierHint ? `/subscribe/${tierHint}` : "/#pricing"}
+            href={tierHint ? `/subscribe/${tierHint}` : "/pricing"}
             className="bg-gradient-brand text-white font-semibold px-5 py-2.5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
           >
             Try again
           </Link>
           <Link
-            href="/#pricing"
+            href="/pricing"
             className="text-ink-tertiary hover:text-ink-primary text-body-sm underline underline-offset-4"
           >
             Back to pricing

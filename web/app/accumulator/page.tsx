@@ -296,7 +296,7 @@ export default function AccumulatorPage() {
                 Upgrade to Silver · ₦1,500/mo
               </Link>
             )}
-            <Link href="/#pricing" className="border border-outline-strong text-ink-primary font-semibold px-5 py-3 rounded-lg hover:bg-surface-hover transition-colors">
+            <Link href="/pricing" className="border border-outline-strong text-ink-primary font-semibold px-5 py-3 rounded-lg hover:bg-surface-hover transition-colors">
               Compare all tiers
             </Link>
           </div>
@@ -886,7 +886,7 @@ function MegaSection({
             Upgrade to Diamond · ₦10,000/mo
           </Link>
           <Link
-            href="/#pricing"
+            href="/pricing"
             className="border border-outline-strong text-ink-primary font-semibold px-5 py-3 rounded-lg hover:bg-surface-hover transition-colors"
           >
             Compare all tiers

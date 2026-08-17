@@ -1,0 +1,155 @@
+import Link from "next/link";
+import { Check, ArrowRight } from "lucide-react";
+import { TIERS } from "@/lib/tiers";
+import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
+
+/**
+ * A real pricing page, because "/#pricing" was not one.
+ *
+ * A client said: "I don't know what comes with the paid tiers." The plans were
+ * only ever rendered as a section two-thirds of the way down a 13,000px
+ * landing page. There was no entry in the mobile navigation at all — not in
+ * the tab bar, not in the More sheet — and the upgrade buttons on /picks went
+ * straight to /subscribe/<tier>, a checkout for one plan with nothing to
+ * compare it against. The information existed; no path led to it.
+ *
+ * This page is static, server-rendered, linkable and shareable — which matters
+ * in a market where the answer to "what do I get?" is usually a WhatsApp
+ * message with a link in it.
+ *
+ * Content comes from lib/tiers.ts, the same source the landing cards and
+ * limitForTier() read, so the numbers cannot drift apart.
+ */
+export const metadata = {
+  title: "Plans & pricing · BankerAI",
+  description:
+    "Free forever with 3 predictions a day. Silver ₦1,500, Gold ₦3,500, Diamond ₦10,000 per month. No card required to start.",
+};
+
+/** Each paid tier includes everything below it. Saying so once per card is
+ *  what the old list left the reader to infer — and a reader comparing four
+ *  stacked cards on a phone does not infer, they give up. */
+const INCLUDES: Record<string, string | null> = {
+  free: null,
+  silver: "Everything in Free, plus:",
+  gold: "Everything in Silver, plus:",
+  diamond: "Everything in Gold, plus:",
+};
+
+export default function PricingPage() {
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-10 md:py-14">
+      <header className="max-w-2xl">
+        <h1 className="font-display text-ds-xl font-bold text-ds-fg">Plans &amp; pricing</h1>
+        <p className="mt-3 text-ds-sm text-ds-muted leading-relaxed">
+          Every plan covers all {SUPPORTED_LEAGUES} leagues and the full public track
+          record. What changes is how many predictions you see each day, and which
+          tools you get. Start on the free plan — no card, and it stays free.
+        </p>
+      </header>
+
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {TIERS.map((t) => {
+          const includes = INCLUDES[t.key];
+          return (
+            <section
+              key={t.key}
+              aria-labelledby={`plan-${t.key}`}
+              className={[
+                "flex flex-col rounded-2xl border p-5",
+                t.featured
+                  ? "border-ds-accent/50 bg-ds-raised shadow-ds-2"
+                  : "border-ds-border bg-ds-raised",
+              ].join(" ")}
+            >
+              {t.featured && (
+                <span className="self-start mb-3 rounded-md border border-ds-accent/40 bg-ds-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ds-accent">
+                  Most popular
+                </span>
+              )}
+
+              <h2 id={`plan-${t.key}`} className="font-display text-ds-lg font-bold text-ds-fg">
+                {t.label}
+              </h2>
+
+              <div className="mt-3 flex items-baseline gap-1.5">
+                <span className="font-display text-[30px] leading-none font-extrabold tracking-tight text-ds-fg">
+                  {t.price_display.replace("/mo", "")}
+                </span>
+                <span className="text-ds-xs text-ds-muted">
+                  {t.price_naira === 0 ? "forever" : "/month"}
+                </span>
+              </div>
+
+              <div className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-lg border border-ds-border bg-ds-base px-2.5 py-1.5 text-ds-xs font-semibold text-ds-fg">
+                <span className="h-1.5 w-1.5 rounded-full bg-ds-accent" aria-hidden="true" />
+                {t.picks_per_day}
+              </div>
+
+              {includes && (
+                <p className="mt-4 text-ds-xs font-semibold text-ds-muted">{includes}</p>
+              )}
+
+              <ul className={`${includes ? "mt-2" : "mt-4"} flex-1 space-y-2 text-ds-xs leading-snug text-ds-muted`}>
+                {t.features.map((f) => (
+                  <li key={f} className="relative pl-5">
+                    <Check
+                      size={13}
+                      strokeWidth={2.5}
+                      aria-hidden="true"
+                      className="absolute left-0 top-[2px] text-ds-accent"
+                    />
+                    {f}
+                  </li>
+                ))}
+              </ul>
+
+              <Link
+                href={t.key === "free" ? "/login" : `/subscribe/${t.key}`}
+                className={[
+                  "motion-press mt-5 flex items-center justify-center gap-1.5",
+                  "min-h-[44px] rounded-ds-md px-4 text-ds-sm font-semibold transition-colors",
+                  t.featured
+                    ? "bg-ds-accent text-ds-accent-fg hover:brightness-[1.08]"
+                    : "border border-ds-border-strong text-ds-fg hover:border-ds-accent hover:bg-ds-hover",
+                ].join(" ")}
+              >
+                {t.key === "free" ? "Start free" : `Choose ${t.label}`}
+                <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
+              </Link>
+            </section>
+          );
+        })}
+      </div>
+
+      <section className="mt-10 rounded-2xl border border-ds-border bg-ds-raised p-5">
+        <h2 className="font-display text-ds-base font-semibold text-ds-fg">
+          What every plan includes
+        </h2>
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2 text-ds-sm text-ds-muted">
+          {[
+            `All ${SUPPORTED_LEAGUES} leagues`,
+            "Predictions published before kickoff",
+            "The full public track record — wins and losses",
+            "Plain-English reasoning on every pick",
+          ].map((f) => (
+            <li key={f} className="relative pl-5">
+              <Check size={14} strokeWidth={2.5} aria-hidden="true" className="absolute left-0 top-[3px] text-ds-accent" />
+              {f}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <p className="mt-6 text-ds-xs text-ds-muted leading-relaxed max-w-2xl">
+        Cancel any time — message us on WhatsApp and it stops at the end of the
+        current cycle. BankerAI is informational: we are not a bookmaker, we do not
+        take bets and we do not hold your money. 18+.{" "}
+        <Link href="/track-record" className="underline underline-offset-2 hover:text-ds-fg">
+          Read the track record
+        </Link>{" "}
+        before you decide.
+      </p>
+    </div>
+  );
+}

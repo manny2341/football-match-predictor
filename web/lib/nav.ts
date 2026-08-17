@@ -29,6 +29,8 @@ export const ROUTES = {
                  desc: "Generate AI-powered football predictions for any matchup.",
                  badge: "POPULAR" as NavBadge },
   accumulator: { href: "/accumulator",  label: "Accumulator",   short: "Acca" },
+  pricing:     { href: "/pricing",      label: "Plans & pricing", short: "Plans",
+                 desc: "What each plan includes, and what it costs." },
   coach:       { href: "/coach",        label: "Coach",
                  desc: "Chat about form and head-to-head data. Paid plans." },
   tracker:     { href: "/tracker",      label: "Bet Tracker",   short: "Tracker",
@@ -62,6 +64,7 @@ export const DESKTOP_PRIMARY: NavRoute[] = [
   ROUTES.picks, ROUTES.predict, ROUTES.accumulator, ROUTES.coach, ROUTES.tracker,
 ];
 export const DESKTOP_MORE: NavRoute[] = [
+  ROUTES.pricing,
   ROUTES.injuries, ROUTES.trackRecord, ROUTES.leaderboard,
   ROUTES.about, ROUTES.handbook, ROUTES.settings,
 ];
@@ -86,7 +89,7 @@ export const MOBILE_PRIMARY: NavRoute[] = [
 export const MOBILE_MORE_SECTIONS: { title: string; items: NavRoute[] }[] = [
   { title: "Tools",    items: [ROUTES.coach, ROUTES.tracker, ROUTES.injuries] },
   { title: "Insights", items: [ROUTES.trackRecord, ROUTES.leaderboard] },
-  { title: "Account",  items: [ROUTES.notifications, ROUTES.settings, ROUTES.help, ROUTES.handbook, ROUTES.about] },
+  { title: "Account",  items: [ROUTES.pricing, ROUTES.notifications, ROUTES.settings, ROUTES.help, ROUTES.handbook, ROUTES.about] },
 ];
 
 // Flat list preserved for anywhere that still consumes it.
@@ -103,9 +106,10 @@ export const MOBILE_MORE: NavRoute[] = MOBILE_MORE_SECTIONS.flatMap((s) => s.ite
 // League FLAGS elsewhere in the product stay as emoji deliberately: they come
 // from the API as data, and with club/competition logos blocked on licensing
 // grounds they're the only visual league identifier we have.
-import { Bell, Bot, BookOpen, ClipboardList, Info, MessageCircle, Settings, Stethoscope, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
+import { Bell, Bot, BookOpen, ClipboardList, CreditCard, Info, MessageCircle, Settings, Stethoscope, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
 
 export const MOBILE_MORE_ICON: Record<string, LucideIcon> = {
+  "/pricing":       CreditCard,
   "/coach":         Bot,
   "/tracker":       ClipboardList,
   "/injuries":      Stethoscope,
@@ -121,6 +125,7 @@ export const MOBILE_MORE_ICON: Record<string, LucideIcon> = {
 // Tile hue per menu item — matches the icon's semantic category so the sheet
 // scans visually before you read a label.
 export const MOBILE_MORE_TILE_HUE: Record<string, "violet" | "cyan" | "gold" | "green"> = {
+  "/pricing":       "gold",
   "/coach":         "violet",
   "/tracker":       "violet",
   "/injuries":      "violet",

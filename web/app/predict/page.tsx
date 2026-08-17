@@ -347,7 +347,7 @@ export default function PredictPage() {
               Upgrade to Silver · ₦1,500/mo
             </Link>
             <Link
-              href="/#pricing"
+              href="/pricing"
               className="border border-outline-strong text-ink-primary font-semibold px-5 py-3 rounded-lg hover:bg-surface-hover transition-colors"
             >
               Compare all tiers

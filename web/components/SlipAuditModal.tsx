@@ -241,7 +241,7 @@ export function SlipAuditModal({ open, onClose, legs, totalOdds, stake, onDropLe
                   The rules-based scorer above works for everyone. AI narration + drop rationale needs a paid tier.
                 </div>
                 <Link
-                  href="/#pricing"
+                  href="/pricing"
                   className="inline-block bg-gradient-premium text-surface-base font-bold px-3 py-1 rounded-md text-caption hover:brightness-110"
                 >
                   See plans

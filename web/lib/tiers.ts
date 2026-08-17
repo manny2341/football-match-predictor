@@ -62,8 +62,11 @@ export const TIERS: TierConfig[] = [
     // parses this string, so it is what the whole UI believes.
     picks_per_day: "40 picks/day",
     features: [
-      "Everything above",
-      "💎 Dream Payout Builder (₦50k → ₦1M targets · auto leg count)",
+      // "Everything above" was here. The pricing page states the inheritance
+      // once per card ("Everything in Gold, plus:"), so listing it again as a
+      // feature read as a duplicate. Emoji removed for the same reason the
+      // nav icons were: it renders differently on every platform.
+      "Dream Payout Builder (₦50k → ₦1M targets · auto leg count)",
       "Monthly 1-on-1",
       "Monthly review credit (below-benchmark months)",
     ],
