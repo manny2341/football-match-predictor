@@ -1,8 +1,8 @@
 "use client";
 
-import { Goal, Mail, MessageSquare, ShieldAlert, Smartphone, type LucideIcon } from "lucide-react";
+import { Goal, Mail, MessageSquare, ShieldAlert, Smartphone, type LucideIcon, Users } from "lucide-react";
 import Link from "next/link";
-import { whatsappLink, SUPPORT_EMAIL, WA_TEMPLATES } from "@/lib/whatsapp";
+import { whatsappLink, SUPPORT_EMAIL, WA_TEMPLATES, COMMUNITY_LINK } from "@/lib/whatsapp";
 import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 
 /**
@@ -101,7 +101,15 @@ export function Footer() {
               icon={Smartphone}
               href={whatsappLink(WA_TEMPLATES.general)}
               external
-              label="WhatsApp"
+              label="Message us"
+            />
+            {/* The group, not the founder's line. Labelled so nobody joins a
+                room of other users expecting a support reply. */}
+            <FooterAction
+              icon={Users}
+              href={COMMUNITY_LINK}
+              external
+              label="Join the community"
             />
             <FooterAction
               icon={Mail}

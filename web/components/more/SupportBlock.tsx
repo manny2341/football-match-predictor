@@ -1,7 +1,7 @@
 "use client";
 
-import { Mail, MessageCircle, MessageSquare } from "lucide-react";
-import { whatsappLink, SUPPORT_EMAIL, WA_TEMPLATES } from "@/lib/whatsapp";
+import { Mail, MessageCircle, MessageSquare, Users } from "lucide-react";
+import { whatsappLink, SUPPORT_EMAIL, WA_TEMPLATES, COMMUNITY_LINK } from "@/lib/whatsapp";
 
 interface Props {
   onLiveChat: () => void;
@@ -21,6 +21,17 @@ export function SupportBlock({ onLiveChat }: Props) {
           </div>
         </div>
       </div>
+      {/* The community sits above the support row, not inside it — it is not a
+          support channel and grouping it with two would imply it is. */}
+      <a
+        href={COMMUNITY_LINK}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`${BASE} w-full bg-ng-green/8 border-ng-green/30 text-ds-accent hover:bg-ng-green/15`}
+      >
+        <span aria-hidden="true"><Users size={16} strokeWidth={2} /></span>
+        <span>Join the BankerAI community</span>
+      </a>
       <div className="grid grid-cols-3 gap-2">
         <a
           href={`mailto:${SUPPORT_EMAIL}`}

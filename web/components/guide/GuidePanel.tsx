@@ -8,6 +8,7 @@ import { track } from "@vercel/analytics";
 import {
   GUIDE_NODES,
   GUIDE_ROUTES,
+  GUIDE_EXTERNAL,
   contextFor,
   type GuideAction,
 } from "@/lib/guide/content";
@@ -61,6 +62,13 @@ export function GuidePanel({ onClose }: { onClose: () => void }) {
   const node = nodeId ? GUIDE_NODES[nodeId] : null;
 
   function go(a: GuideAction) {
+    if (a.external) {
+      // New tab, and noopener — the Guide should not lose someone's place on
+      // the site to send them to WhatsApp.
+      track("guide_navigation_clicked", { to: a.external, from: nodeId || "context" });
+      window.open(GUIDE_EXTERNAL[a.external], "_blank", "noopener,noreferrer");
+      return;
+    }
     if (a.route) {
       track("guide_navigation_clicked", { to: a.route, from: nodeId || "context" });
       router.push(GUIDE_ROUTES[a.route]);

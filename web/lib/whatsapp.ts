@@ -29,6 +29,19 @@ export function whatsappLink(message?: string): string {
   return message ? `${base}?text=${encodeURIComponent(message)}` : base;
 }
 
+/**
+ * The public community group.
+ *
+ * Distinct from SUPPORT_NUMBER above, and the distinction matters: that is a
+ * 1:1 line to the founder, this is a room full of other users. Anyone who
+ * joins the group expecting a support reply will be disappointed, so every
+ * surface labels them differently — "Message us" vs "Join the community".
+ *
+ * Centralised here for the same reason as the number: swapping the invite
+ * (new group, reset link, moderation change) should touch one file.
+ */
+export const COMMUNITY_LINK = "https://chat.whatsapp.com/Jxt6uuAkgo834tFW3Gmz9R";
+
 /** Canned messages for common support intents. Users can edit before sending. */
 export const WA_TEMPLATES = {
   general: "Hi BankerAI — I have a question about the app.",

@@ -2,7 +2,7 @@
 
 import { BookOpen, Brain, ClipboardList, Gem, Gift, Goal, MessageCircle,
          Phone, Rocket, Satellite, Settings, Target, Ticket, TrendingUp, X,
-         type LucideIcon } from "lucide-react";
+         type LucideIcon, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -10,7 +10,7 @@ import { getSupabase } from "@/lib/supabase";
 import { useSession } from "@/lib/useSession";
 import { getMyReferralCode, buildReferralLink, buildWhatsAppShare } from "@/lib/referrals";
 import { tierByKey, type Tier } from "@/lib/tiers";
-import { whatsappLink } from "@/lib/whatsapp";
+import { whatsappLink, COMMUNITY_LINK } from "@/lib/whatsapp";
 import { MembershipCard, type TierVariant } from "@/components/account/MembershipCard";
 import { ToolkitCard } from "@/components/account/ToolkitCard";
 import { AccountActionButtons } from "@/components/account/AccountActionButtons";
@@ -327,6 +327,27 @@ export default function AccountPage() {
         usageLabel={tierConfig ? `${tierConfig.picks_per_day}` : undefined}
         variant={(tierKey === "waitlist" ? "free" : tierKey) as TierVariant}
       />
+
+      {/* The membership card above lists "Community WhatsApp channel" as a
+          benefit. It said so in three places while the link existed nowhere,
+          so the promise had nothing behind it. This is the thing it promises. */}
+      <a
+        href={COMMUNITY_LINK}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="motion-press flex items-center gap-3.5 p-4 rounded-2xl border border-ng-green/30 bg-ng-green/8 hover:bg-ng-green/15 transition-colors min-h-[48px]"
+      >
+        <span className="shrink-0 w-10 h-10 rounded-xl bg-ng-green/15 border border-ng-green/40 grid place-items-center text-ds-accent" aria-hidden="true">
+          <Users size={18} strokeWidth={2} />
+        </span>
+        <span className="flex-1 min-w-0">
+          <span className="block font-semibold text-ink-primary text-body-sm">Join the community</span>
+          <span className="block text-caption text-ink-tertiary">
+            Included with your plan — talk football with other members.
+          </span>
+        </span>
+        <span className="shrink-0 text-ds-accent" aria-hidden="true">→</span>
+      </a>
 
       {/* Statistics dashboard */}
       <section className="space-y-3">

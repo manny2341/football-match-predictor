@@ -15,6 +15,7 @@
  * in the handbook. If it is a sentence about where to click, it belongs here.
  */
 import { HANDBOOK } from "@/lib/handbook";
+import { COMMUNITY_LINK } from "@/lib/whatsapp";
 import { SUPPORTED_LEAGUES, TRAINING_MATCHES } from "@/lib/trackRecord";
 
 /** Routes the Guide is allowed to send people to. Anything not in this list
@@ -35,6 +36,15 @@ export const GUIDE_ROUTES = {
 
 export type GuideRouteKey = keyof typeof GUIDE_ROUTES;
 
+/** Off-site destinations. Kept apart from GUIDE_ROUTES because these open in a
+ *  new tab rather than going through the router, and because the closed-list
+ *  guarantee on routes should not be diluted by URLs pointing elsewhere. */
+export const GUIDE_EXTERNAL = {
+  community: COMMUNITY_LINK,
+} as const;
+
+export type GuideExternalKey = keyof typeof GUIDE_EXTERNAL;
+
 export interface GuideAction {
   label: string;
   /** Navigate somewhere real. */
@@ -43,6 +53,8 @@ export interface GuideAction {
   next?: string;
   /** Or open free-text chat. */
   chat?: boolean;
+  /** Or leave the site (new tab). */
+  external?: GuideExternalKey;
   primary?: boolean;
 }
 
@@ -287,8 +299,9 @@ export const GUIDE_NODES: Record<string, GuideNode> = {
       "That's the tour. I'm here whenever you need me — ask a question or pick a topic.",
     ],
     actions: [
-      { label: "Ask a question", chat: true, primary: true },
-      { label: "Open Picks", route: "picks" },
+      { label: "Open Picks", route: "picks", primary: true },
+      { label: "Join the community", external: "community" },
+      { label: "Ask a question", chat: true },
     ],
   },
 

@@ -1,9 +1,9 @@
 "use client";
 
-import { BookOpen, Mail, MessageCircle, MessageSquare } from "lucide-react";
+import { BookOpen, Mail, MessageCircle, MessageSquare, Users } from "lucide-react";
 
 import Link from "next/link";
-import { whatsappLink, SUPPORT_EMAIL, WA_TEMPLATES } from "@/lib/whatsapp";
+import { whatsappLink, SUPPORT_EMAIL, WA_TEMPLATES, COMMUNITY_LINK } from "@/lib/whatsapp";
 import { SUPPORTED_LEAGUES, TRAINING_MATCHES } from "@/lib/trackRecord";
 
 const FAQ = [
@@ -58,6 +58,27 @@ export default function HelpPage() {
         </span>
         <span className="shrink-0 text-ds-warn font-semibold group-hover:translate-x-0.5 transition-transform" aria-hidden="true">→</span>
       </Link>
+
+      {/* Community first, and on its own row. It is not a support channel —
+          grouping it with Email and WhatsApp would say it is, and someone
+          posting a billing problem into a group of strangers gets no reply. */}
+      <a
+        href={COMMUNITY_LINK}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="motion-press flex items-center gap-4 p-4 rounded-2xl border border-ng-green/30 bg-ng-green/8 hover:bg-ng-green/15 transition-all min-h-[48px]"
+      >
+        <span className="shrink-0 w-11 h-11 rounded-xl bg-ng-green/15 border border-ng-green/40 grid place-items-center text-ds-accent" aria-hidden="true">
+          <Users size={18} strokeWidth={2} />
+        </span>
+        <span className="flex-1 min-w-0">
+          <span className="block font-display font-bold text-ink-primary">Join the BankerAI community</span>
+          <span className="block text-body-sm text-ink-secondary">
+            Talk football with other members on WhatsApp. For account or billing issues, use support below.
+          </span>
+        </span>
+        <span className="shrink-0 text-ds-accent font-semibold" aria-hidden="true">→</span>
+      </a>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <a
