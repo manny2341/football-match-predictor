@@ -65,7 +65,7 @@ const TIER_HERO: Record<DashboardTier, {
   diamond: {
     emoji: "", displayLabel: "Diamond Membership", premium: true,
     benefits: [
-      "Dream Payout Builder", "Monthly 1-on-1 strategy call",
+      "40 picks per day", "Dream Payout Builder", "Monthly 1-on-1 strategy call",
       "Monthly review credit", "VIP AI Coach", "Priority support",
       "Private WhatsApp access",
     ],
@@ -495,7 +495,7 @@ function buildToolkit(tier: DashboardTier, email: string): ToolkitItem[] {
       { icon: Phone, title: "Monthly Strategy Call", desc: "Book your exclusive 30-min coaching session with the founder.", status: "available", action: "Book", href: whatsappLink(`Hi BankerAI — Diamond member ${email}. I'd like to book my monthly 1-on-1.`), premium: true },
       { icon: Gift, title: "Monthly Review Credit", desc: "Model hit-rate below benchmark? Claim a credit toward next month's subscription.", status: "claim_now", action: "Claim", href: whatsappLink(`Hi BankerAI — Diamond member ${email}. I'd like to check my monthly review credit.`), premium: true },
       { icon: Brain, title: "VIP AI Coach", desc: "Access your private AI coach with 110 questions per day.", status: "available", action: "Open", href: "/coach", premium: true },
-      { icon: Target, title: "25 picks today", desc: "All 40+ markets · booking codes · verified fixtures.", status: "available", action: "Launch", href: "/picks" },
+      { icon: Target, title: "40 picks today", desc: "All 40+ markets · booking codes · verified fixtures.", status: "available", action: "Launch", href: "/picks" },
       { icon: ClipboardList, title: "Bet Tracker", desc: "Log real bets, track ROI, Kelly stake.", status: "available", action: "Open", href: "/tracker" },
     ];
   }
@@ -517,7 +517,7 @@ function buildToolkit(tier: DashboardTier, email: string): ToolkitItem[] {
   return [
     { icon: Target, title: "Today's 3 free picks", desc: "Basic 1X2 predictions.", status: "available", action: "Launch", href: "/picks" },
     { icon: Settings, title: "Preferences", desc: "Set your favourite leagues and risk profile.", status: "available", action: "Open", href: "/settings" },
-    { icon: TrendingUp, title: "See paid tiers", desc: "10-25 picks/day · all markets · WhatsApp VIP.", status: "available", action: "Compare", href: "/#pricing" },
+    { icon: TrendingUp, title: "See paid tiers", desc: "10-40 picks/day · all markets · WhatsApp VIP.", status: "available", action: "Compare", href: "/#pricing" },
   ];
 }
 

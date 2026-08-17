@@ -18,6 +18,7 @@ import { StatsBar } from "@/components/picks/StatsBar";
 import { PreferencesCard } from "@/components/picks/PreferencesCard";
 import { PremiumMatchCard } from "@/components/picks/PremiumMatchCard";
 import { FilterChip, ChipRow } from "@/components/picks/FilterChips";
+import { limitForTier } from "@/lib/useTier";
 
 const MARKET_FAMILIES = [
   { key: "1x2",       label: "Match result",     match: (m: string) => m === "1X2" || m === "" },
@@ -299,18 +300,20 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
       : (envelopeTrustworthy ? envelopeTier : null)
         || (user?.email ? "loading" : "waitlist"));
   const tierResolved = tier !== "loading";
-  const tierLimit = tier === "diamond" ? 25
-    : tier === "gold"    ? 25
-    : tier === "silver"  ? 10
-    : envelope?.tier_limit ?? 3;
+  // Derived from TIERS, not re-typed here. This was a second hardcoded ladder
+  // — "diamond ? 25 : gold ? 25 : silver ? 10" — sitting a few files away from
+  // tiers.ts and TIER_PICK_LIMIT in api/main.py, three copies of one fact.
+  // Raising Diamond meant editing all three, and whichever got missed would
+  // quietly show a number the API does not honour.
+  const tierLimit = limitForTier(tier) ?? envelope?.tier_limit ?? 3;
   const tierLabel = meTier?.label
     ?? envelope?.tier_label
     ?? (tier === "loading" ? "Loading…" : labelForTier(tier));
   const isPaid = tier === "silver" || tier === "gold" || tier === "diamond";
   const nextTierUp = tier === "waitlist" || tier === "free"
-    ? { key: "silver",  label: "Silver",  picks: 10, price: "₦1,500/mo" }
+    ? { key: "silver",  label: "Silver",  picks: limitForTier("silver") ?? 10, price: "₦1,500/mo" }
     : tier === "silver"
-    ? { key: "gold",    label: "Gold",    picks: 25, price: "₦3,500/mo" }
+    ? { key: "gold",    label: "Gold",    picks: limitForTier("gold") ?? 25, price: "₦3,500/mo" }
     : null;
 
   const freshness = formatFreshness(fetchedAt);

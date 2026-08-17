@@ -58,7 +58,9 @@ export const TIERS: TierConfig[] = [
     label: "Diamond",
     price_naira: 10000,
     price_display: "₦10,000/mo",
-    picks_per_day: "25 picks/day",
+    // Must match TIER_PICK_LIMIT["diamond"] in api/main.py — limitForTier()
+    // parses this string, so it is what the whole UI believes.
+    picks_per_day: "40 picks/day",
     features: [
       "Everything above",
       "💎 Dream Payout Builder (₦50k → ₦1M targets · auto leg count)",

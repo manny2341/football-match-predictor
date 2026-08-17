@@ -514,7 +514,11 @@ TIER_PICK_LIMIT = {
     "waitlist":   3,   # anonymous / not-yet-paid users
     "silver":    10,
     "gold":      25,
-    "diamond":   25,
+    # Diamond was also 25, so the top tier bought nothing over Gold on the one
+    # number both plans lead with. Keep this in step with picks_per_day in
+    # web/lib/tiers.ts — that string is what the pricing cards advertise, and
+    # the two disagreeing means the site promises a number the API refuses.
+    "diamond":   40,
 }
 
 
