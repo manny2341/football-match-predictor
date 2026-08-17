@@ -1,25 +1,34 @@
 "use client";
 
 import { Mail } from "lucide-react";
-import { Suspense, useState, type FormEvent } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
 import { useSession } from "@/lib/useSession";
 import { getReferredBy } from "@/lib/referrals";
 
-export default function LoginPage() {
-  return (
-    <Suspense fallback={<div className="max-w-md mx-auto px-4 py-16 text-center text-ink-tertiary">Loading…</div>}>
-      <LoginInner />
-    </Suspense>
-  );
+/**
+ * Read ?next= without useSearchParams().
+ *
+ * That hook opts the whole subtree out of prerendering, which is why this page
+ * had to be wrapped in Suspense — and the static HTML then contained the word
+ * "Loading…" and nothing else. Measured on a throttled Pixel 5: FCP 1216ms
+ * (the fallback) but LCP 2608ms (the real content, after hydration), against
+ * 944ms for both on the landing page. /login was the worst route on the site
+ * at RES 38, and it is the door every new account comes through.
+ *
+ * The value is only ever needed inside a handler or a client-side redirect, so
+ * reading location at the point of use costs nothing and lets the form ship in
+ * the HTML.
+ */
+function nextPathFromUrl(): string {
+  if (typeof window === "undefined") return "/account";
+  return new URLSearchParams(window.location.search).get("next") || "/account";
 }
 
-function LoginInner() {
+export default function LoginPage() {
   const router = useRouter();
-  const search = useSearchParams();
-  const nextPath = search.get("next") || "/account";
 
   const { user, loading: sessionLoading } = useSession();
 
@@ -32,7 +41,7 @@ function LoginInner() {
 
   // Already logged in? Bounce to /account (or the requested next path).
   if (!sessionLoading && user) {
-    router.replace(nextPath);
+    router.replace(nextPathFromUrl());
     return null;
   }
 
@@ -87,7 +96,7 @@ function LoginInner() {
       });
       if (error) throw error;
       // useSession's onAuthStateChange listener will pick up the new session;
-      // the guard at the top of this component then redirects to `nextPath`.
+      // the guard at the top of this component then redirects to ?next=.
       setInfo("Signed in — redirecting…");
     } catch (e) {
       setError(friendlyAuthError(e));
