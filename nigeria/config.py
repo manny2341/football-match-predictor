@@ -76,7 +76,7 @@ TIERS = {
     },
     "Diamond": {
         "ngn": 10_000,
-        "picks_per_day": 25,
+        "picks_per_day": 40,
         "channels": ["Everything above + monthly 1-on-1"],
         "features": [
             "All Gold features",

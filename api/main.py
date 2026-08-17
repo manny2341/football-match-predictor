@@ -509,17 +509,19 @@ def predict(request: Request, req: PredictRequest,
 # ---------------------------------------------------------------------------
 # Top picks — tier-gated
 # ---------------------------------------------------------------------------
+# Derived from nigeria/config.py's TIERS, which /tiers already serves, rather
+# than retyped here.
+#
+# This was a hand-written dict, and raising Diamond from 25 to 40 meant editing
+# it, the picks_per_day string in web/lib/tiers.ts, a hardcoded ladder in
+# PicksClient, AND config.py — four copies of one number. I updated three and
+# missed this one, so /tiers kept reporting 25 while the pricing page said 40.
+# Deriving it means the next change cannot half-land.
 TIER_PICK_LIMIT = {
-    "free":       3,
-    "waitlist":   3,   # anonymous / not-yet-paid users
-    "silver":    10,
-    "gold":      25,
-    # Diamond was also 25, so the top tier bought nothing over Gold on the one
-    # number both plans lead with. Keep this in step with picks_per_day in
-    # web/lib/tiers.ts — that string is what the pricing cards advertise, and
-    # the two disagreeing means the site promises a number the API refuses.
-    "diamond":   40,
+    name.lower(): cfg["picks_per_day"] for name, cfg in TIERS.items()
 }
+# Anonymous callers have no row and no tier; they get the free allowance.
+TIER_PICK_LIMIT["waitlist"] = TIER_PICK_LIMIT.get("free", 3)
 
 
 def _committed_rows(limit: int = 200) -> list[dict]:
