@@ -57,12 +57,12 @@ each one for that reason.
 
 > Anyone can post a winning slip after the final whistle.
 >
-> Every BankerAI pick is written to the record before kickoff, and the site
-> serves that same stored slate — so the pick you saw is the pick that gets
-> graded. We can't quietly swap in a different one after the whistle.
+> BankerAI writes every pick to the record before kickoff — then shows you
+> that same stored row. Not a fresh ranking each time you open the page. The
+> exact one that gets graded when the match ends.
 >
-> The losses stay up next to the wins. You can read the full record yourself,
-> whenever you like.
+> Which means a losing pick can't quietly vanish. It stays where it was, next
+> to the wins, for as long as the page exists. Go and read the whole thing.
 >
 > Serious question for the football people here — what's the one thing that
 > would make you actually trust a prediction page?
