@@ -2,7 +2,7 @@ export default function PrivacyPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-10 prose prose-invert">
       <h1>Privacy Policy</h1>
-      <p className="text-ds-subtle text-sm">Effective 15 August 2026 · Last updated 25 July 2026</p>
+      <p className="text-ds-subtle text-sm">Effective 15 August 2026 · Last updated 17 August 2026</p>
       <p>
         BankerAI is operated by 999 E.EMPIRE LIMITED (RC 7102897), the data
         controller for the purposes of this policy ("we", "our", "us"). We
@@ -12,9 +12,36 @@ export default function PrivacyPage() {
       </p>
       <h2>What we collect</h2>
       <p>
-        Data you give us: name, email, WhatsApp number, state, favourite team,
-        tier interest, referral source. Automatically collected: approximate
-        country from IP, anonymous analytics via Plausible/PostHog.
+        <strong>To create an account:</strong> your email address. That is the
+        only field required — we send a 6-digit sign-in code to it, and there
+        is no password. If you arrived through someone&apos;s referral link, we
+        also store the referral code that sent you.
+      </p>
+      <p>
+        <strong>If you subscribe:</strong> a payment reference and customer code
+        from our payment processor, so we know which plan is active and when it
+        renews. Card details are handled entirely by the processor and never
+        reach our servers.
+      </p>
+      <p>
+        <strong>If you contact us or send feedback:</strong> whatever you choose
+        to put in the message, plus the page you were on and any rating you
+        give. Email is optional on the feedback form.
+      </p>
+      <p>
+        <strong>Automatically:</strong> anonymous page-view and performance data
+        via <strong>Vercel Web Analytics</strong> and{" "}
+        <strong>Vercel Speed Insights</strong>. These record the page, referrer,
+        approximate country, device type and loading speed. They do not set
+        advertising cookies and do not follow you to other sites. If you ask the
+        BankerAI Guide a free-text question, we count the question against a
+        daily limit using a one-way hash of your IP address — the address itself
+        is never stored.
+      </p>
+      <p>
+        <strong>In your browser only:</strong> your league, market and risk
+        preferences are saved in your device&apos;s local storage. They are not
+        sent to us and never leave your device.
       </p>
       <p>
         We do <strong>not</strong> collect ID cards, BVN, bank account details,
@@ -32,8 +59,10 @@ export default function PrivacyPage() {
         your wallet keys, only the public deposit address CryptAPI generates for
         each transaction), <strong>Vercel</strong> and <strong>Railway</strong>
         (hosting), <strong>Supabase</strong> (authentication), <strong>Brevo</strong>
-        (transactional email), <strong>Anthropic</strong> (AI Coach responses).
-        We do not sell your data.
+        (transactional email), <strong>Formspree</strong> (delivers your feedback
+        submissions to us by email), and <strong>Anthropic</strong> (generates AI
+        Coach and BankerAI Guide answers — your question text is sent, your
+        identity is not). We do not sell your data.
       </p>
       <h2>Your rights under NDPR</h2>
       <p>
@@ -43,7 +72,7 @@ export default function PrivacyPage() {
       </p>
       <h2>Retention</h2>
       <p>
-        Waitlist / free accounts: retained while active plus 12 months of
+        Free accounts: retained while active plus 12 months of
         inactivity. Paid subscriber records and receipts: 7 years (tax law).
       </p>
       <h2>Children</h2>
