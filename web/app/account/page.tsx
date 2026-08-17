@@ -83,7 +83,10 @@ export default function AccountPage() {
   // "pending" → /me still in flight, "ok" → resolved, "error" → fetch failed.
   // Gating the dashboard on this prevents the Free/waitlist skeleton from
   // rendering under a paid user while their tier is still loading.
-  const [meState, setMeState] = useState<"pending" | "ok" | "error">("pending");
+  // "auth" is separate from "error" on purpose: a 401 is not a server
+  // hiccup, and telling someone "your session is fine" when their token is
+  // what failed sends them to support instead of to the sign-in button.
+  const [meState, setMeState] = useState<"pending" | "ok" | "error" | "auth">("pending");
 
   // Every magic-link signin lands here (auth/callback defaults `next` to
   // /account), so this is the first screen a new user sees. Show the handbook
@@ -120,9 +123,10 @@ export default function AccountPage() {
     setMeState("pending");
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
     authHeader().then((h) => fetch(`${apiUrl.replace(/\/$/, "")}/me?email=${encodeURIComponent(em)}`, { cache: "no-store", headers: h }))
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: MeResponse | null) => {
-        if (d) { setMe(d); setMeState("ok"); }
+      .then((r) => (r.status === 401 ? "auth" : r.ok ? r.json() : null))
+      .then((d: MeResponse | "auth" | null) => {
+        if (d === "auth") { setMeState("auth"); }
+        else if (d) { setMe(d); setMeState("ok"); }
         else { setMeState("error"); }
       })
       .catch((err) => {
@@ -137,8 +141,12 @@ export default function AccountPage() {
     setMeState("pending");
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
     authHeader().then((h) => fetch(`${apiUrl.replace(/\/$/, "")}/me?email=${encodeURIComponent(em)}`, { cache: "no-store", headers: h }))
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (d) { setMe(d); setMeState("ok"); } else { setMeState("error"); } })
+      .then((r) => (r.status === 401 ? "auth" : r.ok ? r.json() : null))
+      .then((d) => {
+        if (d === "auth") setMeState("auth");
+        else if (d) { setMe(d); setMeState("ok"); }
+        else setMeState("error");
+      })
       .catch(() => setMeState("error"));
   }
 
@@ -179,6 +187,34 @@ export default function AccountPage() {
     );
   }
 
+  if (meState === "auth") {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-4">
+        <div className="font-display text-h2 font-bold text-ink-primary">
+          Please sign in again
+        </div>
+        <p className="text-ink-secondary text-body-sm max-w-md mx-auto">
+          Your sign-in has expired. Signing in again takes about ten seconds —
+          we&apos;ll email you a 6-digit code.
+        </p>
+        <div className="flex items-center justify-center gap-2 flex-wrap">
+          <Link
+            href="/login?next=/account"
+            className="motion-press bg-ds-accent text-ds-accent-fg font-semibold px-5 py-2.5 rounded-xl hover:brightness-[1.08] transition-all"
+          >
+            Sign in
+          </Link>
+          <button
+            onClick={retryMe}
+            className="motion-press border border-outline-strong text-ink-primary font-semibold px-5 py-2.5 rounded-xl hover:bg-surface-hover transition-all"
+          >
+            Try again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (meState === "error") {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-4">
@@ -198,7 +234,7 @@ export default function AccountPage() {
             Retry
           </button>
           <a
-            href={whatsappLink(`Hi BankerAI — /me is failing for ${user.email}. Please check.`)}
+            href={whatsappLink(`Hi BankerAI — my account page won't load. My email is ${user.email}.`)}
             target="_blank"
             rel="noopener noreferrer"
             className="motion-press border border-outline-strong text-ink-primary font-semibold px-5 py-2.5 rounded-xl hover:bg-surface-hover transition-all"

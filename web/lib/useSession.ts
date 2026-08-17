@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Session, User } from "@supabase/supabase-js";
-import { getSupabase } from "@/lib/supabase";
+import { getSupabase, clearAuthHeaderCache } from "@/lib/supabase";
 
 /**
  * Client-side session hook. Returns the currently-logged-in Supabase user
@@ -54,6 +54,11 @@ export function useSession() {
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event: string, s: Session | null) => {
       if (!mounted) return;
+      // The memoised Authorization header belongs to the PREVIOUS session.
+      // Signing in, out, or refreshing a token all invalidate it, and nothing
+      // was clearing it — so a user who signed in without a full page reload
+      // kept sending the pre-sign-in header and got 401 on every call.
+      clearAuthHeaderCache();
       setSession(s);
       // Runs on SIGNED_IN too, so a first-time magic link creates the row.
       if (s) void ensureUserRow();

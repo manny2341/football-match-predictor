@@ -60,7 +60,7 @@ export function clearAuthHeaderCache(): void {
 export async function authHeader(): Promise<Record<string, string>> {
   if (!supabaseConfigured) return {};
   if (headerPromise) return headerPromise;
-  headerPromise = (async (): Promise<Record<string, string>> => {
+  const attempt = (async (): Promise<Record<string, string>> => {
     try {
       const { data } = await getSupabase().auth.getSession();
       const token = data.session?.access_token;
@@ -69,5 +69,19 @@ export async function authHeader(): Promise<Record<string, string>> {
       return {};
     }
   })();
-  return headerPromise;
+
+  // Only memoise a result that HAS a token.
+  //
+  // This cached whatever the first call returned, for the life of the page,
+  // and nothing ever called clearAuthHeaderCache() despite the comment above
+  // claiming auth changes did. So if the first call raced the session restore
+  // — or happened before sign-in at all — it cached {} permanently, and every
+  // authenticated request afterwards went out with no Authorization header.
+  // The server correctly answered 401, and /account told the user "your
+  // session is fine, the server hiccuped".
+  //
+  // An empty header is "not known yet", not "signed out". Never cache it.
+  const resolved = await attempt;
+  headerPromise = resolved.Authorization ? attempt : null;
+  return resolved;
 }
