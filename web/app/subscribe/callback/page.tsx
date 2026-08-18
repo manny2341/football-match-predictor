@@ -2,6 +2,7 @@
 
 import { Clock, Frown, PartyPopper } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
+import { track } from "@vercel/analytics";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useSession } from "@/lib/useSession";
@@ -55,6 +56,9 @@ function Inner() {
           return;
         }
         if (d.paid && d.tier) {
+          // The end of the funnel the whole redesign was built to measure:
+          // visitor -> prediction -> account -> payment.
+          track("payment_completed", { tier: d.tier });
           setState({ kind: "success", tier: d.tier, amount: d.amount ?? null });
         } else if (d.status === "pending") {
           setState({ kind: "pending" });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { track } from "@vercel/analytics";
 import { api } from "@/lib/api";
 import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 import { useSession } from "@/lib/useSession";
@@ -34,6 +35,14 @@ export function ProductHeader({ seedCount }: { seedCount?: number }) {
   // So a positive seed short-circuits the fetch and anything else re-checks.
   const seeded = seedCount && seedCount > 0 ? seedCount : null;
   const [todayCount, setTodayCount] = useState<number | null>(seeded);
+
+  // Top of the funnel. Fires once per page load on the homepage, carrying
+  // whether the visitor arrived with a session — the denominator every later
+  // step is measured against.
+  useEffect(() => {
+    track("landing_view", { anonymous: !user });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (seeded) return;

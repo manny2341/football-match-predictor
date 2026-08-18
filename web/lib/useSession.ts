@@ -54,6 +54,13 @@ export function useSession() {
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event: string, s: Session | null) => {
       if (!mounted) return;
+      // There is no separate registration step — the 6-digit code both creates
+      // the account and signs you in — so SIGNED_IN is the closest true signal
+      // for "account created". Recorded without the address: the funnel needs
+      // to know it happened, not who it was.
+      if (_event === "SIGNED_IN" && s) {
+        void import("@vercel/analytics").then((m) => m.track("account_created", {}));
+      }
       // The memoised Authorization header belongs to the PREVIOUS session.
       // Signing in, out, or refreshing a token all invalidate it, and nothing
       // was clearing it — so a user who signed in without a full page reload
