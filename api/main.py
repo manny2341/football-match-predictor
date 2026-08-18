@@ -22,6 +22,7 @@ Run locally:
 from __future__ import annotations
 
 import json
+import hashlib
 import os
 import sys
 import time
@@ -363,8 +364,28 @@ class PredictRequest(BaseModel):
 # Free tier gets 3 predicts/day + 1X2 only. Silver+ gets unlimited + full markets.
 # Bumped from 1 → 3 so new users can actually experience the product before
 # hitting the paywall — one prediction is too punitive to build habit.
-FREE_PREDICT_DAILY_LIMIT = 3
+# Predictions per day. One ladder, and registering has to be worth it:
+# anonymous gets enough to understand the product, an account gives 2.5x that,
+# paying removes the cap. If the anonymous allowance ever equals or exceeds the
+# free-account one, signing up costs the visitor something and the funnel
+# inverts — which is the whole reason these two numbers live side by side.
+ANON_PREDICT_DAILY_LIMIT = 2
+FREE_PREDICT_DAILY_LIMIT = 5
 PAID_TIERS = {"silver", "gold", "diamond"}
+
+
+def _anon_key(request: Request) -> str:
+    """Salted hash of the caller's IP, for counting anonymous predictions.
+
+    Same construction as the Guide's rate limit: raw addresses are never
+    stored or logged, and the salt stops the digest being a reversible lookup
+    over a small address space. Stored under an `ip:` prefix so an anonymous
+    counter can never collide with a real account's email.
+    """
+    fwd = request.headers.get("x-forwarded-for") or ""
+    ip = fwd.split(",")[0].strip() or request.headers.get("x-real-ip") or "unknown"
+    salt = os.getenv("GUIDE_IP_SALT") or os.getenv("CRON_SECRET") or "bankerai"
+    return "ip:" + hashlib.sha256(f"{salt}:{ip}".encode()).hexdigest()[:32]
 
 
 @app.post("/predict")
@@ -385,29 +406,44 @@ def predict(request: Request, req: PredictRequest,
     #
     # Gated here rather than in the UI because hiding the form changes nothing
     # for anyone willing to POST the endpoint directly.
+    # ---- Who is asking ----
+    # Anonymous callers are allowed a small daily taste rather than a 401.
+    # The point of the product is that you can try it; the point of the cap is
+    # that trying it is not the same as having it. Counted server-side against
+    # a hashed IP, because an allowance enforced in the browser is not an
+    # allowance — the earlier version counted events for "anonymous" but never
+    # wrote any, so it was unlimited in practice.
     email, verified = caller_identity(authorization, req.email)
-    if not verified:
-        raise HTTPException(
-            status_code=401,
-            detail={
-                "error": "login_required",
-                "message": "Create a free account to run predictions. "
-                           "The free tier includes "
-                           f"{FREE_PREDICT_DAILY_LIMIT} prediction per day.",
-                "login_url": "/login",
-            },
-        )
+    anon = not verified
+    counter_key = email if verified else _anon_key(request)
+
+    if anon:
+        used_today = count_events_today(email=counter_key, event_type="predict_call")
+        if used_today >= ANON_PREDICT_DAILY_LIMIT:
+            raise HTTPException(
+                status_code=401,
+                detail={
+                    "error": "login_required",
+                    "message": f"That's your {ANON_PREDICT_DAILY_LIMIT} free predictions for "
+                               f"today. Create a free account for "
+                               f"{FREE_PREDICT_DAILY_LIMIT} a day — no card needed.",
+                    "login_url": "/login",
+                    "used_today": used_today,
+                    "daily_limit": ANON_PREDICT_DAILY_LIMIT,
+                },
+            )
 
     # ---- Tier lookup + free-tier rate limit ----
-    tier = "waitlist"
-    used_today = 0
+    tier = "anonymous" if anon else "waitlist"
+    used_today = used_today if anon else 0
     is_paid = False
-    u = get_user_by_email(email)
-    if u and u.get("tier"):
-        tier = u["tier"]
+    if not anon:
+        u = get_user_by_email(email)
+        if u and u.get("tier"):
+            tier = u["tier"]
     is_paid = tier in PAID_TIERS
 
-    if not is_paid:
+    if not is_paid and not anon:
         used_today = count_events_today(email=email, event_type="predict_call")
         if used_today >= FREE_PREDICT_DAILY_LIMIT:
             raise HTTPException(
@@ -433,7 +469,9 @@ def predict(request: Request, req: PredictRequest,
     # email is guaranteed present now, so every free-tier call is counted —
     # which is what makes the daily limit above actually bite.
     if not is_paid:
-        log_event(email=email, event_type="predict_call",
+        # counter_key is the email for a signed-in caller and a hashed IP for
+        # an anonymous one, so both allowances are enforced by the same counter.
+        log_event(email=counter_key, event_type="predict_call",
                   event_data=f'{{"league":"{req.league}","home":"{req.home}","away":"{req.away}"}}')
         used_today += 1
 
@@ -448,9 +486,14 @@ def predict(request: Request, req: PredictRequest,
                               "away": r["most_likely_score"][1]},
         "top_scores": r["top_scores"],
         "tier": tier,
-        "tier_label": TIER_LABEL.get(tier, tier.title()),
+        "tier_label": "Free preview" if anon else TIER_LABEL.get(tier, tier.title()),
+        # The UI counts down against whichever allowance actually applies, so
+        # an anonymous visitor is never told they have 5 when they have 2.
         "used_today": used_today if not is_paid else None,
-        "daily_limit": FREE_PREDICT_DAILY_LIMIT if not is_paid else None,
+        "daily_limit": (None if is_paid
+                        else ANON_PREDICT_DAILY_LIMIT if anon
+                        else FREE_PREDICT_DAILY_LIMIT),
+        "anonymous": anon,
         # Non-empty when a side has no matches in this competition and was
         # priced from its record one division down. Must be shown: these
         # numbers are indistinguishable from a grounded prediction and aren't.
