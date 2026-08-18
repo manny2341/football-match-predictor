@@ -322,7 +322,15 @@ export interface Prediction {
 /** Thrown when /predict rejects an unauthenticated caller. Separate from the
  *  quota error so the UI can offer sign-in rather than an upgrade. */
 export class PredictLoginRequiredError extends Error {
-  constructor(public readonly loginUrl = "/login") {
+  constructor(
+    public readonly loginUrl = "/login",
+    /** How many of the anonymous allowance were used, and out of how many.
+     *  Carried so the UI can say "that was your 2" rather than a bare
+     *  "sign in", which reads as a wall rather than the end of a trial. */
+    public readonly usedToday = 0,
+    public readonly dailyLimit = 0,
+    public readonly serverMessage = "",
+  ) {
     super("Sign in to run predictions.");
     this.name = "PredictLoginRequiredError";
   }
@@ -541,7 +549,12 @@ export const api = {
                      // serving the content anyway.
                      const body = await r.json().catch(() => ({}));
                      const d = body.detail || body;
-                     throw new PredictLoginRequiredError(d.login_url || "/login");
+                     throw new PredictLoginRequiredError(
+                       d.login_url || "/login",
+                       d.used_today ?? 0,
+                       d.daily_limit ?? 0,
+                       d.message || "",
+                     );
                    }
                    if (r.ok) return r.json() as Promise<Prediction>;
                  }

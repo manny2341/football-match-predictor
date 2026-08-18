@@ -11,6 +11,7 @@ import { PredictionDisplay } from "@/components/predict/PredictionDisplay";
 import { ReasoningPanel } from "@/components/predict/ReasoningPanel";
 import { Button } from "@/components/ui/Button";
 import { teamInjuries, goalscorerProbs, type InjuryEntry } from "@/lib/playerProps";
+import { track } from "@vercel/analytics";
 import { useSession } from "@/lib/useSession";
 import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 import { authHeader } from "@/lib/supabase";
@@ -52,6 +53,14 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [limitInfo, setLimitInfo] = useState<LimitInfo | null>(null);
+  // Reported by /predict on every success: how many of today's allowance are
+  // spent, out of how many, for whichever ladder rung applies. Read from the
+  // response that enforces it rather than counted here, so the two can never
+  // disagree.
+  const [quota, setQuota] = useState<{ used: number; limit: number; anon: boolean } | null>(null);
+  // Shown once an anonymous visitor has spent their allowance: the moment the
+  // product has been demonstrated and an account is worth something.
+  const [signupPrompt, setSignupPrompt] = useState<{ used: number; limit: number } | null>(null);
   const [injuries, setInjuries] = useState<{ home: InjuryEntry[]; away: InjuryEntry[] } | null>(null);
   const [scorers, setScorers] = useState<{ home: {name: string; prob: number; per90: number}[]; away: {name: string; prob: number; per90: number}[] } | null>(null);
   const [meQuota, setMeQuota] = useState<MeQuota | null>(null);
@@ -164,16 +173,27 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
     const a = fixture ? fixture.away : away;
     if (!h || !a) { setError("Choose a fixture first."); return; }
     if (h === a) { setError("Pick two different teams."); return; }
-    // The server rejects unauthenticated calls, so this is only to give a
-    // useful message instead of a 401 — it is not the gate.
-    if (!user?.email) {
-      setError("Create a free account to run predictions — it takes a minute and includes a prediction a day.");
-      return;
-    }
+    // No client-side refusal for signed-out visitors any more. The server
+    // grants anonymous callers a small daily allowance and counts it against a
+    // hashed IP, so blocking here would hide the product from exactly the
+    // people it needs to convince.
     setLoading(true); setError(null); setLimitInfo(null); setInjuries(null); setScorers(null);
     try {
-      const p = await api.predict({ league, home: h, away: a, email: user.email });
+      const p = await api.predict({ league, home: h, away: a, email: user?.email });
       setPred(p);
+      const anyP = p as unknown as Record<string, unknown>;
+      if (typeof anyP.daily_limit === "number") {
+        setQuota({
+          used: Number(anyP.used_today ?? 0),
+          limit: Number(anyP.daily_limit),
+          anon: Boolean(anyP.anonymous),
+        });
+      }
+      track("prediction_detail_view", {
+        league,
+        anonymous: !user?.email,
+        prediction_number: Number(anyP.used_today ?? 0),
+      });
       // Player-props panels only meaningful for EPL (only league we have data for)
       if (league === "E0") {
         const [inj, sc] = await Promise.all([
@@ -185,10 +205,12 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
       }
     } catch (e) {
       if (e instanceof PredictLoginRequiredError) {
-        // The server refused an unauthenticated call. Offer the way in
-        // rather than a generic failure.
-        setError("Create a free account to run predictions — it takes about 10 seconds and includes 3 a day.");
+        // Not a wall — the end of a trial. The visitor has seen the product
+        // work; the account is the next step, not the entry fee.
+        setSignupPrompt({ used: e.usedToday, limit: e.dailyLimit });
+        track("account_prompt_shown", { reason: "anon_limit_reached" });
       } else if (e instanceof PredictLimitReachedError) {
+        track("free_limit_reached", { tier: e.tier, limit: e.daily_limit });
         setLimitInfo({
           tier: e.tier,
           used_today: e.used_today,
@@ -245,12 +267,10 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
       )}
 
       {fixture && !pred && (
-        <Button variant="primary" size="lg" fullWidth onClick={predict} disabled={loading || !user?.email}>
+        <Button variant="primary" size="lg" fullWidth onClick={predict} disabled={loading}>
           {loading
             ? "Running the model…"
-            : !user?.email
-              ? "Log in to predict"
-              : `Predict ${fixture.home} v ${fixture.away}`}
+            : `Predict ${fixture.home} v ${fixture.away}`}
         </Button>
       )}
 
@@ -262,13 +282,11 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           size="lg"
           fullWidth
           onClick={predict}
-          disabled={loading || !pairReady || !user?.email}
+          disabled={loading || !pairReady}
         >
           {loading
             ? "Running the model…"
-            : !user?.email
-              ? "Log in to predict"
-              : pairReady
+            : pairReady
                 ? `Predict ${home} v ${away}`
                 : "Choose two teams"}
         </Button>
@@ -328,6 +346,54 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
       })()}
 
       {/* Free-tier limit reached — paywall overlay */}
+      {/* Allowance countdown. Reported by the endpoint that enforces it, so it
+          can never claim a number the server would refuse. */}
+      {quota && quota.limit > 0 && !signupPrompt && !limitInfo && (
+        <p className="mt-4 text-ds-xs text-ds-muted text-center">
+          {quota.limit - quota.used > 0 ? (
+            <>
+              <b className="text-ds-fg tabular-nums">{quota.limit - quota.used}</b> of{" "}
+              {quota.limit} free prediction{quota.limit === 1 ? "" : "s"} left today
+              {quota.anon && " — no account needed"}
+            </>
+          ) : (
+            <>That was your last free prediction today</>
+          )}
+        </p>
+      )}
+
+      {/* An anonymous visitor has spent their allowance. They have now seen the
+          product work twice, which is the only moment an account is genuinely
+          worth something to them. */}
+      {signupPrompt && (
+        <div className="mt-6 card p-7 border border-ng-green/40 bg-gradient-glow text-center space-y-4 animate-slide-up">
+          <h2 className="font-display text-h2 font-bold text-ink-primary">
+            That was your {signupPrompt.limit} free prediction
+            {signupPrompt.limit === 1 ? "" : "s"}
+          </h2>
+          <p className="text-ink-secondary text-body-sm max-w-sm mx-auto leading-relaxed">
+            Create a free account to run <b className="text-ink-primary">5 a day</b> — no card,
+            and it stays free. Your predictions carry on where you left off.
+          </p>
+          <div className="flex flex-wrap gap-2 justify-center pt-1">
+            <Link
+              href="/login?next=/"
+              onClick={() => track("account_prompt_clicked", { reason: "anon_limit_reached" })}
+              className="motion-press inline-flex items-center gap-2 min-h-[48px] px-5 rounded-ds-md bg-ds-accent text-ds-accent-fg text-ds-sm font-semibold hover:brightness-[1.08] transition-[filter]"
+            >
+              Create free account
+            </Link>
+            <Link
+              href="/picks"
+              className="motion-press inline-flex items-center min-h-[48px] px-5 rounded-ds-md border border-ds-border-strong text-ds-fg text-ds-sm font-medium hover:bg-ds-hover transition-colors"
+            >
+              See today's picks
+            </Link>
+          </div>
+          <p className="text-ds-xs text-ds-muted">Takes about 10 seconds. 18+.</p>
+        </div>
+      )}
+
       {limitInfo && (
         <div className="mt-6 card p-8 border-2 border-dashed border-ng-green/40 bg-gradient-glow text-center space-y-4 animate-slide-up">
           <div className="text-5xl"><Lock size={16} strokeWidth={2} aria-hidden="true" /></div>
@@ -342,12 +408,14 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           <div className="pt-2 flex flex-wrap gap-2 justify-center">
             <Link
               href={limitInfo.upgrade_url}
+              onClick={() => track("checkout_started", { from: "predict_paywall", tier: "silver" })}
               className="bg-gradient-brand text-white font-semibold px-5 py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
             >
               Upgrade to Silver · ₦1,500/mo
             </Link>
             <Link
               href="/pricing"
+              onClick={() => track("pricing_viewed", { from: "predict_paywall" })}
               className="border border-outline-strong text-ink-primary font-semibold px-5 py-3 rounded-lg hover:bg-surface-hover transition-colors"
             >
               Compare all tiers
