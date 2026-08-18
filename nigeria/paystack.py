@@ -70,6 +70,90 @@ def plan_config_warnings() -> list[str]:
                     f"live key in use but PAYSTACK_PLAN_{tier.upper()} is unset — "
                     f"'{tier}' would use a TEST plan code and checkout will fail"
                 )
+
+    # Two tiers must never share a plan code.
+    #
+    # PAYSTACK_PLAN_DIAMOND was set to Silver's code, so every customer who
+    # chose Diamond was subscribed to the ₦1,500 plan. This function returned
+    # `[]` throughout: it only checked that the KEY's mode matched the plans'
+    # mode, never that a plan code belonged to the tier claiming it. A client
+    # found it at checkout before the health endpoint did.
+    #
+    # Local and free, so it runs even when Paystack is unreachable.
+    seen: dict[str, str] = {}
+    for tier in ("silver", "gold", "diamond"):
+        code = TIER_PLAN_CODE.get(tier) or ""
+        if not code:
+            continue
+        if code in seen:
+            out.append(
+                f"'{tier}' and '{seen[code]}' share plan code {code} — "
+                f"one of them bills at the other's price"
+            )
+        else:
+            seen[code] = tier
+    return out
+
+
+def plan_price_warnings(timeout: float = 8.0) -> list[str]:
+    """Ask Paystack what each configured plan actually charges.
+
+    The local checks above catch a code reused across tiers, but not a code
+    that is simply wrong — pointing at a real plan belonging to neither tier.
+    Only Paystack knows what a plan costs, so this asks it and compares the
+    answer to TIER_AMOUNT_KOBO.
+
+    Network-dependent, so it fails OPEN: an unreachable Paystack yields a
+    single "could not verify" note rather than a page of alarming warnings.
+    Silence here must mean "checked and fine", never "did not check".
+    """
+    if not PAYSTACK_SECRET_KEY:
+        return []
+
+    import json as _json
+    import urllib.error
+    import urllib.request
+
+    out: list[str] = []
+    for tier in ("silver", "gold", "diamond"):
+        code = TIER_PLAN_CODE.get(tier) or ""
+        if not code:
+            continue
+        expected = TIER_AMOUNT_KOBO.get(tier, 0)
+        req = urllib.request.Request(
+            f"https://api.paystack.co/plan/{code}",
+            headers={
+                "Authorization": f"Bearer {PAYSTACK_SECRET_KEY}",
+                # Paystack 403s urllib's default "Python-urllib/3.x" agent.
+                # The same request through curl succeeds, which made this look
+                # like an auth failure rather than a blocked client.
+                "User-Agent": "BankerAI-health/1.0",
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                body = _json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                out.append(f"'{tier}' plan code {code} does not exist on Paystack — "
+                           f"checkout for this tier will fail")
+            else:
+                out.append(f"could not verify '{tier}' plan ({e.code}) — check skipped")
+            continue
+        except Exception:
+            out.append(f"could not reach Paystack to verify '{tier}' — check skipped")
+            continue
+
+        data = (body or {}).get("data") or {}
+        actual = data.get("amount")
+        name = data.get("name") or "?"
+        if actual is None:
+            out.append(f"'{tier}' plan {code} returned no amount — check skipped")
+        elif actual != expected:
+            out.append(
+                f"'{tier}' is configured to plan '{name}' ({code}) which charges "
+                f"₦{actual // 100:,} — the site advertises ₦{expected // 100:,}"
+            )
     return out
 
 TIER_AMOUNT_KOBO: dict[Tier, int] = {

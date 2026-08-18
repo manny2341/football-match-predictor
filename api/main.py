@@ -2185,6 +2185,16 @@ def admin_pick_health(x_admin_token: str = Header(default="")) -> dict:
             "BREVO_API_KEY is not set — payment confirmation and welcome "
             "emails are silently discarded"
         )
+    # Verify the plan codes against Paystack itself, not just against each
+    # other. The local checks cannot see that a code points at a real plan
+    # belonging to a different tier — which is exactly how Diamond ended up
+    # billing at Silver's ₦1,500 while this endpoint reported warnings: [].
+    try:
+        from nigeria.paystack import plan_price_warnings
+        warnings = list(warnings) + plan_price_warnings()
+    except Exception as e:
+        warnings = list(warnings) + [f"plan price check failed to run: {e}"]
+
     payments = {
         "mode": "live" if is_live_mode() else "test",
         "email_configured": email_configured(),
