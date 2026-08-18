@@ -1456,11 +1456,25 @@ def subscribe_verify(reference: str, email: str) -> dict:
     if not tier:
         return {"paid": True, "status": status, "tier": None}
 
-    # Flip the user to the new tier.
+    # Flip the user to the new tier — WITH an expiry, exactly as the webhook
+    # does.
+    #
+    # This path omitted tier_expires_at. update_user_tier only writes the
+    # columns it is given, so the column stayed NULL and the account never
+    # expired: one payment bought permanent access, and sweep_expired_subs
+    # skips a NULL expiry so nothing ever corrected it. Three accounts reached
+    # that state — two Diamond, one Silver.
+    #
+    # This is the delayed-webhook fallback, so it runs precisely when the
+    # webhook has NOT yet been processed. The two paths have to agree on what
+    # a payment buys, or which one happens to win the race decides whether a
+    # customer pays again next month.
     customer = data.get("customer") or {}
+    expires_at = (datetime.now(timezone.utc) + timedelta(days=32)).isoformat()
     update_user_tier(
         email=email,
         tier=tier,
+        tier_expires_at=expires_at,
         paystack_customer_code=customer.get("customer_code"),
         paystack_last_reference=reference,
     )
@@ -1552,9 +1566,16 @@ async def subscribe_webhook(request: Request) -> dict:
     if event_type == "subscription.create" and email:
         sub_code = data.get("subscription_code")
         if sub_code:
+            # Keep the tier the account already has. This passed
+            # `tier or "silver"`, so an event without tier metadata could write
+            # silver over a Gold or Diamond customer, and — because it sets no
+            # expiry — leave a tier with no expiry behind if it was the first
+            # write for that account. The comment above says not to touch the
+            # tier here; now it doesn't.
+            existing = (get_user_by_email(email) or {}).get("tier")
             update_user_tier(
                 email=email,
-                tier=tier or "silver",   # will be corrected by charge.success anyway
+                tier=tier or existing or "free",
                 paystack_customer_code=customer.get("customer_code"),
                 paystack_subscription_code=sub_code,
             )
