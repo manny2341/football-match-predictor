@@ -82,11 +82,12 @@ import { TIERS as TIER_CATALOG } from "@/lib/tiers";
 import { GuideInlineCard } from "@/components/guide/GuideInlineCard";
 import { Predictor } from "@/components/predict/Predictor";
 import { TodaysPrediction } from "@/components/predict/TodaysPrediction";
+import { ProductHeader } from "@/components/predict/ProductHeader";
 import { FIRST_PICK_LABEL, SUPPORTED_LEAGUES, TRAINING_MATCHES, TRAINING_SPAN } from "@/lib/trackRecord";
 import { useSession } from "@/lib/useSession";
 import { useTier } from "@/lib/useTier";
 
-export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
+export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | null; seedCount?: number }) {
   // The landing page had no session awareness at all, so a signed-in customer
   // was still told to "Start free · No card required" on their own home page.
   // `loading` matters as much as `user`: asserting the logged-out CTA while the
@@ -162,6 +163,7 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
         {/* A real published prediction first, then the tool to make your own.
             Seeing beats being told, and a pick that already exists costs the
             visitor none of their two anonymous predictions. */}
+        <ProductHeader seedCount={seedCount} />
         <TodaysPrediction seed={seedPick} />
         <Predictor compact />
       </section>
