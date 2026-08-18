@@ -246,12 +246,36 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
         />
       )}
 
-      <header className={compact ? "sr-only" : undefined}>
-        <h1 className="text-ds-xl font-bold text-ds-fg">Match predictor</h1>
+      {/* Visible on the homepage too.
+      
+          This was sr-only when embedded, because it sat directly under a
+          product header reading "Today's AI football predictions" and said
+          nearly the same thing twice. That header has since been replaced by
+          the original hero copy, so nothing announces this section any more —
+          the page went straight from a pick card into "CHOOSE A LEAGUE" with
+          no heading at all.
+      
+          Embedded it is an h2, since the hero owns the h1. And it carries the
+          free allowance, which the removed header used to state: it belongs
+          beside the tool it actually governs rather than at the top of a page. */}
+      <header>
+        {compact ? (
+          <h2 className="text-ds-lg font-bold text-ds-fg">Predict any fixture</h2>
+        ) : (
+          <h1 className="text-ds-xl font-bold text-ds-fg">Match predictor</h1>
+        )}
         <p className="mt-1 text-ds-sm text-ds-muted">
           {isScheduleless
             ? "Choose two teams and see what the model makes of it."
             : "Pick a scheduled fixture and see what the model makes of it."}
+          {compact && !user?.email && (
+            <>
+              {" "}
+              <span className="text-ds-accent font-medium">
+                2 free, no account needed.
+              </span>
+            </>
+          )}
         </p>
       </header>
 
