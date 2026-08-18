@@ -146,7 +146,12 @@ export function Nav() {
                   puts you in a queue that no longer exists. */}
               <Link
                 href="/login"
-                className="hidden sm:inline-flex items-center gap-1.5 bg-ds-accent text-ds-accent-fg px-4 py-2 rounded-lg text-body-sm font-semibold shadow-ds-glow hover:brightness-[1.08] transition-[filter] duration-ds"
+                /* lg, not sm. The desktop link row appears at md (768px) and
+                   this appeared at sm (640px), so at exactly 768px the bar
+                   carried the logo, six links, the theme toggle, "Log in" AND
+                   this — 19px more than the viewport. Below lg the mobile tab
+                   bar already offers the same route. */
+                className="hidden lg:inline-flex items-center gap-1.5 bg-ds-accent text-ds-accent-fg px-4 py-2 rounded-lg text-body-sm font-semibold shadow-ds-glow hover:brightness-[1.08] transition-[filter] duration-ds"
               >
                 Start free
               </Link>

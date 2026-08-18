@@ -2,6 +2,7 @@
 
 import { CalendarDays, ChevronRight, RefreshCw } from "lucide-react";
 import type { Fixture, FixtureList, League } from "@/lib/api";
+import { LeagueChips } from "./LeagueChips";
 import { Card } from "@/components/ui/Card";
 
 /**
@@ -72,10 +73,17 @@ export function FixturePicker({
     "w-full min-h-[44px] rounded-ds-md border border-ds-border bg-ds-inset px-3 " +
     "text-ds-sm text-ds-fg focus:border-ds-accent transition-colors duration-ds";
 
+  // The rail is the discoverable control; the select below stays as the
+  // accessible one and the only practical way to reach the fortieth league.
+  const rail = <LeagueChips leagues={leagues} value={league} onChange={onLeague} />;
+
   const competition = (
     <label className="block">
+      {/* The rail above carries the same value, so this stops reading as a
+          duplicate and starts reading as what it is: the way to reach any of
+          the leagues the rail has scrolled past. */}
       <span className="block text-ds-xs font-medium uppercase tracking-wide text-ds-subtle mb-1.5">
-        1 · Competition
+        All competitions
       </span>
       <select className={selectCls} value={league} onChange={(e) => onLeague(e.target.value)}>
         {leagues.map((l) => (
@@ -142,12 +150,13 @@ export function FixturePicker({
 
   return (
     <Card as="section">
+      {rail}
       <div className="grid gap-3 sm:grid-cols-2">
         {competition}
 
         <label className="block">
           <span className="block text-ds-xs font-medium uppercase tracking-wide text-ds-subtle mb-1.5">
-            2 · Team <span className="normal-case font-normal">(optional)</span>
+            Team <span className="normal-case font-normal">(optional)</span>
           </span>
           <select
             className={selectCls}
@@ -165,7 +174,7 @@ export function FixturePicker({
 
       <div className="mt-4 flex items-baseline justify-between gap-2">
         <span className="text-ds-xs font-medium uppercase tracking-wide text-ds-subtle">
-          3 · Upcoming fixture
+          Upcoming fixture
         </span>
         {list?.updated && (
           <span className="inline-flex items-center gap-1.5 text-ds-xs text-ds-subtle">
