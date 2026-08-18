@@ -25,7 +25,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -198,6 +198,78 @@ def refresh_upcoming_picks(n: int = 20) -> int:
     if skipped_undated:
         print(f"  ! skipped {skipped_undated} undated picks (no kickoff date — ungradable)")
     return written
+
+
+
+# ---------------------------------------------------------------------------
+# Void — the third outcome
+# ---------------------------------------------------------------------------
+#: How long after kickoff a pick with no result is considered unresolvable.
+#: football-data.co.uk publishes 3-4 days late, so anything inside a week is
+#: still normal waiting. Past that, the fixture was postponed, rescheduled or
+#: never played — the CFR Cluj v U. Cluj pick published for 10 Aug 2026 does
+#: not appear in the results feed on that date or any other.
+STALE_AFTER_DAYS = 10
+
+
+def void_unresolvable(days: int = STALE_AFTER_DAYS) -> dict:
+    """Settle picks that can never be graded, so they leave the pending queue.
+
+    Two cases, both of which used to sit at `correct IS NULL` forever:
+
+      1. The match has a score but the market cannot be judged from it — Draw
+         No Bet on a draw (stake returned), or a cards / half-time market in a
+         league whose feed carries neither.
+      2. The match date passed more than `days` ago and no result ever arrived,
+         because the fixture was not played when we said it would be.
+
+    Voided picks are excluded from the pending count AND from the track record.
+    They are not losses: recording a postponement as a loss would understate
+    the model, and recording it as a win would flatter it. It did not happen.
+    """
+    ensure_schema()
+    cutoff = (datetime.now(timezone.utc).date() - timedelta(days=days)).isoformat()
+    today = datetime.now(timezone.utc).date().isoformat()
+    voided = {"no_result": 0, "undecidable": 0}
+
+    with get_conn() as c:
+        ph = "%s" if IS_POSTGRES else "?"
+
+        # (1) Scored, but the label could not be decided from what we have.
+        rows = c.execute(
+            f"SELECT id, pick_label, actual_h, actual_a FROM picks_history "
+            f"WHERE correct IS NULL AND COALESCE(voided,0)=0 "
+            f"AND actual_h IS NOT NULL AND match_date < {ph} AND match_date != ''",
+            (today,),
+        ).fetchall()
+        for r in rows:
+            rid = r["id"] if hasattr(r, "keys") else r[0]
+            lbl = (r["pick_label"] if hasattr(r, "keys") else r[1]) or ""
+            h   = r["actual_h"] if hasattr(r, "keys") else r[2]
+            a   = r["actual_a"] if hasattr(r, "keys") else r[3]
+            reason = ("draw no bet — match drawn, stake returned"
+                      if lbl.upper().startswith("DNB") and h == a
+                      else f"no data to settle {lbl}")
+            c.execute(
+                f"UPDATE picks_history SET voided=1, void_reason={ph} WHERE id={ph}",
+                (reason, rid),
+            )
+            voided["undecidable"] += 1
+
+        # (2) Long past, still no result — the fixture was not played.
+        cur = c.execute(
+            f"UPDATE picks_history SET voided=1, void_reason={ph} "
+            f"WHERE correct IS NULL AND COALESCE(voided,0)=0 AND actual_h IS NULL "
+            f"AND match_date < {ph} AND match_date != ''",
+            ("fixture not played on the published date", cutoff),
+        )
+        voided["no_result"] = cur.rowcount if cur.rowcount and cur.rowcount > 0 else 0
+
+    total = voided["no_result"] + voided["undecidable"]
+    if total:
+        print(f"→ voided {total} unresolvable pick(s): "
+              f"{voided['undecidable']} undecidable, {voided['no_result']} never played")
+    return voided
 
 
 # ---------------------------------------------------------------------------

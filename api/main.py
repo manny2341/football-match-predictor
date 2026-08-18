@@ -1314,6 +1314,10 @@ def admin_refresh(
             except Exception as e:
                 result["graded_espn_error"] = str(e)
             result["backfilled"] = backfill_results()
+            # Only after BOTH sources have had a chance. Voiding before the
+            # CSV pass would settle picks that were about to grade fine.
+            from nigeria.refresh import void_unresolvable
+            result["voided"] = void_unresolvable()
         except Exception as e:
             result["errors"].append(f"backfill: {e}")
     if only in ("both", "upcoming"):

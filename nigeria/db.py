@@ -471,6 +471,14 @@ def ensure_schema() -> None:
             ("selection",    "TEXT"),
             ("book_odds",    "REAL"),
             ("reasons",      "TEXT"),
+            # A pick can end in three states, not two: won, lost, or never
+            # settled. Draw No Bet on a draw returns the stake. A fixture
+            # postponed after we published is never played. A cards market has
+            # no cards feed for that league. All three used to sit at
+            # `correct IS NULL` — indistinguishable from "kicked off an hour
+            # ago" — so they accumulated in the pending queue for ever.
+            ("voided",       "INTEGER"),
+            ("void_reason",  "TEXT"),
         ]
         if IS_POSTGRES:
             for col, ddl in pick_migrations:
@@ -998,7 +1006,8 @@ def pick_health() -> dict:
         return {
             "total":            one("SELECT COUNT(*) AS n FROM picks_history") or 0,
             "graded":           one("SELECT COUNT(*) AS n FROM picks_history WHERE correct IS NOT NULL") or 0,
-            "pending":          one(f"SELECT COUNT(*) AS n FROM picks_history WHERE correct IS NULL AND {valid}") or 0,
+            "pending":          one(f"SELECT COUNT(*) AS n FROM picks_history WHERE correct IS NULL AND COALESCE(voided,0)=0 AND {valid}") or 0,
+            "voided":           one("SELECT COUNT(*) AS n FROM picks_history WHERE COALESCE(voided,0)=1") or 0,
             # Of the pending rows, how many can never resolve. A Draw No Bet
             # on a draw is a push — stake returned, no outcome to record — and
             # a cards or half-time pick in a league whose feed carries neither
