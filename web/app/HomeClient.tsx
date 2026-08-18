@@ -103,12 +103,6 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
   // envelope degrades to "waitlist" whenever the API is cold, which is exactly
   // when a paying member would be shown the free tier's allowance.
   const tierState = useTier(signedIn ? user?.email : undefined);
-  // Only true once the tier has actually resolved. An unknown tier must not
-  // hide the upgrade path from someone who might need it — the failure that
-  // matters here is hiding pricing from a free user, not showing it once more
-  // to a subscriber.
-  const isPaidMember =
-    signedIn && ["silver", "gold", "diamond"].includes(tierState.tier ?? "");
 
   // Top of the funnel. Fires once per homepage load, carrying whether the
   // visitor arrived with a session — the denominator every later step is
@@ -797,11 +791,14 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
       </Reveal>
 
       {/* Tiers */}
-      {/* Hidden from paying subscribers. Selling Diamond to someone already on
-          Diamond is the same defect as offering an account to someone who has
-          one. Signed-in FREE users still see it — they are exactly who pricing
-          is for — and /pricing carries it for everyone regardless. */}
-      {!isPaidMember && (
+      {/* Hidden from everyone signed in, free tier included.
+      
+          A homepage sales section is for people deciding whether to sign up.
+          Once someone has an account, the right moment to raise price is when
+          they actually hit a limit — the predictor's paywall does that in
+          context — not a pitch they scroll past every visit. /pricing stays in
+          the nav and the More sheet for anyone who goes looking. */}
+      {!signedIn && (
       <Reveal>
         <section className="py-14 border-t border-outline-subtle">
           <div className="text-center max-w-2xl mx-auto">
