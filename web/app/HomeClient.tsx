@@ -82,7 +82,6 @@ import { TIERS as TIER_CATALOG } from "@/lib/tiers";
 import { GuideInlineCard } from "@/components/guide/GuideInlineCard";
 import { Predictor } from "@/components/predict/Predictor";
 import { TodaysPrediction } from "@/components/predict/TodaysPrediction";
-import { ProductHeader } from "@/components/predict/ProductHeader";
 import { FIRST_PICK_LABEL, SUPPORTED_LEAGUES, TRAINING_MATCHES, TRAINING_SPAN } from "@/lib/trackRecord";
 import { useSession } from "@/lib/useSession";
 import { useTier } from "@/lib/useTier";
@@ -107,6 +106,15 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
   // envelope degrades to "waitlist" whenever the API is cold, which is exactly
   // when a paying member would be shown the free tier's allowance.
   const tierState = useTier(signedIn ? user?.email : undefined);
+
+  // Top of the funnel. Fires once per homepage load, carrying whether the
+  // visitor arrived with a session — the denominator every later step is
+  // measured against. Moved here when the product-led header it used to live
+  // in was replaced by the original hero copy.
+  useEffect(() => {
+    void import("@vercel/analytics").then((m) => m.track("landing_view", { anonymous: !signedIn }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const tick = () => setDays(Math.max(0, Math.floor((LAUNCH - Date.now()) / 86_400_000)));
@@ -159,11 +167,166 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
           visitor can run a real prediction before scrolling, before reading,
           and before creating an account. Everything that used to be above it
           is either below it now or gone. */}
+      {/* The original hero copy, restored.
+      
+          The product-led header that briefly replaced it ("Today's AI football
+          predictions" plus a facts strip) said what the page was but not what
+          BankerAI is, and this text does both — headline, the three claims the
+          record actually supports, and the coverage numbers. The predictions
+          still sit directly beneath it rather than a screen further down, so
+          the page stays product-led without leading with a form. */}
+      <section className="py-10 md:py-14">
+        {/* hero-glow sits on this column, not the section, so the ambient light
+            stays behind the headline and never reaches the pick card. */}
+        <div className="hero-glow max-w-3xl">
+          {/* Entrance is applied to the supporting elements only — never to the
+              h1 below. The headline is this page's LCP element, and starting
+              it at opacity 0 delays Largest Contentful Paint by exactly the
+              animation duration on the one screen where load speed converts.
+              The pill and the CTAs arriving around a headline that is already
+              there reads as composed; the reverse reads as slow. */}
+          <div className="motion-rise flex items-center gap-2 text-ds-xs font-medium text-ds-subtle">
+            <span className="w-1.5 h-1.5 rounded-ds-full bg-ds-accent" aria-hidden="true" />
+            {signedIn ? `Live · ${leagueCount} leagues · updated every matchday` : "Live · free tier open · no card required"}
+          </div>
+          {/* Two weights, one colour. The second line was a green gradient
+              fill — the clearest "AI landing page" tell on the whole screen,
+              and it made the sentence harder to read, not easier. */}
+          {/* Serif headline — the one idea taken from the DreamMotion reference.
+              Weight 400 with tight negative tracking and a 1.0 line-height is
+              what reads as editorial; the two-tone second line was already
+              here and the reference independently does the same thing.
+              Scoped to this headline: every token, radius and shadow is
+              unchanged, and Space Grotesk stays the display face elsewhere. */}
+          <h1 className="mt-4 font-serif text-[46px] md:text-[64px] font-normal leading-[1.02] tracking-[-0.02em] text-ds-fg">
+            Smarter football predictions.
+            <br />
+            <span className="text-ds-muted">Backed by data, not guesswork.</span>
+          </h1>
+          <p className="mt-5 text-ink-secondary text-body-lg leading-relaxed max-w-xl">
+            AI picks across {leagueCount} leagues, each with the model&apos;s own fair
+            odds and explained in plain English. Every prediction is published
+            <b className="text-ink-primary"> before</b> kickoff — nothing gets
+            cherry-picked after the fact.
+          </p>
+
+          {/* Trust bullets — biggest competitive advantage, above the fold.
+              Tightened to 3 punchy ones; the 'no deleted history' one was
+              a restatement of 'public track record'. */}
+          <ul className="mt-6 grid gap-2 max-w-md">
+            <TrustCheck>Every prediction published <b>before</b> kickoff</TrustCheck>
+            <TrustCheck>Full public track record — wins <em>and</em> losses shown</TrustCheck>
+            <TrustCheck>Model fair odds on every pick — in plain English</TrustCheck>
+          </ul>
+
+          {/* One band, not four tiles in four colours.
+              Prediction accuracy sat first and rendered "—" whenever no picks
+              had settled, so the most prominent number on the page was
+              routinely blank. Volume figures are stable and honest, so they
+              lead; accuracy lives on /track-record where it carries its
+              sample size. */}
+          {/* Every figure here is read from its source, not typed in. The
+              hardcoded set drifted: "142k" understated a training set that had
+              grown to 143,411, and "free picks a day · 3" was shown to signed-in
+              subscribers who are entitled to more — a paying member was being
+              quoted the free tier's allowance on their own home page. */}
+          <dl className="mt-8 max-w-xl grid grid-cols-3 divide-x divide-ds-border border-y border-ds-border">
+            {[
+              { v: String(leagueCount), l: "leagues covered" },
+              { v: `${Math.round(TRAINING_MATCHES / 1000)}k`, l: "matches analysed" },
+              // Signed out, "free picks a day · 3" is a true statement about the
+              // free plan. Signed in it is a statement about *you*, so it must
+              // never be answered from a default: a member on Gold or Diamond
+              // reading "3" on their own home page is the thing being fixed.
+              // While the lookup is in flight or has failed we show "—" rather
+              // than the cheapest number — unknown is honest, wrong is not.
+              signedIn
+                ? { v: tierState.limit != null ? String(tierState.limit) : "—",
+                    l: "your picks a day" }
+                : { v: "3", l: "free picks a day" },
+            ].map((s_) => (
+              <div key={s_.l} className="px-4 py-4 first:pl-0">
+                <dt className="text-ds-xs text-ds-subtle">{s_.l}</dt>
+                <dd className="mt-0.5 font-display text-ds-xl font-bold tabular-nums text-ds-fg">
+                  {s_.v}
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          {/* Dual CTA */}
+          <div className="motion-rise mt-8 flex flex-wrap items-center gap-3"
+               style={{ animationDelay: "calc(var(--motion-stagger) * 2)" }}>
+            <Link
+              href="/picks"
+              className="inline-flex items-center gap-2 bg-ds-accent text-ds-accent-fg px-5 min-h-[48px] rounded-ds-md text-ds-sm font-semibold shadow-ds-glow hover:brightness-[1.08] active:brightness-95 transition-[filter] duration-ds"
+            >
+              <Target size={16} strokeWidth={2} aria-hidden="true" /> See today's picks
+              <span aria-hidden="true">→</span>
+            </Link>
+            {/* Secondary CTA depends on who's reading. While the session is
+                still restoring we render a same-size placeholder rather than
+                guess — guessing is what showed a paying customer a signup
+                prompt, and it also keeps the row from reflowing. */}
+            {sessionLoading ? (
+              <div
+                className="h-[48px] w-[188px] rounded-ds-md border border-ds-border bg-ds-hover/50 animate-pulse"
+                aria-hidden="true"
+              />
+            ) : signedIn ? (
+              <Link
+                href="/accumulator"
+                className="inline-flex flex-col items-start justify-center gap-0 border border-ds-border-strong px-5 min-h-[48px] rounded-ds-md hover:border-ds-accent hover:bg-ds-hover transition-colors duration-ds"
+              >
+                <span className="text-ds-sm font-semibold text-ds-fg">Build an accumulator</span>
+                <span className="text-ds-xs text-ds-subtle leading-tight">
+                  Safe, balanced or go big
+                </span>
+              </Link>
+            ) : (
+              <Link
+                href="/login"
+                className="inline-flex flex-col items-start justify-center gap-0 border border-ds-border-strong px-5 min-h-[48px] rounded-ds-md hover:border-ds-accent hover:bg-ds-hover transition-colors duration-ds"
+              >
+                <span className="text-ds-sm font-semibold text-ds-fg">Start free</span>
+                <span className="text-ds-xs text-ds-subtle leading-tight">No card required</span>
+              </Link>
+            )}
+          </div>
+
+          {/* Social proof.
+              Five gold stars used to sit here. There is no rating behind them —
+              no review platform, no score — so they implied a 5-star average we
+              have never collected. Removed rather than restyled; the same
+              judgement as every other unearned claim on this site. (They were
+              also stacking vertically, because lucide SVGs render display:block.) */}
+          {/* Both claims that stood here were false. "100K+ predictions
+              analysed since 2024" counted training matches as predictions and
+              backdated them two years — the first pick was published on
+              FIRST_PICK_DATE. "Growing community of Naija football fans"
+              described a user base that does not exist yet. Replaced with the
+              two facts that are actually checkable: the size of the training
+              set (recount: scripts/count_training_matches.py) and the date the
+              live record opens, linked to the page that proves it. */}
+          <div className="motion-rise mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-ds-xs text-ds-subtle"
+               style={{ animationDelay: "calc(var(--motion-stagger) * 3)" }}>
+            <span>
+              Trained on {TRAINING_MATCHES.toLocaleString()} matches, {TRAINING_SPAN}
+            </span>
+            <span className="opacity-40" aria-hidden="true">·</span>
+            <span>
+              Publishing picks since {FIRST_PICK_LABEL} —{" "}
+              <Link href="/track-record" className="underline underline-offset-2 hover:text-ds-fg">
+                every result on the record
+              </Link>
+            </span>
+          </div>
+        </div>
+      </section>
       <section className="pt-6 md:pt-10 pb-4">
         {/* A real published prediction first, then the tool to make your own.
             Seeing beats being told, and a pick that already exists costs the
             visitor none of their two anonymous predictions. */}
-        <ProductHeader seedCount={seedCount} />
         {/* Stacked at every width.
         
             A two-column grid put these side by side on desktop and broke
