@@ -224,7 +224,17 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8 space-y-5">
+    <div
+      className={
+        compact
+          // Embedded in the homepage, which already applies max-w-6xl and its
+          // own padding. Keeping max-w-3xl here put a 768px column inside a
+          // 1152px page — fine on a phone, a narrow strip stranded in the
+          // middle of a desktop window.
+          ? "space-y-5"
+          : "max-w-3xl mx-auto px-4 py-8 space-y-5"
+      }
+    >
       {/* The chosen fixture stays pinned while everything below is read or
           re-run, so the user can never lose track of which match this is. */}
       {fixture && (
@@ -236,7 +246,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
         />
       )}
 
-      <header>
+      <header className={compact ? "sr-only" : undefined}>
         <h1 className="text-ds-xl font-bold text-ds-fg">Match predictor</h1>
         <p className="mt-1 text-ds-sm text-ds-muted">
           {isScheduleless

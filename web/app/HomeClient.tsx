@@ -164,8 +164,17 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
             Seeing beats being told, and a pick that already exists costs the
             visitor none of their two anonymous predictions. */}
         <ProductHeader seedCount={seedCount} />
-        <TodaysPrediction seed={seedPick} />
-        <Predictor compact />
+        {/* Desktop gets both halves of the product at once: what the model
+            already published on the left, the tool to ask it something on the
+            right. A single centred column left the predictor stranded in the
+            middle of a 1152px page. Below lg they stack, which is the mobile
+            order the brief asks for — see a prediction, then make one. */}
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8 lg:items-start">
+          <TodaysPrediction seed={seedPick} />
+          <div className="lg:sticky lg:top-24">
+            <Predictor compact />
+          </div>
+        </div>
       </section>
 
       {/* Onboarding sits in the flow, between the hero and the next section.
