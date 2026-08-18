@@ -1,0 +1,515 @@
+<title>BankerAI Phase 2</title>
+<style>
+  /* ---- tokens: light is the base, both dark states redefine only these ---- */
+  :root {
+    --ground:   #FFFFFF;
+    --surface:  #F3F6F4;   /* neutral biased green, to sit with the accent */
+    --sunk:     #E8EDEA;
+    --line:     #D6DEDA;
+    --line-soft:#E4EAE7;
+    --ink:      #0E1116;
+    --muted:    #55616B;
+    --faint:    #7C8891;
+    --accent:   #00713F;   /* deep green — readable on white */
+    --accent-lo:#E3F1EA;
+    --warn:     #8A6300;
+    --warn-lo:  #FBF1DA;
+    --bad:      #A81E27;
+    --bad-lo:   #FBE9EA;
+    --shadow:   0 1px 2px rgba(14,17,22,.05), 0 8px 24px -16px rgba(14,17,22,.25);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:   #0E1116;
+      --surface:  #171C23;
+      --sunk:     #12161C;
+      --line:     #2A313B;
+      --line-soft:#20262E;
+      --ink:      #F2F4F7;
+      --muted:    #A3ADB7;
+      --faint:    #7D8892;
+      --accent:   #2FCC7F;
+      --accent-lo:#11291E;
+      --warn:     #F0C34A;
+      --warn-lo:  #2A2312;
+      --bad:      #EE5A60;
+      --bad-lo:   #2B1618;
+      --shadow:   0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.8);
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground:   #0E1116;
+    --surface:  #171C23;
+    --sunk:     #12161C;
+    --line:     #2A313B;
+    --line-soft:#20262E;
+    --ink:      #F2F4F7;
+    --muted:    #A3ADB7;
+    --faint:    #7D8892;
+    --accent:   #2FCC7F;
+    --accent-lo:#11291E;
+    --warn:     #F0C34A;
+    --warn-lo:  #2A2312;
+    --bad:      #EE5A60;
+    --bad-lo:   #2B1618;
+    --shadow:   0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.8);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+    font-size: 16.5px;
+    line-height: 1.65;
+    margin: 0;
+    padding: 0 24px 96px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 940px; margin: 0 auto; }
+  .measure { max-width: 68ch; }
+
+  h1, h2, h3, .display {
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    font-weight: 600;
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+
+  /* ---- masthead ---- */
+  header.mast { padding: 72px 0 40px; border-bottom: 1px solid var(--line); }
+  .eyebrow {
+    font-size: 11.5px; font-weight: 700; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 14px;
+  }
+  h1 { font-size: clamp(38px, 6vw, 56px); line-height: 1.06; margin: 0 0 18px; }
+  .standfirst { font-size: 19px; line-height: 1.55; color: var(--muted); margin: 0; max-width: 60ch; }
+  .meta {
+    margin-top: 28px; display: flex; flex-wrap: wrap; gap: 8px 22px;
+    font-size: 13px; color: var(--faint);
+    font-variant-numeric: tabular-nums;
+  }
+  .meta b { color: var(--muted); font-weight: 600; }
+
+  /* ---- sections ---- */
+  section { padding: 52px 0; border-bottom: 1px solid var(--line-soft); }
+  section:last-of-type { border-bottom: 0; }
+  h2 { font-size: 27px; line-height: 1.2; margin: 0 0 8px; }
+  h2 + .sub { color: var(--muted); margin: 0 0 28px; max-width: 62ch; }
+  h3 { font-size: 18px; margin: 32px 0 10px; }
+  p { margin: 0 0 16px; }
+  strong { font-weight: 650; color: var(--ink); }
+
+  /* ---- the finding: the one place the page raises its voice ---- */
+  .finding {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 14px; padding: 30px; box-shadow: var(--shadow);
+  }
+  .sums {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 2px; background: var(--line); border: 1px solid var(--line);
+    border-radius: 10px; overflow: hidden; margin: 0 0 26px;
+  }
+  .sum { background: var(--surface); padding: 18px 20px; }
+  .sum .k { font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+  .sum .v {
+    font-family: "Iowan Old Style", Palatino, Georgia, serif;
+    font-size: 30px; line-height: 1.1; margin-top: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .sum .n { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  .v.good { color: var(--accent); }
+  .v.warn { color: var(--warn); }
+  .v.bad  { color: var(--bad); }
+
+  /* ---- workstreams ---- */
+  .stream {
+    display: grid; grid-template-columns: 92px 1fr; gap: 26px;
+    padding: 30px 0; border-top: 1px solid var(--line-soft);
+  }
+  .stream:first-of-type { border-top: 0; }
+  .prio { padding-top: 3px; }
+  .prio .tag {
+    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .1em;
+    padding: 4px 9px; border-radius: 5px; text-transform: uppercase;
+    background: var(--accent-lo); color: var(--accent); border: 1px solid transparent;
+  }
+  .prio .when { display: block; margin-top: 9px; font-size: 12px; color: var(--faint); }
+  .stream h3 { margin: 0 0 6px; font-size: 20px; }
+  .why { color: var(--muted); margin: 0 0 18px; }
+
+  ol.tasks, ul.plain { margin: 0; padding: 0; list-style: none; }
+  ol.tasks li {
+    display: grid; grid-template-columns: 22px 1fr; gap: 12px;
+    padding: 11px 0; border-top: 1px dashed var(--line-soft);
+    font-size: 15.5px;
+  }
+  ol.tasks li:first-child { border-top: 0; }
+  ol.tasks .box {
+    width: 15px; height: 15px; margin-top: 4px; border-radius: 4px;
+    border: 1.5px solid var(--line); background: var(--ground);
+  }
+  ol.tasks .t b { font-weight: 620; }
+  ol.tasks .t span { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }
+
+  /* ---- tables ---- */
+  .scroll { overflow-x: auto; margin: 22px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; min-width: 460px; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line-soft); }
+  th {
+    font-size: 11.5px; letter-spacing: .09em; text-transform: uppercase;
+    color: var(--faint); font-weight: 700; border-bottom: 1px solid var(--line);
+  }
+  td.num { font-variant-numeric: tabular-nums; }
+  tbody tr:last-child td { border-bottom: 0; }
+
+  code, .mono {
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+    font-size: .88em; background: var(--sunk); padding: 2px 6px; border-radius: 4px;
+    border: 1px solid var(--line-soft);
+  }
+
+  .callout {
+    border-left: 3px solid var(--warn); background: var(--warn-lo);
+    padding: 16px 20px; border-radius: 0 8px 8px 0; margin: 22px 0;
+    font-size: 15.5px;
+  }
+  .callout.stop { border-left-color: var(--bad); background: var(--bad-lo); }
+  .callout p:last-child { margin-bottom: 0; }
+
+  .pill {
+    display: inline-block; font-size: 11.5px; font-weight: 650; padding: 2px 8px;
+    border-radius: 20px; background: var(--sunk); color: var(--muted);
+    border: 1px solid var(--line-soft);
+  }
+
+  footer { padding: 44px 0 0; color: var(--faint); font-size: 13.5px; }
+
+  @media (max-width: 620px) {
+    body { padding: 0 18px 72px; font-size: 16px; }
+    .stream { grid-template-columns: 1fr; gap: 12px; }
+    .finding { padding: 22px; }
+  }
+</style>
+
+<div class="wrap">
+
+<header class="mast">
+  <p class="eyebrow">Project plan · Phase 2</p>
+  <h1>BankerAI Phase 2</h1>
+  <p class="standfirst">
+    Phase 1 built a product that works. Phase 2 has to prove it is worth paying for —
+    starting with the one claim the platform cannot currently support.
+  </p>
+  <div class="meta">
+    <span><b>Prepared</b> 18 August 2026</span>
+    <span><b>Operator</b> 999 E.EMPIRE LIMITED · RC 7102897</span>
+    <span><b>Live</b> bankerai.ng</span>
+  </div>
+</header>
+
+<section>
+  <h2>Where the project stands</h2>
+  <p class="sub">Measured from production today, not from the roadmap.</p>
+
+  <div class="sums">
+    <div class="sum"><div class="k">Registered users</div><div class="v">17</div><div class="n">7 in the last four days</div></div>
+    <div class="sum"><div class="k">Paying customers</div><div class="v warn">1</div><div class="n">₦3,500 Gold, since today</div></div>
+    <div class="sum"><div class="k">Monthly revenue</div><div class="v warn">₦3,500</div><div class="n">≈ $2.30</div></div>
+    <div class="sum"><div class="k">Settled picks</div><div class="v">274</div><div class="n">of 409 published</div></div>
+    <div class="sum"><div class="k">Picks with a real price</div><div class="v bad">1</div><div class="n">of 409</div></div>
+    <div class="sum"><div class="k">Mobile experience</div><div class="v good">97</div><div class="n">Vercel RES, up from 72</div></div>
+  </div>
+
+  <div class="measure">
+    <p>
+      The platform itself is in good shape. Payments are live and verified end to end, the
+      company is registered and published, the domain and auth are consolidated on
+      <code>bankerai.ng</code>, mobile performance is strong, and the grading queue now settles
+      or voids itself without intervention.
+    </p>
+    <p>
+      What is missing is not features. It is <strong>evidence that the product makes anyone
+      money</strong>, and <strong>anyone paying for it</strong>. Six of the nine non-free accounts
+      are comped or on a seven-day taper; the tenth — the Gold subscription that arrived this
+      morning — is the first genuine sale in the platform's history.
+    </p>
+  </div>
+</section>
+
+<section>
+  <h2>The finding that shapes this phase</h2>
+  <p class="sub">One calculation determines what Phase 2 has to be about.</p>
+
+  <div class="finding">
+    <div class="sums" style="margin-bottom:22px">
+      <div class="sum"><div class="k">Hit rate</div><div class="v good">79.9%</div><div class="n">219 of 274 settled</div></div>
+      <div class="sum"><div class="k">Average model odds</div><div class="v">1.27</div><div class="n">range 1.08 – 2.35</div></div>
+      <div class="sum"><div class="k">Break-even needed</div><div class="v warn">78.8%</div><div class="n">at those odds</div></div>
+      <div class="sum"><div class="k">Margin</div><div class="v bad">+1.1pp</div><div class="n">before bookmaker vig</div></div>
+    </div>
+    <div class="measure">
+      <p>
+        A 79.9% hit rate looks excellent, and read alone it is the most flattering number on the
+        platform. But the model picks heavy favourites — average fair odds of <strong>1.27</strong>
+        — and at 1.27 you must win <strong>78.8%</strong> of the time simply to break even.
+      </p>
+      <p>
+        So the measured edge is <strong>1.1 percentage points</strong>, and that is against the
+        model's <em>own</em> fair odds. A real bookmaker prices with a margin of roughly 5–8%,
+        meaning the price actually available is worse than fair. At real prices, this record is
+        most likely <strong>break-even at best and negative at worst</strong>.
+      </p>
+      <p style="margin-bottom:0">
+        And it cannot currently be checked: <strong>1 of 409 published picks carries a bookmaker
+        price</strong>. The <code>edge_vs_book</code> column is populated on 52 rows, but with
+        almost no book prices behind it those numbers are computed against nothing real.
+      </p>
+    </div>
+  </div>
+
+  <div class="callout stop">
+    <p><strong>This is the phase's central constraint.</strong> Until picks are stored with the
+    price they were struck at, no honest statement about profitability is possible — not on the
+    Track Record page, not in the Instagram campaign, not to a subscriber asking whether this
+    works. Every other objective is downstream of it.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Objectives</h2>
+  <p class="sub">Four, in dependency order. Each is written so it can be judged true or false.</p>
+
+  <div class="scroll">
+  <table>
+    <thead>
+      <tr><th>#</th><th>Objective</th><th>Judged by</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="num">1</td>
+        <td><strong>Make performance measurable in money</strong></td>
+        <td>Every new pick stored with the bookmaker price available when it was published; Track Record reports realised return, not modelled</td>
+      </tr>
+      <tr>
+        <td class="num">2</td>
+        <td><strong>Turn visitors into subscribers</strong></td>
+        <td>Campaign run; paying customers into double figures; a measured signup→paid conversion rate that exists at all</td>
+      </tr>
+      <tr>
+        <td class="num">3</td>
+        <td><strong>Make the money path trustworthy</strong></td>
+        <td>No billing defect reaches a customer; every payment surface covered by a check that fails loudly</td>
+      </tr>
+      <tr>
+        <td class="num">4</td>
+        <td><strong>Reduce single-operator dependence</strong></td>
+        <td>Routine operations need no <code>curl</code>; failures alert rather than wait to be noticed</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section>
+  <h2>Workstreams</h2>
+  <p class="sub">
+    Priorities are dependency-ordered, not difficulty-ordered. P1 gates the honesty of
+    everything else, so it goes first even though P2 is the one that earns money.
+  </p>
+
+  <div class="stream">
+    <div class="prio">
+      <span class="tag">P1</span>
+      <span class="when">Weeks 1–3</span>
+    </div>
+    <div>
+      <h3>Price the picks</h3>
+      <p class="why">
+        Without prices there is no ROI, no verifiable value claim, and no way to tell whether the
+        model is worth a subscription. This unblocks objectives 1 and 2 both.
+      </p>
+      <ol class="tasks">
+        <li><span class="box"></span><span class="t"><b>Choose and wire an odds provider.</b><span>The Odds API was already selected on a free tier. Confirm coverage across the 35 leagues before committing — several lower-division leagues will not be covered.</span></span></li>
+        <li><span class="box"></span><span class="t"><b>Capture the price at publication, not at grading.</b><span>The price that matters is the one available when the pick went out. Store it on the row at commit time, alongside the timestamp it was read.</span></span></li>
+        <li><span class="box"></span><span class="t"><b>Recompute edge against real prices.</b><span>Retire or recompute the 52 rows whose <code>edge_vs_book</code> was derived without a book price.</span></span></li>
+        <li><span class="box"></span><span class="t"><b>Report realised return on Track Record.</b><span>Replace modelled ROI with money return, sample size beside every figure, negative shown as negative.</span></span></li>
+        <li><span class="box"></span><span class="t"><b>Re-examine selection once prices exist.</b><span>If a 79.9% hit rate at 1.27 proves unprofitable at market prices, the model should be selecting differently — longer odds, or fewer picks with real edge.</span></span></li>
+      </ol>
+      <div class="callout">
+        <p>Expect this to be uncomfortable. The most likely outcome is that realised return is
+        near zero or negative, which is precisely why it must be measured before it is marketed.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="stream">
+    <div class="prio">
+      <span class="tag">P2</span>
+      <span class="when">Weeks 2–6</span>
+    </div>
+    <div>
+      <h3>Earn the first hundred customers</h3>
+      <p class="why">
+        One paying customer is not a business, and it is not yet evidence that anyone will pay.
+        The funnel has never been tested with real volume.
+      </p>
+      <ol class="tasks">
+        <li><span class="box"></span><span class="t"><b>Run the five-day Instagram campaign.</b><span>Written and ready in <code>marketing/instagram-launch/</code>. Day 4 leads on the published-before-kickoff record, which is the genuinely differentiated claim.</span></span></li>
+        <li><span class="box"></span><span class="t"><b>Instrument the funnel.</b><span>Signup → first pick viewed → first prediction run → subscribe. Nothing currently measures where people stop.</span></span></li>
+        <li><span class="box"></span><span class="t"><b>Fix the free-tier experience.</b><span>Three daily picks can currently land on one fixture. One pick per fixture makes the free tier read as three reasons to return.</span></span></li>
+        <li><span class="box"></span><span class="t"><b>Close the confirmation gap.</b><span>Some Supabase accounts request a sign-in code and never enter it. Measure the rate, check deliverability, and add a resend path.</span></span></li>
+        <li><span class="box"></span><span class="t"><b>Pin the community rules.</b><span>The WhatsApp community is now linked from every page. Guaranteed-win talk inside it attaches to the brand.</span></span></li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="stream">
+    <div class="prio">
+      <span class="tag">P3</span>
+      <span class="when">Weeks 1–4, alongside</span>
+    </div>
+    <div>
+      <h3>Harden everything money touches</h3>
+      <p class="why">
+        Four billing defects surfaced in a single day, three of them found by customers rather
+        than by monitoring. At 17 users that is survivable; at 500 it is not.
+      </p>
+      <ol class="tasks">
+        <li><span class="box"></span><span class="t"><b>Reconcile Paystack against the database daily.</b><span>Every active subscription should map to a user at the right tier with a future expiry, and every paid account back to a real transaction. Disagreement alerts.</span></span></li>
+        <li><span class="box"></span><span class="t"><b>Alert on failure instead of waiting to be told.</b><span>Refresh failures, zero-write runs, health-check warnings and 5xx spikes should reach WhatsApp or email the day they happen.</span></span></li>
+        <li><span class="box"></span><span class="t"><b>Add a second payment route.</b><span>Monnify as a fallback. Paystack is currently a single point of failure for all revenue.</span></span></li>
+        <li><span class="box"></span><span class="t"><b>Correct the Paystack plan descriptions.</b><span>The Diamond plan still advertises "25 daily model predictions" on the checkout page. It is 40, and that text sits outside this codebase.</span></span></li>
+        <li><span class="box"></span><span class="t"><b>Write down the rule the defects share.</b><span>Ten separate bugs this phase had one shape: an unknown state resolving to the answer that costs the user or the business something. It belongs in <code>CONVENTIONS.md</code>.</span></span></li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="stream">
+    <div class="prio">
+      <span class="tag">P4</span>
+      <span class="when">Weeks 4–8</span>
+    </div>
+    <div>
+      <h3>Make it run without you</h3>
+      <p class="why">
+        Grants, tier fixes, refreshes and investigations all currently run through hand-typed
+        admin commands carrying a token that unlocks every account.
+      </p>
+      <ol class="tasks">
+        <li><span class="box"></span><span class="t"><b>Build a real admin screen.</b><span>User lookup, tier grant, subscription state, pick health — replacing the <code>curl</code> commands and keeping the token out of shell history.</span></span></li>
+        <li><span class="box"></span><span class="t"><b>Detect auth-to-database drift.</b><span>Needs <code>SUPABASE_SERVICE_ROLE_KEY</code>. A confirmed Supabase user with no <code>users</code> row is the failure that once swallowed a real payment.</span></span></li>
+        <li><span class="box"></span><span class="t"><b>Improve grading coverage.</b><span>Five leagues — POL, ROU, SC2, SC3, FIN — have no ESPN feed and always wait on football-data's 3–4 day lag.</span></span></li>
+        <li><span class="box"></span><span class="t"><b>Rotate the admin token and stop pasting it.</b><span>It has been typed into terminals repeatedly and unlocks every account's tier.</span></span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Sequencing</h2>
+  <p class="sub">What has to be true before the next thing starts.</p>
+
+  <div class="scroll">
+  <table>
+    <thead>
+      <tr><th>Weeks</th><th>Focus</th><th>Gate to clear</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="num">1–2</td><td>Odds provider wired; prices captured on new picks</td><td>New picks store a real book price</td></tr>
+      <tr><td class="num">2–3</td><td>Realised return on Track Record; free-tier fix; funnel instrumented</td><td>A defensible profitability statement exists — whatever it says</td></tr>
+      <tr><td class="num">3–4</td><td>Campaign runs</td><td>Nothing on the site claims more than the record supports</td></tr>
+      <tr><td class="num">4–6</td><td>Conversion work driven by funnel data</td><td>Enough traffic to see where people stop</td></tr>
+      <tr><td class="num">4–8</td><td>Admin tooling, reconciliation, second PSP</td><td>Revenue large enough that outages cost real money</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="callout">
+    <p><strong>The campaign waits for the odds work.</strong> Spending on ads that drive people
+    to a Track Record page whose central number cannot be defended is the one sequencing mistake
+    that would be expensive to undo — in refunds, in reputation, and with Meta's reviewers.</p>
+  </div>
+</section>
+
+<section>
+  <h2>How Phase 2 will be judged</h2>
+  <p class="sub">Set now, so success is not defined after the fact.</p>
+
+  <div class="scroll">
+  <table>
+    <thead>
+      <tr><th>Measure</th><th>Today</th><th>Target</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Picks stored with a real bookmaker price</td><td class="num">1 of 409</td><td class="num">100% of new picks</td></tr>
+      <tr><td>Realised return published</td><td>none — modelled only</td><td>published with sample size</td></tr>
+      <tr><td>Paying customers</td><td class="num">1</td><td class="num">25</td></tr>
+      <tr><td>Monthly recurring revenue</td><td class="num">₦3,500</td><td class="num">₦75,000</td></tr>
+      <tr><td>Signup → paid conversion</td><td>unmeasured</td><td>measured, with a baseline</td></tr>
+      <tr><td>Billing defects reaching a customer</td><td class="num">3 in one day</td><td class="num">0</td></tr>
+      <tr><td>Failures found by monitoring, not customers</td><td class="num">0 of 3</td><td>majority</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p class="measure">
+    The revenue target is deliberately modest. Twenty-five paying customers at the current mix is
+    roughly ₦75,000 a month — not a business yet, but the first evidence that people who are not
+    friends will pay, which is the question Phase 2 exists to answer.
+  </p>
+</section>
+
+<section>
+  <h2>Risks</h2>
+
+  <h3>The record may not survive contact with real prices</h3>
+  <p class="measure">
+    The most likely finding of P1 is that realised return is negative. That is a product problem,
+    not a reporting one, and the response is to change what the model selects — not to change how
+    it is described. <span class="pill">highest impact</span>
+  </p>
+
+  <h3>Data licensing</h3>
+  <p class="measure">
+    Fixtures come from ESPN's undocumented API, already accepted as a known risk. Adding a paid
+    odds provider brings its own redistribution terms — read them <em>before</em> building, and
+    treat "cannot verify" as "not permitted".
+  </p>
+
+  <h3>Payment and compliance exposure</h3>
+  <p class="measure">
+    Paystack is a single point of failure for all revenue, and the platform operates in a
+    category its processors watch closely. Every public claim should stay inside what the record
+    supports, which is also why P1 precedes P2.
+  </p>
+
+  <h3>Single operator</h3>
+  <p class="measure">
+    One person holds every credential and performs every manual operation. P4 reduces the
+    day-to-day exposure; it does not remove the concentration.
+  </p>
+</section>
+
+<section>
+  <h2>Explicitly out of scope</h2>
+  <p class="sub">Recorded so they are decisions rather than omissions.</p>
+  <ul class="plain measure">
+    <li style="padding:9px 0;border-bottom:1px solid var(--line-soft)"><strong>Native mobile apps.</strong> The PWA covers the need; app-store distribution adds review risk in a sensitive category.</li>
+    <li style="padding:9px 0;border-bottom:1px solid var(--line-soft)"><strong>New leagues.</strong> 35 is already more than the results feeds comfortably cover. Coverage depth beats breadth.</li>
+    <li style="padding:9px 0;border-bottom:1px solid var(--line-soft)"><strong>New AI features.</strong> Coach and the Guide are sufficient. Neither is why anyone would subscribe.</li>
+    <li style="padding:9px 0"><strong>Live in-play predictions.</strong> A different data pipeline and a different product. Not before the pre-match one is proven.</li>
+  </ul>
+</section>
+
+<footer>
+  <p>
+    Figures measured from production on 18 August 2026: 17 users, 409 published picks, 274
+    settled, 219 correct, average model fair odds 1.27, one bookmaker price on record.
+    Hit rate and break-even computed from settled picks only; voided picks excluded from both.
+  </p>
+</footer>
+
+</div>
