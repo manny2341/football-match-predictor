@@ -2,10 +2,7 @@
 
 // `Home` is not imported: this file already exports a component named Home.
 // Lucide's house glyph is aliased instead.
-import { Activity, Banknote, BarChart3, Bitcoin, BookOpen, Brain, Check, CheckCircle2, ClipboardList,
-         CreditCard, Goal, Hand, History, House as HouseIcon, Lock, MessageCircle,
-         Rocket, Scale, Search, Settings, Star, Stethoscope, Target, Ticket,
-         TrendingUp, Trophy, Undo2, Wallet, X, type LucideIcon } from "lucide-react";
+import { Activity, Banknote, BarChart3, Bitcoin, BookOpen, Bot, Brain, Check, CheckCircle2, ClipboardList, CreditCard, Goal, Hand, History, House as HouseIcon, Lock, MessageCircle, Rocket, Scale, Search, Settings, Star, Stethoscope, Target, Ticket, TrendingUp, Trophy, Undo2, Wallet, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, type Pick } from "@/lib/api";
 import { AnimatedCount } from "@/components/AnimatedCount";
@@ -175,10 +172,14 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
           record actually supports, and the coverage numbers. The predictions
           still sit directly beneath it rather than a screen further down, so
           the page stays product-led without leading with a form. */}
-      <section className="py-10 md:py-14">
+      <section className="py-10 md:py-14 grid gap-8 md:gap-10 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:items-start">
+        {/* minmax(0,…) on BOTH tracks, not just one. Grid children default to
+            min-width:auto, so a card that will not shrink overflows its column
+            — which is exactly how the last attempt at this clipped "Fair 1.10"
+            off the right edge of a phone. */}
         {/* hero-glow sits on this column, not the section, so the ambient light
             stays behind the headline and never reaches the pick card. */}
-        <div className="hero-glow max-w-3xl">
+        <div className="hero-glow min-w-0">
           {/* Entrance is applied to the supporting elements only — never to the
               h1 below. The headline is this page's LCP element, and starting
               it at opacity 0 delays Largest Contentful Paint by exactly the
@@ -257,11 +258,16 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
           {/* Dual CTA */}
           <div className="motion-rise mt-8 flex flex-wrap items-center gap-3"
                style={{ animationDelay: "calc(var(--motion-stagger) * 2)" }}>
+            {/* Ask the Coach, in the primary slot "See today's picks" used to
+                hold. The card in the next column already routes to /picks and
+                the tab bar carries it too, so that button was the third link to
+                one page on a single screen. Coach is the feature with no other
+                entry point above the fold. */}
             <Link
-              href="/picks"
+              href="/coach"
               className="inline-flex items-center gap-2 bg-ds-accent text-ds-accent-fg px-5 min-h-[48px] rounded-ds-md text-ds-sm font-semibold shadow-ds-glow hover:brightness-[1.08] active:brightness-95 transition-[filter] duration-ds"
             >
-              <Target size={16} strokeWidth={2} aria-hidden="true" /> See today's picks
+              <Bot size={16} strokeWidth={2} aria-hidden="true" /> Ask the Coach
               <span aria-hidden="true">→</span>
             </Link>
             {/* Secondary CTA depends on who's reading. While the session is
@@ -284,12 +290,16 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
                 </span>
               </Link>
             ) : (
+              /* Was "Start free", which the nav button now carries at every
+                 width. Both hero actions are the product itself instead. */
               <Link
-                href="/login"
+                href="/accumulator"
                 className="inline-flex flex-col items-start justify-center gap-0 border border-ds-border-strong px-5 min-h-[48px] rounded-ds-md hover:border-ds-accent hover:bg-ds-hover transition-colors duration-ds"
               >
-                <span className="text-ds-sm font-semibold text-ds-fg">Start free</span>
-                <span className="text-ds-xs text-ds-subtle leading-tight">No card required</span>
+                <span className="text-ds-sm font-semibold text-ds-fg">Build an accumulator</span>
+                <span className="text-ds-xs text-ds-subtle leading-tight">
+                  Safe, balanced or go big
+                </span>
               </Link>
             )}
           </div>
@@ -322,8 +332,18 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
             </span>
           </div>
         </div>
+
+        {/* The right-hand column the hero grid was always sized for. It sat
+            empty after the sample card was moved below, and the card's own
+            "See all" link then duplicated the "See today's picks" button on
+            the left — two routes to /picks on one screen. One column, one
+            route. */}
+        <div className="min-w-0">
+          <TodaysPrediction seed={seedPick} />
+        </div>
       </section>
-      <section className="pt-6 md:pt-10 pb-4">
+
+      <section className="pt-2 md:pt-6 pb-4">
         {/* A real published prediction first, then the tool to make your own.
             Seeing beats being told, and a pick that already exists costs the
             visitor none of their two anonymous predictions. */}
@@ -338,10 +358,7 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
             Both blocks now span the page's own width, which is what fixes the
             original complaint — the predictor was a 768px column stranded in
             the middle of a 1152px page. */}
-        <TodaysPrediction seed={seedPick} />
-        <div className="mt-8">
-          <Predictor compact />
-        </div>
+        <Predictor compact />
       </section>
 
       {/* Onboarding sits in the flow, between the hero and the next section.

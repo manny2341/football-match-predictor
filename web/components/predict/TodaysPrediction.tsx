@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { track } from "@vercel/analytics";
 import { api, type Pick } from "@/lib/api";
 import { TodaysPickCard } from "./TodaysPickCard";
@@ -63,18 +62,13 @@ export function TodaysPrediction({ seed }: { seed?: Pick | null }) {
 
   return (
     <section aria-labelledby="todays-prediction" className="mb-8">
+      {/* No "See all" beside this any more. The hero's "See today's picks"
+          button sits a column away and goes to the same place; two routes to
+          /picks on one screen is a choice the reader should not have to make. */}
       <div className="flex items-baseline justify-between gap-3 mb-3">
         <h2 id="todays-prediction" className="font-display text-ds-lg font-bold text-ds-fg">
           Today&apos;s AI picks
         </h2>
-        <Link
-          href="/picks"
-          onClick={() => track("prediction_view", { source: "home_see_all" })}
-          className="inline-flex items-center gap-1 text-ds-sm font-medium text-ds-accent hover:underline underline-offset-4"
-        >
-          See all
-          <ArrowRight size={14} strokeWidth={2} aria-hidden="true" />
-        </Link>
       </div>
 
       {/* The compact card, not the full PremiumMatchCard. That one belongs on
