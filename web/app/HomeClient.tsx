@@ -103,6 +103,12 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
   // envelope degrades to "waitlist" whenever the API is cold, which is exactly
   // when a paying member would be shown the free tier's allowance.
   const tierState = useTier(signedIn ? user?.email : undefined);
+  // Only true once the tier has actually resolved. An unknown tier must not
+  // hide the upgrade path from someone who might need it — the failure that
+  // matters here is hiding pricing from a free user, not showing it once more
+  // to a subscriber.
+  const isPaidMember =
+    signedIn && ["silver", "gold", "diamond"].includes(tierState.tier ?? "");
 
   // Top of the funnel. Fires once per homepage load, carrying whether the
   // visitor arrived with a session — the denominator every later step is
@@ -791,6 +797,11 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
       </Reveal>
 
       {/* Tiers */}
+      {/* Hidden from paying subscribers. Selling Diamond to someone already on
+          Diamond is the same defect as offering an account to someone who has
+          one. Signed-in FREE users still see it — they are exactly who pricing
+          is for — and /pricing carries it for everyone regardless. */}
+      {!isPaidMember && (
       <Reveal>
         <section className="py-14 border-t border-outline-subtle">
           <div className="text-center max-w-2xl mx-auto">
@@ -903,7 +914,10 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
                   </ul>
 
                   <Link
-                    href={t.key === "free" ? "/#signup" : `/subscribe/${t.key}`}
+                    /* Same reason as the tab bar: the #signup section is
+                       conditional now, so the free card points at /login,
+                       which is where creating an account actually happens. */
+                    href={t.key === "free" ? "/login" : `/subscribe/${t.key}`}
                     className={`motion-press mt-6 block w-full rounded-xl py-3 text-center text-body-sm font-semibold transition-all ${
                       t.featured
                         ? "bg-ds-accent text-ds-accent-fg hover:brightness-[1.08]"
@@ -918,12 +932,16 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
           </div>
         </section>
       </Reveal>
+      )}
 
-      {/* Signup — acquisition only. Asking an existing customer to "join the
-          waitlist" for a product they already pay for is the same defect as the
-          hero CTA, so signed-in users get a next-step panel instead. The
-          section keeps its #signup anchor either way, because the pricing
-          cards' "Start Free" button links to it. */}
+      {/* Acquisition only — hidden entirely once someone is signed in.
+      
+          "Create your free account · Free tier included — 3 picks a day" was
+          being shown to people who already had an account, some of them paying
+          ₦10,000 a month. The comment here used to promise signed-in users a
+          next-step panel instead; there was no such condition in the code, so
+          everyone saw the signup pitch. */}
+      {!signedIn && (
       <section id="signup" className="py-14 border-t border-outline-subtle">
         {/* This was a lead-capture form from the waitlist era. It wrote a row
             and showed "You're in", but never signed anyone in — no Supabase
@@ -952,6 +970,7 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
           </span>
         </div>
       </section>
+      )}
     </div>
   );
 }

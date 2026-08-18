@@ -232,7 +232,11 @@ export function MobileTabBar() {
                       Log in
                     </Link>
                     <Link
-                      href="/#signup"
+                      /* /login, not the #signup anchor. That section is now
+                         hidden for signed-in users, so an anchor into it is a
+                         link that sometimes goes nowhere. /login is the signup
+                         anyway — the page is titled "Log in or sign up". */
+                      href="/login"
                       className="motion-press border border-outline-strong text-ink-primary font-semibold text-center py-3 rounded-xl hover:bg-surface-hover transition-all duration-200 min-h-[48px] flex items-center justify-center"
                     >
                       Join free
