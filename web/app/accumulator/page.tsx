@@ -21,9 +21,9 @@ import { AccaExplainer } from "@/components/accumulator/AccaExplainer";
 import { LiveCoverageCard } from "@/components/picks/LiveCoverageCard";
 import { SectionHeader } from "@/components/more/primitives";
 import { useSession } from "@/lib/useSession";
+import { useTier } from "@/lib/useTier";
 import { SaveSlipButton, SavedSlipsRecord } from "@/components/accumulator/SaveSlip";
 import type { SlipsResponse } from "@/lib/api";
-import { authHeader } from "@/lib/supabase";
 
 const LEG_OPTIONS = [2, 3, 5, 7, 10];
 
@@ -49,7 +49,6 @@ export default function AccumulatorPage() {
   // Starting at "waitlist" caused a Diamond user to see the paywall for
   // ~200ms until /me resolved — a hard refresh 'fixed' it because by then
   // the fetch had a chance to run before the paywall JSX rendered.
-  const [userTier, setUserTier] = useState<string | null>(null);
 
   // Same trap as the picks page: a null user during session restore is not a
   // logged-out user. Fetching the pool early sends no email and returns the
@@ -75,16 +74,19 @@ export default function AccumulatorPage() {
       .finally(() => setLoading(false));
   }, [user?.email, sessionLoading]);
 
-  // Look up the current tier so we know whether to gate the Mega tab.
-  useEffect(() => {
-    if (!user?.email) return;
-    const em = user.email;
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
-    authHeader().then((h) => fetch(`${apiUrl.replace(/\/$/, "")}/me?email=${encodeURIComponent(em)}`, { headers: h }))
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (d?.tier) setUserTier(d.tier); })
-      .catch(() => {});
-  }, [user?.email]);
+  // Tier comes from the shared hook, which distinguishes "still loading" and
+  // "lookup failed" from "not entitled". This page ran its own /me fetch into
+  // a `useState<string|null>(null)`, so userTier was null until the request
+  // came back — and `isDiamond = userTier === "diamond"` was therefore FALSE
+  // on first paint. A Diamond subscriber opening the Mega tab was told to
+  // "Upgrade to Diamond · ₦10,000/mo" for the price they had already paid.
+  //
+  // Worse on failure: if /me errored the state stayed null for ever, so the
+  // upsell was permanent rather than momentary.
+  const tierState = useTier(user?.email);
+  const userTier = tierState.tier;
+  const tierPending = sessionLoading || tierState.loading;
+  const tierUnknown = tierState.failed;
 
   const isDiamond = userTier === "diamond";
   const isPaidTier = userTier === "silver" || userTier === "gold" || userTier === "diamond";
@@ -545,6 +547,8 @@ export default function AccumulatorPage() {
       {activeTab === "mega" && (
         <MegaSection
           isDiamond={isDiamond}
+          tierPending={tierPending}
+          tierUnknown={tierUnknown}
           isLoggedIn={!!user}
           pool={pool}
           slips={megaSlips}
@@ -817,9 +821,11 @@ function Chip({
 // Dream Payout Builder section (Diamond tier only)
 // ---------------------------------------------------------------------------
 function MegaSection({
-  isDiamond, isLoggedIn, pool, slips, payout, setPayout, stake,
+  isDiamond, tierPending, tierUnknown, isLoggedIn, pool, slips, payout, setPayout, stake,
 }: {
   isDiamond: boolean;
+  tierPending: boolean;
+  tierUnknown: boolean;
   isLoggedIn: boolean;
   pool: Pick[];
   slips: MegaSlip[];
@@ -868,7 +874,42 @@ function MegaSection({
     );
   }
 
-  // Paywall — logged in but not Diamond
+  // Still finding out — say so, rather than guessing the cheaper answer.
+  // Falling through to the paywall here is what showed a paying Diamond
+  // customer "Upgrade to Diamond · ₦10,000/mo".
+  if (tierPending) {
+    return (
+      <div className="card p-8 text-center space-y-3">
+        <h2 className="font-display text-h2 font-bold text-ink-primary">Mega Accumulator</h2>
+        <p className="text-ink-secondary text-body-sm">Checking your plan…</p>
+        <div className="mx-auto h-11 w-48 rounded-lg bg-surface-hover animate-pulse" aria-hidden="true" />
+      </div>
+    );
+  }
+
+  // Lookup failed. "We couldn't confirm" is honest; "upgrade" is a sales
+  // pitch aimed at someone who may already have paid.
+  if (tierUnknown) {
+    return (
+      <div className="card p-8 text-center space-y-3">
+        <h2 className="font-display text-h2 font-bold text-ink-primary">Mega Accumulator</h2>
+        <p className="text-ink-secondary text-body-sm max-w-md mx-auto">
+          We couldn&apos;t confirm your plan just now. If you&apos;re on Diamond, reload the page
+          and this will open.
+        </p>
+        <div className="pt-2 flex flex-wrap gap-2 justify-center">
+          <button
+            onClick={() => window.location.reload()}
+            className="border border-outline-strong text-ink-primary font-semibold px-5 py-3 rounded-lg hover:bg-surface-hover transition-colors"
+          >
+            Reload
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Paywall — logged in, tier resolved, and genuinely not Diamond
   if (!isDiamond) {
     return (
       <div className="card p-8 border-2 border-dashed border-gold/50 bg-gradient-glow text-center space-y-3 animate-slide-up">
