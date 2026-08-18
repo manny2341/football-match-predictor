@@ -25,15 +25,23 @@ import { useSession } from "@/lib/useSession";
  */
 export function ProductHeader({ seedCount }: { seedCount?: number }) {
   const { user, loading: sessionLoading } = useSession();
-  const [todayCount, setTodayCount] = useState<number | null>(seedCount ?? null);
+  // A seeded 0 means "the server fetch came back empty", not "there are no
+  // predictions today" — those are different, and only one of them is worth
+  // printing. Trusting a seeded 0 put "0 predictions today" directly above a
+  // rendered prediction card, because the card had come from the client
+  // fallback while the header sat on the stale server answer.
+  //
+  // So a positive seed short-circuits the fetch and anything else re-checks.
+  const seeded = seedCount && seedCount > 0 ? seedCount : null;
+  const [todayCount, setTodayCount] = useState<number | null>(seeded);
 
   useEffect(() => {
-    if (seedCount != null) return;
+    if (seeded) return;
     api
       .picks({ mode: "upcoming", n: 40 })
       .then((r) => setTodayCount(r.picks?.length ?? 0))
       .catch(() => setTodayCount(null));
-  }, [seedCount]);
+  }, [seeded]);
 
   // Allowance wording, not a number we might get wrong. The exact remaining
   // count lives on the predictor, where it is read from the API response that
@@ -73,8 +81,10 @@ export function ProductHeader({ seedCount }: { seedCount?: number }) {
         <Fact
           label={
             todayCount == null
-              ? "loading today's slate"
-              : `${todayCount} prediction${todayCount === 1 ? "" : "s"} today`
+              ? "checking today's slate"
+              : todayCount === 0
+                ? "next fixtures loading"
+                : `${todayCount} prediction${todayCount === 1 ? "" : "s"} today`
           }
         />
         {allowance && (
