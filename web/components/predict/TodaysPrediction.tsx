@@ -5,9 +5,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { track } from "@vercel/analytics";
 import { api, type Pick } from "@/lib/api";
-import { PremiumMatchCard } from "@/components/picks/PremiumMatchCard";
-import { personalizePicks } from "@/lib/personalize";
-import { loadPreferences } from "@/lib/preferences";
+import { TodaysPickCard } from "./TodaysPickCard";
 
 /**
  * A real, already-published prediction, shown before the visitor does anything.
@@ -67,7 +65,7 @@ export function TodaysPrediction({ seed }: { seed?: Pick | null }) {
     <section aria-labelledby="todays-prediction" className="mb-8">
       <div className="flex items-baseline justify-between gap-3 mb-3">
         <h2 id="todays-prediction" className="font-display text-ds-lg font-bold text-ds-fg">
-          Today&apos;s prediction
+          Today&apos;s AI picks
         </h2>
         <Link
           href="/picks"
@@ -79,15 +77,12 @@ export function TodaysPrediction({ seed }: { seed?: Pick | null }) {
         </Link>
       </div>
 
-      {state === "loading" || !pick ? (
-        // Same shape as the card, so nothing jumps when the real one arrives.
-        <div
-          aria-hidden="true"
-          className="h-[188px] rounded-3xl border border-outline-subtle bg-surface-raised/70 animate-pulse"
-        />
-      ) : (
-        <PremiumMatchCard pick={personalizePicks([pick], loadPreferences(), 1)[0]} rank={1} />
-      )}
+      {/* The compact card, not the full PremiumMatchCard. That one belongs on
+          /picks where a reader is working through a list; on the first screen
+          it filled the viewport with reasoning bullets when the job was to
+          show one glanceable sample. TodaysPickCard carries its own loading
+          skeleton, so nothing jumps. */}
+      <TodaysPickCard pick={pick ?? undefined} />
 
       <p className="mt-3 text-ds-xs text-ds-muted">
         Published before kickoff and graded from the same stored slate — win or lose.{" "}
