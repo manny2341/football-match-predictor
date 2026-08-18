@@ -7,6 +7,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useSession } from "@/lib/useSession";
 import { tierByKey } from "@/lib/tiers";
+import { authHeader } from "@/lib/supabase";
+import { whatsappLink } from "@/lib/whatsapp";
+
+/** Tiers that mean the payment landed. */
+const PAID = ["silver", "gold", "diamond"];
 
 /**
  * Post-Paystack landing page. Verifies the transaction server-side (belt +
@@ -26,6 +31,9 @@ export default function SubscribeCallbackPage() {
 type State =
   | { kind: "loading" }
   | { kind: "success"; tier: string; amount: number | null }
+  /* Distinct from "failed". We could not reach the server, so we do not know —
+     and telling a paying customer their payment failed is the worse error. */
+  | { kind: "unconfirmed" }
   | { kind: "pending" }
   | { kind: "failed"; msg: string };
 
@@ -40,34 +48,86 @@ function Inner() {
 
   useEffect(() => {
     if (sessionLoading) return;
-    if (!reference || !user?.email) {
-      setState({ kind: "failed", msg: "Missing reference or session." });
+    /* No reference means this page was opened directly — that IS a failure of
+       the flow. No session is different: the payment may well have succeeded
+       and the session simply has not restored, which is not grounds for
+       telling someone their money did not arrive. */
+    if (!reference) {
+      setState({ kind: "failed", msg: "No payment reference in the link." });
+      return;
+    }
+    if (!user?.email) {
+      setState({ kind: "unconfirmed" });
       return;
     }
     (async () => {
-      try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
-        const r = await fetch(
-          `${apiUrl.replace(/\/$/, "")}/subscribe/verify?reference=${encodeURIComponent(reference)}&email=${encodeURIComponent(user.email!)}`,
-        );
-        const d = await r.json();
-        if (!r.ok) {
-          setState({ kind: "failed", msg: d.detail || "Verification failed." });
-          return;
+      const apiUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
+      const email = user.email!;
+
+      /* Ask the account itself whether the tier landed.
+       *
+       * The webhook is the authority on a payment and it fires within a second
+       * of the charge — independently of this page. So when verify cannot be
+       * reached, the right question is not "did the payment fail" but "did the
+       * upgrade happen anyway", and /me answers it. */
+      const tierFromAccount = async (): Promise<string | null> => {
+        try {
+          const h = await authHeader();
+          const r = await fetch(`${apiUrl}/me?email=${encodeURIComponent(email)}`, {
+            cache: "no-store", headers: h, signal: AbortSignal.timeout(6000),
+          });
+          if (!r.ok) return null;
+          const d = await r.json();
+          return PAID.includes(d?.tier) ? d.tier : null;
+        } catch { return null; }
+      };
+
+      /* Three attempts, because a phone on LTE loses one request routinely and
+       * the cost of a false negative here is a customer being told their money
+       * vanished. */
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const r = await fetch(
+            `${apiUrl}/subscribe/verify?reference=${encodeURIComponent(reference)}&email=${encodeURIComponent(email)}`,
+            { signal: AbortSignal.timeout(8000) },
+          );
+          const d = await r.json();
+          if (r.ok && d.paid && d.tier) {
+            track("payment_completed", { tier: d.tier });
+            setState({ kind: "success", tier: d.tier, amount: d.amount ?? null });
+            return;
+          }
+          if (r.ok && d.status === "pending") { setState({ kind: "pending" }); return; }
+          if (r.ok) {
+            /* Paystack answered, and the answer was not success. Still check
+             * the account before calling it failed — the webhook may have
+             * settled it already. */
+            const tier = await tierFromAccount();
+            if (tier) {
+              track("payment_completed", { tier });
+              setState({ kind: "success", tier, amount: null });
+              return;
+            }
+            setState({ kind: "failed", msg: `Payment ${d.status || "not confirmed"}` });
+            return;
+          }
+        } catch {
+          /* Transport failure — no verdict at all. Never report this as a
+           * declined payment: a real customer paid ₦10,253, the webhook
+           * upgraded them the same second, and this screen told them
+           * "Payment didn't go through — Load failed". */
         }
-        if (d.paid && d.tier) {
-          // The end of the funnel the whole redesign was built to measure:
-          // visitor -> prediction -> account -> payment.
-          track("payment_completed", { tier: d.tier });
-          setState({ kind: "success", tier: d.tier, amount: d.amount ?? null });
-        } else if (d.status === "pending") {
-          setState({ kind: "pending" });
-        } else {
-          setState({ kind: "failed", msg: `Payment ${d.status || "not confirmed"}` });
-        }
-      } catch (e) {
-        setState({ kind: "failed", msg: e instanceof Error ? e.message : "Network error" });
+        await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
       }
+
+      /* Verify never answered. Fall back to the account. */
+      const tier = await tierFromAccount();
+      if (tier) {
+        track("payment_completed", { tier });
+        setState({ kind: "success", tier, amount: null });
+        return;
+      }
+      setState({ kind: "unconfirmed" });
     })();
   }, [reference, user?.email, sessionLoading]);
 
@@ -128,6 +188,42 @@ function Inner() {
           <p className="text-ink-secondary text-body-sm">
             Paystack is still processing this payment. Come back to <Link href="/account" className="text-ds-accent underline">your account</Link> in a minute — we'll upgrade you automatically once it settles.
           </p>
+        </div>
+      </div>
+    );
+  }
+
+  /* We never got an answer. Do NOT offer "Try again" — a customer whose money
+     has already left their account must not be invited to pay twice. */
+  if (state.kind === "unconfirmed") {
+    return (
+      <div className="max-w-md mx-auto px-4 py-12">
+        <div className="card p-8 space-y-4 text-center">
+          <div className="text-5xl"><Clock size={16} strokeWidth={2} aria-hidden="true" /></div>
+          <h1 className="font-display text-h1 font-bold text-ink-primary">
+            We couldn&apos;t confirm this yet
+          </h1>
+          <p className="text-ink-secondary text-body-sm leading-relaxed">
+            Your connection dropped while we were checking. <b className="text-ink-primary">
+            If your card was charged, the payment went through</b> — it is confirmed by our
+            server, not by this page. Open your account in a minute and your plan will be there.
+          </p>
+          <div className="pt-4 flex flex-col gap-2">
+            <Link
+              href="/account"
+              className="bg-gradient-brand text-white font-semibold px-5 py-2.5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
+            >
+              Check my account
+            </Link>
+            <a
+              href={whatsappLink(`Hi BankerAI — I paid but the confirmation page couldn't load. My email is ${user?.email || ""}.`)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-ink-tertiary hover:text-ink-primary text-body-sm underline underline-offset-4"
+            >
+              Message us on WhatsApp
+            </a>
+          </div>
         </div>
       </div>
     );
