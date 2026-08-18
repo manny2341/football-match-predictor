@@ -257,13 +257,20 @@ def void_unresolvable(days: int = STALE_AFTER_DAYS) -> dict:
             voided["undecidable"] += 1
 
         # (2) Long past, still no result — the fixture was not played.
-        cur = c.execute(
-            f"UPDATE picks_history SET voided=1, void_reason={ph} "
-            f"WHERE correct IS NULL AND COALESCE(voided,0)=0 AND actual_h IS NULL "
-            f"AND match_date < {ph} AND match_date != ''",
-            ("fixture not played on the published date", cutoff),
-        )
-        voided["no_result"] = cur.rowcount if cur.rowcount and cur.rowcount > 0 else 0
+        # Count first, then update. The Postgres cursor wrapper this codebase
+        # uses does not expose rowcount, and reading it raised mid-pass — the
+        # rows were voided but the caller saw only the exception.
+        stale_sql = (f"FROM picks_history WHERE correct IS NULL AND COALESCE(voided,0)=0 "
+                     f"AND actual_h IS NULL AND match_date < {ph} AND match_date != ''")
+        n = c.execute(f"SELECT COUNT(*) AS n {stale_sql}", (cutoff,)).fetchone()
+        voided["no_result"] = (n["n"] if hasattr(n, "keys") else n[0]) or 0
+        if voided["no_result"]:
+            c.execute(
+                f"UPDATE picks_history SET voided=1, void_reason={ph} "
+                f"WHERE correct IS NULL AND COALESCE(voided,0)=0 AND actual_h IS NULL "
+                f"AND match_date < {ph} AND match_date != ''",
+                ("fixture not played on the published date", cutoff),
+            )
 
     total = voided["no_result"] + voided["undecidable"]
     if total:
