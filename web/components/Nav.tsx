@@ -134,9 +134,13 @@ export function Nav() {
             </Link>
           ) : (
             <>
+              {/* Secondary, and only where there is room for both. A first-time
+                  visitor on a phone was shown "Log in" and nothing else — the
+                  wrong invitation for someone who has no account, on the one
+                  device almost every visitor arrives on. */}
               <Link
                 href="/login"
-                className="inline-flex items-center gap-1.5 border border-outline-strong text-ink-primary px-3 py-2 rounded-lg text-body-sm font-semibold hover:bg-surface-hover transition-colors"
+                className="hidden lg:inline-flex items-center gap-1.5 border border-outline-strong text-ink-primary px-3 py-2 rounded-lg text-body-sm font-semibold hover:bg-surface-hover transition-colors"
               >
                 Log in
               </Link>
@@ -146,12 +150,13 @@ export function Nav() {
                   puts you in a queue that no longer exists. */}
               <Link
                 href="/login"
-                /* lg, not sm. The desktop link row appears at md (768px) and
-                   this appeared at sm (640px), so at exactly 768px the bar
-                   carried the logo, six links, the theme toggle, "Log in" AND
-                   this — 19px more than the viewport. Below lg the mobile tab
-                   bar already offers the same route. */
-                className="hidden lg:inline-flex items-center gap-1.5 bg-ds-accent text-ds-accent-fg px-4 py-2 rounded-lg text-body-sm font-semibold shadow-ds-glow hover:brightness-[1.08] transition-[filter] duration-ds"
+                /* Visible at every width, and below lg it is the ONLY action —
+                   which is what fixes the 768px overflow that moving this to lg
+                   was meant to fix. Two buttons did not fit; one always does,
+                   and this is the right one to keep. Both point at /login,
+                   which is titled "Log in or sign up", so a returning user
+                   tapping "Start free" still lands where they need to. */
+                className="inline-flex items-center gap-1.5 bg-ds-accent text-ds-accent-fg px-4 py-2 rounded-lg text-body-sm font-semibold shadow-ds-glow hover:brightness-[1.08] transition-[filter] duration-ds"
               >
                 Start free
               </Link>
