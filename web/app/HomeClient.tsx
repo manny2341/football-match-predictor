@@ -172,7 +172,12 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
           record actually supports, and the coverage numbers. The predictions
           still sit directly beneath it rather than a screen further down, so
           the page stays product-led without leading with a form. */}
-      <section className="py-10 md:py-14 grid gap-8 md:gap-10 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:items-start">
+      {/* pb is deliberately smaller than pt. The hero's bottom padding and the
+          predictor section's top padding stacked to 80px on desktop, which
+          read as the page having ended. They are two halves of one thought —
+          here is what the model says, now ask it something — so they sit
+          closer than two unrelated sections would. */}
+      <section className="pt-10 md:pt-14 pb-4 md:pb-6 grid gap-8 md:gap-10 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:items-start">
         {/* minmax(0,…) on BOTH tracks, not just one. Grid children default to
             min-width:auto, so a card that will not shrink overflows its column
             — which is exactly how the last attempt at this clipped "Fair 1.10"
@@ -343,7 +348,7 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
         </div>
       </section>
 
-      <section className="pt-2 md:pt-6 pb-4">
+      <section className="pt-2 md:pt-4 pb-4">
         {/* A real published prediction first, then the tool to make your own.
             Seeing beats being told, and a pick that already exists costs the
             visitor none of their two anonymous predictions. */}
