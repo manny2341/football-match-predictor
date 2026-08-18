@@ -164,16 +164,20 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
             Seeing beats being told, and a pick that already exists costs the
             visitor none of their two anonymous predictions. */}
         <ProductHeader seedCount={seedCount} />
-        {/* Desktop gets both halves of the product at once: what the model
-            already published on the left, the tool to ask it something on the
-            right. A single centred column left the predictor stranded in the
-            middle of a 1152px page. Below lg they stack, which is the mobile
-            order the brief asks for — see a prediction, then make one. */}
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8 lg:items-start">
-          <TodaysPrediction seed={seedPick} />
-          <div className="lg:sticky lg:top-24">
-            <Predictor compact />
-          </div>
+        {/* Stacked at every width.
+        
+            A two-column grid put these side by side on desktop and broke
+            mobile: grid children default to min-width:auto, so the prediction
+            card would not shrink and overflowed the viewport — "Fair 1.10" and
+            the reasoning were clipped off the right edge. Stacking is also the
+            order the brief asks for: see a prediction, then make one.
+        
+            Both blocks now span the page's own width, which is what fixes the
+            original complaint — the predictor was a 768px column stranded in
+            the middle of a 1152px page. */}
+        <TodaysPrediction seed={seedPick} />
+        <div className="mt-8">
+          <Predictor compact />
         </div>
       </section>
 
