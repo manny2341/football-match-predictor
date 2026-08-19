@@ -1971,8 +1971,19 @@ def auth_ensure_user(request: Request, req: EnsureUserRequest,
         name="", email=email, whatsapp="", country="NG",
         referred_by=(req.referred_by or None),
     )
+    # Record the network this account came from, so the one conversion that
+    # matters can eventually be answered: of the networks shown the signup
+    # prompt, how many created an account?
+    #
+    # It is the same salted hash the wall writes, never a raw address, so the
+    # join is possible without storing anyone's IP. Imperfect by construction —
+    # a visitor who hits the wall on mobile data and registers on home wifi
+    # will not match — so it is a floor on the conversion, never a ceiling.
     log_event(email=email, event_type="account_created_on_login",
-              event_data=json.dumps({"referred_by": req.referred_by}))
+              event_data=json.dumps({
+                  "referred_by": req.referred_by,
+                  "from_network": _anon_key(request),
+              }))
     return {"ok": True, "created": True, "tier": "free", "referral_code": code}
 
 

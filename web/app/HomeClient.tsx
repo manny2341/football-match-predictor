@@ -3,7 +3,7 @@
 // `Home` is not imported: this file already exports a component named Home.
 // Lucide's house glyph is aliased instead.
 import { Activity, Banknote, BarChart3, Bitcoin, BookOpen, Bot, Brain, Check, CheckCircle2, ClipboardList, CreditCard, Goal, Hand, History, House as HouseIcon, Lock, MessageCircle, Rocket, Scale, Search, Settings, Star, Stethoscope, Target, Ticket, TrendingUp, Trophy, Undo2, Wallet, X, type LucideIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { api, type Pick } from "@/lib/api";
 import { AnimatedCount } from "@/components/AnimatedCount";
 import { Reveal } from "@/components/Reveal";
@@ -104,14 +104,23 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
   // when a paying member would be shown the free tier's allowance.
   const tierState = useTier(signedIn ? user?.email : undefined);
 
-  // Top of the funnel. Fires once per homepage load, carrying whether the
-  // visitor arrived with a session — the denominator every later step is
-  // measured against. Moved here when the product-led header it used to live
-  // in was replaced by the original hero copy.
+  // Top of the funnel. Once per visit, and only once the session is known.
+  //
+  // This fired on mount with `anonymous: !signedIn`, and signedIn is false
+  // until Supabase has restored the session — so effectively every landing
+  // view was recorded as anonymous, including a Diamond member's. The split
+  // this event exists to provide would have been noise.
+  //
+  // The ref guards against a second write if the session resolves in more
+  // than one step, which is what a plain dependency array would have caused.
+  const landingLogged = useRef(false);
   useEffect(() => {
-    void import("@vercel/analytics").then((m) => m.track("landing_view", { anonymous: !signedIn }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (sessionLoading || landingLogged.current) return;
+    landingLogged.current = true;
+    void import("@vercel/analytics").then((m) =>
+      m.track("landing_view", { anonymous: !signedIn }),
+    );
+  }, [sessionLoading, signedIn]);
 
   useEffect(() => {
     const tick = () => setDays(Math.max(0, Math.floor((LAUNCH - Date.now()) / 86_400_000)));
