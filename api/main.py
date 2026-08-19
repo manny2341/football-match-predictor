@@ -420,6 +420,12 @@ def predict(request: Request, req: PredictRequest,
     if anon:
         used_today = count_events_today(email=counter_key, event_type="predict_call")
         if used_today >= ANON_PREDICT_DAILY_LIMIT:
+            # Log the wall, not just the passes. Without this the funnel can
+            # count predictions and accounts but not the step between them —
+            # the moment a visitor is asked to register is the one the whole
+            # free-tier ladder exists to produce, and it was invisible.
+            log_event(email=counter_key, event_type="predict_limit_hit",
+                      event_data='{"tier":"anonymous"}')
             raise HTTPException(
                 status_code=401,
                 detail={
@@ -446,6 +452,8 @@ def predict(request: Request, req: PredictRequest,
     if not is_paid and not anon:
         used_today = count_events_today(email=email, event_type="predict_call")
         if used_today >= FREE_PREDICT_DAILY_LIMIT:
+            log_event(email=email, event_type="predict_limit_hit",
+                      event_data=f'{{"tier":"{tier}"}}')
             raise HTTPException(
                 status_code=429,
                 detail={
