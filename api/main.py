@@ -451,6 +451,11 @@ def predict(request: Request, req: PredictRequest,
                     "login_url": "/login",
                     "used_today": used_today,
                     "daily_limit": ANON_PREDICT_DAILY_LIMIT,
+                    # What registering actually buys. The prompt used to say
+                    # "5 a day" as a literal in the component, so raising the
+                    # free allowance in config would have left the UI quietly
+                    # promising the old number.
+                    "upgrade_limit": FREE_PREDICT_DAILY_LIMIT,
                 },
             )
 

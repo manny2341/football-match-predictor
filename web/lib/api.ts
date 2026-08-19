@@ -330,6 +330,9 @@ export class PredictLoginRequiredError extends Error {
     public readonly usedToday = 0,
     public readonly dailyLimit = 0,
     public readonly serverMessage = "",
+    /** What an account buys — read from the server so the prompt can never
+     *  promise a number the config no longer holds. */
+    public readonly upgradeLimit = 0,
   ) {
     super("Sign in to run predictions.");
     this.name = "PredictLoginRequiredError";
@@ -554,6 +557,7 @@ export const api = {
                        d.used_today ?? 0,
                        d.daily_limit ?? 0,
                        d.message || "",
+                       d.upgrade_limit ?? 0,
                      );
                    }
                    if (r.ok) return r.json() as Promise<Prediction>;

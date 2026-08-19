@@ -12,6 +12,7 @@ import { ReasoningPanel } from "@/components/predict/ReasoningPanel";
 import { Button } from "@/components/ui/Button";
 import { teamInjuries, goalscorerProbs, type InjuryEntry } from "@/lib/playerProps";
 import { track } from "@vercel/analytics";
+import { ANONYMOUS_PREDICTS_PER_DAY, FREE_PREDICTS_PER_DAY } from "@/lib/tiers";
 import { useSession } from "@/lib/useSession";
 import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 import { authHeader } from "@/lib/supabase";
@@ -60,7 +61,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
   const [quota, setQuota] = useState<{ used: number; limit: number; anon: boolean } | null>(null);
   // Shown once an anonymous visitor has spent their allowance: the moment the
   // product has been demonstrated and an account is worth something.
-  const [signupPrompt, setSignupPrompt] = useState<{ used: number; limit: number } | null>(null);
+  const [signupPrompt, setSignupPrompt] = useState<{ used: number; limit: number; upgrade: number } | null>(null);
   const [injuries, setInjuries] = useState<{ home: InjuryEntry[]; away: InjuryEntry[] } | null>(null);
   const [scorers, setScorers] = useState<{ home: {name: string; prob: number; per90: number}[]; away: {name: string; prob: number; per90: number}[] } | null>(null);
   const [meQuota, setMeQuota] = useState<MeQuota | null>(null);
@@ -207,7 +208,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
       if (e instanceof PredictLoginRequiredError) {
         // Not a wall — the end of a trial. The visitor has seen the product
         // work; the account is the next step, not the entry fee.
-        setSignupPrompt({ used: e.usedToday, limit: e.dailyLimit });
+        setSignupPrompt({ used: e.usedToday, limit: e.dailyLimit, upgrade: e.upgradeLimit });
         track("account_prompt_shown", { reason: "anon_limit_reached" });
       } else if (e instanceof PredictLimitReachedError) {
         track("free_limit_reached", { tier: e.tier, limit: e.daily_limit });
@@ -272,7 +273,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
             <>
               {" "}
               <span className="text-ds-accent font-medium">
-                2 free, no account needed.
+                {ANONYMOUS_PREDICTS_PER_DAY} free, no account needed.
               </span>
             </>
           )}
@@ -406,7 +407,8 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
             {signupPrompt.limit === 1 ? "" : "s"}
           </h2>
           <p className="text-ink-secondary text-body-sm max-w-sm mx-auto leading-relaxed">
-            Create a free account to run <b className="text-ink-primary">5 a day</b> — no card,
+            Create a free account to run{" "}
+            <b className="text-ink-primary">{signupPrompt.upgrade || FREE_PREDICTS_PER_DAY} a day</b> — no card,
             and it stays free. Your predictions carry on where you left off.
           </p>
           <div className="flex flex-wrap gap-2 justify-center pt-1">

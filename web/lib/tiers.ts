@@ -11,9 +11,25 @@ export interface TierConfig {
   price_naira: number;
   price_display: string;
   picks_per_day: string;
+  /** Predictions a day on the interactive predictor. Deliberately separate
+   *  from picks_per_day: /picks and /predict are different products with
+   *  different allowances. null = unlimited.
+   *  Mirrors predicts_per_day in nigeria/config.py. */
+  predicts_per_day: number | null;
   features: string[];
   featured?: boolean;
 }
+
+/**
+ * Predictions a day before an account exists.
+ *
+ * Mirrors ANONYMOUS_PREDICTS_PER_DAY in nigeria/config.py. The server is the
+ * authority — it enforces the limit and reports the real figure back on every
+ * /predict response — so this exists only for copy rendered BEFORE any call is
+ * made, such as the predictor's "2 free, no account needed" line. Keep the two
+ * in step; where they disagree, the server wins.
+ */
+export const ANONYMOUS_PREDICTS_PER_DAY = 2;
 
 export const TIERS: TierConfig[] = [
   {
@@ -22,6 +38,7 @@ export const TIERS: TierConfig[] = [
     price_naira: 0,
     price_display: "₦0",
     picks_per_day: "3 picks/day",
+    predicts_per_day: 5,
     features: [
       "Community WhatsApp channel",
       "Basic dashboard",
@@ -33,6 +50,7 @@ export const TIERS: TierConfig[] = [
     price_naira: 1500,
     price_display: "₦1,500/mo",
     picks_per_day: "10 picks/day",
+    predicts_per_day: null,
     features: [
       "WhatsApp VIP group",
       "All markets",
@@ -45,6 +63,7 @@ export const TIERS: TierConfig[] = [
     price_naira: 3500,
     price_display: "₦3,500/mo",
     picks_per_day: "25 picks/day",
+    predicts_per_day: null,
     features: [
       "Booking codes",
       "Accumulator tips",
@@ -61,6 +80,7 @@ export const TIERS: TierConfig[] = [
     // Must match TIER_PICK_LIMIT["diamond"] in api/main.py — limitForTier()
     // parses this string, so it is what the whole UI believes.
     picks_per_day: "40 picks/day",
+    predicts_per_day: null,
     features: [
       // "Everything above" was here. The pricing page states the inheritance
       // once per card ("Everything in Gold, plus:"), so listing it again as a
@@ -72,6 +92,11 @@ export const TIERS: TierConfig[] = [
     ],
   },
 ];
+
+/** Free-account predictor allowance, for copy rendered before the server has
+ *  reported its own figure. Derived, so raising it in one place moves the UI. */
+export const FREE_PREDICTS_PER_DAY =
+  TIERS.find((t) => t.key === "free")!.predicts_per_day ?? 0;
 
 export function tierByKey(key: string): TierConfig | undefined {
   return TIERS.find((t) => t.key === key);
