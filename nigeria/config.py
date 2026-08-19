@@ -40,11 +40,23 @@ TELEGRAM_CHANNEL_URL = "https://t.me/PLACEHOLDER"
 INSTAGRAM_URL = "https://instagram.com/bankerai_ng"
 TWITTER_URL = "https://x.com/bankerai_ng"
 
+# Predictions a day before an account exists.
+#
+# Not a member of TIERS on purpose: TIERS is served publicly by /tiers as the
+# pricing catalogue, and "Anonymous" is not a plan anyone can buy. It lives
+# here so every prediction allowance is still owned by one file, and so raising
+# it never means editing two.
+#
+# Must stay BELOW Free's predicts_per_day. If the two ever meet, registering
+# costs the visitor something and the whole funnel inverts.
+ANONYMOUS_PREDICTS_PER_DAY = 2
+
 # ---- Pricing (Naira, monthly) ---------------------------------------------
 TIERS = {
     "Free": {
         "ngn": 0,
         "picks_per_day": 3,
+        "predicts_per_day": 5,   # None = unlimited
         "channels": ["WhatsApp public channel"],
         "features": [
             "3 top picks daily",
@@ -55,6 +67,7 @@ TIERS = {
     "Silver": {
         "ngn": 1_500,
         "picks_per_day": 10,
+        "predicts_per_day": None,   # None = unlimited
         "channels": ["WhatsApp VIP"],
         "features": [
             "10 confidence-ranked picks daily",
@@ -66,6 +79,7 @@ TIERS = {
     "Gold": {
         "ngn": 3_500,
         "picks_per_day": 25,
+        "predicts_per_day": None,   # None = unlimited
         "channels": ["WhatsApp + Telegram VIP", "Odds alerts"],
         "features": [
             "25 picks + edge-vs-book highlights",
@@ -77,6 +91,7 @@ TIERS = {
     "Diamond": {
         "ngn": 10_000,
         "picks_per_day": 40,
+        "predicts_per_day": None,   # None = unlimited
         "channels": ["Everything above + monthly 1-on-1"],
         "features": [
             "All Gold features",

@@ -45,7 +45,7 @@ from club.leagues import LEAGUES, DEFAULT_LEAGUE
 from club.predict import load_artifacts, predict_match, to_odds
 from club.top_picks import rank_top_picks, rank_diverse_pool
 from club.multi_market_picks import rank_multi_market
-from nigeria.config import BRAND_NAME, TIERS
+from nigeria.config import BRAND_NAME, TIERS, ANONYMOUS_PREDICTS_PER_DAY
 from nigeria.db import (
     ensure_schema, log_event, save_feedback, redeem_invite,
     hit_rate, all_picks,
@@ -364,13 +364,21 @@ class PredictRequest(BaseModel):
 # Free tier gets 3 predicts/day + 1X2 only. Silver+ gets unlimited + full markets.
 # Bumped from 1 → 3 so new users can actually experience the product before
 # hitting the paywall — one prediction is too punitive to build habit.
-# Predictions per day. One ladder, and registering has to be worth it:
-# anonymous gets enough to understand the product, an account gives 2.5x that,
-# paying removes the cap. If the anonymous allowance ever equals or exceeds the
-# free-account one, signing up costs the visitor something and the funnel
-# inverts — which is the whole reason these two numbers live side by side.
-ANON_PREDICT_DAILY_LIMIT = 2
-FREE_PREDICT_DAILY_LIMIT = 5
+# Read from nigeria/config.py, never retyped here.
+#
+# These were two literals in this file while the tier catalogue lived in
+# another — the same split that let PAYSTACK_PLAN_DIAMOND point at Silver's
+# plan and bill Diamond customers ₦1,500. One file owns every allowance now.
+ANON_PREDICT_DAILY_LIMIT = ANONYMOUS_PREDICTS_PER_DAY
+FREE_PREDICT_DAILY_LIMIT = TIERS["Free"]["predicts_per_day"]
+
+# Guard the invariant rather than trusting a comment to hold it. If anonymous
+# ever meets the free allowance, registering gains the visitor nothing and the
+# funnel inverts — better to fail at import than to ship it.
+assert ANON_PREDICT_DAILY_LIMIT < FREE_PREDICT_DAILY_LIMIT, (
+    "anonymous allowance must stay below the free-account one, or signing up "
+    "buys nothing"
+)
 PAID_TIERS = {"silver", "gold", "diamond"}
 
 
@@ -420,12 +428,19 @@ def predict(request: Request, req: PredictRequest,
     if anon:
         used_today = count_events_today(email=counter_key, event_type="predict_call")
         if used_today >= ANON_PREDICT_DAILY_LIMIT:
-            # Log the wall, not just the passes. Without this the funnel can
-            # count predictions and accounts but not the step between them —
-            # the moment a visitor is asked to register is the one the whole
-            # free-tier ladder exists to produce, and it was invisible.
-            log_event(email=counter_key, event_type="predict_limit_hit",
-                      event_data='{"tier":"anonymous"}')
+            # Log the wall, not just the passes: the moment a visitor is
+            # asked to register is the one step the free-tier ladder exists to
+            # produce, and it was the only one the funnel could not see.
+            #
+            # Once per key per day, not once per retry. A browser that retries,
+            # a reader who taps Predict three more times, or a page refresh
+            # would otherwise each write a row, and "networks that hit the
+            # wall" would count attempts instead of networks — inflating the
+            # denominator of the conversion this whole exercise is meant to
+            # measure.
+            if not count_events_today(email=counter_key, event_type="predict_limit_hit"):
+                log_event(email=counter_key, event_type="predict_limit_hit",
+                          event_data='{"tier":"anonymous"}')
             raise HTTPException(
                 status_code=401,
                 detail={
@@ -452,8 +467,10 @@ def predict(request: Request, req: PredictRequest,
     if not is_paid and not anon:
         used_today = count_events_today(email=email, event_type="predict_call")
         if used_today >= FREE_PREDICT_DAILY_LIMIT:
-            log_event(email=email, event_type="predict_limit_hit",
-                      event_data=f'{{"tier":"{tier}"}}')
+            # Same once-a-day rule as the anonymous wall above.
+            if not count_events_today(email=email, event_type="predict_limit_hit"):
+                log_event(email=email, event_type="predict_limit_hit",
+                          event_data=f'{{"tier":"{tier}"}}')
             raise HTTPException(
                 status_code=429,
                 detail={
