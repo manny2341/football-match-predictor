@@ -1,9 +1,34 @@
-numpy>=1.26
-pandas>=2.1
+# ---- Model runtime: PINNED, not floored -------------------------------------
+# These four write and read the .joblib artefacts under models/ and club/models/.
+# They were floors (>=1.6, >=2.0) until 2026-08-20, which meant every rebuild
+# installed whatever had shipped that week. Production drifted to
+# scikit-learn 1.9.0 while the artefacts had been pickled with 1.8.0, and the
+# API logged on every boot:
+#
+#   InconsistentVersionWarning: Trying to unpickle estimator LabelEncoder
+#   from version 1.8.0 when using version 1.9.0. This might lead to breaking
+#   code or invalid results.
+#
+# For a predictions product that is the wrong risk to carry silently: nothing
+# downstream checks that a model deserialised under a different library still
+# produces the numbers it was validated on, and the Track Record page publishes
+# hit rates computed from whatever comes out. A silent numerical shift would be
+# indistinguishable from the model simply getting worse.
+#
+# These versions are the ones that BUILT the artefacts — xgboost records
+# [3, 2, 0] in the saved boosters, and the pickles name scikit-learn 1.8.0.
+# Upgrading is now a deliberate act: bump the pin, retrain, re-export, and
+# compare predictions before and after.
+numpy==2.4.3
+pandas==2.3.3
+scikit-learn==1.8.0
+xgboost==3.2.0
+joblib==1.5.3
+
+# ---- Everything else: unpinned ----------------------------------------------
+# These do not touch the model artefacts, and holding them back would mean
+# missing security fixes for no benefit.
 pyarrow>=14.0
-scikit-learn>=1.6
-xgboost>=2.0
-joblib>=1.3
 fastapi>=0.110
 uvicorn>=0.27
 streamlit>=1.30
