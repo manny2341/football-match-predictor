@@ -24,6 +24,7 @@ import os
 import re
 import secrets
 import sqlite3
+import threading
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -431,14 +432,76 @@ def get_conn():
 
 
 # ---- Schema management -----------------------------------------------------
-def ensure_schema() -> None:
-    """Idempotent — safe to call at every app start. Handles both backends.
+def _columns(c, table: str) -> set[str]:
+    """Column names on `table`, read without locking it.
 
-    On Postgres we use ADD COLUMN IF NOT EXISTS so the migration is a no-op
-    when the columns are already in the base schema. On SQLite we still
-    detect columns first because SQLite's ALTER TABLE IF NOT EXISTS support
-    only landed in 3.35 and older Python builds may ship earlier versions.
+    Cached per connection-and-table for the life of one migration run, since
+    the loops below ask repeatedly and the answer cannot change underneath us
+    while we hold the schema lock.
     """
+    cache = getattr(c, "_column_cache", None)
+    if cache is None:
+        cache = {}
+        try:
+            c._column_cache = cache
+        except AttributeError:      # sqlite3.Connection forbids attributes
+            pass
+    if table not in cache:
+        if IS_POSTGRES:
+            rows = c.execute(
+                "SELECT column_name FROM information_schema.columns "
+                "WHERE table_schema = 'public' AND table_name = ?", (table,)
+            ).fetchall()
+            cache[table] = {r["column_name"] for r in rows}
+        else:
+            rows = c.execute(f"PRAGMA table_info({table})").fetchall()
+            cache[table] = {r["name"] for r in rows}
+    return cache[table]
+
+
+#: Databases whose migrations this process has already run. Keyed by database
+#: identity rather than a bare bool so a test that repoints DB_PATH at a fresh
+#: file still gets a schema, while production runs the migrations once.
+_schema_ready: set[str] = set()
+_schema_lock = threading.Lock()
+
+
+def ensure_schema(force: bool = False) -> None:
+    """Idempotent, and cheap after the first call in a process.
+
+    WHY THE GUARD
+
+    This function is called at the top of some thirty database helpers, which
+    made it run on essentially every request. That was affordable on SQLite and
+    ruinous on Postgres: each run issued sixteen ALTER TABLE statements and two
+    UPDATEs, and ALTER TABLE takes an AccessExclusiveLock — the strictest lock
+    Postgres has, blocking every other read and write on the table — *even when
+    the column already exists and the statement does nothing*. IF NOT EXISTS
+    stops the error, not the lock.
+
+    Concurrent requests therefore queued behind each other for a lock none of
+    them needed, took them in different orders, and deadlocked. On 2026-08-20
+    that returned 500s for 5 of 46 requests in a twelve-minute window, three of
+    them on /auth/ensure_user — so a visitor signing up while anyone else was
+    using the site could end up with a Supabase session and no account row,
+    which is the exact failure that endpoint exists to prevent.
+
+    Migrations belong at startup, not in the request path. Pass force=True to
+    re-run them deliberately (a migration script, a test).
+    """
+    key = _url if IS_POSTGRES else str(DB_PATH)
+    if not force and key in _schema_ready:
+        return
+    with _schema_lock:
+        # Re-check inside the lock: sync endpoints run in a threadpool, so
+        # several threads can arrive here together on a cold process.
+        if not force and key in _schema_ready:
+            return
+        _run_migrations()
+        _schema_ready.add(key)
+
+
+def _run_migrations() -> None:
     schema = SCHEMA_POSTGRES if IS_POSTGRES else SCHEMA_SQLITE
     with get_conn() as c:
         c.executescript(schema)
@@ -453,14 +516,14 @@ def ensure_schema() -> None:
             ("paystack_last_reference",    "TEXT"),
             ("tier_expires_at",            "TEXT"),
         ]
-        if IS_POSTGRES:
-            for col, ddl in migrations:
-                c.execute(f"ALTER TABLE users ADD COLUMN IF NOT EXISTS {col} {ddl}")
-        else:
-            existing = {r["name"] for r in c.execute("PRAGMA table_info(users)").fetchall()}
-            for col, ddl in migrations:
-                if col not in existing:
-                    c.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
+        # Read which columns exist before altering anything. ADD COLUMN IF NOT
+        # EXISTS would be correct but still takes an AccessExclusiveLock on
+        # every call; asking information_schema first is a plain read, so the
+        # steady state — every column already present — touches no lock at all.
+        # That also keeps two replicas booting at once from deadlocking.
+        for col, ddl in migrations:
+            if col not in _columns(c, "users"):
+                c.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
 
         # picks_history gained outcome columns for non-goals markets.
         pick_migrations = [
@@ -480,14 +543,9 @@ def ensure_schema() -> None:
             ("voided",       "INTEGER"),
             ("void_reason",  "TEXT"),
         ]
-        if IS_POSTGRES:
-            for col, ddl in pick_migrations:
-                c.execute(f"ALTER TABLE picks_history ADD COLUMN IF NOT EXISTS {col} {ddl}")
-        else:
-            have = {r["name"] for r in c.execute("PRAGMA table_info(picks_history)").fetchall()}
-            for col, ddl in pick_migrations:
-                if col not in have:
-                    c.execute(f"ALTER TABLE picks_history ADD COLUMN {col} {ddl}")
+        for col, ddl in pick_migrations:
+            if col not in _columns(c, "picks_history"):
+                c.execute(f"ALTER TABLE picks_history ADD COLUMN {col} {ddl}")
 
         # One-off re-grade: rows for markets the old grader could not decide.
         # Cards ("YU4.5") and half-time ("HT_ht_draw") labels had no branch in
