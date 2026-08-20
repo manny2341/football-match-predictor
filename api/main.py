@@ -131,9 +131,55 @@ app.add_middleware(
 )
 
 
+#: Guards against two warms running at once (startup racing a refresh).
+_WARMING = threading.Event()
+
+
+def warm_pick_caches(reason: str) -> None:
+    """Build the accumulator's pick pool off the request path.
+
+    /picks/pool is served from an in-process TTL cache that already does
+    stale-while-revalidate, so an EXPIRED cache never blocks anyone. An EMPTY
+    one does: rank_diverse_pool runs ~12 leagues x ~50 predictions inline and
+    measured 41s cold against 1.1s warm.
+
+    Only two things empty it, and both used to hand that 41s to whichever
+    visitor happened to arrive next:
+
+      * a fresh process — every deploy and restart starts with nothing cached
+      * /admin/refresh — the daily cron calls invalidate_picks_cache()
+
+    So the pool is built here instead, in a daemon thread, which keeps startup
+    non-blocking (Railway's healthcheck allows 30s and this takes longer than
+    that). Failure is logged and left alone: a warm that raises must never be
+    worse than no warm at all, and thanks to _force_rebuild the previous pool
+    stays served throughout.
+
+    /picks needs no equivalent — it serves committed rows from Postgres and
+    measured 0.305s.
+    """
+    if _WARMING.is_set():
+        return
+
+    def _run() -> None:
+        _WARMING.set()
+        try:
+            started = time.time()
+            rows = rank_diverse_pool(mode="upcoming")
+            print(f"[warm] pool ready in {time.time() - started:.1f}s "
+                  f"({len(rows)} picks, trigger={reason})")
+        except Exception as e:                      # noqa: BLE001 - never fatal
+            print(f"! [warm] pool build failed (trigger={reason}): {e}")
+        finally:
+            _WARMING.clear()
+
+    threading.Thread(target=_run, daemon=True, name="warm-pool").start()
+
+
 @app.on_event("startup")
 def _startup() -> None:
     ensure_schema()
+    warm_pick_caches("startup")
 
 
 # ---------------------------------------------------------------------------
@@ -1409,6 +1455,12 @@ def admin_refresh(
     # serving the previous window for up to the full TTL.
     invalidate_multi_market_cache()
     result["cache_cleared"] = True
+
+    # Rebuild immediately rather than leaving the next visitor to do it. The
+    # clear above is what makes the refresh visible; without this the first
+    # person to open /accumulator afterwards absorbs the whole 41s build.
+    warm_pick_caches("admin_refresh")
+    result["cache_warming"] = True
 
     # Answer with the failure, not just a note about it. This handler returned
     # 200 with a populated `errors` list, so the daily Vercel Cron read every

@@ -560,11 +560,11 @@ def _rebuild_pool_async(cache_key, mode, n_bankers, n_value,
 
     def _run():
         try:
-            _POOL_CACHE.pop(cache_key, None)      # force the slow path
             rank_diverse_pool(mode=mode, n_bankers=n_bankers, n_value=n_value,
                               max_per_league=max_per_league,
                               max_per_match=max_per_match,
-                              max_per_market_family=max_per_market_family)
+                              max_per_market_family=max_per_market_family,
+                              _force_rebuild=True)
         except Exception as e:
             print(f"! background pool rebuild failed ({e})")
         finally:
@@ -579,7 +579,8 @@ def rank_diverse_pool(mode: str = "upcoming",
                        n_value: int = 30,
                        max_per_league: int = 5,
                        max_per_match: int = 2,
-                       max_per_market_family: int = 15) -> list[dict]:
+                       max_per_market_family: int = 15,
+                       _force_rebuild: bool = False) -> list[dict]:
     """Return a market-diverse pool for the accumulator engine.
 
     For every match we now extract every viable market selection
@@ -598,7 +599,12 @@ def rank_diverse_pool(mode: str = "upcoming",
     cache_key = ("diverse_v5", mode, n_bankers, n_value, max_per_league,
                  max_per_match, max_per_market_family)
     now = time.time()
-    entry = _POOL_CACHE.get(cache_key)
+    # _force_rebuild skips the READ, not the write. The background rebuild used
+    # to pop the entry first to force the slow path, which meant a rebuild that
+    # raised left no cache at all — the next visitor then paid the full build
+    # for a pool that had been perfectly good a moment earlier. Bypassing the
+    # read instead keeps the old pool serving until a new one genuinely exists.
+    entry = None if _force_rebuild else _POOL_CACHE.get(cache_key)
     if entry is not None:
         ts, cached = entry
         if now - ts < _PICKS_TTL_SEC:
