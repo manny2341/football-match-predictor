@@ -310,3 +310,70 @@ a { color: inherit; text-decoration: none; }
   border-radius: 8px;
 }
 ::-webkit-scrollbar-thumb:hover { background: rgb(var(--outline-strong-rgb)); }
+
+/* ---------------------------------------------------------------------------
+ * Legal documents
+ *
+ * /privacy and /terms carried `prose prose-invert`, but @tailwindcss/typography
+ * is not installed and `plugins: []` is empty — the shipped stylesheet had zero
+ * .prose rules. Preflight, which IS shipped, resets headings to
+ * `font-size: inherit; font-weight: inherit` and zeroes every margin, so both
+ * documents rendered as one unbroken block of 16px text: "Privacy Policy" was
+ * the same size as the paragraph under it, and nothing separated one clause
+ * from the next.
+ *
+ * Styled here rather than by installing the plugin, so legal text uses the same
+ * type scale and colour tokens as the rest of the product instead of a second,
+ * parallel typography system that would drift from tailwind.config.ts.
+ *
+ * Descendant selectors keep the markup clean: a legal document is long prose,
+ * and a className on all forty paragraphs would be noise that hides the words.
+ * ------------------------------------------------------------------------- */
+.legal-prose {
+  /* ~68 characters at this size — inside the 45–75 comfortable range, where
+     the old 48rem measure ran to ~96. */
+  max-width: 38rem;
+  color: rgb(var(--ink-secondary-rgb));
+  font-size: 1rem;
+  line-height: 1.75;
+}
+/* Flow spacing. Clauses are wrapped in <section> for anchoring, so the rule
+   has to reach inside them too — direct-child-only would leave every paragraph
+   in the document with no separation, which is the bug this file is fixing. */
+.legal-prose > * + *,
+.legal-prose section > * + * { margin-top: 1.15em; }
+/* A section follows a section with the same air a heading gets above it. */
+.legal-prose > section + section { margin-top: 0; }
+
+.legal-prose h2 {
+  font-family: var(--font-display), "Space Grotesk", system-ui, sans-serif;
+  font-size: 1.375rem;      /* matches the text-h2 token: 22px */
+  line-height: 1.75rem;
+  font-weight: 600;
+  color: rgb(var(--ink-primary-rgb));
+  /* Asymmetric on purpose: a heading belongs to the text beneath it, so the
+     space above must be clearly larger than the space below. */
+  margin-top: 2.5rem;
+  margin-bottom: 0.75rem;
+  scroll-margin-top: 6rem;  /* anchor links clear the sticky header */
+}
+.legal-prose h3 {
+  font-family: var(--font-display), "Space Grotesk", system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  color: rgb(var(--ink-primary-rgb));
+  margin-top: 1.75rem;
+  margin-bottom: 0.5rem;
+  scroll-margin-top: 6rem;
+}
+.legal-prose strong { color: rgb(var(--ink-primary-rgb)); font-weight: 600; }
+
+.legal-prose a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.legal-prose a:hover { color: rgb(var(--ink-primary-rgb)); }
+
+.legal-prose ul { list-style: disc; padding-left: 1.25rem; }
+.legal-prose li + li { margin-top: 0.4rem; }

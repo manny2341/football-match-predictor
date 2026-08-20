@@ -193,6 +193,10 @@ export function Footer() {
             <span className="opacity-40" aria-hidden="true">·</span>
             <Link href="/privacy" className="hover:text-ink-primary transition-colors">Privacy</Link>
             <span className="opacity-40" aria-hidden="true">·</span>
+            {/* A responsible-use page nobody can find does no good, so it sits
+                in the footer beside the other two rather than only on /legal. */}
+            <Link href="/responsible-use" className="hover:text-ink-primary transition-colors">Responsible use</Link>
+            <span className="opacity-40" aria-hidden="true">·</span>
             <Link href="/about"   className="hover:text-ink-primary transition-colors">Company info</Link>
           </div>
         </div>

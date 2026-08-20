@@ -25,6 +25,12 @@ export function MoreFooter() {
         <Link href="/terms" className="hover:text-ink-primary transition-colors">
           Terms of Service
         </Link>
+        <span className="opacity-40" aria-hidden="true">·</span>
+        {/* Mobile is where most of this audience reads. The three documents
+            are one tap apart here as well as in the desktop footer. */}
+        <Link href="/legal" className="hover:text-ink-primary transition-colors">
+          Legal
+        </Link>
       </div>
     </div>
   );

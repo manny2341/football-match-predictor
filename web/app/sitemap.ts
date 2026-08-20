@@ -16,8 +16,10 @@ const ROUTES: { path: string; priority: number; changeFreq: MetadataRoute.Sitema
   { path: "/tracker",      priority: 0.6, changeFreq: "weekly" },
   { path: "/injuries",     priority: 0.6, changeFreq: "daily"  },
   { path: "/settings",     priority: 0.3, changeFreq: "monthly" },
-  { path: "/terms",        priority: 0.3, changeFreq: "yearly" },
-  { path: "/privacy",      priority: 0.3, changeFreq: "yearly" },
+  { path: "/legal",           priority: 0.3, changeFreq: "yearly" },
+  { path: "/terms",           priority: 0.3, changeFreq: "yearly" },
+  { path: "/privacy",         priority: 0.3, changeFreq: "yearly" },
+  { path: "/responsible-use", priority: 0.4, changeFreq: "yearly" },
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
