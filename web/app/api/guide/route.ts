@@ -31,7 +31,7 @@ export const runtime = "nodejs";
 export const maxDuration = 20;
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
+  (process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app").trim().replace(/\/+$/, "");
 
 /** Long enough for a real question, short enough that nobody smuggles a
  *  document in. Truncated rather than rejected — a chatty user should get an

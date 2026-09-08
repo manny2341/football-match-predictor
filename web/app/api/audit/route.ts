@@ -21,7 +21,7 @@ import { z } from "zod";
 import type { SlipAudit } from "@/lib/slipAudit";
 import { checkAndIncrementQuota } from "@/lib/quota";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app").trim().replace(/\/+$/, "");
 
 const TIER_DAILY_LIMIT: Record<string, number> = {
   waitlist: 0,

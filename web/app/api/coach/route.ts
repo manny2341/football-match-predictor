@@ -22,7 +22,7 @@ import { anthropic } from "@ai-sdk/anthropic";
 import { z } from "zod";
 import { checkAndIncrementQuota } from "@/lib/quota";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app").trim().replace(/\/+$/, "");
 
 /** Per-tier daily message caps. Enforced client-side via the /me counter
  *  today; a proper server-side rate limiter is v2. */

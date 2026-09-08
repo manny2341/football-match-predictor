@@ -10,8 +10,14 @@
  */
 import { authHeader } from "@/lib/supabase";
 
+// .trim() is not defensive padding — NEXT_PUBLIC_API_URL currently carries a
+// trailing newline in production, so every request URL was built as
+// "https://…up.railway.app\n/predict". Browsers strip newlines while parsing a
+// URL, which is the only reason the site worked; anything that compares,
+// logs or forwards the string sees the whitespace. Trailing slashes go too,
+// so "…app/" and "…app" cannot produce a double slash.
 const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+  (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080").trim().replace(/\/+$/, "");
 
 /**
  * Global confidence band for surfaced picks. Applied centrally in api.picks()

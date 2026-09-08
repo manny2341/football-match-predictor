@@ -22,7 +22,7 @@
  */
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
+  (process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app").trim().replace(/\/+$/, "");
 
 /** Seconds a server-rendered payload may be reused. Picks change on the daily
  *  refresh; a minute of staleness is invisible next to a 2s wait. */
