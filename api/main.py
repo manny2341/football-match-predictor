@@ -224,12 +224,32 @@ def leagues() -> list[dict]:
         d = pd.to_datetime(df["Date"], errors="coerce", utc=True)
         return bool((d >= now.normalize()).any())
 
-    return [
+    out = [
         {"code": code, "name": info["name"],
          "country": info["country"], "flag": info["flag"],
-         "has_fixtures": _has_upcoming(code)}
+         "has_fixtures": _has_upcoming(code), "elo_only": False}
         for code, info in LEAGUES.items()
     ]
+
+    # European competitions, listed last and marked.
+    #
+    # They are not in LEAGUES because they have no per-league model — the
+    # teams come from twenty-odd domestic leagues, so there is nothing to
+    # train a Champions League model on. They are still predictable, via
+    # league-calibrated Elo, and elo_only lets the UI say which markets it can
+    # and cannot offer instead of showing empty Over/Under cards.
+    #
+    # has_fixtures is live from ESPN: European football runs in bursts, and a
+    # competition between matchdays should read "no fixtures", not vanish.
+    from club.cross_league import UEFA_COMPS, fetch_uefa_qualifier_fixtures
+    for code, comp in UEFA_COMPS.items():
+        try:
+            has = bool(fetch_uefa_qualifier_fixtures(code))
+        except Exception:
+            has = False
+        out.append({"code": code, "name": comp["name"], "country": "Europe",
+                    "flag": comp["flag"], "has_fixtures": has, "elo_only": True})
+    return out
 
 
 @app.get("/fixtures")
@@ -386,6 +406,23 @@ def leagues_live(request: Request) -> dict:
 
 @app.get("/teams")
 def teams(league: str = DEFAULT_LEAGUE) -> list[str]:
+    from club.cross_league import UEFA_COMPS, calibrated_team_elo, _load_league_registry
+
+    if league in UEFA_COMPS:
+        # Teams actually in THIS competition's current fixtures, not every
+        # team we can rate. Returning the whole calibrated registry offered
+        # 540 names including Swedish lower-league sides under a heading
+        # reading "Champions League", which is not a team list — it is noise.
+        #
+        # fetch_uefa_qualifier_fixtures already drops fixtures we cannot
+        # price, so everything here is predictable: a name in this list can
+        # never 404 at the moment the user presses Predict.
+        from club.cross_league import fetch_uefa_qualifier_fixtures
+        try:
+            fx = fetch_uefa_qualifier_fixtures(league)
+        except Exception:
+            fx = []
+        return sorted({t for f in fx for t in (f["home"], f["away"])})
     if league not in LEAGUES:
         raise HTTPException(400, f"Unknown league '{league}'")
     return load_artifacts(league)["teams"]
@@ -446,7 +483,9 @@ def _anon_key(request: Request) -> str:
 @limiter.limit("30/minute")   # generous — the free-tier daily counter is the real gate
 def predict(request: Request, req: PredictRequest,
             authorization: str | None = Header(default=None)) -> dict:
-    if req.league not in LEAGUES:
+    from club.cross_league import UEFA_COMPS
+    is_cross_league = req.league in UEFA_COMPS
+    if req.league not in LEAGUES and not is_cross_league:
         raise HTTPException(400, f"Unknown league '{req.league}'")
     if req.home == req.away:
         raise HTTPException(400, "Pick two different teams.")
@@ -535,9 +574,40 @@ def predict(request: Request, req: PredictRequest,
             )
 
     # ---- Run prediction ----
+    #
+    # A European tie has no per-league model to run: its teams come from
+    # twenty-odd domestic leagues, so there is nothing to train a Champions
+    # League model ON. predict_cross_league() compares the two sides on
+    # league-calibrated Elo instead, which is the same path /picks and the
+    # accumulator already use for these fixtures.
+    #
+    # The trade is real and the caller can see it: Elo gives 1X2 and Double
+    # Chance, not the Poisson-derived BTTS / Over-Under / Correct Score, so
+    # those come back at 0.0 and the UI's minimum-probability filter drops
+    # them rather than showing invented numbers.
     try:
-        r = predict_match(req.home, req.away, league=req.league,
-                          use_draw_boost=req.use_draw_boost)
+        if is_cross_league:
+            from club.cross_league import predict_cross_league
+            r = predict_cross_league(req.home, req.away)
+            if r is None:
+                # Refusing beats guessing: one of these teams is unrated, or
+                # plays in a league with no measured strength offset.
+                raise HTTPException(404, (
+                    f"No calibrated rating for {req.home} or {req.away}. "
+                    "European predictions need both teams in a league we model."
+                ))
+            # Shape it like predict_match's output so the response builder
+            # below stays indifferent to which engine ran. Cross-league
+            # returns most_likely_score as {"h","a"}; the builder indexes it
+            # positionally.
+            mls = r.get("most_likely_score") or {}
+            r = {**r,
+                 "home": req.home, "away": req.away,
+                 "most_likely_score": (mls.get("h", 1), mls.get("a", 1)),
+                 "elo_only": True}
+        else:
+            r = predict_match(req.home, req.away, league=req.league,
+                              use_draw_boost=req.use_draw_boost)
     except KeyError as e:
         raise HTTPException(404, str(e))
 
@@ -553,6 +623,10 @@ def predict(request: Request, req: PredictRequest,
 
     base = {
         "home": r["home"], "away": r["away"], "league": req.league,
+        # Tells the UI this came from the Elo path, so it can explain why
+        # BTTS / Over-Under / Correct Score are absent rather than rendering
+        # empty cards that look like a loading failure.
+        "elo_only": bool(r.get("elo_only")),
         "p_home": r["p_home"], "p_draw": r["p_draw"], "p_away": r["p_away"],
         "odds_home": to_odds(r["p_home"]),
         "odds_draw": to_odds(r["p_draw"]),
@@ -614,7 +688,13 @@ def predict(request: Request, req: PredictRequest,
                   "lambda_ht_home", "lambda_ht_away"):
             if k in r:
                 markets[k] = r[k]
-        base["markets"] = markets
+        # Elo prices a result, not goals. Sending a markets block full of
+        # zeros would render a full grid of 0% BTTS and 0% Over 2.5, which
+        # reads as a broken response rather than an honest limit. Omitting it
+        # makes MarketGrid render nothing, and the note above the grid explains
+        # why in words.
+        if not r.get("elo_only"):
+            base["markets"] = markets
         base["calibrated"]  = r.get("calibrated", False)
         base["aux_markets"] = r.get("aux_markets", {})
     else:

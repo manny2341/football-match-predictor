@@ -136,6 +136,11 @@ export interface League {
    *  match, we just don't know what they play next, so a fixture-first picker
    *  has nothing to offer. Computed live, so a league reappears on its own. */
   has_fixtures?: boolean;
+  /** Priced from league-calibrated Elo rather than a per-league model.
+   *  True for UEFA competitions, whose teams span twenty-odd domestic
+   *  leagues so there is nothing to train a single model on. Elo gives
+   *  1X2 and Double Chance only — no Poisson-derived markets. */
+  elo_only?: boolean;
 }
 export interface PredictionMarkets {
   btts_yes: number; btts_no: number;
@@ -306,6 +311,10 @@ export interface Prediction {
   lambda_home: number; lambda_away: number;
   most_likely_score: { home: number; away: number };
   top_scores: { h: number; a: number; p: number }[];
+  /** Priced from league-calibrated Elo, not a per-league model. UEFA
+   *  competitions only. 1X2 and Double Chance are real; the Poisson markets
+   *  are absent rather than zero-valued. */
+  elo_only?: boolean;
   markets?: PredictionMarkets;         // Silver+ only
   markets_locked?: boolean;             // True when the caller is Free tier
   /** Club(s) with no matches in this competition, priced from a lower

@@ -174,3 +174,55 @@ def test_committed_and_graded_names_come_from_one_resolver():
                          ("Ajax Amsterdam", "Ajax"),
                          ("Tottenham Hotspur", "Tottenham")]:
         assert cl.resolve_team_name(espn) == stored
+
+
+# ------------------------------------------------- predictor: European ties
+def test_predictor_accepts_european_competitions(api, monkeypatch):
+    """A UEFA code used to 400 as an "Unknown league" because it is not in
+    LEAGUES — it has no per-league model, its teams coming from twenty-odd
+    domestic leagues. It is still predictable, via calibrated Elo."""
+    client, m, _ = api
+    monkeypatch.setattr(m, "ANON_PREDICT_DAILY_LIMIT", 999)
+    r = client.post("/predict", json={"league": "UCL", "home": "Dortmund",
+                                      "away": "Villarreal"})
+    assert r.status_code == 200
+    d = r.json()
+    assert d["elo_only"] is True
+    assert d["p_home"] + d["p_draw"] + d["p_away"] == pytest.approx(1.0, abs=1e-6)
+
+
+def test_european_prediction_omits_goal_markets(api, monkeypatch):
+    """Elo prices a result, not goals. A markets block of zeros would render a
+    grid of 0% BTTS and 0% Over 2.5 — a broken-looking response rather than an
+    honest limit."""
+    client, m, _ = api
+    monkeypatch.setattr(m, "ANON_PREDICT_DAILY_LIMIT", 999)
+    d = client.post("/predict", json={"league": "UCL", "home": "Dortmund",
+                                      "away": "Villarreal"}).json()
+    assert "markets" not in d
+
+
+def test_unrated_team_is_refused_not_guessed(api, monkeypatch):
+    client, m, _ = api
+    monkeypatch.setattr(m, "ANON_PREDICT_DAILY_LIMIT", 999)
+    r = client.post("/predict", json={"league": "UCL", "home": "Dortmund",
+                                      "away": "Wakanda Athletic FC"})
+    assert r.status_code == 404
+
+
+def test_team_list_is_scoped_to_the_competition(api):
+    """Returning every calibrated team offered 540 names, including Swedish
+    lower-league sides, under a heading reading "Champions League"."""
+    client, m, _ = api
+    teams = client.get("/teams?league=UCL").json()
+    assert 0 < len(teams) < 100
+    assert "AFC Eskilstuna" not in teams
+
+
+def test_domestic_prediction_is_unchanged(api, monkeypatch):
+    """The European path must not alter how a normal league is priced."""
+    client, m, _ = api
+    monkeypatch.setattr(m, "ANON_PREDICT_DAILY_LIMIT", 999)
+    d = client.post("/predict", json={"league": "E0", "home": "Arsenal",
+                                      "away": "Chelsea"}).json()
+    assert d.get("elo_only") is False

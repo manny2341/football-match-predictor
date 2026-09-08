@@ -629,6 +629,27 @@ function MarketGrid({ pred }: { pred: Prediction }) {
           { name: `Draw or ${A}`, p: pred.p_draw + pred.p_away },
         ]} />
 
+      {pred.elo_only && (
+
+        <div className="card p-4 text-body-sm text-ink-secondary leading-relaxed">
+
+          <b className="text-ink-primary">Match result only for this one.</b>{" "}
+
+          European ties are priced by comparing the two clubs&apos; league-adjusted
+
+          strength, because the teams come from different leagues and there is no
+
+          single model to train on the competition itself. That gives a reliable
+
+          home/draw/away — but not goals markets, so BTTS and Over/Under are left
+
+          out rather than guessed.
+
+        </div>
+
+      )}
+
+
       <MarketSection title="Both teams to score (GG/NG)"
         options={[
           { name: "Yes", p: m.btts_yes },
