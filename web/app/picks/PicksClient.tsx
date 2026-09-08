@@ -161,6 +161,10 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
     api.picks({
       mode,
       n: Math.max(n * 3, 20),
+      // The threshold goes to the server so it selects from the whole
+      // published slate before the tier cap trims it. Filtering here would
+      // filter the already-trimmed list, which is the bug this fixes.
+      minConf: minConfidence || undefined,
       email: user?.email || undefined,
     })
       .then((env) => {
@@ -171,7 +175,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
       // Do NOT blank a server-rendered list because a refetch failed — that
       // replaces real content with an empty state for no reason.
       .catch(() => setRawPicks((prev) => prev ?? []));
-  }, [mode, n, user?.email, sessionLoading]);
+  }, [mode, n, minConfidence, user?.email, sessionLoading]);
 
   // Re-tick every 30s so the "updated N ago" label stays honest.
   useEffect(() => {

@@ -748,6 +748,7 @@ def picks(
     mode: Literal["backtest", "upcoming"] = "backtest",
     n: int = 10,
     edge: float | None = None,
+    min_conf: float = 0.0,
     email: str | None = None,
     authorization: str | None = Header(default=None),
 ) -> dict:
@@ -808,6 +809,23 @@ def picks(
             _record_served(rows)
     else:
         rows = rank_top_picks(n=actual_n, mode=mode, edge_filter=edge)
+    # Confidence floor BEFORE the tier cap.
+    #
+    # committed_picks() orders by (match_date ASC, confidence DESC), so the cap
+    # below keeps the SOONEST picks, not the strongest. A free user therefore
+    # received the 3 earliest fixtures whatever their probability, and the
+    # browser then filtered those 3. On a day when the earliest three sat at
+    # 0.71-0.79, choosing "80%+" emptied the page while 63 qualifying picks sat
+    # unseen in the pool — the filter looked broken because it was being asked
+    # to work on a sample that had already been chosen for a different reason.
+    #
+    # Filtering first means "80%+" selects from everything published, and the
+    # tier cap then limits how many of those qualifying picks are shown, which
+    # is what the cap is actually for.
+    if min_conf > 0:
+        floor = min_conf / 100.0 if min_conf > 1 else min_conf   # accept 80 or 0.8
+        rows = [r for r in rows if float(r.get("pick_prob") or 0) >= floor]
+
     # Enforce tier cap after ranking. rank_multi_market's per-tier bucket
     # logic can return up to 3× the requested n (3 confidence buckets × n),
     # which surfaces more than the tier's advertised limit — confusing when

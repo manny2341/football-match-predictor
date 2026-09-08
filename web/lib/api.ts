@@ -589,11 +589,17 @@ export const api = {
                  };
                },
 
-  picks:       async (params: { mode?: "backtest" | "upcoming"; n?: number; edge?: number; email?: string } = {}) => {
+  picks:       async (params: { mode?: "backtest" | "upcoming"; n?: number; edge?: number; minConf?: number; email?: string } = {}) => {
                  const q = new URLSearchParams();
                  if (params.mode)  q.set("mode",  params.mode);
                  if (params.n)     q.set("n",     String(params.n));
                  if (params.edge)  q.set("edge",  String(params.edge));
+                 // Sent to the server, not applied here, because the tier cap
+                 // is applied server-side. Filtering in the browser meant
+                 // filtering AFTER the cap had already chosen which picks the
+                 // reader was allowed — so "80%+" could empty a free user's
+                 // three picks while dozens of qualifying ones went unseen.
+                 if (params.minConf) q.set("min_conf", String(params.minConf));
                  if (params.email) q.set("email", params.email);
                  // Upcoming picks have NO bundled fallback. A snapshot of
                  // "upcoming" is wrong the moment it is written: the shipped
