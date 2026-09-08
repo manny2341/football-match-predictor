@@ -667,10 +667,18 @@ def predict(request: Request, req: PredictRequest,
         "odds_home": to_odds(r["p_home"]),
         "odds_draw": to_odds(r["p_draw"]),
         "odds_away": to_odds(r["p_away"]),
-        "lambda_home": r["lambda_home"], "lambda_away": r["lambda_away"],
-        "most_likely_score": {"home": r["most_likely_score"][0],
-                              "away": r["most_likely_score"][1]},
-        "top_scores": r["top_scores"],
+        "lambda_home": None if r.get("elo_only") else r["lambda_home"],
+        "lambda_away": None if r.get("elo_only") else r["lambda_away"],
+        # Scoreline, its probability and expected goals come from the Poisson
+        # model. The Elo path has none: predict_cross_league picks a scoreline
+        # off an Elo-difference ladder and reports a flat 0.15 with lambdas
+        # fixed at 1.4/1.0 — constants, not estimates. Shown as "2-1 · 15%
+        # likely · Expected goals 1.40 - 1.00" they read as model output, so
+        # they are withheld rather than dressed up.
+        "most_likely_score": (None if r.get("elo_only") else
+                              {"home": r["most_likely_score"][0],
+                               "away": r["most_likely_score"][1]}),
+        "top_scores": [] if r.get("elo_only") else r["top_scores"],
         "tier": tier,
         "tier_label": "Free preview" if anon else TIER_LABEL.get(tier, tier.title()),
         # The UI counts down against whichever allowance actually applies, so
@@ -743,7 +751,11 @@ def predict(request: Request, req: PredictRequest,
     else:
         # Free tier: no markets, just the core 1X2 already in `base`. UI shows a
         # "Upgrade to Silver to unlock BTTS, O/U, halftime + 40 more markets" nudge.
-        base["markets_locked"] = True
+        # markets_locked means "you could have these" — it drives an upgrade
+        # teaser. A European tie has no goals markets to unlock at any price,
+        # so a Diamond subscriber was being shown "40+ markets unlocked with
+        # Silver" on a plan four times that. Not locked; absent.
+        base["markets_locked"] = not r.get("elo_only")
 
     return base
 

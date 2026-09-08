@@ -314,8 +314,11 @@ export interface Prediction {
   home: string; away: string; league: string;
   p_home: number; p_draw: number; p_away: number;
   odds_home: number; odds_draw: number; odds_away: number;
-  lambda_home: number; lambda_away: number;
-  most_likely_score: { home: number; away: number };
+  /** Null on the Elo path — there is no Poisson model behind a European tie,
+   *  so there are no expected goals to report. */
+  lambda_home: number | null; lambda_away: number | null;
+  /** Null on the Elo path for the same reason. */
+  most_likely_score: { home: number; away: number } | null;
   top_scores: { h: number; a: number; p: number }[];
   /** Priced from league-calibrated Elo, not a per-league model. UEFA
    *  competitions only. 1X2 and Double Chance are real; the Poisson markets

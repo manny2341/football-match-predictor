@@ -325,3 +325,57 @@ def test_signed_in_user_still_gets_markets_domestically(api, monkeypatch):
     d = client.post("/predict", json={"league": "E0", "home": "Arsenal",
                                       "away": "Chelsea"}, headers=h).json()
     assert d["markets"]["draw_at_90"] is not None
+
+
+def _diamond(client, sign_in, email, ip):
+    from nigeria.db import update_user_tier
+    sign_in(email)
+    h = {"Authorization": "Bearer t", "X-Forwarded-For": ip}
+    client.post("/auth/ensure_user", json={}, headers=h)
+    update_user_tier(email=email, tier="diamond")
+    return h
+
+
+def test_paid_user_is_not_told_to_upgrade_on_a_european_tie(api):
+    """markets_locked drives an upgrade teaser. A European tie has no goals
+    markets to unlock at any price, so a Diamond subscriber was reading
+    "40+ markets unlocked with Silver" on a plan four times that."""
+    client, m, sign_in = api
+    h = _diamond(client, sign_in, "up@example.com", "197.210.7.1")
+    d = client.post("/predict", json={"league": "UCL", "home": "Dortmund",
+                                      "away": "Villarreal"}, headers=h).json()
+    assert d["markets_locked"] is False
+
+
+def test_european_tie_reports_no_scoreline_or_expected_goals(api):
+    """predict_cross_league picks a scoreline off an Elo-difference ladder and
+    reports a flat 0.15 with lambdas fixed at 1.4/1.0. Rendered as
+    "2-1 · 15% likely · Expected goals 1.40 - 1.00" those constants read as
+    model output. They are withheld rather than dressed up."""
+    client, m, sign_in = api
+    h = _diamond(client, sign_in, "sc@example.com", "197.210.7.2")
+    d = client.post("/predict", json={"league": "UCL", "home": "Dortmund",
+                                      "away": "Villarreal"}, headers=h).json()
+    assert d["most_likely_score"] is None
+    assert d["top_scores"] == []
+    assert d["lambda_home"] is None and d["lambda_away"] is None
+    # What IS real must survive.
+    assert d["p_home"] > 0 and d["odds_home"] > 1
+
+
+def test_domestic_prediction_keeps_its_scoreline_and_markets(api):
+    client, m, sign_in = api
+    h = _diamond(client, sign_in, "dom2@example.com", "197.210.7.3")
+    d = client.post("/predict", json={"league": "E0", "home": "Arsenal",
+                                      "away": "Chelsea"}, headers=h).json()
+    assert d["most_likely_score"] is not None
+    assert d["lambda_home"] is not None
+    assert d["top_scores"] and d["markets"]
+
+
+def test_free_tier_still_sees_the_upgrade_teaser_domestically(api):
+    client, m, sign_in = api
+    d = client.post("/predict", json={"league": "E0", "home": "Liverpool",
+                                      "away": "Everton"},
+                    headers={"X-Forwarded-For": "197.211.9.9"}).json()
+    assert d["markets_locked"] is True

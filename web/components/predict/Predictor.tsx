@@ -199,7 +199,9 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
       if (league === "E0") {
         const [inj, sc] = await Promise.all([
           teamInjuries(h, a),
-          goalscorerProbs(h, a, p.lambda_home, p.lambda_away),
+          // Only reached for E0, which always has Poisson lambdas; the
+          // fallbacks satisfy the nullable type without inventing a rate.
+          goalscorerProbs(h, a, p.lambda_home ?? undefined, p.lambda_away ?? undefined),
         ]);
         setInjuries(inj);
         setScorers(sc);

@@ -73,8 +73,12 @@ export function PredictionDisplay({
     [`${pred.away} to win`, pred.p_away],
   ];
   const [topLabel, topProb] = outcomes.reduce((a, b) => (b[1] > a[1] ? b : a));
+  // Absent on the Elo path: a European tie has no Poisson model behind it, so
+  // there is no scoreline distribution and no expected goals to quote.
   const score = pred.most_likely_score;
-  const scoreProb = pred.top_scores?.find((s) => s.h === score.home && s.a === score.away)?.p;
+  const scoreProb = score
+    ? pred.top_scores?.find((s) => s.h === score.home && s.a === score.away)?.p
+    : undefined;
 
   return (
     <Card as="section">
@@ -121,21 +125,36 @@ export function PredictionDisplay({
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        {/* No Poisson model behind a European tie, so no scoreline and no
+            expected goals. Saying which part of the model does not apply is
+            more useful than an empty card. */}
         <div className="rounded-ds-md border border-ds-border p-3">
           <div className="text-ds-xs font-medium uppercase tracking-wide text-ds-subtle">
             Most likely scoreline
           </div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-ds-lg font-bold tabular-nums text-ds-fg">
-              {score.home}–{score.away}
-            </span>
-            {scoreProb !== undefined && (
-              <span className="text-ds-xs text-ds-subtle tabular-nums">{pct(scoreProb)} likely</span>
-            )}
-          </div>
-          <div className="mt-1 text-ds-xs text-ds-subtle tabular-nums">
-            Expected goals {pred.lambda_home.toFixed(2)} – {pred.lambda_away.toFixed(2)}
-          </div>
+          {score ? (
+            <>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="text-ds-lg font-bold tabular-nums text-ds-fg">
+                  {score.home}–{score.away}
+                </span>
+                {scoreProb !== undefined && (
+                  <span className="text-ds-xs text-ds-subtle tabular-nums">{pct(scoreProb)} likely</span>
+                )}
+              </div>
+              {pred.lambda_home != null && pred.lambda_away != null && (
+                <div className="mt-1 text-ds-xs text-ds-subtle tabular-nums">
+                  Expected goals {pred.lambda_home.toFixed(2)} – {pred.lambda_away.toFixed(2)}
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="mt-1 text-ds-xs text-ds-subtle leading-relaxed">
+              Not modelled for European ties. The two clubs are compared on
+              league-adjusted strength, which prices the result but not the
+              score.
+            </p>
+          )}
         </div>
 
         <div className="rounded-ds-md border border-ds-border p-3">
