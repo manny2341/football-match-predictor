@@ -362,6 +362,10 @@ export class PredictLoginRequiredError extends Error {
  * "Failed to fetch" (Chrome), and the predictor was printing that raw, which
  * tells a user nothing they can act on and tells us nothing we can debug.
  */
+/** Competitions priced only on the server, from the calibrated cross-league
+ *  registry. The browser has no ratings file for these and never will. */
+const UEFA_COMPETITIONS = new Set(["UCL", "UEL", "UECL", "UCLQ", "UELQ"]);
+
 export class ApiUnreachableError extends Error {
   constructor(public readonly cause_?: unknown) {
     super("Could not reach the model. Check your connection and try again.");
@@ -613,6 +617,23 @@ export const api = {
                    }
                    if (r.ok) return r.json() as Promise<Prediction>;
                  }
+                 // A European tie cannot be priced in the browser, so there
+                 // is no honest fallback for one.
+                 //
+                 // Everything below prices from cached per-league ratings, and
+                 // cross-league strength lives in the calibrated registry on
+                 // the server — /data/ratings-UCL.json does not exist and
+                 // cannot. The chain therefore fell through every step to the
+                 // generic sample at the end, which either handed back a
+                 // fabricated Champions League prediction or threw the
+                 // browser's raw fetch error, surfacing as "Load failed".
+                 //
+                 // Neither is acceptable, and the honest answer is short: we
+                 // could not reach the model.
+                 if (UEFA_COMPETITIONS.has(payload.league)) {
+                   throw new ApiUnreachableError();
+                 }
+
                  // 2. Exact matchup snapshot (from the 10 pre-computed pairs)
                  const key = `${payload.league}_${payload.home}_${payload.away}`.replace(/[ '']/g, "_");
                  try {
@@ -630,7 +651,18 @@ export const api = {
                    if (p) return p;
                  } catch {}
                  // 4. Last resort — generic sample with substituted team names.
-                 const s = (await (await fetch("/data/sample-predict.json", { cache: "no-store" })).json()) as Prediction;
+                 // Wrapped: an unguarded fetch here rejected with the browser's
+                 // own wording ("Load failed" / "Failed to fetch") and that
+                 // string went straight to the user as though the model had
+                 // spoken.
+                 let s: Prediction;
+                 try {
+                   const res = await fetch("/data/sample-predict.json", { cache: "no-store" });
+                   if (!res.ok) throw new Error(`sample ${res.status}`);
+                   s = (await res.json()) as Prediction;
+                 } catch (e) {
+                   throw new ApiUnreachableError(e);
+                 }
                  return {
                    ...s,
                    home: payload.home,
