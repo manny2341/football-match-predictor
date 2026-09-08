@@ -51,6 +51,7 @@ export function ReasoningPanel({
   h2h,
   elo,
   loading,
+  eloOnly = false,
 }: {
   homeName: string;
   awayName: string;
@@ -59,6 +60,8 @@ export function ReasoningPanel({
   h2h: H2H | null;
   elo: EloPair | null;
   loading: boolean;
+  /** European tie: the whole prediction IS league-calibrated strength. */
+  eloOnly?: boolean;
 }) {
   const rows: React.ReactNode[] = [];
 
@@ -118,8 +121,24 @@ export function ReasoningPanel({
           <ul className="-my-1">{rows}</ul>
           {!elo && (
             <p className="mt-3 text-ds-xs text-ds-subtle">
-              Elo ratings are published for 12 of our {SUPPORTED_LEAGUES} leagues. This league is not
-              one of them, so no strength rating is shown.
+              {eloOnly ? (
+                // The published Elo table covers 12 domestic leagues and this
+                // is not one — but saying "no strength rating is shown" here
+                // is the opposite of the truth. A European tie is priced on
+                // nothing BUT strength: each club's domestic rating, adjusted
+                // for how strong its league is, then compared.
+                <>
+                  This tie is priced on team strength: each club&apos;s rating from
+                  its own league, adjusted for how strong that league is, then
+                  compared. The published Elo table covers domestic leagues only,
+                  so the raw numbers are not shown here.
+                </>
+              ) : (
+                <>
+                  Elo ratings are published for 12 of our {SUPPORTED_LEAGUES} leagues. This league is not
+                  one of them, so no strength rating is shown.
+                </>
+              )}
             </p>
           )}
         </>

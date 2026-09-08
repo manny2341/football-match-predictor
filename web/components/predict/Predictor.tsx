@@ -538,9 +538,13 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
             h2h={h2h}
             elo={elo}
             loading={reasonLoading}
+            eloOnly={!!pred?.elo_only}
           />
 
-          {/* Correct-score distribution kept — top_scores is confirmed data. */}
+          {/* Correct-score distribution kept — top_scores is confirmed data.
+              Empty on the Elo path, where no scoreline distribution exists;
+              a heading with nothing under it reads as a failed load. */}
+          {pred.top_scores.length > 0 && (
           <section>
             <h3 className="text-ds-sm font-semibold text-ds-fg mb-2">Most likely scorelines</h3>
             <div className="grid grid-cols-5 gap-2">
@@ -553,6 +557,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
               ))}
             </div>
           </section>
+          )}
 
           {/* --- EPL-only: injuries + goalscorers ------------------------ */}
           {injuries && (injuries.home.length > 0 || injuries.away.length > 0) && (
