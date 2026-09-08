@@ -276,6 +276,42 @@ def fixtures(request: Request, league: str, team: str | None = None,
     from club.leagues import league_data_dir
 
     code = league.strip().upper()
+
+    # European competitions have no fixtures.csv — their schedule is not a
+    # football-data download but a live ESPN feed, and the file this endpoint
+    # reads simply does not exist for them. Without this branch the predictor
+    # offered "UEFA Champions League" in the league list and then reported
+    # "no scheduled fixtures in the next 90 days", which reads as a statement
+    # about football rather than a missing wire.
+    from club.cross_league import UEFA_COMPS
+    if code in UEFA_COMPS:
+        from club.cross_league import fetch_uefa_qualifier_fixtures
+        from datetime import datetime as _dt, timezone as _tz
+        try:
+            fx = fetch_uefa_qualifier_fixtures(code, days_ahead=days)
+        except Exception as e:
+            raise HTTPException(502, detail=f"could not reach the fixture feed: {e}")
+        if team:
+            fx = [f for f in fx if team in (f["home"], f["away"])]
+        fx = sorted(fx, key=lambda f: f["date"])[:limit]
+        return {
+            "league": code,
+            "updated": _dt.now(_tz.utc).isoformat(timespec="seconds"),
+            "count": len(fx),
+            "fixtures": [{
+                "date": f["date"].isoformat(),
+                "home": f["home"], "away": f["away"],
+                # fetch_uefa_qualifier_fixtures already drops anything we
+                # cannot price, so everything returned here is predictable.
+                "predictable": True,
+                "unpriced_teams": [], "provisional_teams": [],
+                # ESPN's own names, for display — the values above are the
+                # canonical registry names the model and grader use.
+                "home_display": f.get("home_display", f["home"]),
+                "away_display": f.get("away_display", f["away"]),
+            } for f in fx],
+        }
+
     if code not in LEAGUES:
         raise HTTPException(404, detail=f"unknown league {code}")
 

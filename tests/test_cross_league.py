@@ -226,3 +226,28 @@ def test_domestic_prediction_is_unchanged(api, monkeypatch):
     d = client.post("/predict", json={"league": "E0", "home": "Arsenal",
                                       "away": "Chelsea"}).json()
     assert d.get("elo_only") is False
+
+
+def test_fixtures_endpoint_serves_european_competitions(api):
+    """/fixtures reads a per-league fixtures.csv, which UEFA competitions do
+    not have — their schedule is a live ESPN feed. Without a branch for them
+    the predictor listed "UEFA Champions League" and then said "no scheduled
+    fixtures in the next 90 days", which reads as a fact about football
+    rather than a wire we never connected."""
+    client, m, _ = api
+    d = client.get("/fixtures?league=UCL&days=90").json()
+    assert d["count"] > 0, "Champions League returned no fixtures"
+    f = d["fixtures"][0]
+    assert f["home"] and f["away"] and f["date"]
+    # Everything offered must be priceable — the fetch drops what is not.
+    assert all(x["predictable"] for x in d["fixtures"])
+
+
+def test_fixtures_endpoint_still_serves_domestic_leagues(api):
+    client, m, _ = api
+    assert client.get("/fixtures?league=E0&days=90").json()["count"] > 0
+
+
+def test_unknown_league_still_404s(api):
+    client, m, _ = api
+    assert client.get("/fixtures?league=ZZZ").status_code == 404
