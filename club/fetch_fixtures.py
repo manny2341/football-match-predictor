@@ -60,6 +60,16 @@ ESPN_SCOREBOARD_URL = (
     "http://site.api.espn.com/apis/site/v2/sports/soccer/{path}/scoreboard?dates={date_range}"
 )
 ESPN_LEAGUE_PATHS = {
+    # UEFA competitions. Grading reads this map too, so a European pick that
+    # is committed but whose code is missing here can never be settled — it
+    # would sit at correct IS NULL for ever, exactly like the 137 ungraded
+    # rows this pipeline already had to dig out once.
+    "UCL":  "uefa.champions",
+    "UEL":  "uefa.europa",
+    "UECL": "uefa.europa.conf",
+    "UCLQ": "uefa.champions_qual",
+    "UELQ": "uefa.europa_qual",
+
     "MLS": "usa.1",
     "BRA": "bra.1",         # Brasileirão Série A
     "MEX": "mex.1",         # Liga MX

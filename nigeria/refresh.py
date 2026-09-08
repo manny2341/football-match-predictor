@@ -50,6 +50,56 @@ CONFIDENCE_MAX = 0.99
 # ---------------------------------------------------------------------------
 # Upcoming picks
 # ---------------------------------------------------------------------------
+def _european_picks() -> list[dict]:
+    """Upcoming UCL/UEL/UECL (+ qualifier) picks, shaped like domestic ones.
+
+    Built from the same cross-league path the accumulator pool uses, so the
+    committed row and the pick a user sees come from one calculation rather
+    than two that can disagree.
+
+    Fixtures whose teams cannot be resolved, or whose league has no measured
+    strength offset, are dropped upstream by fetch_uefa_qualifier_fixtures()
+    and predict_cross_league(). Nothing uncertain reaches the database.
+    """
+    from club.cross_league import (UEFA_COMPS, fetch_uefa_qualifier_fixtures,
+                                   predict_cross_league)
+
+    out: list[dict] = []
+    for code in UEFA_COMPS:
+        try:
+            fixtures = fetch_uefa_qualifier_fixtures(code)
+        except Exception as e:
+            print(f"  ! {code}: fixture fetch failed ({e})")
+            continue
+        for fx in fixtures:
+            pred = predict_cross_league(fx["home"], fx["away"])
+            if not pred:
+                continue
+            # 1X2 only. Double Chance is derived for display but a committed
+            # row must name a single settleable selection.
+            options = (("H", pred["p_home"]), ("D", pred["p_draw"]),
+                       ("A", pred["p_away"]))
+            label, prob = max(options, key=lambda kv: kv[1])
+            out.append({
+                "league": code,
+                "home": fx["home"],
+                "away": fx["away"],
+                "date": fx["date"],
+                "pick_label": label,
+                "pick_team": fx["home"] if label == "H" else (
+                    fx["away"] if label == "A" else ""),
+                "pick_prob": float(prob),
+                "fair_odds": round(1.0 / prob, 2) if prob else None,
+                "market": "1X2",
+                "selection": label,
+                "expected_score": pred.get("most_likely_score"),
+                "reasons": ["Cross-league Elo, calibrated for league strength"],
+            })
+    if out:
+        print(f"  · {len(out)} European pick(s) generated")
+    return out
+
+
 def refresh_upcoming_picks(n: int = 20) -> int:
     """Regenerate upcoming picks and upsert them into picks_history.
 
@@ -95,6 +145,23 @@ def refresh_upcoming_picks(n: int = 20) -> int:
     if not picks:
         print("! nothing generated — model may not be trained")
         return 0
+
+    # European fixtures, committed on the same terms as everything else.
+    #
+    # These reached users through /picks/pool (the accumulator) without ever
+    # being written here, so they were shown but never graded, never counted
+    # in the hit rate, and absent from the track record. That contradicts the
+    # rule the rest of this file exists to enforce: nothing is shown that is
+    # not on the record. Champions League is precisely where someone checks.
+    #
+    # Elo-only, so 1X2 and Double Chance only — no Poisson markets — and the
+    # confidence band below applies to them exactly as it does to domestic
+    # picks.
+    try:
+        picks += _european_picks()
+    except Exception as e:
+        # A European fetch failure must not cost the domestic slate.
+        print(f"! European picks not generated ({e}) — domestic slate unaffected")
 
     # Apply the display band BEFORE committing.
     #
@@ -348,6 +415,8 @@ def backfill_from_espn() -> int:
 
     from club.fetch_fixtures import (ESPN_LEAGUE_PATHS, ESPN_TEAM_ALIASES,
                                      resolve_team_name)
+    from club.cross_league import (UEFA_COMPS,
+                                   resolve_team_name as _cross_league_name)
 
     ensure_schema()
     today = datetime.now(timezone.utc).date().isoformat()
@@ -380,11 +449,17 @@ def backfill_from_espn() -> int:
             print(f"  ! {code} {day}: ESPN unreachable ({e})")
             continue
 
-        try:
-            from club.predict import load_artifacts
-            known = set((load_artifacts(code) or {}).get("elo_latest", {}).keys())
-        except Exception:
-            known = set()
+        # UEFA competitions have no per-league model artefacts — their teams
+        # come from every domestic league at once — so the domestic resolver
+        # has nothing to resolve against.
+        is_uefa = code in UEFA_COMPS
+        known = set()
+        if not is_uefa:
+            try:
+                from club.predict import load_artifacts
+                known = set((load_artifacts(code) or {}).get("elo_latest", {}).keys())
+            except Exception:
+                known = set()
         aliases = ESPN_TEAM_ALIASES.get(code, {})
 
         # Resolve ESPN's names into the vocabulary the picks were stored with,
@@ -398,8 +473,17 @@ def backfill_from_espn() -> int:
             side = {}
             for x in comp.get("competitors") or []:
                 nm = ((x.get("team") or {}).get("displayName")) or ""
-                side[x.get("homeAway")] = (resolve_team_name(nm, known, aliases) or nm,
-                                           x.get("score"))
+                if is_uefa:
+                    # European picks are stored under canonical registry names
+                    # ("Dortmund"), while ESPN grades them as "Borussia
+                    # Dortmund". Reuse the same resolver that created the
+                    # fixture, so the name that was written is the name we
+                    # look for — a second mapping here would drift from it and
+                    # leave picks unmatched.
+                    resolved = _cross_league_name(nm)
+                else:
+                    resolved = resolve_team_name(nm, known, aliases) or nm
+                side[x.get("homeAway")] = (resolved, x.get("score"))
             if "home" in side and "away" in side:
                 try:
                     finals[(side["home"][0], side["away"][0])] = (

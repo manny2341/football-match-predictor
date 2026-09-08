@@ -137,3 +137,40 @@ def test_pending_competitions_are_not_published_by_accident():
     not be sitting in it."""
     staged = set(getattr(cl, "UEFA_COMPS_PENDING_CALIBRATION", {}))
     assert staged.isdisjoint(cl.UEFA_COMPS)
+
+
+# ------------------------------------------------------- gradability of picks
+def test_every_live_competition_can_be_graded():
+    """A committed pick whose league is missing from ESPN_LEAGUE_PATHS can
+    never be settled — backfill_from_espn() skips unknown codes, so the row
+    sits at correct IS NULL for ever. Committing European picks without this
+    mapping would rebuild the ungraded-pick backlog on purpose.
+    """
+    from club.fetch_fixtures import ESPN_LEAGUE_PATHS
+    missing = [c for c in cl.UEFA_COMPS if c not in ESPN_LEAGUE_PATHS]
+    assert missing == [], f"no grading path for {missing}"
+
+
+def test_european_pick_rows_carry_what_record_pick_needs():
+    """Shape check, no network: every field nigeria.refresh writes must exist,
+    or the pick is dropped at commit time and never reaches the record."""
+    import inspect
+    from nigeria import refresh
+    src = inspect.getsource(refresh._european_picks)
+    for field in ("league", "home", "away", "date", "pick_label",
+                  "pick_team", "pick_prob", "market", "selection"):
+        assert f'"{field}"' in src, f"_european_picks must set {field}"
+
+
+def test_committed_and_graded_names_come_from_one_resolver():
+    """The fixture writer and the grader must canonicalise identically.
+    Two resolvers would drift, and drift here means a pick that is published
+    before kickoff and then never matched to its result."""
+    import inspect
+    from nigeria import refresh
+    src = inspect.getsource(refresh.backfill_from_espn)
+    assert "_cross_league_name" in src, "grader must use the cross-league resolver for UEFA codes"
+    for espn, stored in [("Borussia Dortmund", "Dortmund"),
+                         ("Ajax Amsterdam", "Ajax"),
+                         ("Tottenham Hotspur", "Tottenham")]:
+        assert cl.resolve_team_name(espn) == stored
