@@ -286,3 +286,42 @@ def test_domestic_form_is_unchanged(api):
     client, m, _ = api
     d = client.get("/team/form?league=E0&team=Arsenal&last_n=5").json()
     assert d["form_string"] and "form_league" not in d
+
+
+def test_signed_in_user_can_predict_a_european_tie(api, monkeypatch):
+    """The 500 that only ever hit paying users.
+
+    The markets block reads Poisson outputs by direct key access —
+    r["draw_at_90"], r["home_margin_1"] — and the Elo path returns none of
+    them. Anonymous callers skip that block entirely, so every anonymous test
+    passed while every signed-in European prediction raised
+    KeyError: 'draw_at_90' and returned 500.
+    """
+    client, m, sign_in = api
+    from nigeria.db import update_user_tier
+    sign_in("paid-euro@example.com")
+    h = {"Authorization": "Bearer t", "X-Forwarded-For": "197.210.3.3"}
+    client.post("/auth/ensure_user", json={}, headers=h)
+    update_user_tier(email="paid-euro@example.com", tier="diamond")
+
+    r = client.post("/predict", json={"league": "UCL", "home": "Dortmund",
+                                      "away": "Villarreal"}, headers=h)
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["elo_only"] is True
+    assert "markets" not in d, "Elo prices a result, not a scoreline"
+    assert d["p_home"] > 0
+
+
+def test_signed_in_user_still_gets_markets_domestically(api, monkeypatch):
+    """The guard must not cost paying users their market grid."""
+    client, m, sign_in = api
+    from nigeria.db import update_user_tier
+    sign_in("paid-dom@example.com")
+    h = {"Authorization": "Bearer t", "X-Forwarded-For": "197.210.4.4"}
+    client.post("/auth/ensure_user", json={}, headers=h)
+    update_user_tier(email="paid-dom@example.com", tier="diamond")
+
+    d = client.post("/predict", json={"league": "E0", "home": "Arsenal",
+                                      "away": "Chelsea"}, headers=h).json()
+    assert d["markets"]["draw_at_90"] is not None

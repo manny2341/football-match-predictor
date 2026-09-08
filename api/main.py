@@ -687,7 +687,15 @@ def predict(request: Request, req: PredictRequest,
     }
 
     # ---- Paid users get the full 40+ market grid; free users get 1X2 only ----
-    if is_paid:
+    # `and not elo_only` is the whole fix for a 500 that only ever hit paying
+    # users. This block reads Poisson outputs with direct key access —
+    # r["draw_at_90"], r["home_margin_1"] — and predict_cross_league returns
+    # none of them, because Elo prices a result and not a scoreline. Anonymous
+    # callers skipped the block, so every anonymous test passed while every
+    # signed-in prediction of a European tie raised KeyError: 'draw_at_90' and
+    # returned 500. Guarding the assignment further down was not enough: the
+    # dict is built here, and it raised before it could be discarded.
+    if is_paid and not r.get("elo_only"):
         markets = {
             "btts_yes": r["btts_yes"], "btts_no": r["btts_no"],
             "over_1_5": r["over_1_5"], "under_1_5": r["under_1_5"],
@@ -729,8 +737,7 @@ def predict(request: Request, req: PredictRequest,
         # reads as a broken response rather than an honest limit. Omitting it
         # makes MarketGrid render nothing, and the note above the grid explains
         # why in words.
-        if not r.get("elo_only"):
-            base["markets"] = markets
+        base["markets"] = markets
         base["calibrated"]  = r.get("calibrated", False)
         base["aux_markets"] = r.get("aux_markets", {})
     else:
