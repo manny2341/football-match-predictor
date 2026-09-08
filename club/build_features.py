@@ -233,7 +233,23 @@ def load_raw(code: str) -> pd.DataFrame:
         path = data_dir / f"{code}_{s}.csv"
         if not path.exists():
             continue
-        df = pd.read_csv(path, encoding="latin-1")
+        # football-data.co.uk answers a request for a season it has not
+        # published yet with a 300 "Multiple Choices" HTML page, status 200.
+        # The downloader wrote that page to D1_2627.csv, pandas hit the markup
+        # and raised, and load_raw("D1") failed for the WHOLE Bundesliga —
+        # twelve good seasons unreadable because of one file that was never
+        # data. Skip the season, keep the league.
+        with open(path, encoding="latin-1") as fh:
+            if fh.read(64).lstrip()[:9].upper().startswith(("<!DOCTYPE", "<HTML")):
+                print(f"! {path.name} is an HTML error page, not CSV — season skipped")
+                continue
+        try:
+            df = pd.read_csv(path, encoding="latin-1")
+        except pd.errors.ParserError as e:
+            # Never let one malformed season silently become a league with no
+            # history: say which file, then carry on with the rest.
+            print(f"! {path.name} could not be parsed ({e}) — season skipped")
+            continue
         df["season"] = f"20{s[:2]}-20{s[2:]}"
         frames.append(df)
     if not frames:

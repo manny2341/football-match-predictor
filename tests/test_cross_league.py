@@ -1,0 +1,139 @@
+"""Cross-league team identity and Elo calibration.
+
+Two failures are being guarded against, and neither announces itself:
+
+  * resolving to the WRONG club. "Inter Milan" contains two Serie A teams,
+    and a bad match does not raise — it publishes a confident price for a
+    match nobody is playing.
+  * comparing raw Elo across leagues. Every league's ratings centre on 1500
+    because Elo is zero-sum within a closed division, so an unadjusted
+    comparison rates the best team in Portugal above the best in England.
+"""
+import pytest
+
+from club import cross_league as cl
+
+
+# ---------------------------------------------------------------- resolution
+@pytest.mark.parametrize("espn, registry", [
+    ("Borussia Dortmund",   "Dortmund"),
+    ("Bayer Leverkusen",    "Leverkusen"),
+    ("VfB Stuttgart",       "Stuttgart"),
+    ("AFC Bournemouth",     "Bournemouth"),
+    ("Celta Vigo",          "Celta"),
+    ("Feyenoord Rotterdam", "Feyenoord"),
+    ("RB Salzburg",         "Salzburg"),
+    ("TSG Hoffenheim",      "Hoffenheim"),
+    ("NEC Nijmegen",        "Nijmegen"),
+])
+def test_longer_espn_names_resolve_to_shorter_registry_names(espn, registry):
+    assert cl.resolve_team_name(espn) == registry
+
+
+@pytest.mark.parametrize("espn, registry", [
+    ("Sporting CP",   "Sp Lisbon"),   # shares no word with the registry name
+    ("Stade Rennais", "Rennes"),
+    ("Inter Milan",   "Inter"),       # ambiguous without the explicit alias
+])
+def test_explicit_aliases_cover_what_token_matching_cannot(espn, registry):
+    assert cl.resolve_team_name(espn) == registry
+
+
+def test_ambiguous_name_is_never_guessed():
+    """'Inter' and 'Milan' are both registry teams. Without its curated alias
+    the resolver must decline rather than pick one at random."""
+    saved = cl.UEFA_TEAM_ALIASES.pop("Inter Milan", None)
+    try:
+        assert cl._resolve_by_tokens("Inter Milan") is None
+    finally:
+        if saved:
+            cl.UEFA_TEAM_ALIASES["Inter Milan"] = saved
+
+
+def test_identity_words_are_never_stripped():
+    """Dropping 'Sporting' from 'Sporting CP' would reach Sporting Kansas City
+    — a different club on a different continent."""
+    assert cl._resolve_by_tokens("Sporting CP") != "Sporting Kansas City"
+
+
+def test_unknown_team_resolves_to_nothing_usable():
+    assert cl.calibrated_team_elo("Wakanda Athletic FC") is None
+
+
+def test_every_curated_alias_still_resolves():
+    reg = cl._load_registry()
+    broken = [k for k, v in cl.UEFA_TEAM_ALIASES.items()
+              if v in reg and cl.resolve_team_name(k) != v]
+    assert broken == []
+
+
+# --------------------------------------------------------------- calibration
+def test_offsets_are_centred_and_bounded():
+    vals = list(cl.UEFA_LEAGUE_STRENGTH_OFFSETS.values())
+    assert abs(sum(vals) / len(vals)) < 60, "offsets should be roughly centred on zero"
+    assert all(abs(v) < 400 for v in vals), "an offset near a full Elo class is a fit gone wrong"
+
+
+def test_strong_leagues_outrank_weak_ones():
+    o = cl.UEFA_LEAGUE_STRENGTH_OFFSETS
+    for strong, weak in [("E0", "N1"), ("SP1", "SC0"), ("D1", "AUT"), ("I1", "SWE")]:
+        assert o[strong] > o[weak], f"{strong} should calibrate above {weak}"
+
+
+def test_calibration_makes_ratings_comparable():
+    """The bug in one assertion: raw Elo rated Portugal's best above England's."""
+    raw = cl._load_registry()
+    benfica_raw, arsenal_raw = raw["Benfica"], raw["Arsenal"]
+    assert benfica_raw > arsenal_raw          # the distortion this module fixes
+    benfica_cal, _ = cl.calibrated_team_elo("Benfica")
+    arsenal_cal, _ = cl.calibrated_team_elo("Arsenal")
+    assert arsenal_cal > benfica_cal
+
+
+def test_offset_is_applied_exactly_once():
+    raw = cl._load_registry()["Arsenal"]
+    cal, league = cl.calibrated_team_elo("Arsenal")
+    assert league == "E0"
+    assert cal == pytest.approx(raw + cl.UEFA_LEAGUE_STRENGTH_OFFSETS["E0"])
+
+
+def test_league_without_a_measured_offset_yields_no_rating(monkeypatch):
+    """An unmeasured league is unknown, not average. Treating it as neutral is
+    how a Cypriot side gets priced like a Bundesliga side."""
+    monkeypatch.setitem(cl._load_league_registry(), "Testville FC", {"ZZZ": 1700.0})
+    assert cl.calibrated_team_elo("Testville FC") is None
+
+
+# ---------------------------------------------------------------- prediction
+def test_european_prediction_uses_calibrated_elo():
+    p = cl.predict_cross_league("Benfica", "AC Milan")
+    assert p is not None
+    assert p["p_home"] + p["p_draw"] + p["p_away"] == pytest.approx(1.0, abs=1e-6)
+
+
+def test_no_prediction_without_calibration(monkeypatch):
+    monkeypatch.setitem(cl._load_league_registry(), "Testville FC", {"ZZZ": 1700.0})
+    assert cl.predict_cross_league("Testville FC", "Arsenal") is None
+    assert cl.predict_cross_league("Arsenal", "Testville FC") is None
+
+
+def test_no_prediction_for_unknown_team():
+    assert cl.predict_cross_league("Wakanda Athletic FC", "Arsenal") is None
+
+
+def test_probabilities_stay_plausible_across_the_strength_range():
+    """A calibrated mismatch should be lopsided but never absurd — a model
+    that prices anything at 99% has stopped describing football."""
+    for h, a in [("Ajax", "Real Madrid"), ("Arsenal", "Bayern Munich"),
+                 ("Barcelona", "Liverpool"), ("Galatasaray", "Marseille")]:
+        p = cl.predict_cross_league(h, a)
+        assert p is not None, f"{h} v {a} should be predictable"
+        for k in ("p_home", "p_draw", "p_away"):
+            assert 0.01 < p[k] < 0.95, f"{h} v {a} produced an implausible {k}={p[k]:.2f}"
+
+
+def test_pending_competitions_are_not_published_by_accident():
+    """rank_diverse_pool() iterates UEFA_COMPS. Anything staged for later must
+    not be sitting in it."""
+    staged = set(getattr(cl, "UEFA_COMPS_PENDING_CALIBRATION", {}))
+    assert staged.isdisjoint(cl.UEFA_COMPS)

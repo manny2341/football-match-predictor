@@ -242,6 +242,131 @@ def get_team_elo(team: str) -> float | None:
 
 
 # ---------------------------------------------------------------------------
+# Cross-league strength calibration
+# ---------------------------------------------------------------------------
+# WHY THIS EXISTS
+#
+# harvest_league() runs add_elo() over one league at a time, and Elo is
+# zero-sum inside a closed population: every point won is a point lost by an
+# opponent in the same division. So every league's ratings centre on 1500 no
+# matter how strong the league is. Measured 2026-09-08:
+#
+#     Portugal  top team 1904        England   top team 1815
+#     Turkey    top team 1880        Spain     top team 1836
+#
+# Read literally that says Portugal's best side outranks England's by ~90 Elo.
+# For domestic prediction it does not matter — every comparison is inside one
+# league, where the baseline cancels. For a European tie it is the whole
+# problem: the model priced Benfica to beat Milan 55/24 purely because Benfica
+# dominates a weaker division.
+#
+# HOW THESE NUMBERS WERE DERIVED
+#
+# Not UEFA country coefficients. Those are the obvious reference and were the
+# brief's suggestion, but the project holds no coefficient dataset, and
+# transcribing published values from memory would put unverifiable constants at
+# the centre of every European price. These are fitted instead from results the
+# project already trusts, which has the added benefit of estimating exactly the
+# quantity needed — an Elo offset — rather than a proxy that must itself be
+# converted.
+#
+#   Source      1,729 completed UCL/UEL/UECL matches, ESPN scoreboard API,
+#               seasons 2022-23 through 2025-26. 869 had both teams in the
+#               registry before their season began.
+#   Elo         Point-in-time: for a match in season S, team ratings come from
+#               build_registry(as_of=f"{S}-08-01"), so no result from the
+#               season under test informs its own prediction.
+#   Fit         One offset per league, chosen to minimise multinomial log-loss
+#               of this module's own probability model (Elo expectation +
+#               HOME_ADVANTAGE + _DRAW_TABLE), L2-regularised, then centred so
+#               the mean offset is zero. Only differences are identifiable.
+#   Shrinkage   offset x n/(n+40), where n is that league's appearances in the
+#               fit set. Championship sat at +152 on six matches; shrinkage
+#               pulls it to +22. This was validated, not assumed — on held-out
+#               data k=40 beat no shrinkage on log-loss (0.9449 vs 0.9491) and
+#               accuracy (60.0% vs 59.5%).
+#   Validation  Fitted on seasons <= 2024, evaluated on 2025+ (n=210, never
+#               seen by the fit): log-loss 1.0206 -> 0.9491, Brier
+#               0.6163 -> 0.5589, accuracy 47.1% -> 59.5%. Improved in all
+#               three competitions individually.
+#
+# The table below is refitted on all four seasons, which is correct for
+# predicting future matches and is NOT what the held-out numbers above were
+# measured on. Production calibration and backtest calibration are deliberately
+# separate; see scripts/fit_league_offsets.py.
+#
+# MAINTENANCE
+# Refit once a season, after the European group stage completes. League
+# strength drifts, and a table fitted on 2022-26 will not describe 2030.
+# A league absent from this table has no measured strength, and
+# calibrated_team_elo() returns None for it rather than assuming neutral —
+# an unmeasured league is unknown, not average.
+UEFA_LEAGUE_STRENGTH_OFFSETS: dict[str, float] = {
+    "E0":   201,   # England, Premier League      n=228
+    "D1":   153,   # Germany, Bundesliga          n=163
+    "SP1":  122,   # Spain, La Liga               n=178
+    "I1":   112,   # Italy, Serie A               n=232
+    "F1":    88,   # France, Ligue 1              n=160
+    "D2":    66,   # Germany, 2. Bundesliga       n=21
+    "SP2":   46,   # Spain, Segunda               n=20
+    "E1":    22,   # England, Championship        n=6
+    "B1":    20,   # Belgium, Pro League          n=100
+    "F2":    13,   # France, Ligue 2              n=8
+    "SWZ":   -8,   # Switzerland                  n=48
+    "T1":   -11,   # Turkey, Super Lig            n=58
+    "SC1":  -14,   # Scotland, Championship       n=4
+    "POL":  -26,   # Poland, Ekstraklasa          n=48
+    "P1":   -32,   # Portugal, Primeira Liga      n=101
+    "DNK":  -34,   # Denmark, Superliga           n=23
+    "SC0":  -93,   # Scotland, Premiership        n=43
+    "NOR":  -54,   # Norway, Eliteserien          n=58
+    "N1":   -64,   # Netherlands, Eredivisie      n=124
+    "ROU":  -93,   # Romania, Liga I              n=23
+    "SWE":  -95,   # Sweden, Allsvenskan          n=29
+    "AUT": -132,   # Austria, Bundesliga          n=63
+}
+
+_RAW_REGISTRY: dict[str, dict[str, float]] | None = None
+
+
+def _load_league_registry() -> dict[str, dict[str, float]]:
+    """{team: {league: elo}} — the registry before leagues are flattened away."""
+    global _RAW_REGISTRY
+    if _RAW_REGISTRY is None:
+        try:
+            _RAW_REGISTRY = json.loads(PRIORS_PATH.read_text()) if PRIORS_PATH.exists() else {}
+        except (json.JSONDecodeError, OSError):
+            _RAW_REGISTRY = {}
+    return _RAW_REGISTRY
+
+
+def calibrated_team_elo(team: str) -> tuple[float, str] | None:
+    """Return (comparable Elo, league) for a team, or None if it cannot be
+    stated with confidence.
+
+    calibrated = domestic_elo + UEFA_LEAGUE_STRENGTH_OFFSETS[league]
+
+    Returns None when the team is unregistered, when its name is ambiguous, or
+    when its league carries no measured offset. That last case is the one worth
+    stating plainly: treating an unmeasured league as neutral would silently
+    price a Cypriot side as the equal of a Bundesliga side, which is exactly
+    the failure this module exists to remove. No offset means no prediction.
+    """
+    entries = _load_league_registry().get(resolve_team_name(team))
+    if not entries:
+        return None
+    rated = [(elo + UEFA_LEAGUE_STRENGTH_OFFSETS[lg], lg)
+             for lg, elo in entries.items()
+             if lg in UEFA_LEAGUE_STRENGTH_OFFSETS]
+    if not rated:
+        return None
+    # A team in two leagues is judged on its strongest CALIBRATED rating.
+    # Comparing raw Elo across leagues is the bug this whole section fixes, so
+    # the tie-break must not reintroduce it.
+    return max(rated)
+
+
+# ---------------------------------------------------------------------------
 # Elo → prediction
 # ---------------------------------------------------------------------------
 HOME_ADVANTAGE = 65.0
@@ -275,10 +400,16 @@ def predict_cross_league(home: str, away: str,
     consumers (multi_market_picks._extract_markets) can process it, but with
     Poisson-derived markets omitted (no BTTS/Over-Under/CS).
     """
-    rh = get_team_elo(home)
-    ra = get_team_elo(away)
-    if rh is None or ra is None:
+    # Calibrated, not raw. Raw domestic Elo is not comparable between leagues
+    # (see UEFA_LEAGUE_STRENGTH_OFFSETS), and this function only ever gets
+    # asked about teams from different ones. Returns None when either side is
+    # unregistered, ambiguous, or plays in a league with no measured strength.
+    ch = calibrated_team_elo(home)
+    ca = calibrated_team_elo(away)
+    if ch is None or ca is None:
         return None
+    rh, _lh = ch
+    ra, _la = ca
 
     # Standard Elo win expectation with home advantage.
     exp_h = 1.0 / (1.0 + 10 ** ((ra - rh - home_advantage) / 400))
@@ -347,33 +478,11 @@ UEFA_COMPS: dict[str, dict] = {
         "flag":  "🥈",
         "espn":  "uefa.europa.conf",
     },
-}
-
-#: Ready to publish, deliberately NOT published yet.
-#:
-#: rank_diverse_pool() iterates UEFA_COMPS directly, so moving either entry up
-#: into that dict is all it takes to go live. They are held here because
-#: cross-league Elo is not yet comparable across leagues.
-#:
-#: harvest_league() runs add_elo() per league in isolation, and Elo is
-#: zero-sum inside a closed league, so EVERY league centres on exactly 1500.
-#: The consequence, measured 2026-09-08:
-#:
-#:     Portugal  top team 1904        England   top team 1815
-#:     Turkey    top team 1880        Spain     top team 1836
-#:
-#: The model therefore rates Portugal's best side ~90 Elo above England's,
-#: and predicts Benfica to beat Milan 55/24 on that basis. Every cross-league
-#: tie is biased toward whoever dominates the weaker division.
-#:
-#: The qualifiers above already carry this bias, but they are obscure ties in
-#: small volumes. A Champions League league phase is the most scrutinised
-#: football on the calendar, and publishing confidently wrong prices on it
-#: would cost more credibility than the extra picks are worth.
-#:
-#: Unblock by giving each league a strength offset — UEFA country
-#: coefficients are the obvious public source — then move these across.
-UEFA_COMPS_PENDING_CALIBRATION: dict[str, dict] = {
+    # Enabled 2026-09-08, once cross-league Elo became comparable. Held back
+    # while raw domestic Elo was still being compared across borders: the
+    # league phases are the most scrutinised football of the season and the
+    # uncalibrated model priced Benfica over Milan on nothing but Portuguese
+    # league dominance.
     "UCL": {
         "name":  "UEFA Champions League",
         "flag":  "🏆",
@@ -385,6 +494,11 @@ UEFA_COMPS_PENDING_CALIBRATION: dict[str, dict] = {
         "espn":  "uefa.europa",
     },
 }
+
+#: Nothing is waiting on calibration any more. Kept as the documented place to
+#: stage a competition that is fetchable but not yet trustworthy — the pool
+#: iterates UEFA_COMPS, so anything parked here cannot reach production.
+UEFA_COMPS_PENDING_CALIBRATION: dict[str, dict] = {}
 
 ESPN_SCOREBOARD = "http://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard?dates={date_range}"
 
@@ -427,7 +541,8 @@ def fetch_uefa_qualifier_fixtures(code: str, days_ahead: int = 14) -> list[dict]
         if not (home_name and away_name and date_iso):
             continue
         # Both teams must be in the Elo registry — otherwise skip cleanly.
-        if get_team_elo(home_name) is None or get_team_elo(away_name) is None:
+        if (calibrated_team_elo(home_name) is None
+                or calibrated_team_elo(away_name) is None):
             continue
         # Resolve to canonical registry names so downstream predict + display
         # match what's in `elo_latest` (avoids KeyError deep in the pipeline).
