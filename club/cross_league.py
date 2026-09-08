@@ -22,6 +22,8 @@ from __future__ import annotations
 
 import json
 import math
+import re
+import unicodedata
 from pathlib import Path
 
 import requests
@@ -67,6 +69,15 @@ def _load_registry() -> dict[str, float]:
 # they get silently skipped in the both-teams-known filter, which is the
 # right behaviour (no data = no prediction).
 UEFA_TEAM_ALIASES: dict[str, str] = {
+    # No shared identity word with the registry name, so the token fallback
+    # cannot reach these. Both play in leagues we model, so the Elo is there —
+    # only the spelling differs.
+    "Sporting CP":    "Sp Lisbon",
+    "Sporting Lisbon": "Sp Lisbon",
+    "Stade Rennais":  "Rennes",
+    # "Inter Milan" contains both "Inter" and "Milan", two different Serie A
+    # clubs, so the token fallback correctly refuses to pick between them.
+    "Inter Milan":    "Inter",
     # Dutch — from N1
     "FC Twente":         "Twente",
     "PSV Eindhoven":     "PSV Eindhoven",
@@ -155,28 +166,79 @@ UEFA_TEAM_ALIASES: dict[str, str] = {
 }
 
 
-def get_team_elo(team: str) -> float | None:
-    """Return the team's best known Elo, or None if unregistered.
-    Applies the UEFA alias map first so ESPN's cross-competition naming
-    conventions resolve to our registry."""
-    reg = _load_registry()
-    if team in reg:
-        return reg[team]
-    aliased = UEFA_TEAM_ALIASES.get(team)
-    if aliased and aliased in reg:
-        return reg[aliased]
-    return None
+#: Words that describe what a club IS rather than which club it is. Dropping
+#: them lets ESPN's "AFC Bournemouth" reach the registry's "Bournemouth".
+#: Identity words are never listed here — removing "Sporting" from
+#: "Sporting CP" would be how you end up predicting Sporting Kansas City.
+_CLUB_WORDS = {
+    "fc", "afc", "cf", "sc", "ac", "as", "ss", "ssc", "bsc", "vfl", "vfb",
+    "tsg", "fsv", "sv", "sk", "if", "ik", "bk", "nk", "hnk", "fk", "cd",
+    "ud", "rcd", "cp", "kv", "rc", "sd", "ca", "club", "de", "the",
+    "kaa", "krc", "rsc", "spvgg", "tsv",
+}
+
+_TOKEN_INDEX: list[tuple[str, frozenset[str]]] | None = None
+
+
+def _tokens(name: str) -> frozenset[str]:
+    """Identity words in a club name, accent- and punctuation-insensitive."""
+    flat = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    flat = re.sub(r"[^A-Za-z0-9 ]", " ", flat).lower()
+    return frozenset(t for t in flat.split() if t and t not in _CLUB_WORDS)
+
+
+def _token_index() -> list[tuple[str, frozenset[str]]]:
+    global _TOKEN_INDEX
+    if _TOKEN_INDEX is None:
+        _TOKEN_INDEX = [(name, _tokens(name)) for name in _load_registry()]
+    return _TOKEN_INDEX
+
+
+def _resolve_by_tokens(team: str) -> str | None:
+    """Match ESPN's fuller name to the registry's shorter one.
+
+    A registry entry matches when all of its identity words appear in the
+    ESPN name: "Dortmund" matches "Borussia Dortmund", "Celta" matches
+    "Celta Vigo". Where several entries match, the most specific wins, and a
+    genuine tie returns None.
+
+    Refusing to guess is the whole point. This runs unsupervised against every
+    European fixture, and a wrong match does not fail loudly — it publishes a
+    confident prediction about the wrong football team.
+    """
+    espn = _tokens(team)
+    if not espn:
+        return None
+    matches = [name for name, toks in _token_index() if toks and toks <= espn]
+    if not matches:
+        return None
+    longest = max(len(_tokens(m)) for m in matches)
+    best = [m for m in matches if len(_tokens(m)) == longest]
+    return best[0] if len(best) == 1 else None
 
 
 def resolve_team_name(team: str) -> str:
-    """Return the canonical registry name for a team (applies aliases)."""
+    """Return the canonical registry name for a team.
+
+    Three passes, most trustworthy first: exact hit, hand-curated alias, then
+    the token fallback. The fallback exists because the curated map needed a
+    new entry for every European tie — it sat at 68 entries and still missed
+    Dortmund, Leverkusen and Stuttgart, so half of a Champions League round
+    silently produced no picks at all.
+    """
     reg = _load_registry()
     if team in reg:
         return team
     aliased = UEFA_TEAM_ALIASES.get(team)
     if aliased and aliased in reg:
         return aliased
-    return team
+    return _resolve_by_tokens(team) or team
+
+
+def get_team_elo(team: str) -> float | None:
+    """Return the team's best known Elo, or None if unregistered."""
+    reg = _load_registry()
+    return reg.get(resolve_team_name(team))
 
 
 # ---------------------------------------------------------------------------
@@ -284,6 +346,43 @@ UEFA_COMPS: dict[str, dict] = {
         "name":  "UEFA Europa Conference League",
         "flag":  "🥈",
         "espn":  "uefa.europa.conf",
+    },
+}
+
+#: Ready to publish, deliberately NOT published yet.
+#:
+#: rank_diverse_pool() iterates UEFA_COMPS directly, so moving either entry up
+#: into that dict is all it takes to go live. They are held here because
+#: cross-league Elo is not yet comparable across leagues.
+#:
+#: harvest_league() runs add_elo() per league in isolation, and Elo is
+#: zero-sum inside a closed league, so EVERY league centres on exactly 1500.
+#: The consequence, measured 2026-09-08:
+#:
+#:     Portugal  top team 1904        England   top team 1815
+#:     Turkey    top team 1880        Spain     top team 1836
+#:
+#: The model therefore rates Portugal's best side ~90 Elo above England's,
+#: and predicts Benfica to beat Milan 55/24 on that basis. Every cross-league
+#: tie is biased toward whoever dominates the weaker division.
+#:
+#: The qualifiers above already carry this bias, but they are obscure ties in
+#: small volumes. A Champions League league phase is the most scrutinised
+#: football on the calendar, and publishing confidently wrong prices on it
+#: would cost more credibility than the extra picks are worth.
+#:
+#: Unblock by giving each league a strength offset — UEFA country
+#: coefficients are the obvious public source — then move these across.
+UEFA_COMPS_PENDING_CALIBRATION: dict[str, dict] = {
+    "UCL": {
+        "name":  "UEFA Champions League",
+        "flag":  "🏆",
+        "espn":  "uefa.champions",
+    },
+    "UEL": {
+        "name":  "UEFA Europa League",
+        "flag":  "🥇",
+        "espn":  "uefa.europa",
     },
 }
 
