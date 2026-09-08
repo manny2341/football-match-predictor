@@ -36,19 +36,35 @@ def _match_result(team: str, home: str, away: str, hg: int, ag: int) -> str:
     return "W" if (home_won and is_home) or (not home_won and not is_home) else "L"
 
 
-def team_form(league: str, team: str, last_n: int = 5) -> dict:
+def team_form(league: str, team: str, last_n: int = 5,
+              before: str | None = None) -> dict:
     """Recent form for a single team across all competitions in `league`.
 
-    Returns a compact dict the LLM can weave into a natural-language answer.
+    `before` (YYYY-MM-DD) bounds the history to matches played STRICTLY before
+    that date — pass the kickoff of the fixture being discussed.
+
+    Why it matters: form is only meaningful as of a moment. Asked about a
+    fixture that has already been played, an unbounded query answers with
+    matches that happened AFTER it, so the Coach explains a prediction using
+    results that did not exist when the prediction was made. For an upcoming
+    fixture the two are identical, since every completed match precedes it —
+    which is exactly why the bug would sit unnoticed until someone asked about
+    a settled pick.
+
+    Only completed matches are ever considered: load_raw() drops rows without
+    a final score, so fixtures cannot leak in as form.
     """
     if league not in LEAGUES:
         raise ValueError(f"Unknown league '{league}'")
 
     df = _matches(league)
+    if before:
+        cutoff = pd.Timestamp(before)
+        df = df[df["Date"] < cutoff]
     team_matches = df[(df["HomeTeam"] == team) | (df["AwayTeam"] == team)]
     if team_matches.empty:
         return {
-            "team": team, "league": league, "last_n": last_n,
+            "team": team, "league": league, "last_n": last_n, "before": before,
             "matches": [], "record": {"W": 0, "D": 0, "L": 0},
             "goals_for": 0, "goals_against": 0, "streak": "",
         }
@@ -87,6 +103,9 @@ def team_form(league: str, team: str, last_n: int = 5) -> dict:
         "team":            team,
         "league":          league,
         "last_n":          last_n,
+        # Echoed so the model can say what window it is describing, and so a
+        # missing cutoff is visible rather than assumed.
+        "before":          before,
         "record":          record,
         "goals_for":       gf,
         "goals_against":   ga,

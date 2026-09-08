@@ -570,6 +570,23 @@ export default function AccumulatorPage() {
 
       {/* Slips (tiered — hidden on Mega tab) */}
       <div className={`space-y-6 ${activeTab === "mega" ? "hidden" : ""}`}>
+        {/* An unfillable tier says so.
+            It used to fall back to ignoring its own odds band, which meant
+            Safe, Balanced and Go Big rebuilt themselves from the same
+            strongest picks and offered identical games under three labels.
+            Saying "nothing qualifies today" respects the reader's choice;
+            quietly serving them the Safe slip again does not. */}
+        {activeTab !== "mega" && activeSlips.length === 0 && pool.length > 0 && (
+          <div className="card p-6 text-center space-y-2">
+            <p className="font-display font-bold text-ink-primary">
+              No {activeTab === "aggressive" ? "Go Big" : activeTab === "balanced" ? "Balanced" : "Safe"} slip today
+            </p>
+            <p className="text-body-sm text-ink-secondary leading-relaxed max-w-md mx-auto">
+              None of today&apos;s published picks fall inside this tier&apos;s odds range.
+              Try another risk level, or fewer legs.
+            </p>
+          </div>
+        )}
         {activeSlips.map((slip, i) => (
           <div key={i} className="card p-6">
             {/* Hierarchy inverted deliberately.

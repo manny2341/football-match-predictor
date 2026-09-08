@@ -1,0 +1,69 @@
+"""Coach recent form.
+
+Form is only meaningful as of a moment. Unbounded, a question about a fixture
+that has already been played is answered with matches that happened AFTER it —
+so the Coach explains a prediction using results that did not exist when the
+prediction was made. For an upcoming fixture the two answers are identical,
+which is why the bug sits unnoticed until someone asks about a settled pick.
+"""
+import pytest
+
+from nigeria.h2h import team_form
+
+TEAM, LEAGUE = "Arsenal", "E0"
+
+
+def test_form_uses_completed_matches_only():
+    """load_raw() drops rows without a final score, so a scheduled fixture
+    cannot be counted as form."""
+    f = team_form(LEAGUE, TEAM, 5)
+    assert f["matches"], "expected some history"
+    for m in f["matches"]:
+        assert m["result"] in {"W", "D", "L"}
+        assert "-" in m["score"]
+
+
+def test_before_bounds_history_strictly():
+    cutoff = "2025-09-01"
+    f = team_form(LEAGUE, TEAM, 5, before=cutoff)
+    assert f["matches"]
+    for m in f["matches"]:
+        assert m["date"] < cutoff, f"{m['date']} is not before {cutoff}"
+
+
+def test_the_target_fixture_itself_is_never_counted():
+    """Passing a fixture's own kickoff must exclude that fixture — otherwise
+    the Coach cites the result it is supposed to be predicting."""
+    recent = team_form(LEAGUE, TEAM, 1)["matches"][0]["date"]
+    bounded = team_form(LEAGUE, TEAM, 5, before=recent)
+    assert all(m["date"] < recent for m in bounded["matches"])
+
+
+def test_bounding_actually_changes_the_answer():
+    """Guards against `before` being accepted and ignored."""
+    late = team_form(LEAGUE, TEAM, 5)
+    early = team_form(LEAGUE, TEAM, 5, before="2025-09-01")
+    assert [m["date"] for m in late["matches"]] != [m["date"] for m in early["matches"]]
+
+
+def test_record_and_goals_match_the_listed_matches():
+    """The summary the Coach quotes must describe the matches it lists."""
+    f = team_form(LEAGUE, TEAM, 5, before="2025-09-01")
+    results = [m["result"] for m in f["matches"]]
+    assert f["record"] == {"W": results.count("W"),
+                           "D": results.count("D"),
+                           "L": results.count("L")}
+    assert f["goals_for"] == sum(int(m["score"].split("-")[0]) for m in f["matches"])
+    assert f["goals_against"] == sum(int(m["score"].split("-")[1]) for m in f["matches"])
+    assert f["form_string"] == "".join(results)
+
+
+def test_cutoff_is_echoed_back():
+    """So the model can state the window, and a missing bound is visible."""
+    assert team_form(LEAGUE, TEAM, 5, before="2025-09-01")["before"] == "2025-09-01"
+    assert team_form(LEAGUE, TEAM, 5)["before"] is None
+
+
+def test_unknown_team_returns_empty_not_invented():
+    f = team_form(LEAGUE, "Wakanda Athletic", 5)
+    assert f["matches"] == [] and f["record"] == {"W": 0, "D": 0, "L": 0}

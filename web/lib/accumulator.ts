@@ -65,7 +65,7 @@ export interface AccumulatorInput {
  * shelf. Result: 3-leg slips now land at ~2-3x (Safe) / ~5-15x (Balanced) /
  * ~20-100x (Higher upside), which matches how Nigerian punters actually play.
  */
-const TIER_CONFIG: Record<RiskTolerance, {
+export const TIER_CONFIG: Record<RiskTolerance, {
   floor: number; minOdds: number; maxOdds: number; label: string; emoji: string;
 }> = {
   safe: {
@@ -85,6 +85,30 @@ const TIER_CONFIG: Record<RiskTolerance, {
     label: "Go big — high upside", emoji: "🚀",
   },
 };
+
+/**
+ * Does this pick belong in a given risk tier?
+ *
+ * THE single definition of tier eligibility, used by both the Accumulator
+ * Builder and AI Picks. They previously decided this separately, so a pick
+ * could qualify in the builder and be absent from AI Picks for no reason a
+ * reader could see. Presentation and final selection still differ between the
+ * two features; what must not differ is which picks are eligible at all.
+ */
+export function qualifiesForTier(p: Pick, tier: RiskTolerance): boolean {
+  const cfg = TIER_CONFIG[tier];
+  if (p.pick_prob == null || p.fair_odds == null) return false;
+  return p.pick_prob >= cfg.floor
+    && p.fair_odds >= cfg.minOdds
+    && p.fair_odds <= cfg.maxOdds;
+}
+
+/** Tier labels for the UI, in the order a reader should meet them. */
+export const RISK_TIERS: { key: RiskTolerance; label: string }[] = [
+  { key: "safe",       label: "Safe" },
+  { key: "balanced",   label: "Balanced" },
+  { key: "aggressive", label: "Go big" },
+];
 
 /** Bankers = picks with >= this much confidence. Used for anchor surfacing. */
 export const BANKER_THRESHOLD = 0.75;
@@ -273,22 +297,19 @@ function buildManyForTier(
     results.push(slip);
   }
 
-  // Backup pass without odds band if we didn't hit the target count.
-  if (results.length < SLIPS_PER_TIER) {
-    const relaxed = pool
-      .filter((p) => p.pick_prob >= cfg.floor)
-      .sort((a, b) => b.pick_prob - a.pick_prob)
-      .slice(0, SLIPS_PER_TIER * 4);
-    for (const anchor of relaxed) {
-      if (results.length >= SLIPS_PER_TIER) break;
-      const slip = buildOne(pool, numLegs, tierKey, cfg, targetTotal, anchor);
-      if (!slip) continue;
-      const sig = slip.legs.map((l) => `${l.home}-${l.away}-${l.pick_label}`).sort().join("|");
-      if (seen.has(sig)) continue;
-      seen.add(sig);
-      results.push(slip);
-    }
-  }
+  // There is deliberately NO fallback that drops the odds band.
+  //
+  // There used to be: if a tier could not fill, it re-ran without the odds
+  // requirement and sorted by probability. Because the committed slate was
+  // banker-only (odds 1.07-1.41), Balanced (1.45-3.00) and Go Big (1.85-6.00)
+  // matched nothing, both fell through here, and all three tiers rebuilt
+  // themselves from the same strongest picks. That is what made Safe,
+  // Balanced and Go Big offer the same games — the fallback did not rescue
+  // the tier, it erased the distinction between them.
+  //
+  // An unfillable tier now returns nothing and the UI says so. "No Go Big
+  // slip today" is information; three identical slips wearing different
+  // labels is not.
 
   // Rank remaining slips by adjusted probability descending.
   return results.sort((a, b) => b.combined_prob - a.combined_prob);

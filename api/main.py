@@ -1123,13 +1123,14 @@ def picks_pool(
 # Team form + head-to-head — powers the "Ask the Coach" AI assistant tools
 # ---------------------------------------------------------------------------
 @app.get("/team/form")
-def team_form_endpoint(league: str, team: str, last_n: int = 5) -> dict:
+def team_form_endpoint(league: str, team: str, last_n: int = 5,
+                       before: str | None = None) -> dict:
     if league not in LEAGUES:
         raise HTTPException(400, f"Unknown league '{league}'")
     if last_n < 1 or last_n > 20:
         raise HTTPException(400, "last_n must be between 1 and 20")
     try:
-        return team_form(league, team, last_n)
+        return team_form(league, team, last_n, before=before)
     except FileNotFoundError:
         raise HTTPException(404, f"No historical data for league '{league}'")
 

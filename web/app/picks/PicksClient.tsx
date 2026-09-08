@@ -9,6 +9,8 @@ import { personalizePicks, type PersonalizedPick } from "@/lib/personalize";
 import { matchesFixtureDateFilter } from "@/lib/format";
 import { FixtureDateFilter, useFixtureDateFilter } from "@/components/FixtureDateFilter";
 import { PickListSkeleton } from "@/components/Skeleton";
+import { qualifiesForTier, RISK_TIERS } from "@/lib/accumulator";
+import type { RiskTolerance } from "@/lib/preferences";
 import { EmptyState } from "@/components/EmptyState";
 import { Top5DailyPanel } from "@/components/Top5DailyPanel";
 import { useSession } from "@/lib/useSession";
@@ -91,6 +93,8 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
   const [leaguesCovered, setLeaguesCovered] = useState<number | null>(null);
   const [hasPrefs, setHasPrefs] = useState(false);
   const [minConfidence, setMinConfidence] = useState(0);
+  // Same eligibility rule the Accumulator uses — imported, not restated.
+  const [riskTier, setRiskTier] = useState<RiskTolerance | null>(null);
   const [activeMarkets, setActiveMarkets] = useState<string[]>([]);
   const [activeLeagues, setActiveLeagues] = useState<string[]>([]);
   const [fetchedAt, setFetchedAt] = useState<Date | null>(null);
@@ -191,11 +195,12 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
     return rawPicks.filter((p) => {
       if (mode === "upcoming" && !matchesFixtureDateFilter(p.date, dateFilter)) return false;
       if (p.pick_prob * 100 < minConfidence) return false;
+      if (riskTier && !qualifiesForTier(p, riskTier)) return false;
       if (!matchesMarketFamilies(p, activeMarkets)) return false;
       if (activeLeagues.length > 0 && !activeLeagues.includes(p.league)) return false;
       return true;
     });
-  }, [rawPicks, mode, dateFilter, minConfidence, activeMarkets, activeLeagues]);
+  }, [rawPicks, mode, dateFilter, minConfidence, riskTier, activeMarkets, activeLeagues]);
 
   // Counted AFTER the confidence, market and league filters, so each chip says
   // how many picks you'd actually get by clicking it.
@@ -230,7 +235,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
   }, [rawPicks]);
 
   const picks: PersonalizedPick[] = personalizePicks(filteredRaw ?? [], prefs, n);
-  const filtersActive = minConfidence > 0 || activeMarkets.length > 0 || activeLeagues.length > 0;
+  const filtersActive = minConfidence > 0 || riskTier !== null || activeMarkets.length > 0 || activeLeagues.length > 0;
 
   /**
    * The soonest date we actually have picks for, and how many land on it.
@@ -474,6 +479,15 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
 
       {/* Filter chips — inline, no dropdowns */}
       <div className="space-y-3">
+        <ChipRow label="Risk" active={riskTier !== null} onClear={() => setRiskTier(null)}>
+          {RISK_TIERS.map((t) => (
+            <FilterChip key={t.key} active={riskTier === t.key}
+                        onClick={() => setRiskTier(riskTier === t.key ? null : t.key)}>
+              {t.label}
+            </FilterChip>
+          ))}
+        </ChipRow>
+
         <ChipRow label="Confidence" active={minConfidence > 0} onClear={() => setMinConfidence(0)}>
           {CONFIDENCE_CHIPS.map((c) => (
             <FilterChip key={c.key} active={minConfidence === c.key} onClick={() => setMinConfidence(c.key)}>

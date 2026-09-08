@@ -54,6 +54,8 @@ RULES (non-negotiable):
 4. Currency is Naira (₦). Never assume dollars/pounds.
 5. Add "Not financial advice · 18+" at the end of any answer that recommends a bet (in whichever language you're using).
 6. If asked about a team not in a supported league, say so and suggest the leagues we cover.
+7. Form and probability are different claims. "Arsenal have won four of their last five" is a fact from get_team_form. "The model gives Arsenal 78%" is a model output, and you may only state it if that number was given to you. Never convert form into a confidence figure, and never present strong form as though it were the model's verdict — a team can be in fine form and still be the underdog.
+8. When a match is in context, pass its kickoff date as the 'before' argument to get_team_form. Form is only meaningful as of a moment; without it you may describe matches played AFTER the fixture you are explaining.
 
 Supported league codes (use these when calling tools):
 European top flights:
@@ -206,9 +208,16 @@ export async function POST(req: Request) {
           league: z.string().describe("League code, e.g. 'E0' for EPL, 'SP1' for La Liga."),
           team: z.string().describe("Exact team name as it appears in the league (e.g. 'Arsenal', 'Man United')."),
           last_n: z.number().min(1).max(20).default(5).describe("How many recent matches to look at."),
+          before: z.string().optional().describe(
+            "Kickoff date (YYYY-MM-DD) of the fixture being discussed. Form is " +
+            "then taken only from matches played BEFORE it. Always pass this " +
+            "when a match is in context, so the answer describes what was known " +
+            "at the time rather than what happened afterwards."),
         }),
-        execute: async ({ league, team, last_n }) => {
-          const url = `${API_BASE}/team/form?league=${encodeURIComponent(league)}&team=${encodeURIComponent(team)}&last_n=${last_n}`;
+        execute: async ({ league, team, last_n, before }) => {
+          const url = `${API_BASE}/team/form?league=${encodeURIComponent(league)}`
+            + `&team=${encodeURIComponent(team)}&last_n=${last_n}`
+            + (before ? `&before=${encodeURIComponent(before)}` : "");
           const r = await fetch(url, { cache: "no-store" });
           if (!r.ok) return { error: `team_form_${r.status}`, url };
           return await r.json();

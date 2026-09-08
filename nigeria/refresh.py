@@ -100,6 +100,28 @@ def _european_picks() -> list[dict]:
     return out
 
 
+def _pool_picks(existing: list[dict]) -> list[dict]:
+    """The accumulator's diverse pool, minus anything already being committed.
+
+    One slate, two features. Previously the accumulator read this pool live
+    while /picks served a different, banker-only set, so a selection could
+    qualify in the builder and be absent from AI Picks for no reason a user
+    could see.
+    """
+    from club.top_picks import rank_diverse_pool
+
+    def key(p):
+        d = p.get("date")
+        ds = d.isoformat()[:10] if hasattr(d, "isoformat") else str(d)[:10]
+        return (ds, p.get("league"), p.get("home"), p.get("away"), p.get("pick_label"))
+
+    have = {key(p) for p in existing}
+    extra = [p for p in rank_diverse_pool(mode="upcoming") if key(p) not in have]
+    if extra:
+        print(f"  · {len(extra)} additional pick(s) from the accumulator pool")
+    return extra
+
+
 def refresh_upcoming_picks(n: int = 20) -> int:
     """Regenerate upcoming picks and upsert them into picks_history.
 
@@ -162,6 +184,25 @@ def refresh_upcoming_picks(n: int = 20) -> int:
     except Exception as e:
         # A European fetch failure must not cost the domestic slate.
         print(f"! European picks not generated ({e}) — domestic slate unaffected")
+
+    # Commit the accumulator's pool too, so both features draw on ONE slate.
+    #
+    # rank_multi_market ranks by confidence, so everything it returns is a
+    # banker: measured on production, prob 0.76-0.93 and therefore fair_odds
+    # 1.07-1.32, because fair odds are 1/prob. The accumulator's Balanced
+    # (1.45-3.00) and Go Big (1.85-6.00) bands had ZERO qualifying picks, fell
+    # through to a relaxed pass that ignores the odds band, and rebuilt all
+    # three tiers from the same strongest picks — which is why Safe, Balanced
+    # and Go Big showed the same games.
+    #
+    # rank_diverse_pool mixes bankers with value selections (prob 0.53-0.93,
+    # odds to 1.88) and is what the accumulator already reads live. Committing
+    # it means the published slate contains the range the tiers need, and AI
+    # Picks and the Accumulator stop deciding eligibility separately.
+    try:
+        picks += _pool_picks(existing=picks)
+    except Exception as e:
+        print(f"! diverse pool not committed ({e}) — banker slate unaffected")
 
     # Apply the display band BEFORE committing.
     #
