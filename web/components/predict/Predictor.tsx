@@ -3,7 +3,7 @@
 import { AlertTriangle, BarChart3, Goal, Lock, Stethoscope } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { api, PredictLimitReachedError, PredictLoginRequiredError, type League, type Prediction,
+import { api, ApiUnreachableError, PredictLimitReachedError, PredictLoginRequiredError, type League, type Prediction,
          type Fixture, type FixtureList, type TeamForm, type H2H } from "@/lib/api";
 import { eloFor, type EloPair } from "@/lib/elo";
 import { FixturePicker, SelectedFixtureBar } from "@/components/predict/FixturePicker";
@@ -218,6 +218,11 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           daily_limit: e.daily_limit,
           upgrade_url: e.upgrade_url,
         });
+      } else if (e instanceof ApiUnreachableError) {
+        // Its own branch so the reader gets a sentence they can act on
+        // instead of the browser's raw "Load failed", and so a connection
+        // problem is never mistaken for the model refusing the fixture.
+        setError(e.message);
       } else {
         setError(e instanceof Error ? e.message : "Prediction failed.");
       }

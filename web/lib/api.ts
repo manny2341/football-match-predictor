@@ -354,6 +354,21 @@ export class PredictLoginRequiredError extends Error {
   }
 }
 
+/**
+ * The request never completed — DNS, offline, blocked, timed out.
+ *
+ * Distinct from every other error here because it is NOT a verdict about the
+ * prediction. The browser's own wording for this is "Load failed" (Safari) or
+ * "Failed to fetch" (Chrome), and the predictor was printing that raw, which
+ * tells a user nothing they can act on and tells us nothing we can debug.
+ */
+export class ApiUnreachableError extends Error {
+  constructor(public readonly cause_?: unknown) {
+    super("Could not reach the model. Check your connection and try again.");
+    this.name = "ApiUnreachableError";
+  }
+}
+
 export class PredictLimitReachedError extends Error {
   constructor(
     public readonly tier: string,
@@ -541,12 +556,33 @@ export const api = {
   predict:     async (payload: { league: string; home: string; away: string; email?: string }) => {
                  // 1. Try the live API
                  if (await isApiUp()) {
-                   const r = await fetch(`${API_BASE}/predict`, {
-                     method: "POST",
-                     headers: { "Content-Type": "application/json", ...(await authHeader()) },
-                     body: JSON.stringify(payload),
-                     cache: "no-store",
-                   });
+                   // The auth header is resolved BEFORE the request, not inside
+                   // its argument list. Built inline, a failure reading the
+                   // Supabase session rejected the whole call and surfaced as
+                   // the browser's raw "Load failed" — indistinguishable from
+                   // the API being down, and impossible to tell apart in a bug
+                   // report. A missing header is not a reason to fail: the
+                   // server treats an unauthenticated caller as anonymous.
+                   let auth: Record<string, string> = {};
+                   try {
+                     auth = await authHeader();
+                   } catch { /* anonymous is a valid caller */ }
+
+                   let r: Response;
+                   try {
+                     r = await fetch(`${API_BASE}/predict`, {
+                       method: "POST",
+                       headers: { "Content-Type": "application/json", ...auth },
+                       body: JSON.stringify(payload),
+                       cache: "no-store",
+                     });
+                   } catch (e) {
+                     // A transport failure is not a verdict. Do NOT fall
+                     // through to the offline chain: that would answer an
+                     // unreachable server with a sample prediction presented
+                     // as real. Say we could not reach it.
+                     throw new ApiUnreachableError(e);
+                   }
                    if (r.status === 429) {
                      const body = await r.json().catch(() => ({}));
                      const d = body.detail || body;
