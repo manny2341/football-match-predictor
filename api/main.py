@@ -1238,14 +1238,48 @@ def picks_pool(
 # ---------------------------------------------------------------------------
 # Team form + head-to-head — powers the "Ask the Coach" AI assistant tools
 # ---------------------------------------------------------------------------
+def _domestic_league_of(team: str) -> str | None:
+    """Which league does this club actually play in?
+
+    A European tie has no league history of its own — Dortmund's form lives in
+    the Bundesliga, Villarreal's in La Liga. Asked for "UCL form" the honest
+    answer is each side's domestic form, which is also what the model reasons
+    from.
+    """
+    from club.cross_league import calibrated_team_elo
+    rated = calibrated_team_elo(team)
+    return rated[1] if rated else None
+
+
 @app.get("/team/form")
 def team_form_endpoint(league: str, team: str, last_n: int = 5,
                        before: str | None = None) -> dict:
-    if league not in LEAGUES:
+    from club.cross_league import UEFA_COMPS
+    if league not in LEAGUES and league not in UEFA_COMPS:
         raise HTTPException(400, f"Unknown league '{league}'")
     if last_n < 1 or last_n > 20:
         raise HTTPException(400, "last_n must be between 1 and 20")
     try:
+        # A UEFA code is not a league anyone plays a season in, so it has no
+        # form to report. This used to 400 "Unknown league 'UCL'", which the
+        # predictor swallowed and rendered as an empty insight panel — the
+        # reasoning simply vanished for European ties with nothing said.
+        from club.cross_league import UEFA_COMPS
+        if league in UEFA_COMPS:
+            domestic = _domestic_league_of(team)
+            if not domestic:
+                return {"team": team, "league": league, "last_n": last_n,
+                        "before": before, "matches": [],
+                        "record": {"W": 0, "D": 0, "L": 0},
+                        "goals_for": 0, "goals_against": 0, "streak": "",
+                        "form_string": "",
+                        "reason": "no domestic history for this club"}
+            out = team_form(domestic, team, last_n, before=before)
+            # Say which competition the form is FROM. "WWDLW" under a
+            # Champions League heading would otherwise read as European form.
+            out["form_league"] = domestic
+            out["form_league_name"] = LEAGUES.get(domestic, {}).get("name", domestic)
+            return out
         return team_form(league, team, last_n, before=before)
     except FileNotFoundError:
         raise HTTPException(404, f"No historical data for league '{league}'")
@@ -1253,13 +1287,29 @@ def team_form_endpoint(league: str, team: str, last_n: int = 5,
 
 @app.get("/h2h")
 def h2h_endpoint(league: str, home: str, away: str, last_n: int = 10) -> dict:
-    if league not in LEAGUES:
+    from club.cross_league import UEFA_COMPS
+    if league not in LEAGUES and league not in UEFA_COMPS:
         raise HTTPException(400, f"Unknown league '{league}'")
     if home == away:
         raise HTTPException(400, "home and away must be different teams")
     if last_n < 1 or last_n > 30:
         raise HTTPException(400, "last_n must be between 1 and 30")
     try:
+        # Two clubs from different countries share no domestic history, and
+        # our match files are per-league. Where both happen to play in the
+        # same league we can answer properly; otherwise say so plainly rather
+        # than 400, which the UI showed as a blank panel.
+        from club.cross_league import UEFA_COMPS
+        if league in UEFA_COMPS:
+            lh, la = _domestic_league_of(home), _domestic_league_of(away)
+            if lh and lh == la:
+                out = head_to_head(lh, home, away, last_n)
+                out["h2h_league"] = lh
+                return out
+            return {"home": home, "away": away, "league": league,
+                    "last_n": last_n, "matches": [],
+                    "record": {"home_wins": 0, "draws": 0, "away_wins": 0},
+                    "reason": "these clubs play in different leagues, so we hold no head-to-head record"}
         return head_to_head(league, home, away, last_n)
     except FileNotFoundError:
         raise HTTPException(404, f"No historical data for league '{league}'")

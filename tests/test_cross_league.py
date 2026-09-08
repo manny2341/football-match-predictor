@@ -251,3 +251,38 @@ def test_fixtures_endpoint_still_serves_domestic_leagues(api):
 def test_unknown_league_still_404s(api):
     client, m, _ = api
     assert client.get("/fixtures?league=ZZZ").status_code == 404
+
+
+# ------------------------------------------------------ insight for Euro ties
+def test_form_for_a_european_tie_uses_each_club_domestic_league(api):
+    """A UEFA code is not a league anyone plays a season in, so it has no form
+    of its own. /team/form used to 400 on it; the predictor swallowed that and
+    rendered an empty insight panel, so the reasoning silently vanished for
+    every European fixture."""
+    client, m, _ = api
+    d = client.get("/team/form?league=UCL&team=Dortmund&last_n=5").json()
+    assert d["form_string"], "no form returned for a European tie"
+    assert d["form_league"] == "D1", "Dortmund's form must come from the Bundesliga"
+    assert d["form_league_name"]
+
+
+def test_form_states_which_competition_it_came_from(api):
+    """"WWDLW" under a Champions League heading would read as European form."""
+    client, m, _ = api
+    d = client.get("/team/form?league=UCL&team=Villarreal&last_n=5").json()
+    assert d["form_league_name"] == "La Liga"
+
+
+def test_h2h_across_leagues_explains_itself_rather_than_erroring(api):
+    """Clubs from different countries share no domestic history. Saying so
+    beats a 400 the UI turns into a blank panel."""
+    client, m, _ = api
+    d = client.get("/h2h?league=UCL&home=Dortmund&away=Villarreal").json()
+    assert d["matches"] == []
+    assert "different leagues" in d["reason"]
+
+
+def test_domestic_form_is_unchanged(api):
+    client, m, _ = api
+    d = client.get("/team/form?league=E0&team=Arsenal&last_n=5").json()
+    assert d["form_string"] and "form_league" not in d
