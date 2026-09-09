@@ -68,7 +68,10 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
     // haven't graded any live picks yet. Previously this page read the backtest
     // unconditionally, so real results could never appear here no matter how
     // many picks had settled.
-    api.picksHistory({ n: 500 }).then((live) => {
+    // The hit rate is computed over whatever this returns, so a cap here
+    // silently judges the model on a subset. At n=500 the page was rating
+    // itself on 500 of 956 settled picks. Ask for the lot.
+    api.picksHistory({ n: 5000 }).then((live) => {
       // Grading state comes from the server, computed over the whole table.
       // Deriving it from the returned rows would silently under-report as soon
       // as `n` truncates, and the banner has to be exact.

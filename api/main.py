@@ -2204,6 +2204,58 @@ class EnsureUserRequest(BaseModel):
     referred_by: str | None = None
 
 
+@app.delete("/account")
+@limiter.limit("5/hour")
+def delete_account(request: Request,
+                   authorization: str | None = Header(default=None)) -> dict:
+    """Delete the signed-in caller's account.
+
+    Google Play requires an in-app deletion path for any app with accounts,
+    and the NDPR requires it regardless of platform. Identity comes from the
+    verified token only — never a supplied email — so this cannot be used to
+    delete somebody else.
+
+    The Supabase auth identity is removed too where the service-role key is
+    configured. Without it the app data is gone but the login survives, so the
+    response says which of the two happened rather than reporting a clean
+    deletion it did not perform.
+    """
+    email = verified_email(authorization)
+    if not email:
+        raise HTTPException(401, detail={"error": "login_required"})
+
+    from nigeria.db import delete_user_account
+    result = delete_user_account(email)
+    if not result.get("deleted"):
+        raise HTTPException(404, detail=result.get("reason", "no such account"))
+
+    result["auth_identity"] = "retained — SUPABASE_SERVICE_ROLE_KEY not configured"
+    service_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+    supabase_url = os.getenv("SUPABASE_URL") or os.getenv("NEXT_PUBLIC_SUPABASE_URL")
+    if service_key and supabase_url:
+        try:
+            import urllib.request
+            # Look the user up by email, then delete by id.
+            q = urllib.request.Request(
+                f"{supabase_url.rstrip('/')}/auth/v1/admin/users?filter={email}",
+                headers={"apikey": service_key, "Authorization": f"Bearer {service_key}"})
+            users = (json.loads(urllib.request.urlopen(q, timeout=15).read()) or {}).get("users", [])
+            uid = next((u["id"] for u in users if u.get("email", "").lower() == email.lower()), None)
+            if uid:
+                d = urllib.request.Request(
+                    f"{supabase_url.rstrip('/')}/auth/v1/admin/users/{uid}",
+                    method="DELETE",
+                    headers={"apikey": service_key, "Authorization": f"Bearer {service_key}"})
+                urllib.request.urlopen(d, timeout=15)
+                result["auth_identity"] = "deleted"
+        except Exception as e:                      # never fail the whole deletion
+            result["auth_identity"] = f"retained — {type(e).__name__}"
+
+    log_event(email=result["tombstone"], event_type="account_deleted",
+              event_data=json.dumps({"auth_identity": result["auth_identity"]}))
+    return result
+
+
 @app.post("/auth/ensure_user")
 @limiter.limit("30/minute")
 def auth_ensure_user(request: Request, req: EnsureUserRequest,

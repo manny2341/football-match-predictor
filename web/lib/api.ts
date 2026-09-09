@@ -776,6 +776,24 @@ export const api = {
                  } catch { return null; }
                },
 
+  /** Delete the signed-in account. Google Play requires an in-app path for
+   *  this, and the NDPR requires it regardless of platform. Identity comes
+   *  from the bearer token — the server never accepts a supplied email. */
+  deleteAccount: async () => {
+                 const r = await fetch(`${API_BASE}/account`, {
+                   method: "DELETE",
+                   headers: { ...(await authHeader()) },
+                   cache: "no-store",
+                 });
+                 if (!r.ok) {
+                   const b = await r.json().catch(() => ({}));
+                   throw new Error((b.detail?.error || b.detail || `HTTP ${r.status}`).toString());
+                 }
+                 return r.json() as Promise<{
+                   deleted: boolean; users: string; auth_identity: string;
+                 }>;
+               },
+
   picksHistory: async (params: { n?: number } = {}) => {
                  const q = new URLSearchParams();
                  if (params.n) q.set("n", String(params.n));

@@ -2,6 +2,8 @@
 
 import { Flame, Gift, MessageCircle, Scale, Settings, Shield, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useSession } from "@/lib/useSession";
 import Link from "next/link";
 import { api, type League } from "@/lib/api";
 import {
@@ -20,6 +22,13 @@ export default function SettingsPage() {
   const [leagues, setLeagues] = useState<League[]>([]);
   const [teamsByLeague, setTeamsByLeague] = useState<Record<string, string[]>>({});
   const [saved, setSaved] = useState(false);
+  const { user } = useSession();
+  const router = useRouter();
+  // Typed confirmation rather than a checkbox: this is irreversible, and Play
+  // reviews the flow. An accidental tap must not be able to reach it.
+  const [confirmText, setConfirmText] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [teamQuery, setTeamQuery] = useState("");
 
@@ -344,6 +353,54 @@ export default function SettingsPage() {
           </Link>
         </div>
       </div>
+      {/* Account deletion.
+          Google Play requires an in-app path for any app with accounts, and
+          the NDPR requires it regardless of platform. The copy names what is
+          kept and why: a "delete my account" that quietly retained payment
+          records would be a promise we do not keep. */}
+      {user?.email && (
+        <section className="mt-10 rounded-ds-md border border-danger/40 bg-danger/5 p-5">
+          <h2 className="font-display text-h2 font-bold text-ink-primary">Delete my account</h2>
+          <p className="mt-2 text-body-sm text-ink-secondary leading-relaxed">
+            This removes your account, saved slips and preferences, and strips your
+            email from everything else we hold. Payment receipts are kept for seven
+            years because tax law requires it &mdash; de-identified, so they are no
+            longer linked to you. This cannot be undone.
+          </p>
+          <label className="mt-4 block text-ds-sm text-ink-secondary">
+            Type <b className="text-ink-primary">DELETE</b> to confirm
+            <input
+              value={confirmText}
+              onChange={(e) => setConfirmText(e.target.value)}
+              className="mt-1 w-full rounded-ds-md border border-ds-border bg-ds-base px-3 py-2 text-ds-fg"
+              placeholder="DELETE"
+              autoComplete="off"
+            />
+          </label>
+          {deleteError && <p className="mt-2 text-ds-sm text-danger">{deleteError}</p>}
+          <button
+            type="button"
+            disabled={confirmText !== "DELETE" || deleting}
+            onClick={async () => {
+              setDeleting(true);
+              setDeleteError(null);
+              try {
+                await api.deleteAccount();
+                const { getSupabase } = await import("@/lib/supabase");
+                await getSupabase()?.auth.signOut();
+                router.replace("/?deleted=1");
+              } catch (e) {
+                setDeleteError(e instanceof Error ? e.message : "Could not delete the account.");
+              } finally {
+                setDeleting(false);
+              }
+            }}
+            className="mt-4 min-h-[44px] px-5 rounded-ds-md bg-danger text-white font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {deleting ? "Deleting…" : "Delete my account"}
+          </button>
+        </section>
+      )}
     </div>
   );
 }

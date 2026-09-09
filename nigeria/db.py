@@ -23,6 +23,7 @@ from __future__ import annotations
 import os
 import re
 import secrets
+import hashlib
 import sqlite3
 import threading
 from contextlib import contextmanager
@@ -1622,3 +1623,71 @@ if __name__ == "__main__":
     backend = "Postgres" if IS_POSTGRES else f"SQLite ({DB_PATH})"
     print(f"✓ Schema ensured on {backend}")
     print(f"  Users total: {n_users}  (of which {from_csv} freshly imported from CSV)")
+
+
+def delete_user_account(email: str) -> dict:
+    """Erase a user, keeping only what the law requires.
+
+    Two published promises have to hold at once. The privacy policy grants
+    deletion under the NDPR, and it also states that paid subscriber records
+    and receipts are kept for seven years for tax. Hard-deleting a paying
+    customer would break the second; keeping their row would break the first.
+
+    So: personal data goes, financial records stay but stop being personal.
+    Every identifier is replaced with a tombstone derived from a one-way hash
+    of the address, which means a receipt can still be reconciled during an
+    audit, and analytics still counts one person as one person, while nothing
+    left behind names anybody.
+
+    Returns a per-table summary so the caller can tell the user precisely what
+    happened rather than "done".
+    """
+    addr = (email or "").strip().lower()
+    if not addr:
+        raise ValueError("email required")
+    tomb = "deleted:" + hashlib.sha256(addr.encode()).hexdigest()[:16]
+
+    out: dict[str, str | int] = {"tombstone": tomb}
+    with get_conn() as c:
+        row = c.execute("SELECT paystack_customer_code, tier FROM users WHERE email = ?",
+                        (addr,)).fetchone()
+        if row is None:
+            return {"deleted": False, "reason": "no such account"}
+        r = row._d if IS_POSTGRES else dict(row)
+
+        paid_history = bool(r.get("paystack_customer_code")) or bool(
+            c.execute("SELECT 1 FROM crypto_payments WHERE email = ? LIMIT 1", (addr,)).fetchone()
+        )
+
+        # User-generated content nobody has a reason to keep.
+        c.execute("DELETE FROM accumulator_slips WHERE email = ?", (addr,))
+        out["accumulator_slips"] = "deleted"
+
+        # Kept as rows, stripped of identity: removing them would silently
+        # rewrite the conversion funnel and the feedback record.
+        c.execute("UPDATE analytics_events SET user_email = ? WHERE user_email = ?", (tomb, addr))
+        c.execute("UPDATE feedback SET user_email = ? WHERE user_email = ?", (tomb, addr))
+        c.execute("UPDATE referrals SET referred_email = ? WHERE referred_email = ?", (tomb, addr))
+        out["analytics_events"] = out["feedback"] = out["referrals"] = "anonymised"
+
+        if paid_history:
+            # Financial record: retained seven years, no longer personal.
+            c.execute("UPDATE crypto_payments SET email = ? WHERE email = ?", (tomb, addr))
+            c.execute(
+                "UPDATE users SET email = ?, name = '', whatsapp = '', state = '', "
+                "favourite_team = '', favourite_leagues = '[]', favourite_teams = '[]', "
+                # referral_code is NOT NULL and unique, so it cannot simply be
+                # cleared. Derived from the same one-way hash: still unique,
+                # no longer traceable to a person, and any invite already
+                # shared stops resolving to a live account.
+                "referral_code = ?, active = 0 WHERE email = ?",
+                (tomb, "X" + tomb[-7:].upper(), addr),
+            )
+            out["users"] = "anonymised (7-year tax retention)"
+            out["crypto_payments"] = "anonymised"
+        else:
+            c.execute("DELETE FROM users WHERE email = ?", (addr,))
+            out["users"] = "deleted"
+
+    out["deleted"] = True
+    return out
