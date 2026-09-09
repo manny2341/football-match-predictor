@@ -20,6 +20,8 @@ const ROUTES: { path: string; priority: number; changeFreq: MetadataRoute.Sitema
   { path: "/terms",           priority: 0.3, changeFreq: "yearly" },
   { path: "/privacy",         priority: 0.3, changeFreq: "yearly" },
   { path: "/responsible-use", priority: 0.4, changeFreq: "yearly" },
+  // Google Play requires this URL to be reachable without the app.
+  { path: "/delete-account",  priority: 0.3, changeFreq: "yearly" },
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
