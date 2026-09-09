@@ -30,3 +30,10 @@ models/model.joblib
 
 # Next/TS build artefact — regenerated on every build, never useful in git
 web/tsconfig.tsbuildinfo
+
+# Android signing material. A keystore in the repo is a compromised app —
+# anyone with it can publish an update users receive as genuine.
+*.keystore
+*.jks
+android.keystore
+web/android/
