@@ -205,6 +205,18 @@ def normalise_odds(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def _strip_bom(name: str) -> str:
+    """Normalise a CSV header cell.
+
+    football-data ships a UTF-8 BOM on some files. Read with encoding
+    "latin-1" — which this pipeline does, because the feed carries Latin-1
+    club names — those three bytes decode to "ï»¿" rather than to a BOM
+    character, so a naive lstrip("\ufeff") leaves "ï»¿Div" untouched and the
+    Div column is never found.
+    """
+    return str(name).strip().strip('"').lstrip("\ufeff").lstrip("ï»¿")
+
+
 def load_raw(code: str) -> pd.DataFrame:
     data_dir = league_data_dir(code, ROOT)
     info = league_info(code)
@@ -250,6 +262,25 @@ def load_raw(code: str) -> pd.DataFrame:
             # history: say which file, then carry on with the rest.
             print(f"! {path.name} could not be parsed ({e}) — season skipped")
             continue
+
+        # Refuse a file that holds a different division's matches.
+        #
+        # Before a season is published, football-data.co.uk serves a
+        # similarly-named file rather than a 404: E0_2627.csv arrived holding
+        # National League fixtures (Div=EC), SP1 held SC1, SP2 held SC2. The
+        # rows are structurally perfect — real clubs, real scores, valid dates
+        # — so nothing downstream can tell they are the wrong competition.
+        #
+        # Checked here as well as in the scraper because the bad files already
+        # existed on disk, and a loader that trusts its inputs is only as
+        # correct as whatever last wrote them.
+        div_col = next((c for c in df.columns if _strip_bom(c) == "Div"), None)
+        if div_col is not None and len(df):
+            found = _strip_bom(df[div_col].dropna().iloc[0])
+            if found and found != code:
+                print(f"! {path.name} contains {found} data, not {code} — season skipped")
+                continue
+
         df["season"] = f"20{s[:2]}-20{s[2:]}"
         frames.append(df)
     if not frames:

@@ -50,10 +50,48 @@ def _fetch(code: str, season: str) -> Path | None:
     if len(r.content) < 1024:
         print(f"      ! empty (season may not have started)")
         return None
+
+    # Verify the file is the division we asked for.
+    #
+    # Before a season is published, football-data.co.uk does not 404 — its
+    # content negotiation serves a SIMILARLY NAMED file instead. Requesting
+    # 2627/E0.csv returned National League data (Div=EC); SP1 returned SC1,
+    # SP2 returned SC2. Single-character substitutions, delivered with HTTP
+    # 200 and a valid CSV body, so every existing check passed and twelve
+    # Conference fixtures were filed as Premier League.
+    #
+    # Nothing downstream can recover from this: the rows look structurally
+    # perfect. They are only wrong about which competition they belong to.
+    div = _first_division(r.content)
+    if div and div != code:
+        print(f"      ! served {div} data for a {code} request — not saved "
+              f"(season likely not published yet)")
+        return None
+
     out.write_bytes(r.content)
     print(f"      saved ({out.stat().st_size / 1024:.0f} KB)")
     return out
 
+
+def _first_division(raw: bytes) -> str | None:
+    """The Div value on the first data row, or None if the file has no Div
+    column. Tolerates the UTF-8 BOM football-data ships on some files."""
+    try:
+        text = raw.decode("latin-1", errors="replace")
+        lines = [ln for ln in text.splitlines() if ln.strip()][:2]
+        if len(lines) < 2:
+            return None
+        # Read as latin-1, football-data's UTF-8 BOM decodes to "ï»¿" rather
+        # than to a BOM character, so stripping only "\ufeff" leaves "ï»¿Div"
+        # and the column is never recognised.
+        def clean(x: str) -> str:
+            return x.strip().strip('"').lstrip("\ufeff").lstrip("ï»¿")
+        header = [clean(h) for h in lines[0].split(",")]
+        if not header or header[0] != "Div":
+            return None
+        return clean(lines[1].split(",")[0]) or None
+    except Exception:
+        return None
 
 def _fetch_single_file(code: str, url: str) -> Path | None:
     """Download a league whose data lives in one all-seasons CSV (e.g. MLS)."""

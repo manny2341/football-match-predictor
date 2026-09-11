@@ -2,57 +2,57 @@
   "league_code": "E0",
   "league_name": "Premier League",
   "bookmaker_baseline": {
-    "accuracy": 0.5138339920948617,
-    "log_loss": 0.9955213326613096,
-    "f1_macro": 0.38455702930588775,
-    "n": 759
+    "accuracy": 0.48655256723716384,
+    "log_loss": 1.0190650128721779,
+    "f1_macro": 0.3641414141414141,
+    "n": 409
   },
   "xgb": {
-    "accuracy": 0.4993412384716733,
-    "log_loss": 1.0130451510462375,
-    "f1_macro": 0.3738218293645043
+    "accuracy": 0.48166259168704156,
+    "log_loss": 1.0341813840148328,
+    "f1_macro": 0.35960550887021475
   },
   "lgb": {
-    "accuracy": 0.5032938076416338,
-    "log_loss": 1.0237691041038606,
-    "f1_macro": 0.3865069165123171
+    "accuracy": 0.4792176039119804,
+    "log_loss": 1.040923994151728,
+    "f1_macro": 0.351637297695389
   },
   "blend": {
-    "accuracy": 0.4993412384716733,
-    "log_loss": 1.0130451510462375,
-    "f1_macro": 0.3738218293645043
+    "accuracy": 0.48655256723716384,
+    "log_loss": 1.0345591200442488,
+    "f1_macro": 0.3627249823170768
   },
   "poisson": {
-    "mae_home_goals": 0.9441696849893362,
-    "mae_away_goals": 0.8509773678773319
+    "mae_home_goals": 0.9507607897802787,
+    "mae_away_goals": 0.8375060210018112
   },
   "aux_poisson": {
     "poisson_ht_home": {
-      "mae": 0.6596097046207533
+      "mae": 0.6493541323614004
     },
     "poisson_ht_away": {
-      "mae": 0.6232941887281315
+      "mae": 0.6131723820434515
     },
     "poisson_corners_h": {
-      "mae": 2.2232512523063086
+      "mae": 2.0851093446129982
     },
     "poisson_corners_a": {
-      "mae": 2.1392015782583687
+      "mae": 2.0369166593388415
     },
     "poisson_cards_h": {
-      "mae": 1.0507618352986765
+      "mae": 0.9894072720940363
     },
     "poisson_cards_a": {
-      "mae": 1.0952927141164446
+      "mae": 1.015070240188636
     }
   },
-  "blend_weight_xgb": 1.0,
-  "optimal_draw_boost": 1.65,
+  "blend_weight_xgb": 0.8500000000000001,
+  "optimal_draw_boost": 1.75,
   "dixon_coles_rho": -0.03,
-  "calibrated": true,
+  "calibrated": false,
   "test_seasons": [
-    "2024-2025",
-    "2025-2026"
+    "2025-2026",
+    "2026-2027"
   ],
-  "test_n": 759
+  "test_n": 409
 }
