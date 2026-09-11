@@ -463,16 +463,14 @@ def predict_cross_league(home: str, away: str,
 # knockout tournaments. Codes chosen to avoid collision with our real
 # domestic league codes.
 UEFA_COMPS: dict[str, dict] = {
-    "UCLQ": {
-        "name":  "UEFA Champions League Qualifying",
-        "flag":  "🏆",
-        "espn":  "uefa.champions_qual",
-    },
-    "UELQ": {
-        "name":  "UEFA Europa League Qualifying",
-        "flag":  "🥇",
-        "espn":  "uefa.europa_qual",
-    },
+    # UCLQ and UELQ (the qualifying rounds) were removed on 2026-09-11.
+    # They run for a few weeks each summer and sit dormant the rest of the
+    # season, so out of window they cluttered the predictor's league list with
+    # competitions that had no fixtures. Nothing was ever committed under
+    # either code. Their ESPN paths are deliberately kept in
+    # club/fetch_fixtures.py so any pick that ever was published under them
+    # remains gradable — a competition can stop being offered without its
+    # history becoming unreadable.
     "UECL": {
         "name":  "UEFA Europa Conference League",
         "flag":  "🥈",
