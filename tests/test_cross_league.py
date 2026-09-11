@@ -383,3 +383,29 @@ def test_free_tier_still_sees_the_upgrade_teaser_domestically(api):
                                       "away": "Everton"},
                     headers={"X-Forwarded-For": "197.211.9.9"}).json()
     assert d["markets_locked"] is True
+
+
+def test_league_list_and_fixtures_agree_about_availability(api):
+    """A competition reported as having no fixtures is sorted last in the chip
+    row and greyed out, so a user cannot find it. /leagues, /teams and
+    /fixtures previously used different horizons — 14 days against 90 — and
+    Champions League read "no fixtures" mid-league-phase while sixty matches
+    sat in the feed."""
+    client, m, _ = api
+    leagues = {l["code"]: l for l in client.get("/leagues").json() if l.get("elo_only")}
+    for code, meta in leagues.items():
+        count = client.get(f"/fixtures?league={code}&days=90").json()["count"]
+        assert meta["has_fixtures"] == (count > 0), (
+            f"{code}: /leagues says has_fixtures={meta['has_fixtures']} "
+            f"but /fixtures returns {count}"
+        )
+
+
+def test_a_listed_competition_always_offers_teams(api):
+    """Offering a league whose team dropdown is empty is worse than not
+    offering it."""
+    client, m, _ = api
+    for l in client.get("/leagues").json():
+        if l.get("elo_only") and l["has_fixtures"]:
+            teams = client.get(f"/teams?league={l['code']}").json()
+            assert len(teams) > 0, f"{l['code']} is listed as available but has no teams"

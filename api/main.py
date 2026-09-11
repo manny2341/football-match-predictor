@@ -244,7 +244,12 @@ def leagues() -> list[dict]:
     from club.cross_league import UEFA_COMPS, fetch_uefa_qualifier_fixtures
     for code, comp in UEFA_COMPS.items():
         try:
-            has = bool(fetch_uefa_qualifier_fixtures(code))
+            # Same 90-day horizon as /fixtures and /teams. European football
+            # runs in bursts, and at 14 days a competition mid-league-phase
+            # reported has_fixtures=False between matchdays — which sorts its
+            # chip to the end of the row and greys it out as "no fixtures"
+            # while sixty matches sat in the feed.
+            has = bool(fetch_uefa_qualifier_fixtures(code, days_ahead=UEFA_FIXTURE_HORIZON_DAYS))
         except Exception:
             has = False
         out.append({"code": code, "name": comp["name"], "country": "Europe",
@@ -460,7 +465,7 @@ def teams(league: str = DEFAULT_LEAGUE) -> list[str]:
             # and the team list went empty while /fixtures (which asks for 90)
             # still returned 60 matches. A competition the predictor offers
             # must never present an empty team dropdown.
-            fx = fetch_uefa_qualifier_fixtures(league, days_ahead=90)
+            fx = fetch_uefa_qualifier_fixtures(league, days_ahead=UEFA_FIXTURE_HORIZON_DAYS)
         except Exception:
             fx = []
         return sorted({t for f in fx for t in (f["home"], f["away"])})
@@ -776,6 +781,11 @@ def predict(request: Request, req: PredictRequest,
 # PicksClient, AND config.py — four copies of one number. I updated three and
 # missed this one, so /tiers kept reporting 25 while the pricing page said 40.
 # Deriving it means the next change cannot half-land.
+#: How far ahead to look for European fixtures. /leagues, /teams and
+#: /fixtures must agree: when they did not, the predictor offered a
+#: competition whose team list was empty and whose chip read "no fixtures".
+UEFA_FIXTURE_HORIZON_DAYS = 90
+
 TIER_PICK_LIMIT = {
     name.lower(): cfg["picks_per_day"] for name, cfg in TIERS.items()
 }
