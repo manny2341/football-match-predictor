@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useSession } from "@/lib/useSession";
 import { tierByKey } from "@/lib/tiers";
 import { getReferredBy } from "@/lib/referrals";
+import { useInstalledApp } from "@/lib/useInstalledApp";
 
 /**
  * /subscribe/[tier] — the last screen the user sees before Paystack.
@@ -21,6 +22,7 @@ export default function SubscribeTierPage() {
   const { user, loading: sessionLoading } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const installedApp = useInstalledApp();
 
   const tierParam = String(params?.tier || "").toLowerCase();
   const tier = tierByKey(tierParam);
@@ -32,6 +34,39 @@ export default function SubscribeTierPage() {
       router.replace(`/login?next=${encodeURIComponent(`/subscribe/${tierParam}`)}`);
     }
   }, [sessionLoading, user, router, tierParam]);
+
+  // The checkout is the choke point every purchase path funnels through, so
+  // gating it here covers all twelve call sites — and any added later.
+  //
+  // The Play listing declares no Play Billing, which means the app must not
+  // sell digital goods. Taking payment through Paystack inside the installed
+  // app is precisely the pattern Google enforces against. Prices can still be
+  // shown; it is the transaction that has to happen on the web.
+  if (installedApp && isPaidTier) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-16">
+        <div className="card p-8 space-y-4 text-center">
+          <h1 className="font-display text-h1 font-bold text-ink-primary">
+            Subscribe on the web
+          </h1>
+          <p className="text-body-sm text-ink-secondary leading-relaxed">
+            Plans are managed at bankerai.ng in your browser. Open it there,
+            subscribe, and your {tier.label} access appears here automatically
+            the next time you open the app — same account, nothing to restore.
+          </p>
+          <p className="text-caption text-ds-subtle">
+            You are signed in as {user?.email}.
+          </p>
+          <Link
+            href="/picks"
+            className="inline-flex items-center justify-center min-h-[48px] px-5 rounded-ds-md bg-ds-accent text-ds-accent-fg font-semibold"
+          >
+            Back to today&apos;s picks
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (!tier) {
     return (
