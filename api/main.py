@@ -455,7 +455,12 @@ def teams(league: str = DEFAULT_LEAGUE) -> list[str]:
         # never 404 at the moment the user presses Predict.
         from club.cross_league import fetch_uefa_qualifier_fixtures
         try:
-            fx = fetch_uefa_qualifier_fixtures(league)
+            # 90 days, not the 14-day default. European football runs in
+            # bursts: between matchdays there is nothing in the next fortnight,
+            # and the team list went empty while /fixtures (which asks for 90)
+            # still returned 60 matches. A competition the predictor offers
+            # must never present an empty team dropdown.
+            fx = fetch_uefa_qualifier_fixtures(league, days_ahead=90)
         except Exception:
             fx = []
         return sorted({t for f in fx for t in (f["home"], f["away"])})

@@ -215,7 +215,11 @@ def test_team_list_is_scoped_to_the_competition(api):
     lower-league sides, under a heading reading "Champions League"."""
     client, m, _ = api
     teams = client.get("/teams?league=UCL").json()
-    assert 0 < len(teams) < 100
+    # Non-empty matters as much as scoped: /teams asked ESPN for 14 days while
+    # /fixtures asked for 90, so between matchdays the predictor offered the
+    # competition and then showed an empty team dropdown.
+    assert len(teams) > 0, "Champions League returned no teams"
+    assert len(teams) < 100, "team list is not scoped to the competition"
     assert "AFC Eskilstuna" not in teams
 
 
