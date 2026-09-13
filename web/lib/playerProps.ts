@@ -1,10 +1,15 @@
 /**
  * Player props (goalscorer probabilities) + injuries lookup.
  *
- * Currently EPL-only via free FPL API snapshots. Mirrors the client-side
- * fallback pattern — everything from bundled JSON, so it works on Vercel
- * with no backend.
+ * EPL-only, from the free FPL API. Injuries are read live from our own
+ * /injuries endpoint and fall back to the bundled snapshot, because a file
+ * that changes only on deploy cannot track availability that changes weekly.
  */
+
+const API_BASE =
+  (process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app")
+    .trim()
+    .replace(/\/+$/, "");
 
 interface Player {
   name: string;
@@ -46,9 +51,28 @@ async function loadScorers(): Promise<ScorersFile | null> {
 
 async function loadInjuries(): Promise<InjuriesFile | null> {
   if (!injuriesCache) {
-    injuriesCache = fetch("/data/fpl-injuries.json", { cache: "force-cache" })
-      .then((r) => r.ok ? r.json() as Promise<InjuriesFile> : null)
-      .catch(() => null);
+    // Live first, bundled file second.
+    //
+    // /data/fpl-injuries.json ships with the deploy, so it can only be as
+    // current as the last one. It was generated on 2026-07-29 and still had 24
+    // players listed as injured or suspended six weeks later who had already
+    // returned — Timber, White, Abraham, Kamara, Fofana. Availability changes
+    // several times a week; a file that changes on deploy cannot track it.
+    //
+    // The static copy stays as the fallback: stale availability is worse than
+    // fresh, but far better than a blank panel implying a full squad.
+    injuriesCache = (async () => {
+      try {
+        const r = await fetch(`${API_BASE}/injuries`, { cache: "no-store" });
+        if (r.ok) return (await r.json()) as InjuriesFile;
+      } catch { /* fall through to the bundled snapshot */ }
+      try {
+        const r = await fetch("/data/fpl-injuries.json", { cache: "force-cache" });
+        return r.ok ? ((await r.json()) as InjuriesFile) : null;
+      } catch {
+        return null;
+      }
+    })();
   }
   return injuriesCache;
 }

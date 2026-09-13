@@ -445,6 +445,56 @@ def leagues_live(request: Request) -> dict:
     }
 
 
+_INJURY_CACHE: tuple[float, dict] | None = None
+#: Six hours. FPL updates player status a few times a week, usually around
+#: press conferences, so this is fresh enough without hammering their API.
+_INJURY_TTL_SEC = 6 * 60 * 60
+
+
+@app.get("/injuries")
+@limiter.limit("60/minute")
+def injuries(request: Request) -> dict:
+    """Current Premier League availability, live from the FPL API.
+
+    This used to be a static file committed under web/public/data. It was
+    generated once, on 2026-07-29, and never refreshed — so six weeks into the
+    season the app still listed 24 players as injured or suspended who had long
+    since returned: Timber, White, Abraham, Kamara, Fofana among them.
+
+    Nothing was wrong with the fetcher; nothing ran it. A file shipped with the
+    front end can only be as current as the last deploy, and availability
+    changes several times a week. Serving it from here means it refreshes on
+    its own, and the static file stays as the offline fallback.
+    """
+    global _INJURY_CACHE
+    now = time.time()
+    if _INJURY_CACHE and now - _INJURY_CACHE[0] < _INJURY_TTL_SEC:
+        return _INJURY_CACHE[1]
+
+    try:
+        from datetime import timezone as _tz
+        from nigeria.fpl_fetch import build_injuries, fetch_bootstrap
+        data = fetch_bootstrap()
+        # Same envelope the static file uses, so the client can read either
+        # source without caring which answered.
+        payload = {
+            "updated": datetime.now(_tz.utc).isoformat(timespec="seconds"),
+            "total_players": data.get("total_players", 0),
+            "source": "Fantasy Premier League API (EPL clubs only)",
+            "teams": build_injuries(data),
+        }
+        _INJURY_CACHE = (now, payload)
+        return payload
+    except Exception as e:
+        # Stale beats absent: keep serving the last good copy rather than an
+        # empty list, which the UI would render as "nobody is injured".
+        if _INJURY_CACHE:
+            stale = dict(_INJURY_CACHE[1])
+            stale["stale"] = True
+            return stale
+        raise HTTPException(503, detail=f"injury feed unavailable: {e}")
+
+
 @app.get("/teams")
 def teams(league: str = DEFAULT_LEAGUE) -> list[str]:
     from club.cross_league import UEFA_COMPS, calibrated_team_elo, _load_league_registry

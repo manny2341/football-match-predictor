@@ -1,19 +1,63 @@
 {
-  "updated": "2026-07-29T05:53:37+00:00",
-  "total_players": 2026634,
+  "updated": "2026-09-13T12:22:05+00:00",
+  "total_players": 10737635,
   "source": "Fantasy Premier League API (EPL clubs only)",
   "teams": {
     "Arsenal": [
       {
-        "name": "J.Timber",
-        "position": "DEF",
-        "status": "injured",
-        "status_label": "Injured",
+        "name": "F\u00e1bio Vieira",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
         "severity": 2,
-        "news": "Groin injury - Expected back 21 Aug",
+        "news": "Has joined Hamburger SV permanently",
         "chance_of_playing": 0,
-        "goals": 3,
-        "minutes": 2452
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "G.Jesus",
+        "position": "FWD",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined FC Barcelona permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Martinelli",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Al Hilal permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Nelson",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "has departed the club as a free agent.",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Nwaneri",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Borussia Dortmund on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
       },
       {
         "name": "Saliba",
@@ -23,32 +67,98 @@
         "severity": 2,
         "news": "Back injury - Unknown return date",
         "chance_of_playing": 0,
-        "goals": 1,
-        "minutes": 2614
+        "goals": 0,
+        "minutes": 0
       },
       {
-        "name": "White",
+        "name": "Mosquera",
         "position": "DEF",
-        "status": "injured",
-        "status_label": "Injured",
-        "severity": 2,
-        "news": "Knee injury - Expected back 21 Aug",
-        "chance_of_playing": 0,
+        "status": "doubtful",
+        "status_label": "Doubtful",
+        "severity": 1,
+        "news": "Muscular injury - 50% chance of playing",
+        "chance_of_playing": 50,
         "goals": 0,
-        "minutes": 699
+        "minutes": 168
       }
     ],
     "Aston Villa": [
       {
-        "name": "Abraham",
+        "name": "Bailey",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Olympiakos permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Digne",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Paris Saint-Germain permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Goretzka",
+        "position": "MID",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Knee injury - Expected back 10 Oct",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Iling Jr",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Bolton Wanderers on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Lynch",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Oxford United on loan until January",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Madjo",
         "position": "FWD",
         "status": "injured",
         "status_label": "Injured",
         "severity": 2,
-        "news": "Shoulder injury - Expected back 23 Aug",
+        "news": "Unspecified injury - Unknown return date",
         "chance_of_playing": 0,
-        "goals": 2,
-        "minutes": 278
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Nedeljkovic",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Rangers on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
       },
       {
         "name": "Onana",
@@ -58,70 +168,202 @@
         "severity": 2,
         "news": "Knee injury - Unknown return date",
         "chance_of_playing": 0,
-        "goals": 2,
-        "minutes": 1755
+        "goals": 0,
+        "minutes": 0
       },
       {
-        "name": "Kamara",
-        "position": "MID",
+        "name": "Watkins",
+        "position": "FWD",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Al Hilal permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Cash",
+        "position": "DEF",
         "status": "doubtful",
         "status_label": "Doubtful",
         "severity": 1,
-        "news": "Knee injury - 75% chance of playing",
+        "news": "Muscular injury - 75% chance of playing",
         "chance_of_playing": 75,
-        "goals": 1,
-        "minutes": 1410
+        "goals": 0,
+        "minutes": 251
+      },
+      {
+        "name": "Maatsen",
+        "position": "DEF",
+        "status": "doubtful",
+        "status_label": "Doubtful",
+        "severity": 1,
+        "news": "Ankle injury - 25% chance of playing",
+        "chance_of_playing": 25,
+        "goals": 0,
+        "minutes": 335
+      },
+      {
+        "name": "Pau",
+        "position": "DEF",
+        "status": "doubtful",
+        "status_label": "Doubtful",
+        "severity": 1,
+        "news": "Hamstring injury - 75% chance of playing",
+        "chance_of_playing": 75,
+        "goals": 0,
+        "minutes": 187
       }
     ],
     "Bournemouth": [
       {
-        "name": "Christie",
+        "name": "Adli",
         "position": "MID",
-        "status": "suspended",
-        "status_label": "Suspended",
+        "status": "injured",
+        "status_label": "Injured",
         "severity": 2,
-        "news": "Suspended until 29 Aug",
+        "news": "Calf injury - Unknown return date",
         "chance_of_playing": 0,
-        "goals": 2,
-        "minutes": 978
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Dennis",
+        "position": "GK",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined MK Dons permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Enes \u00dcnal",
+        "position": "FWD",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Getafe permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "J.Araujo",
+        "position": "DEF",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Thigh injury - Unknown return date",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Kroupi.Jr",
+        "position": "MID",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Foot injury - Expected back 7 Nov",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Milosavljevi\u0107",
+        "position": "DEF",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Thigh injury - Unknown return date",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
       }
     ],
     "Brentford": [
       {
-        "name": "Carvalho",
+        "name": "Collins",
+        "position": "DEF",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Calf injury - Unknown return date",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 196
+      },
+      {
+        "name": "Dasilva",
+        "position": "MID",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Hamstring injury - Expected back 10 Oct",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Jensen",
+        "position": "MID",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Unspecified injury - Expected back 18 Sep",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 66
+      },
+      {
+        "name": "Milambo",
         "position": "MID",
         "status": "injured",
         "status_label": "Injured",
         "severity": 2,
         "news": "Knee injury - Unknown return date",
         "chance_of_playing": 0,
-        "goals": 1,
-        "minutes": 100
-      },
-      {
-        "name": "Henderson",
-        "position": "MID",
-        "status": "doubtful",
-        "status_label": "Doubtful",
-        "severity": 1,
-        "news": "Wrist injury - 75% chance of playing",
-        "chance_of_playing": 75,
-        "goals": 1,
-        "minutes": 1911
-      },
-      {
-        "name": "Milambo",
-        "position": "MID",
-        "status": "doubtful",
-        "status_label": "Doubtful",
-        "severity": 1,
-        "news": "Knee injury - 75% chance of playing",
-        "chance_of_playing": 75,
         "goals": 0,
-        "minutes": 45
+        "minutes": 0
+      },
+      {
+        "name": "Van den Berg",
+        "position": "DEF",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Groin injury - Unknown return date",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
       }
     ],
     "Brighton": [
+      {
+        "name": "Buonanotte",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Elche on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Cozier-Duberry",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Middlesbrough on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
       {
         "name": "Ferguson",
         "position": "FWD",
@@ -134,43 +376,107 @@
         "minutes": 0
       },
       {
+        "name": "Hinshelwood",
+        "position": "MID",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Ankle injury - Expected back 10 Oct",
+        "chance_of_playing": 0,
+        "goals": 2,
+        "minutes": 63
+      },
+      {
+        "name": "Howell",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Leicester City on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Igor",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Burnley permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Minteh",
+        "position": "MID",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Leg injury - Expected back 28 Nov",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
         "name": "Mitoma",
         "position": "MID",
         "status": "injured",
         "status_label": "Injured",
         "severity": 2,
-        "news": "Hamstring injury - Unknown return date",
+        "news": "Hamstring injury - Expected back 10 Oct",
         "chance_of_playing": 0,
-        "goals": 3,
-        "minutes": 1714
+        "goals": 0,
+        "minutes": 0
       },
       {
         "name": "Tzimas",
         "position": "FWD",
-        "status": "doubtful",
-        "status_label": "Doubtful",
-        "severity": 1,
-        "news": "Knee injury - 75% chance of playing",
-        "chance_of_playing": 75,
-        "goals": 1,
-        "minutes": 132
-      }
-    ],
-    "Chelsea": [
-      {
-        "name": "Fofana",
-        "position": "DEF",
-        "status": "suspended",
-        "status_label": "Suspended",
+        "status": "injured",
+        "status_label": "Injured",
         "severity": 2,
-        "news": "Suspended until 6 Sep",
+        "news": "Knee injury - Unknown return date",
         "chance_of_playing": 0,
         "goals": 0,
-        "minutes": 1718
+        "minutes": 0
       },
       {
-        "name": "Emegha",
-        "position": "FWD",
+        "name": "Watson",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Leicester City on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Wieffer",
+        "position": "DEF",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Knee injury - Unknown return date",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 156
+      },
+      {
+        "name": "Yohanna",
+        "position": "MID",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Unspecified injury - Expected back 10 Oct",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 12
+      },
+      {
+        "name": "Azeez",
+        "position": "MID",
         "status": "doubtful",
         "status_label": "Doubtful",
         "severity": 1,
@@ -180,18 +486,152 @@
         "minutes": 0
       },
       {
-        "name": "Quenda",
-        "position": "MID",
+        "name": "Georginio",
+        "position": "FWD",
         "status": "doubtful",
         "status_label": "Doubtful",
         "severity": 1,
         "news": "Unspecified injury - 75% chance of playing",
         "chance_of_playing": 75,
         "goals": 0,
+        "minutes": 90
+      }
+    ],
+    "Chelsea": [
+      {
+        "name": "B.Badiashile",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Napoli on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
         "minutes": 0
+      },
+      {
+        "name": "Caicedo",
+        "position": "MID",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Calf injury - Expected back 18 Sep",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 13
+      },
+      {
+        "name": "Chalobah",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Como permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "D.Essugo",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined RC Strasbourg on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Emegha",
+        "position": "FWD",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Hamstring injury - Expected back 18 Sep",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Henderson",
+        "position": "MID",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Wrist injury - Unknown return date",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "J\u00f6rgensen",
+        "position": "GK",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined RC Strasbourg on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "M.Sarr",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Real Sociedad on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Marc Guiu",
+        "position": "FWD",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined RB Leipzig permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Palestra",
+        "position": "DEF",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Thigh injury - Expected back 18 Sep",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "S\u00e1nchez",
+        "position": "GK",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Como on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 90
       }
     ],
     "Coventry City": [
+      {
+        "name": "Andrews",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Oxford United on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
       {
         "name": "Bassette",
         "position": "FWD",
@@ -204,18 +644,227 @@
         "minutes": 0
       },
       {
-        "name": "Rudoni",
+        "name": "Borges Rodrigues",
         "position": "MID",
-        "status": "doubtful",
-        "status_label": "Doubtful",
-        "severity": 1,
-        "news": "Shoulder injury - 75% chance of playing",
-        "chance_of_playing": 75,
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Burton Albion on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Brau",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Academico de Viseu on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Dovin",
+        "position": "GK",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Leyton Orient on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Eccles",
+        "position": "MID",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Unspecified injury - Expected back 12 Oct",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Kesler-Hayden",
+        "position": "DEF",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Hamstring injury - Unknown return date",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Kitching",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Sheffield United on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Markelo",
+        "position": "FWD",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Shabab Al-Ahli Dubai permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Woolfenden",
+        "position": "DEF",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Knee injury - Unknown return date",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Wright",
+        "position": "FWD",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Thigh injury - Unknown return date",
+        "chance_of_playing": 0,
         "goals": 0,
         "minutes": 0
       }
     ],
     "Crystal Palace": [
+      {
+        "name": "Cardines",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Bristol City on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Chadi Riad",
+        "position": "DEF",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Knee injury - Unknown return date",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 72
+      },
+      {
+        "name": "Devenny",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Stoke City permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Disasi",
+        "position": "DEF",
+        "status": "suspended",
+        "status_label": "Suspended",
+        "severity": 2,
+        "news": "Suspended until 25 Oct",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 139
+      },
+      {
+        "name": "Esse",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Millwall on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Henderson",
+        "position": "GK",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Foot injury - Expected back 11 Oct",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 270
+      },
+      {
+        "name": "J.Rak-Sakyi",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "has joined  Kasimpasa on loan for the rest of the seaon.",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "M.Fran\u00e7a",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Alverca on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Mateta",
+        "position": "FWD",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Hamstring injury - Expected back 11 Oct",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 62
+      },
+      {
+        "name": "Sarr",
+        "position": "MID",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Groin injury - Unknown return date",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Sosa",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined FC Cologne on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
       {
         "name": "Uche",
         "position": "FWD",
@@ -225,47 +874,234 @@
         "news": "has returned to Getafe CF",
         "chance_of_playing": 0,
         "goals": 0,
-        "minutes": 159
+        "minutes": 0
       },
       {
-        "name": "Wharton",
-        "position": "MID",
+        "name": "Nketiah",
+        "position": "FWD",
         "status": "doubtful",
         "status_label": "Doubtful",
         "severity": 1,
-        "news": "Ankle injury - 75% chance of playing",
+        "news": "Unspecified injury - 75% chance of playing",
         "chance_of_playing": 75,
-        "goals": 1,
-        "minutes": 2552
+        "goals": 0,
+        "minutes": 167
       }
     ],
     "Everton": [
       {
-        "name": "Garner",
+        "name": "Aznou",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Malaga on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Beto",
+        "position": "FWD",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Fiorentina permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 31
+      },
+      {
+        "name": "N\u00f8rgaard",
         "position": "MID",
         "status": "injured",
         "status_label": "Injured",
         "severity": 2,
-        "news": "Groin injury - Expected back 22 Aug",
+        "news": "Groin injury - Unknown return date",
         "chance_of_playing": 0,
-        "goals": 2,
-        "minutes": 3413
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Patterson",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Torino permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
       }
     ],
     "Fulham": [
       {
-        "name": "Andersen",
-        "position": "DEF",
-        "status": "suspended",
-        "status_label": "Suspended",
+        "name": "Cairney",
+        "position": "MID",
+        "status": "injured",
+        "status_label": "Injured",
         "severity": 2,
-        "news": "Suspended until 29 Aug",
+        "news": "Knee injury - Expected back 10 Oct",
         "chance_of_playing": 0,
         "goals": 0,
-        "minutes": 2882
+        "minutes": 0
+      },
+      {
+        "name": "De Fougerolles",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "has joined  Real Salt Lake on loan for the rest of the seaon.",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "McNally",
+        "position": "GK",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined York City on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
       }
     ],
     "Hull City": [
+      {
+        "name": "Akintola",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Omonoia FC permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Ansah",
+        "position": "FWD",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Back injury - Unknown return date",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Burstow",
+        "position": "FWD",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Sheffield Wednesday on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Butland",
+        "position": "GK",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Arm injury - Unknown return date",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Cartwright",
+        "position": "GK",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Grimsby Town on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Destan",
+        "position": "FWD",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Konyaspor permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Drameh",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Genoa permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 65
+      },
+      {
+        "name": "Gyabi",
+        "position": "MID",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Thigh injury - Unknown return date",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Hughes",
+        "position": "DEF",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Groin injury - Unknown return date",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Jacob",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Newport County on loan until January",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Kamara",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Portsmouth permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Lo-Tutala",
+        "position": "GK",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Colchester United on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
       {
         "name": "Matazo",
         "position": "MID",
@@ -276,9 +1112,165 @@
         "chance_of_playing": 0,
         "goals": 0,
         "minutes": 0
+      },
+      {
+        "name": "Millar",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Birmingham on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 1,
+        "minutes": 50
+      },
+      {
+        "name": "Morita",
+        "position": "MID",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Calf injury - Expected back 11 Oct",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 45
+      },
+      {
+        "name": "Mendy",
+        "position": "DEF",
+        "status": "doubtful",
+        "status_label": "Doubtful",
+        "severity": 1,
+        "news": "Concussion - 50% chance of playing",
+        "chance_of_playing": 50,
+        "goals": 1,
+        "minutes": 249
+      }
+    ],
+    "Ipswich Town": [
+      {
+        "name": "Al-Hamadi",
+        "position": "FWD",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Sheffield Wednesday on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Burns",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Leicester City permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Hirst",
+        "position": "FWD",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Stoke City permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Humphreys",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Huddersfield Town on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Johnson",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Stoke City on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Ogbene",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Lincoln City on loan until January",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Szmodics",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Derby County on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Taylor",
+        "position": "MID",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Knee injury - Unknown return date",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Van Oevelen",
+        "position": "GK",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Valencia on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
       }
     ],
     "Leeds": [
+      {
+        "name": "Bornauw",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Hamburg SV on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Gnonto",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined ACF Fiorentina on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
       {
         "name": "Harrison",
         "position": "MID",
@@ -288,17 +1280,72 @@
         "news": "Has joined New England Revolution permanently",
         "chance_of_playing": 0,
         "goals": 0,
-        "minutes": 262
+        "minutes": 0
+      },
+      {
+        "name": "Mateo Joseph",
+        "position": "FWD",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Knee injury - Unknown return date",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Perri",
+        "position": "GK",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Torino on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Piroe",
+        "position": "FWD",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined West Ham United on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Rodon",
+        "position": "DEF",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Hamstring injury - Expected back 21 Nov",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 123
+      },
+      {
+        "name": "Gruev",
+        "position": "MID",
+        "status": "doubtful",
+        "status_label": "Doubtful",
+        "severity": 1,
+        "news": "Knee injury - 25% chance of playing",
+        "chance_of_playing": 25,
+        "goals": 0,
+        "minutes": 0
       }
     ],
     "Liverpool": [
       {
         "name": "Bajcetic",
         "position": "MID",
-        "status": "injured",
-        "status_label": "Injured",
+        "status": "unavailable",
+        "status_label": "Unavailable",
         "severity": 2,
-        "news": "Hamstring injury - Expected back 23 Aug",
+        "news": "Has joined Celta Vigo permanently",
         "chance_of_playing": 0,
         "goals": 0,
         "minutes": 0
@@ -312,15 +1359,26 @@
         "news": "Knee injury - Unknown return date",
         "chance_of_playing": 0,
         "goals": 0,
-        "minutes": 928
+        "minutes": 0
       },
       {
-        "name": "Danns",
-        "position": "FWD",
+        "name": "C.Jones",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Internazionale permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Chiesa",
+        "position": "MID",
         "status": "injured",
         "status_label": "Injured",
         "severity": 2,
-        "news": "Unspecified injury - Unknown return date",
+        "news": "Back injury - Unknown return date",
         "chance_of_playing": 0,
         "goals": 0,
         "minutes": 0
@@ -333,8 +1391,19 @@
         "severity": 2,
         "news": "Achilles injury - Unknown return date",
         "chance_of_playing": 0,
-        "goals": 11,
-        "minutes": 1797
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Elliott",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Valencia on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
       },
       {
         "name": "Gomez",
@@ -345,7 +1414,18 @@
         "news": "Muscular injury - Unknown return date",
         "chance_of_playing": 0,
         "goals": 0,
-        "minutes": 594
+        "minutes": 0
+      },
+      {
+        "name": "Jaros",
+        "position": "GK",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Knee injury - Unknown return date",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
       },
       {
         "name": "Leoni",
@@ -359,31 +1439,163 @@
         "minutes": 0
       },
       {
-        "name": "Endo",
-        "position": "MID",
-        "status": "doubtful",
-        "status_label": "Doubtful",
-        "severity": 1,
-        "news": "Ankle injury - 75% chance of playing",
-        "chance_of_playing": 75,
+        "name": "Pecsi",
+        "position": "GK",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined TSV Hartberg on loan for the rest of the season",
+        "chance_of_playing": 0,
         "goals": 0,
-        "minutes": 170
+        "minutes": 0
+      },
+      {
+        "name": "Ramsay",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined St Mirren on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
       }
     ],
     "Man City": [
       {
-        "name": "Rodrigo",
+        "name": "Alleyne",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Burnley on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Doku",
         "position": "MID",
         "status": "injured",
         "status_label": "Injured",
         "severity": 2,
-        "news": "Back injury - Unknown return date",
+        "news": "Calf injury - Expected back 20 Sep",
         "chance_of_playing": 0,
-        "goals": 1,
-        "minutes": 1510
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Echeverri",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Benfica on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Monga",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Swansea City on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Mukasa",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "has joined West Ham on loan for the rest of the seaon.",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Phillips",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Sheffield United on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Reijnders",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Al Qadsiah permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Rodrigo",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Barcelona permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
       }
     ],
     "Man United": [
+      {
+        "name": "Amad",
+        "position": "MID",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Unspecified injury - Unknown return date",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Baleba",
+        "position": "MID",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Ankle injury - Expected back 19 Sep",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Bayindir",
+        "position": "GK",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Celta Vigo on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Collyer",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined West Brom permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
       {
         "name": "De Ligt",
         "position": "DEF",
@@ -392,8 +1604,30 @@
         "severity": 2,
         "news": "Back injury - Unknown return date",
         "chance_of_playing": 0,
-        "goals": 1,
-        "minutes": 1170
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Fredricson",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Lausanne-Sport permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Heaton",
+        "position": "GK",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Hamstring injury - Unknown return date",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
       },
       {
         "name": "Ugarte",
@@ -404,89 +1638,177 @@
         "news": "Knee injury - Unknown return date",
         "chance_of_playing": 0,
         "goals": 0,
-        "minutes": 876
+        "minutes": 0
       },
       {
-        "name": "Darlow",
-        "position": "GK",
+        "name": "Shaw",
+        "position": "DEF",
         "status": "doubtful",
         "status_label": "Doubtful",
         "severity": 1,
         "news": "Unspecified injury - 75% chance of playing",
         "chance_of_playing": 75,
         "goals": 0,
-        "minutes": 1980
-      },
+        "minutes": 252
+      }
+    ],
+    "Newcastle": [
       {
-        "name": "Martinez",
+        "name": "A.Murphy",
         "position": "DEF",
-        "status": "doubtful",
-        "status_label": "Doubtful",
-        "severity": 1,
-        "news": "Thigh injury - 75% chance of playing",
-        "chance_of_playing": 75,
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined FC Kaiserslautern on loan for the rest of the season",
+        "chance_of_playing": 0,
         "goals": 0,
-        "minutes": 1229
+        "minutes": 0
       },
       {
-        "name": "Tielemans",
+        "name": "Burn",
+        "position": "DEF",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Ankle injury - Expected back 14 Sep",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Joelinton",
         "position": "MID",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Unspecified injury - Unknown return date",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Neave",
+        "position": "FWD",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Wolves on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Osula",
+        "position": "FWD",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Foot injury - Unknown return date",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 55
+      },
+      {
+        "name": "Shahar",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "has joined Arouca on loan for the rest of the seaon.",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Woltemade",
+        "position": "FWD",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Juventus on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 19
+      },
+      {
+        "name": "Dedi\u0107",
+        "position": "DEF",
         "status": "doubtful",
         "status_label": "Doubtful",
         "severity": 1,
         "news": "Hamstring injury - 75% chance of playing",
         "chance_of_playing": 75,
         "goals": 0,
-        "minutes": 1857
+        "minutes": 270
       },
       {
-        "name": "\u0160e\u0161ko",
-        "position": "FWD",
+        "name": "Jaouen",
+        "position": "GK",
         "status": "doubtful",
         "status_label": "Doubtful",
         "severity": 1,
-        "news": "Shin injury - 75% chance of playing",
-        "chance_of_playing": 75,
-        "goals": 11,
-        "minutes": 1630
-      }
-    ],
-    "Newcastle": [
-      {
-        "name": "L.Miley",
-        "position": "MID",
-        "status": "injured",
-        "status_label": "Injured",
-        "severity": 2,
-        "news": "Leg injury - Expected back 30 Aug",
-        "chance_of_playing": 0,
-        "goals": 1,
-        "minutes": 1493
-      },
-      {
-        "name": "Joelinton",
-        "position": "MID",
-        "status": "doubtful",
-        "status_label": "Doubtful",
-        "severity": 1,
-        "news": "Thigh injury - 75% chance of playing",
-        "chance_of_playing": 75,
-        "goals": 2,
-        "minutes": 1950
-      },
-      {
-        "name": "Livramento",
-        "position": "DEF",
-        "status": "doubtful",
-        "status_label": "Doubtful",
-        "severity": 1,
-        "news": "Calf injury - 75% chance of playing",
-        "chance_of_playing": 75,
+        "news": "Ankle injury - 50% chance of playing",
+        "chance_of_playing": 50,
         "goals": 0,
-        "minutes": 1326
+        "minutes": 0
       }
     ],
     "Nott'm Forest": [
+      {
+        "name": "Abbott",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Southampton on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Bakwa",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Lille on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Bindon",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Charlton Athletic on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Hutchinson",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined AC Milan on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Morato",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined West Ham on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
       {
         "name": "Savona",
         "position": "DEF",
@@ -495,30 +1817,30 @@
         "severity": 2,
         "news": "Knee injury - Unknown return date",
         "chance_of_playing": 0,
-        "goals": 2,
-        "minutes": 1025
+        "goals": 0,
+        "minutes": 0
       },
       {
-        "name": "Hudson-Odoi",
-        "position": "MID",
-        "status": "doubtful",
-        "status_label": "Doubtful",
-        "severity": 1,
-        "news": "Thigh injury - 75% chance of playing",
-        "chance_of_playing": 75,
-        "goals": 3,
-        "minutes": 1838
-      },
-      {
-        "name": "Murillo",
+        "name": "Jair Cunha",
         "position": "DEF",
         "status": "doubtful",
         "status_label": "Doubtful",
         "severity": 1,
-        "news": "Muscle injury - 75% chance of playing",
+        "news": "Hamstring injury - 75% chance of playing",
         "chance_of_playing": 75,
-        "goals": 1,
-        "minutes": 2130
+        "goals": 0,
+        "minutes": 270
+      },
+      {
+        "name": "Milenkovi\u0107",
+        "position": "DEF",
+        "status": "doubtful",
+        "status_label": "Doubtful",
+        "severity": 1,
+        "news": "Hamstring injury - 75% chance of playing",
+        "chance_of_playing": 75,
+        "goals": 0,
+        "minutes": 270
       }
     ],
     "Tottenham": [
@@ -534,6 +1856,28 @@
         "minutes": 0
       },
       {
+        "name": "Moore",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined FC K\u00f6ln on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 89
+      },
+      {
+        "name": "Mudryk",
+        "position": "MID",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Ankle injury - Unknown return date",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 16
+      },
+      {
         "name": "Odobert",
         "position": "MID",
         "status": "injured",
@@ -542,7 +1886,95 @@
         "news": "Knee injury - Unknown return date",
         "chance_of_playing": 0,
         "goals": 0,
-        "minutes": 972
+        "minutes": 0
+      },
+      {
+        "name": "P.M.Sarr",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Juventus on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Phillips",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Middlesbrough permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Richarlison",
+        "position": "FWD",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "not included in squad.",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 67
+      },
+      {
+        "name": "Romero",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Atletico Madrid permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Scarlett",
+        "position": "FWD",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Leyton Orient permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Souza",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined FC Porto on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Spence",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Internazionale permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Vicario",
+        "position": "GK",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Juventus on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
       },
       {
         "name": "Xavi",
@@ -552,19 +1984,120 @@
         "severity": 2,
         "news": "Knee injury - Unknown return date",
         "chance_of_playing": 0,
-        "goals": 2,
-        "minutes": 1747
+        "goals": 0,
+        "minutes": 0
       },
       {
-        "name": "Kudus",
-        "position": "MID",
+        "name": "Pedro Porro",
+        "position": "DEF",
         "status": "doubtful",
         "status_label": "Doubtful",
         "severity": 1,
-        "news": "Thigh injury - 75% chance of playing",
+        "news": "Unspecified injury - 75% chance of playing",
         "chance_of_playing": 75,
-        "goals": 2,
-        "minutes": 1535
+        "goals": 0,
+        "minutes": 180
+      },
+      {
+        "name": "Udogie",
+        "position": "DEF",
+        "status": "doubtful",
+        "status_label": "Doubtful",
+        "severity": 1,
+        "news": "Unspecified injury - 75% chance of playing",
+        "chance_of_playing": 75,
+        "goals": 0,
+        "minutes": 86
+      }
+    ],
+    "Sunderland": [
+      {
+        "name": "Adingra",
+        "position": "MID",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Ajax on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Diarra",
+        "position": "MID",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Hamstring injury - Unknown return date",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 28
+      },
+      {
+        "name": "Hjelde",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined KV Mechelen on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Masuaku",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Konyaspor permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Mundle",
+        "position": "MID",
+        "status": "injured",
+        "status_label": "Injured",
+        "severity": 2,
+        "news": "Knee injury - Unknown return date",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 1
+      },
+      {
+        "name": "Patterson",
+        "position": "GK",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Wrexham permanently",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
+      },
+      {
+        "name": "Reinildo",
+        "position": "DEF",
+        "status": "suspended",
+        "status_label": "Suspended",
+        "severity": 2,
+        "news": "Suspended until 10 Oct",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 360
+      },
+      {
+        "name": "Seelt",
+        "position": "DEF",
+        "status": "unavailable",
+        "status_label": "Unavailable",
+        "severity": 2,
+        "news": "Has joined Swansea City on loan for the rest of the season",
+        "chance_of_playing": 0,
+        "goals": 0,
+        "minutes": 0
       }
     ]
   }

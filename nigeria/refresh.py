@@ -162,6 +162,21 @@ def refresh_upcoming_picks(n: int = 20) -> int:
     except Exception as e:
         print(f"! Top 5 daily report not regenerated ({e}) — panel will show its last window")
 
+    # Refresh player availability alongside the picks.
+    #
+    # /injuries serves this live with a six-hour cache, so the app is never
+    # stale — but the bundled snapshot under web/public/data is the fallback
+    # when the API cannot be reached, and nothing was refreshing it. It sat at
+    # 2026-07-29 for six weeks while players returned from injury.
+    #
+    # Failure here must not stop the picks: availability is context, the slate
+    # is the product.
+    try:
+        from nigeria.fpl_fetch import main as refresh_fpl
+        refresh_fpl()
+    except Exception as e:
+        print(f"! FPL availability not refreshed ({e}) — picks unaffected")
+
     print(f"→ regenerating top {n} upcoming picks…")
     picks = rank_multi_market(n=n, mode="upcoming")
     if not picks:

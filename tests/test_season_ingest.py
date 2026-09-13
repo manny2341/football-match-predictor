@@ -133,3 +133,27 @@ def test_no_league_file_holds_another_leagues_matches():
         if found and found != code:
             offenders.append(f"{os.path.basename(path)} holds {found}")
     assert offenders == [], f"wrong-division data on disk: {offenders}"
+
+
+# ------------------------------------------------------- player availability
+def test_injuries_endpoint_returns_the_same_shape_as_the_bundled_file(api):
+    """The client reads whichever answers first, so the envelopes must match.
+    build_injuries() returns a bare {team: [...]} map — the wrapper is added by
+    the file writer, and an endpoint returning the bare map looked empty to
+    every consumer."""
+    client, m, _ = api
+    d = client.get("/injuries").json()
+    for key in ("updated", "total_players", "source", "teams"):
+        assert key in d, f"response is missing {key}"
+    assert isinstance(d["teams"], dict) and d["teams"], "no teams returned"
+
+
+def test_injury_data_is_actually_current(api):
+    """The bug: a snapshot generated 2026-07-29 and never refreshed still
+    listed 24 players as unavailable who had returned."""
+    import datetime as dt
+    client, m, _ = api
+    d = client.get("/injuries").json()
+    updated = dt.datetime.fromisoformat(d["updated"])
+    age_days = (dt.datetime.now(dt.timezone.utc) - updated).days
+    assert age_days <= 1, f"availability data is {age_days} days old"
