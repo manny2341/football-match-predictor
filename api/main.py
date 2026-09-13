@@ -135,7 +135,7 @@ app.add_middleware(
 _WARMING = threading.Event()
 
 
-def warm_pick_caches(reason: str) -> None:
+def warm_pick_caches(reason: str, refresh_fixtures: bool = False) -> None:
     """Build the accumulator's pick pool off the request path.
 
     /picks/pool is served from an in-process TTL cache that already does
@@ -157,6 +157,23 @@ def warm_pick_caches(reason: str) -> None:
 
     /picks needs no equivalent — it serves committed rows from Postgres and
     measured 0.305s.
+
+    `refresh_fixtures` re-pulls the schedule before ranking, and startup is the
+    one caller that needs it. fixtures.csv lives in the container filesystem,
+    so a deploy resets every league's schedule to whatever was committed to
+    git — and the only thing that rewrote it was the 03:00 cron. Any deploy
+    between two crons therefore rolled the schedule back to a snapshot that
+    could be weeks old, and those snapshots carry PROVISIONAL kickoff times:
+    football-data publishes an 18:00 placeholder for fixtures the league has
+    not slotted yet, then corrects it. Measured on production: 22 matches
+    across 5 leagues had already been played while the reverted file still
+    advertised them as upcoming — Real Madrid v Vallecano kicked off 12 Sep
+    19:00 and was being offered as a 13 Sep 18:00 accumulator leg.
+
+    _drop_kicked_off cannot defend against this: it compares against the very
+    timestamp that is wrong. The schedule has to be re-pulled, so it is pulled
+    here, inside the same daemon thread, where it stays off the healthcheck
+    path.
     """
     if _WARMING.is_set():
         return
@@ -164,6 +181,19 @@ def warm_pick_caches(reason: str) -> None:
     def _run() -> None:
         _WARMING.set()
         try:
+            if refresh_fixtures:
+                # Before ranking, not after: a pool built from reverted
+                # fixtures would be cached and served for the next 30 minutes.
+                try:
+                    from club.fetch_fixtures import fetch_all_fixtures
+                    started_fx = time.time()
+                    fetch_all_fixtures()
+                    print(f"[warm] fixtures re-pulled in {time.time() - started_fx:.1f}s")
+                except Exception as e:              # noqa: BLE001 - never fatal
+                    # Stale beats absent, exactly as elsewhere: the committed
+                    # snapshot still lets the product work, and the 03:00 cron
+                    # gets another attempt.
+                    print(f"! [warm] fixture re-pull failed: {e} — using committed snapshot")
             started = time.time()
             rows = rank_diverse_pool(mode="upcoming")
             print(f"[warm] pool ready in {time.time() - started:.1f}s "
@@ -179,7 +209,9 @@ def warm_pick_caches(reason: str) -> None:
 @app.on_event("startup")
 def _startup() -> None:
     ensure_schema()
-    warm_pick_caches("startup")
+    # refresh_fixtures=True only here. /admin/refresh reaches this via
+    # refresh.py, which has already called fetch_all_fixtures() itself.
+    warm_pick_caches("startup", refresh_fixtures=True)
 
 
 # ---------------------------------------------------------------------------
