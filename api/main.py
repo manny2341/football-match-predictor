@@ -899,6 +899,8 @@ def picks(
     n: int = 10,
     edge: float | None = None,
     min_conf: float = 0.0,
+    min_odds: float = 0.0,
+    max_odds: float = 0.0,
     email: str | None = None,
     authorization: str | None = Header(default=None),
 ) -> dict:
@@ -975,6 +977,25 @@ def picks(
     if min_conf > 0:
         floor = min_conf / 100.0 if min_conf > 1 else min_conf   # accept 80 or 0.8
         rows = [r for r in rows if float(r.get("pick_prob") or 0) >= floor]
+
+    # Risk band, also BEFORE the cap, and for the same reason.
+    #
+    # committed_picks() orders by (match_date ASC, confidence DESC), so the cap
+    # keeps the highest-confidence picks — which are by definition the shortest
+    # odds. Measured on production: the full slate held 91 safe, 19 balanced
+    # and 20 aggressive selections, while a Diamond caller's 40 contained 37
+    # safe and NONE of the other two. Choosing "Balanced" in the browser then
+    # filtered a list that could not contain a balanced pick.
+    #
+    # The band is passed in rather than defined here on purpose. The tiers are
+    # declared once, in web/lib/accumulator.ts, and used by both AI Picks and
+    # the Accumulator; restating the thresholds server-side would create a
+    # second definition free to drift from the first.
+    if min_odds > 0 or max_odds > 0:
+        lo = min_odds or 0.0
+        hi = max_odds or float("inf")
+        rows = [r for r in rows
+                if lo <= float(r.get("fair_odds") or 0) <= hi]
 
     # Enforce tier cap after ranking. rank_multi_market's per-tier bucket
     # logic can return up to 3× the requested n (3 confidence buckets × n),

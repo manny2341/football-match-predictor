@@ -675,7 +675,9 @@ export const api = {
                  };
                },
 
-  picks:       async (params: { mode?: "backtest" | "upcoming"; n?: number; edge?: number; minConf?: number; email?: string } = {}) => {
+  picks:       async (params: { mode?: "backtest" | "upcoming"; n?: number; edge?: number;
+                                minConf?: number; minOdds?: number; maxOdds?: number;
+                                email?: string } = {}) => {
                  const q = new URLSearchParams();
                  if (params.mode)  q.set("mode",  params.mode);
                  if (params.n)     q.set("n",     String(params.n));
@@ -686,6 +688,11 @@ export const api = {
                  // reader was allowed — so "80%+" could empty a free user's
                  // three picks while dozens of qualifying ones went unseen.
                  if (params.minConf) q.set("min_conf", String(params.minConf));
+                 // The risk band travels as raw numbers so the thresholds stay
+                 // declared once, in accumulator.ts. The server applies what it
+                 // is given rather than keeping its own copy to drift from.
+                 if (params.minOdds) q.set("min_odds", String(params.minOdds));
+                 if (params.maxOdds) q.set("max_odds", String(params.maxOdds));
                  if (params.email) q.set("email", params.email);
                  // Upcoming picks have NO bundled fallback. A snapshot of
                  // "upcoming" is wrong the moment it is written: the shipped

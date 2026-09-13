@@ -9,7 +9,7 @@ import { personalizePicks, type PersonalizedPick } from "@/lib/personalize";
 import { matchesFixtureDateFilter } from "@/lib/format";
 import { FixtureDateFilter, useFixtureDateFilter } from "@/components/FixtureDateFilter";
 import { PickListSkeleton } from "@/components/Skeleton";
-import { qualifiesForTier, RISK_TIERS } from "@/lib/accumulator";
+import { qualifiesForTier, RISK_TIERS, TIER_CONFIG } from "@/lib/accumulator";
 import type { RiskTolerance } from "@/lib/preferences";
 import { EmptyState } from "@/components/EmptyState";
 import { Top5DailyPanel } from "@/components/Top5DailyPanel";
@@ -169,6 +169,11 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
       // published slate before the tier cap trims it. Filtering here would
       // filter the already-trimmed list, which is the bug this fixes.
       minConf: minConfidence || undefined,
+      // Sent to the server for the same reason as the confidence floor: the
+      // tier cap is applied there, so a band filtered in the browser filters a
+      // list the band's picks never reached.
+      minOdds: riskTier ? TIER_CONFIG[riskTier].minOdds : undefined,
+      maxOdds: riskTier ? TIER_CONFIG[riskTier].maxOdds : undefined,
       email: user?.email || undefined,
     })
       .then((env) => {
@@ -179,7 +184,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
       // Do NOT blank a server-rendered list because a refetch failed — that
       // replaces real content with an empty state for no reason.
       .catch(() => setRawPicks((prev) => prev ?? []));
-  }, [mode, n, minConfidence, user?.email, sessionLoading]);
+  }, [mode, n, minConfidence, riskTier, user?.email, sessionLoading]);
 
   // Re-tick every 30s so the "updated N ago" label stays honest.
   useEffect(() => {

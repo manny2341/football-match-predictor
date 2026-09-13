@@ -134,3 +134,46 @@ def test_tier_cap_still_limits_qualifying_picks(seeded):
     """Filtering first must not become a way around the entitlement."""
     client, m, sign_in = seeded
     assert len(_probs(client, min_conf=50)) <= 3
+
+
+# ---------------------------------------------------------------- risk bands
+def test_risk_band_selects_from_the_whole_slate_not_the_capped_list(seeded):
+    """The Balanced/Go Big regression.
+
+    committed_picks() orders by (match_date ASC, confidence DESC), so the tier
+    cap keeps the highest-confidence picks — which are by definition the
+    shortest odds. Measured on production: the slate held 91 safe, 19 balanced
+    and 20 aggressive picks while a Diamond caller's 40 contained 37 safe and
+    none of the other two, so choosing "Balanced" filtered a list that could
+    not contain one.
+    """
+    client, m, sign_in = seeded
+    from nigeria.db import record_pick
+    # Long-odds picks, deliberately dated LAST so the cap would drop them.
+    for i, prob in enumerate([0.50, 0.52, 0.55]):
+        record_pick(match_date=_future(9), home=f"Longshot{i}", away=f"Rival{i}",
+                    pick_label="H", pick_team=f"Longshot{i}", pick_prob=prob,
+                    confidence=0.4, fair_odds=round(1 / prob, 2), **FIXTURE)
+
+    h = _as_paid(m, sign_in, client)
+    band = client.get("/picks?mode=upcoming&n=50&min_odds=1.85&max_odds=6.0",
+                      headers=h).json()["picks"]
+    assert band, "the aggressive band returned nothing while qualifying picks existed"
+    assert all(1.85 <= p["fair_odds"] <= 6.0 for p in band)
+
+
+def test_risk_band_and_confidence_floor_compose(seeded):
+    client, m, sign_in = seeded
+    h = _as_paid(m, sign_in, client)
+    picks = client.get("/picks?mode=upcoming&n=50&min_conf=50&min_odds=1.10&max_odds=1.75",
+                       headers=h).json()["picks"]
+    for p in picks:
+        assert p["pick_prob"] >= 0.50
+        assert 1.10 <= p["fair_odds"] <= 1.75
+
+
+def test_an_unfillable_band_returns_nothing_rather_than_substitutes(seeded):
+    client, m, sign_in = seeded
+    h = _as_paid(m, sign_in, client)
+    r = client.get("/picks?mode=upcoming&n=50&min_odds=20&max_odds=50", headers=h)
+    assert r.status_code == 200 and r.json()["picks"] == []
