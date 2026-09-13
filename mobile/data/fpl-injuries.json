@@ -1,6 +1,6 @@
 {
-  "updated": "2026-09-13T12:22:05+00:00",
-  "total_players": 10737635,
+  "updated": "2026-09-13T12:31:22+00:00",
+  "unavailable_players": 187,
   "source": "Fantasy Premier League API (EPL clubs only)",
   "teams": {
     "Arsenal": [

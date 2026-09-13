@@ -143,7 +143,7 @@ def test_injuries_endpoint_returns_the_same_shape_as_the_bundled_file(api):
     every consumer."""
     client, m, _ = api
     d = client.get("/injuries").json()
-    for key in ("updated", "total_players", "source", "teams"):
+    for key in ("updated", "unavailable_players", "source", "teams"):
         assert key in d, f"response is missing {key}"
     assert isinstance(d["teams"], dict) and d["teams"], "no teams returned"
 

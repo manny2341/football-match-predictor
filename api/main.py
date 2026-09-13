@@ -477,11 +477,15 @@ def injuries(request: Request) -> dict:
         data = fetch_bootstrap()
         # Same envelope the static file uses, so the client can read either
         # source without caring which answered.
+        teams = build_injuries(data)
         payload = {
             "updated": datetime.now(_tz.utc).isoformat(timespec="seconds"),
-            "total_players": data.get("total_players", 0),
+            # Count of players actually unavailable. NOT FPL's "total_players",
+            # which is its registered-manager count (~10.7m) and meant this
+            # endpoint used to advertise ten million injured footballers.
+            "unavailable_players": sum(len(v) for v in teams.values()),
             "source": "Fantasy Premier League API (EPL clubs only)",
-            "teams": build_injuries(data),
+            "teams": teams,
         }
         _INJURY_CACHE = (now, payload)
         return payload
