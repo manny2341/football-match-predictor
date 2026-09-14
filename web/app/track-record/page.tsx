@@ -2,6 +2,15 @@ import TrackRecordClient, { type TrackRecordSeed } from "./TrackRecordClient";
 import { serverPicksHistory, serverLeagues } from "@/lib/serverApi";
 import type { Pick, League } from "@/lib/api";
 
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Track Record — Every Pick, Won and Lost",
+  description:
+    "The full settled record of BankerAI's published picks: hit rate, wins and losses, by league and by market. Nothing hidden, nothing back-dated.",
+  alternates: { canonical: "/track-record" },
+};
+
 /**
  * Server component: the published record is public, identical for everyone,
  * and it is the whole point of the page — so it ships with the HTML.

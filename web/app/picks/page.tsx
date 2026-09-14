@@ -3,6 +3,15 @@ import { serverAccessToken } from "@/lib/supabaseServer";
 import { serverPicksForCaller } from "@/lib/serverApi";
 import type { Pick, PicksEnvelope } from "@/lib/api";
 
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Today's AI Football Picks",
+  description:
+    "Today's model-published football picks with confidence and fair odds, across 35 leagues. Every pick is recorded before kickoff and graded on the public track record.",
+  alternates: { canonical: "/picks" },
+};
+
 /**
  * Server component: identify the reader, fetch THEIR picks, ship them in the
  * HTML.

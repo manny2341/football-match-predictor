@@ -13,9 +13,15 @@ const ROUTES: { path: string; priority: number; changeFreq: MetadataRoute.Sitema
   { path: "/accumulator",  priority: 0.9, changeFreq: "daily"  },
   { path: "/track-record", priority: 0.8, changeFreq: "weekly" },
   { path: "/leaderboard",  priority: 0.7, changeFreq: "weekly" },
-  { path: "/tracker",      priority: 0.6, changeFreq: "weekly" },
   { path: "/injuries",     priority: 0.6, changeFreq: "daily"  },
-  { path: "/settings",     priority: 0.3, changeFreq: "monthly" },
+  { path: "/pricing",      priority: 0.8, changeFreq: "monthly" },
+  { path: "/about",        priority: 0.5, changeFreq: "monthly" },
+  { path: "/help",         priority: 0.6, changeFreq: "monthly" },
+  // /settings and /tracker are NOT here. They were, while robots.ts
+  // disallowed both — a sitemap is a request to index, so submitting a URL
+  // you also forbid earns "Submitted URL blocked by robots.txt" in Search
+  // Console and spends crawl budget arguing with itself. They hold personal
+  // state and have nothing to rank for, so robots.ts is the one that is right.
   { path: "/legal",           priority: 0.3, changeFreq: "yearly" },
   { path: "/terms",           priority: 0.3, changeFreq: "yearly" },
   { path: "/privacy",         priority: 0.3, changeFreq: "yearly" },

@@ -1,6 +1,15 @@
 import LeaderboardClient from "./LeaderboardClient";
 import { serverLeaderboard } from "@/lib/serverApi";
 
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "League Leaderboard",
+  description:
+    "Which leagues and markets the BankerAI model actually performs best in, ranked on settled picks only.",
+  alternates: { canonical: "/leaderboard" },
+};
+
 /**
  * Server component: fetches the board so the first paint already contains it.
  *

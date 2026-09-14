@@ -12,7 +12,17 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { data } = await params;
   const pick = decodePickToken(data);
-  if (!pick) return { title: "BankerAI" };
+  // noindex on every share link, whatever it decodes to.
+  //
+  // The token is an arbitrary opaque string, so /p/* is an unbounded URL
+  // space: every pick ever shared is a distinct crawlable page carrying one
+  // fixture and a probability, which is precisely the thin, near-duplicate,
+  // auto-generated content Search rates as low quality — and it would be
+  // competing with /picks, the page we actually want ranked. These links
+  // exist to be opened by a person in a group chat, not to be indexed.
+  // `follow` is kept so link equity still reaches the real pages.
+  const noindex = { robots: { index: false, follow: true } } as const;
+  if (!pick) return { title: "BankerAI", ...noindex };
   const conf = Math.round(pick.p * 100);
   const title = `${pick.h} vs ${pick.a} — ${pick.s || pick.m || "value pick"}`;
   const description = `BankerAI model rates this pick at ${conf}% confidence · fair odds ${pick.o.toFixed(2)}${pick.b != null ? ` (book ${pick.b.toFixed(2)})` : ""}.`;
@@ -34,6 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description,
       images: [ogImageUrl],
     },
+    ...noindex,
   };
 }
 

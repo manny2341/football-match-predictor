@@ -102,7 +102,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
               "@context": "https://schema.org",
-              "@type": "Organization",
+              "@type": ["Organization", "WebSite"],
               "name": "BankerAI",
               "url": SITE_URL,
               "logo": `${SITE_URL}/icon.svg`,
@@ -124,9 +124,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 "telephone": "+234-812-311-2505",
                 "availableLanguage": ["English", "Nigerian Pidgin"],
               },
-              "sameAs": [
-                `${SITE_URL}/about`,
-              ],
+              // sameAs is for profiles of this entity on OTHER sites — it is
+              // how Search reconciles a brand across the web. It pointed at
+              // our own /about page, which reconciles nothing and is already
+              // reachable from the sitemap. Left empty until the real social
+              // profile URLs go in: a wrong value is worse than none, because
+              // it is a claim Search checks.
+              "sameAs": [],
             }),
           }}
         />
