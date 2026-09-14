@@ -199,9 +199,33 @@ def initialize_transaction(
     tier: Tier,
     callback_url: str,
     referred_by: str | None = None,
+    recurring: bool = True,
 ) -> dict:
     """
     Create a Paystack transaction for the given tier.
+
+    `recurring` decides WHICH PAYMENT METHODS the customer is offered, which
+    is not obvious and cost us the most popular channel in Nigeria:
+
+      recurring=True  → sends `plan`, so Paystack creates a subscription and
+                        bills automatically each month. Subscriptions can only
+                        be charged to a stored instrument, so Paystack offers
+                        CARD ONLY. Nothing in our code restricted the channels
+                        — passing `plan` did.
+      recurring=False → no `plan`; a one-off charge for the same amount. Every
+                        channel enabled on the integration is offered, which in
+                        Nigeria means bank transfer and USSD alongside card.
+                        Access is time-boxed by tier_expires_at (32 days) and
+                        the renewal-reminder cron drives the next payment,
+                        exactly as the USDT flow already works.
+
+    `channels` is deliberately NOT set. Leaving it empty offers everything the
+    integration has enabled; naming channels explicitly cannot enable one that
+    is switched off in the dashboard, and would silently drop any channel
+    added there later.
+
+    The amount is safe to send without the plan: plan_price_warnings() checks
+    each plan's real price against TIER_AMOUNT_KOBO, so the two cannot drift.
 
     Returns Paystack's response dict, including:
       - authorization_url — send the user here to pay
@@ -211,22 +235,27 @@ def initialize_transaction(
     if tier == "free":
         raise ValueError("Free tier does not require a Paystack transaction.")
     plan_code = TIER_PLAN_CODE[tier]
-    if not plan_code:
+    if recurring and not plan_code:
         raise ValueError(f"No plan_code configured for tier '{tier}'")
 
     body = {
         "email":       email.strip().lower(),
         "amount":      TIER_AMOUNT_KOBO[tier],
         "currency":    "NGN",
-        "plan":        plan_code,
         "callback_url": callback_url,
         "metadata": {
             "tier": tier,
             "referred_by": referred_by,
             "source": "web",
+            # The webhook reads this. A one-off charge carries no plan object,
+            # so the plan code cannot identify the tier — without this the
+            # payment would succeed and grant nothing.
+            "recurring": recurring,
             "initiated_at": int(time.time()),
         },
     }
+    if recurring:
+        body["plan"] = plan_code
     r = requests.post(
         f"{PAYSTACK_BASE}/transaction/initialize",
         json=body, headers=_headers(), timeout=15,

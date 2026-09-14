@@ -819,9 +819,17 @@ def update_user_tier(
     paystack_customer_code: str | None = None,
     paystack_subscription_code: str | None = None,
     paystack_last_reference: str | None = None,
+    clear_subscription_code: bool = False,
 ) -> bool:
     """Flip a user's tier after a successful Paystack payment or webhook.
-    Only writes the columns that were provided so partial updates are safe."""
+    Only writes the columns that were provided so partial updates are safe.
+
+    `clear_subscription_code` exists because "provided" cannot express "set
+    this back to NULL". A customer who cancels a card subscription and then
+    pays one-off would otherwise keep the dead subscription code on file, and
+    the renewal-reminder cron — which skips anyone holding one, on the grounds
+    that Paystack will charge them automatically — would never remind them.
+    They would simply lapse."""
     ensure_schema()
     email_norm = email.strip().lower()
     sets: list[str] = ["tier = ?"]
@@ -832,6 +840,8 @@ def update_user_tier(
         sets.append("paystack_customer_code = ?"); args.append(paystack_customer_code)
     if paystack_subscription_code is not None:
         sets.append("paystack_subscription_code = ?"); args.append(paystack_subscription_code)
+    elif clear_subscription_code:
+        sets.append("paystack_subscription_code = NULL")
     if paystack_last_reference is not None:
         sets.append("paystack_last_reference = ?"); args.append(paystack_last_reference)
     args.append(email_norm)

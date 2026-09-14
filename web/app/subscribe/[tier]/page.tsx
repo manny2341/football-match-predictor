@@ -102,7 +102,16 @@ export default function SubscribeTierPage() {
     );
   }
 
-  async function goToPaystack() {
+  /**
+   * `recurring` picks the billing model, and with it the payment methods the
+   * customer is offered. Paystack only allows a subscription to be charged to
+   * a stored card, so sending a plan silently reduces checkout to card alone —
+   * which is why bank transfer, the most-used channel in Nigeria, never
+   * appeared. A one-off charge for the same amount offers every channel the
+   * integration has enabled, and access is time-boxed to 32 days with a
+   * renewal reminder, exactly like the USDT route.
+   */
+  async function goToPaystack(recurring: boolean) {
     if (!user) return;
     setBusy(true);
     setError(null);
@@ -117,6 +126,7 @@ export default function SubscribeTierPage() {
           tier: tier!.key,
           callback_url: callbackUrl,
           referred_by: getReferredBy(),
+          recurring,
         }),
       });
       if (!r.ok) {
@@ -188,12 +198,34 @@ export default function SubscribeTierPage() {
         </ul>
 
         <div className="space-y-3">
+          {/* Two Naira routes, because the payment method follows from the
+              billing model and the customer is the only one who knows which
+              they can actually use. The method is named on the button rather
+              than discovered on Paystack's page: someone with no card that
+              works online should not have to start a checkout to find out. */}
           <button
-            onClick={goToPaystack}
+            onClick={() => goToPaystack(true)}
             disabled={busy}
             className="w-full bg-gradient-brand text-white font-semibold py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all disabled:opacity-50"
           >
-            {busy ? "Redirecting…" : `Pay with Naira · ${tier.price_display} (Paystack)`}
+            <span className="block">
+              {busy ? "Redirecting…" : `Subscribe monthly · ${tier.price_display}`}
+            </span>
+            <span className="block text-caption font-normal opacity-90">
+              Card only · renews automatically
+            </span>
+          </button>
+          <button
+            onClick={() => goToPaystack(false)}
+            disabled={busy}
+            className="w-full bg-surface-base border border-outline-strong text-ink-primary font-semibold py-3 rounded-lg hover:border-ng-green transition-all disabled:opacity-50"
+          >
+            <span className="block">
+              {busy ? "Redirecting…" : `Pay once · ${tier.price_display}`}
+            </span>
+            <span className="block text-caption font-normal text-ink-tertiary">
+              Bank transfer, USSD or card · 32 days, no auto-renew
+            </span>
           </button>
           <button
             onClick={goToUsdt}
@@ -221,7 +253,9 @@ export default function SubscribeTierPage() {
               PIN and OTP, plus the words "Test mode" — on a page that has been
               taking real payments since the gateway was approved. */}
           Payment powered by <b className="text-ink-secondary">Paystack</b>.
-          Cancel any time from <Link href="/account" className="underline">your account</Link>.
+          Monthly subscriptions can be cancelled any time from{" "}
+          <Link href="/account" className="underline">your account</Link>. One-off
+          payments simply expire — we email you before they do.
         </div>
       </div>
     </div>

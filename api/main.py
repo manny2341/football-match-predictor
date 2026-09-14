@@ -1844,6 +1844,11 @@ class SubscribeRequest(BaseModel):
     tier: Literal["silver", "gold", "diamond"]
     callback_url: str = Field(..., description="Full URL to send Paystack's post-payment redirect")
     referred_by: str | None = None
+    # True  → Paystack subscription, auto-renews monthly, CARD ONLY.
+    # False → one-off charge for the same amount; card, bank transfer and USSD
+    #         are all offered. Defaults to the recurring behaviour so any
+    #         client that predates this field keeps working unchanged.
+    recurring: bool = True
 
 
 @app.post("/subscribe/checkout")
@@ -1862,6 +1867,7 @@ def subscribe_checkout(req: SubscribeRequest) -> dict:
             tier=req.tier,
             callback_url=req.callback_url,
             referred_by=req.referred_by,
+            recurring=req.recurring,
         )
     except Exception as e:
         raise HTTPException(502, detail=f"Paystack init failed: {e}")
@@ -1869,7 +1875,8 @@ def subscribe_checkout(req: SubscribeRequest) -> dict:
     log_event(
         email=str(req.email),
         event_type="paystack_checkout_initiated",
-        event_data=f'{{"tier":"{req.tier}","reference":"{data.get("reference","")}"}}',
+        event_data=f'{{"tier":"{req.tier}","reference":"{data.get("reference","")}",'
+                   f'"recurring":{str(req.recurring).lower()}}}',
     )
 
     return {
@@ -1970,6 +1977,25 @@ async def subscribe_webhook(request: Request) -> dict:
         (t for t, c in TIER_PLAN_CODE.items() if c and c == plan_code),
         None,
     )
+    # A one-off charge (bank transfer / USSD / card without a plan) carries no
+    # plan object at all, so plan_code is None and the lookup above yields
+    # None. The old code then fell through `if ... and tier:` and did nothing:
+    # the customer would have paid and received no access, with the webhook
+    # reporting success. The tier is therefore taken from the metadata we set
+    # at initialisation, which is present on every transaction we create.
+    # Paystack returns metadata as either a dict or a JSON string.
+    if tier is None:
+        meta = data.get("metadata") or {}
+        if isinstance(meta, str):
+            try:
+                meta = json.loads(meta)
+            except Exception:
+                meta = {}
+        candidate = str((meta or {}).get("tier") or "").strip().lower()
+        # Validated against our own tier list rather than trusted: metadata is
+        # echoed back by Paystack but originates in a request body.
+        if candidate in ("silver", "gold", "diamond"):
+            tier = candidate
 
     log_event(
         email=email or "",
@@ -1999,6 +2025,11 @@ async def subscribe_webhook(request: Request) -> dict:
             paystack_customer_code=customer.get("customer_code"),
             paystack_subscription_code=sub_code,
             paystack_last_reference=data.get("reference"),
+            # No subscription on this charge means nothing will auto-renew it.
+            # Any code still on file is from a previous subscription and is now
+            # dead; leaving it there would exclude the user from the renewal
+            # reminders that are their only prompt to pay again.
+            clear_subscription_code=sub_code is None,
         )
         # Payment-confirmed email — never break the webhook if SMTP is down.
         try:
@@ -2647,9 +2678,16 @@ def admin_send_renewal_reminders(x_admin_token: str = Header(default="")) -> dic
             f"WHERE tier IN ('silver','gold','diamond') "
             f"AND tier_expires_at IS NOT NULL "
             f"AND tier_expires_at BETWEEN {placeholder} AND {placeholder} "
-            # Only remind users whose last payment was via crypto (Paystack
-            # subs auto-renew, so a reminder would be misleading).
-            f"AND paystack_last_reference LIKE 'crypto:%%'",
+            # Remind everyone who will NOT be charged automatically. That
+            # used to mean "paid with crypto", because every Naira payment was
+            # a subscription. Naira can now also be a one-off charge (the only
+            # way to offer bank transfer, which Paystack does not allow on a
+            # subscription), and those customers lapse silently without this.
+            #
+            # Holding a subscription code is the discriminator: Paystack will
+            # bill those users itself, so reminding them would be wrong.
+            f"AND (paystack_subscription_code IS NULL "
+            f"     OR paystack_last_reference LIKE 'crypto:%%')",
             (window_start, window_end),
         ).fetchall()
         for r in rows:

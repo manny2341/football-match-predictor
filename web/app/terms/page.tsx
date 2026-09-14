@@ -49,14 +49,26 @@ export default function TermsPage() {
           Pricing is displayed on the Service in Nigerian Naira (Silver ₦1,500/mo,
           Gold ₦3,500/mo, Diamond ₦10,000/mo) and in USDT-TRC20 (Silver $2, Gold $5,
           Diamond $15). Naira payments are processed by <strong>Paystack</strong> and
-          renew automatically each month. USDT payments are processed by
-          <strong> CryptAPI</strong> and are one-off — tier access lasts 32 days per
-          payment, and you will receive a reminder email before expiry.
+          are offered two ways, which you choose at checkout:
         </p>
         <p>
-          Naira subscriptions can be cancelled at any time from your account page.
-          Cancellation takes effect at the end of the current paid period. Subscription
-          fees are non-refundable except where our published guarantees apply.
+          <strong>Monthly subscription</strong> — charged to a bank card and renewed
+          automatically each month until you cancel. Paystack supports card only for
+          automatic renewals.{" "}
+          <strong>One-off payment</strong> — a single charge payable by bank transfer,
+          USSD or card. Tier access lasts 32 days per payment, nothing renews
+          automatically, and you will receive a reminder email before expiry.
+        </p>
+        <p>
+          USDT payments are processed by <strong>CryptAPI</strong> and are one-off on
+          the same 32-day terms.
+        </p>
+        <p>
+          Monthly subscriptions can be cancelled at any time from your account page.
+          Cancellation takes effect at the end of the current paid period. One-off
+          payments require no cancellation — access simply ends when the 32 days
+          expire. Subscription fees are non-refundable except where our published
+          guarantees apply.
         </p>
       </Section>
 
