@@ -362,7 +362,7 @@ def void_unresolvable(days: int = STALE_AFTER_DAYS) -> dict:
     ensure_schema()
     cutoff = (datetime.now(timezone.utc).date() - timedelta(days=days)).isoformat()
     today = datetime.now(timezone.utc).date().isoformat()
-    voided = {"no_result": 0, "undecidable": 0, "rescheduled": 0}
+    voided = {"no_result": 0, "undecidable": 0, "rescheduled": 0, "regraded": 0}
 
     with get_conn() as c:
         ph = "%s" if IS_POSTGRES else "?"
@@ -449,11 +449,36 @@ def void_unresolvable(days: int = STALE_AFTER_DAYS) -> dict:
             )
             voided["rescheduled"] += 1
 
+        # (0) Un-void anything that has since been graded.
+        #
+        # Voiding is a statement about what we COULD settle at the time, and
+        # that changes: 102 cards picks were voided as "no data to settle
+        # YU4.5" because the bookings columns did not exist yet, then the feed
+        # was wired up and every one of them graded against a real card count.
+        # The flag outlived its reason, leaving rows that were simultaneously
+        # settled and declared unsettleable — and this function's own contract
+        # says voided picks are excluded from the track record, which those
+        # rows were not. A graded pick is by definition resolvable, so the
+        # flag is cleared rather than the grade discarded. No published number
+        # moves: these rows already counted, and they counted correctly.
+        n = c.execute(
+            "SELECT COUNT(*) AS n FROM picks_history "
+            "WHERE correct IS NOT NULL AND COALESCE(voided,0)=1"
+        ).fetchone()
+        voided["regraded"] = (n["n"] if hasattr(n, "keys") else n[0]) or 0
+        if voided["regraded"]:
+            c.execute(
+                "UPDATE picks_history SET voided=0, void_reason=NULL "
+                "WHERE correct IS NOT NULL AND COALESCE(voided,0)=1"
+            )
+
     total = voided["no_result"] + voided["undecidable"] + voided["rescheduled"]
     if total:
         print(f"→ voided {total} unresolvable pick(s): "
               f"{voided['undecidable']} undecidable, {voided['no_result']} never played, "
               f"{voided['rescheduled']} rescheduled")
+    if voided.get("regraded"):
+        print(f"→ cleared a stale void flag on {voided['regraded']} pick(s) that have since graded")
     return voided
 
 

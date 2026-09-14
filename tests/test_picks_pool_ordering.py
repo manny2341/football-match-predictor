@@ -218,3 +218,28 @@ def test_legitimate_repeat_fixture_is_not_voided(api):
             "SELECT voided FROM picks_history WHERE correct IS NULL"
         ).fetchone()
     assert (dict(row)["voided"] or 0) == 0
+
+
+def test_a_graded_pick_does_not_stay_voided(api):
+    """Voiding says "we cannot settle this". When a feed later arrives and the
+    pick grades, the flag is stale — and while it stands the row is both
+    settled and declared unsettleable, breaking void_unresolvable's own
+    contract that voided picks are outside the track record."""
+    client, m, _ = api
+    from nigeria.db import get_conn, record_pick
+    from nigeria.refresh import void_unresolvable
+
+    record_pick(match_date=_iso(-5), league="E1", home="Derby", away="West Brom",
+                pick_label="YU4.5", pick_team="Derby", pick_prob=0.7,
+                confidence=1.0, correct=1)
+    with get_conn() as c:
+        c.execute("UPDATE picks_history SET voided=1, void_reason=? "
+                  "WHERE pick_label=?", ("no data to settle YU4.5", "YU4.5"))
+
+    assert void_unresolvable()["regraded"] == 1
+    with get_conn() as c:
+        row = dict(c.execute(
+            "SELECT correct, voided, void_reason FROM picks_history").fetchone())
+    assert row["correct"] == 1, "the grade must be kept, not discarded"
+    assert (row["voided"] or 0) == 0
+    assert row["void_reason"] is None
