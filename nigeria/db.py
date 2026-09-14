@@ -133,9 +133,9 @@ CREATE INDEX IF NOT EXISTS idx_slips_won ON accumulator_slips (won);
 
 -- What /picks/pool actually served. NOT picks_history, deliberately.
 --
--- The rule this codebase holds is that nothing is shown which is not on the
--- record; the rule it ALSO holds is that the published hit rate counts the
--- picks we published, and the pool emits ~45 market selections a day against
+-- One rule this codebase holds is that nothing is shown which is not on the
+-- record. Another is that the published hit rate counts the picks we
+-- published, and the pool emits ~45 market selections a day against
 -- a published slate of a handful. Writing pool rows into picks_history would
 -- satisfy the first rule by breaking the second — multiplying the denominator
 -- of a number printed on the Track Record page with candidates nobody ever
@@ -313,9 +313,9 @@ CREATE INDEX IF NOT EXISTS idx_slips_won ON accumulator_slips (won);
 
 -- What /picks/pool actually served. NOT picks_history, deliberately.
 --
--- The rule this codebase holds is that nothing is shown which is not on the
--- record; the rule it ALSO holds is that the published hit rate counts the
--- picks we published, and the pool emits ~45 market selections a day against
+-- One rule this codebase holds is that nothing is shown which is not on the
+-- record. Another is that the published hit rate counts the picks we
+-- published, and the pool emits ~45 market selections a day against
 -- a published slate of a handful. Writing pool rows into picks_history would
 -- satisfy the first rule by breaking the second — multiplying the denominator
 -- of a number printed on the Track Record page with candidates nobody ever
@@ -450,7 +450,7 @@ class _PgConn:
         # psycopg can execute multiple statements per execute() when
         # semicolon-separated, but only when the driver is in simple mode.
         # Split and execute one-by-one for safety.
-        stmts = [s.strip() for s in script.split(";") if s.strip()]
+        stmts = _split_sql_statements(script)
         cur = self._conn.cursor()
         for s in stmts:
             cur.execute(s)
@@ -460,6 +460,41 @@ class _PgConn:
 
     def close(self):
         self._conn.close()
+
+
+def _split_sql_statements(script: str) -> "list[str]":
+    """Split a schema script into statements, ignoring semicolons in comments.
+
+    This existed inline as `script.split(";")`, which is wrong the moment a
+    `--` comment contains one. It did: a comment in served_pool_picks read
+    "... not on the record; the rule it ALSO holds ...", the split cut it in
+    half, and the back half was handed to Postgres as SQL:
+
+        psycopg.errors.SyntaxError: syntax error at or near "the"
+
+    ensure_schema() runs at startup, so the container died on boot and every
+    deploy failed. It never showed up locally because the tests run on SQLite,
+    whose native executescript() understands comments — the split is only
+    reached on Postgres. A prose comment could therefore take production down
+    while the whole suite stayed green.
+
+    Comments are stripped before splitting, quote-aware so a `--` inside a
+    string literal survives.
+    """
+    cleaned: list[str] = []
+    for line in script.splitlines():
+        quote = None
+        for i, ch in enumerate(line):
+            if quote:
+                if ch == quote:
+                    quote = None
+            elif ch in ("'", '"'):
+                quote = ch
+            elif ch == "-" and line[i + 1:i + 2] == "-":
+                line = line[:i]
+                break
+        cleaned.append(line)
+    return [s.strip() for s in "\n".join(cleaned).split(";") if s.strip()]
 
 
 class _PgFetchCursor:

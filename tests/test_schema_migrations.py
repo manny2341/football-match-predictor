@@ -79,3 +79,48 @@ def test_migrations_are_safe_to_run_twice(api):
         n = c.execute("SELECT count(*) FROM users WHERE email=?",
                       ("idempotent@example.com",)).fetchone()[0]
     assert n == 1
+
+
+# ---------------------------------------------------------------------------
+# The schema script must survive prose
+# ---------------------------------------------------------------------------
+def test_semicolon_in_a_comment_does_not_split_a_statement():
+    """A `--` comment containing a semicolon used to be cut in half and the
+    back end handed to Postgres as SQL, killing the container at startup:
+
+        psycopg.errors.SyntaxError: syntax error at or near "the"
+
+    Invisible locally, because SQLite's native executescript understands
+    comments and this split is only reached on Postgres.
+    """
+    from nigeria.db import _split_sql_statements
+
+    script = """
+    -- One rule is on the record; another is the hit rate.
+    CREATE TABLE t (id INTEGER);
+    -- trailing note; with a semicolon
+    CREATE INDEX i ON t (id);
+    """
+    stmts = _split_sql_statements(script)
+    assert len(stmts) == 2, stmts
+    assert stmts[0].startswith("CREATE TABLE")
+    assert stmts[1].startswith("CREATE INDEX")
+
+
+def test_a_double_dash_inside_a_string_literal_is_not_a_comment():
+    from nigeria.db import _split_sql_statements
+
+    stmts = _split_sql_statements("INSERT INTO t VALUES ('a -- b');")
+    assert stmts == ["INSERT INTO t VALUES ('a -- b')"]
+
+
+def test_the_real_schema_parses_into_statements():
+    """Guards the actual shipped script, not a toy one."""
+    from nigeria.db import SCHEMA_POSTGRES, _split_sql_statements
+
+    stmts = _split_sql_statements(SCHEMA_POSTGRES)
+    assert stmts, "schema produced no statements"
+    for s in stmts:
+        head = s.split(None, 1)[0].upper()
+        assert head in {"CREATE", "ALTER", "INSERT", "UPDATE", "DROP"}, \
+            f"schema split produced a non-statement fragment: {s[:80]!r}"
