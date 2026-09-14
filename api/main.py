@@ -977,6 +977,56 @@ def _drop_kicked_off(rows: list[dict]) -> list[dict]:
     return keep
 
 
+def _record_pool_served(rows: list[dict]) -> None:
+    """Audit what the accumulator pool handed out, off the request path.
+
+    Deliberately NOT _record_served: that writes picks_history, which is the
+    published slate the Track Record counts. The pool emits every viable market
+    per match, so committing it there would inflate the denominator of a hit
+    rate we publish. served_pool_picks is a separate table nothing aggregates.
+
+    Fire-and-forget in a daemon thread, and never fatal: an audit write that
+    can fail a paying user's accumulator would be worse than the gap it closes.
+    """
+    if not rows:
+        return
+
+    def _run() -> None:
+        try:
+            from nigeria.db import record_pool_served
+            record_pool_served(rows)
+        except Exception as e:                      # noqa: BLE001 - never fatal
+            print(f"! [pool-audit] write failed: {e}")
+
+    threading.Thread(target=_run, daemon=True, name="pool-audit").start()
+
+
+def _is_eligible_pick(r: dict) -> bool:
+    """Can this row actually be used as an accumulator leg?
+
+    Mirrors the defensive rejects in buildAccumulatorTiers (web/lib/
+    accumulator.ts): a sample row, a missing probability or price, or odds
+    below 1.05 — a price at which the pick is not worth a slot. The client
+    still applies its own copy as a backstop, but a leg the builder will
+    throw away must not be allowed to consume a tier slot first, which is the
+    same mistake the cap ordering made with kicked-off fixtures.
+    """
+    if r.get("is_sample"):
+        return False
+    prob = r.get("pick_prob")
+    odds = r.get("fair_odds")
+    if prob is None or odds is None:
+        return False
+    try:
+        if not (0.0 < float(prob) < 1.0):
+            return False
+        if float(odds) < 1.05:
+            return False
+    except (TypeError, ValueError):
+        return False
+    return bool(r.get("home") and r.get("away") and r.get("pick_label"))
+
+
 @app.get("/picks")
 @limiter.limit("60/minute")
 def picks(
@@ -1343,11 +1393,29 @@ def picks_pool(
     # picks a day" means the same thing on every surface. `pool_total` is
     # returned so the UI can say what is being withheld rather than silently
     # showing a short list.
+    # Order matters, and getting it wrong cost users picks they had paid for.
+    #
+    # This used to rank and then cap, with no kickoff filter at all — the only
+    # one was dropKickedOff() in the browser, which runs on what the server has
+    # ALREADY capped. A free user entitled to 3 whose first pick had kicked off
+    # received 3, the browser discarded 1, and the builder was left with 2. The
+    # allowance was spent on a fixture nobody could bet on.
+    #
+    # Filter first, cap last: started fixtures and rows the builder would throw
+    # away are removed while there is still a pool to draw from, so the cap is
+    # spent entirely on usable picks. rank_diverse_pool has already ranked, and
+    # list filtering preserves that order, so no re-sort is needed.
     rows = rank_diverse_pool(mode=mode)
+    rows = _drop_kicked_off(rows)
+    rows = [r for r in rows if _is_eligible_pick(r)]
+    # Counted after filtering, not before: pool_total is what the UI uses to
+    # say how much is being withheld, and a number that counts picks the
+    # caller could never have used would overstate it.
     pool_total = len(rows)
     limit = TIER_PICK_LIMIT.get(tier, 3)
     if len(rows) > limit:
         rows = rows[:limit]
+    _record_pool_served(rows)
     return {
         "tier":       tier,
         "tier_label": TIER_LABEL.get(tier, tier.title()),

@@ -1,0 +1,220 @@
+"""The accumulator pool must filter BEFORE it caps.
+
+THE BUG THIS PINS DOWN
+
+/picks/pool ranked, then truncated to the caller's tier limit, and applied no
+kickoff filter at all — the only one was dropKickedOff() in the browser, which
+necessarily runs on what the server has ALREADY capped. So a free user entitled
+to three picks whose first candidate had kicked off received three, the browser
+discarded one, and the builder was left with two. The allowance was spent on a
+fixture nobody could bet on.
+
+Same shape as the confidence-filter and risk-band bugs before it: a correct
+filter applied to a sample that had already been chosen for a different reason.
+"""
+import datetime
+
+import pytest
+
+UTC = datetime.timezone.utc
+
+
+def _pick(hours_from_now: float, home: str, away: str, *, prob=0.80,
+          odds=1.25, label="H", league="E0", market="1X2", **extra):
+    """A row shaped like rank_diverse_pool output."""
+    import pandas as pd
+    row = {
+        "league": league, "league_name": "Premier League", "flag": "🏴",
+        "date": pd.Timestamp(datetime.datetime.now(UTC)
+                             + datetime.timedelta(hours=hours_from_now)),
+        "home": home, "away": away,
+        "pick_team": home, "pick_label": label,
+        "market": market, "selection": "H",
+        "pick_prob": prob, "fair_odds": odds,
+        "book_odds": None, "edge": 0.0, "confidence": prob,
+        "expected_score": {"home": 2, "away": 0},
+        "actual_score": None, "correct": None, "reasons": [],
+    }
+    row.update(extra)
+    return row
+
+
+@pytest.fixture
+def pool(api, monkeypatch):
+    """Install a fixed candidate pool in rank order."""
+    client, m, sign_in = api
+
+    def _install(rows):
+        monkeypatch.setattr(m, "rank_diverse_pool", lambda **kw: list(rows))
+
+    return client, m, sign_in, _install
+
+
+def test_started_fixtures_do_not_consume_the_cap(pool):
+    """The entitlement bug itself. Two of the three highest-ranked candidates
+    have kicked off; a free user must still receive three usable picks."""
+    client, m, _, install = pool
+    install([
+        _pick(-3, "Started A", "Opp A"),     # kicked off 3h ago
+        _pick(-1, "Started B", "Opp B"),     # kicked off 1h ago
+        _pick(+2, "Live One", "Opp 1"),
+        _pick(+5, "Live Two", "Opp 2"),
+        _pick(+9, "Live Three", "Opp 3"),
+    ])
+    r = client.get("/picks/pool?mode=upcoming").json()
+    assert r["tier_limit"] == 3
+    assert r["returned"] == 3, "cap was spent on fixtures that had kicked off"
+    assert [p["home"] for p in r["picks"]] == ["Live One", "Live Two", "Live Three"]
+
+
+def test_ineligible_rows_do_not_consume_the_cap(pool):
+    """A row the builder rejects on sight must not take a slot either."""
+    client, m, _, install = pool
+    install([
+        _pick(+2, "Sample FC", "Sample Rvrs", is_sample=True),
+        _pick(+3, "No Price", "Opp", odds=None),
+        _pick(+4, "Too Short", "Opp", odds=1.01),   # below the 1.05 floor
+        _pick(+5, "Good One", "Opp 1"),
+        _pick(+6, "Good Two", "Opp 2"),
+        _pick(+7, "Good Three", "Opp 3"),
+    ])
+    r = client.get("/picks/pool?mode=upcoming").json()
+    assert [p["home"] for p in r["picks"]] == ["Good One", "Good Two", "Good Three"]
+
+
+def test_rank_order_survives_filtering(pool):
+    """Filtering must not re-sort: rank_diverse_pool has already ranked, and
+    the date-proximity boost in that ranking is what puts imminent fixtures
+    first. A re-sort here would silently override it."""
+    client, m, _, install = pool
+    install([
+        _pick(+20, "Ranked First", "Opp 1", prob=0.55),
+        _pick(-1, "Started", "Opp X"),
+        _pick(+2, "Ranked Second", "Opp 2", prob=0.92),
+        _pick(+3, "Ranked Third", "Opp 3", prob=0.71),
+    ])
+    r = client.get("/picks/pool?mode=upcoming").json()
+    assert [p["home"] for p in r["picks"]] == [
+        "Ranked First", "Ranked Second", "Ranked Third",
+    ]
+
+
+def test_pool_total_counts_usable_picks_only(pool):
+    """pool_total is what the UI uses to say how much is being withheld, so it
+    must not count candidates the caller could never have used."""
+    client, m, _, install = pool
+    install([
+        _pick(-5, "Started A", "Opp A"),
+        _pick(-4, "Started B", "Opp B"),
+        _pick(+1, "Live One", "Opp 1"),
+        _pick(+2, "Live Two", "Opp 2"),
+    ])
+    r = client.get("/picks/pool?mode=upcoming").json()
+    assert r["pool_total"] == 2, "withheld count included unusable rows"
+
+
+def test_date_only_fixtures_survive_until_the_day_ends(pool):
+    """A feed giving a date but no kickoff time yields 00:00. Treating that as
+    'started at midnight' hides whole leagues, so those rows are kept until the
+    day is over — the same rule _drop_kicked_off applies for /picks."""
+    import pandas as pd
+    client, m, _, install = pool
+    midnight = pd.Timestamp(datetime.datetime.now(UTC).replace(
+        hour=0, minute=0, second=0, microsecond=0))
+    row = _pick(+1, "Date Only", "Opp")
+    row["date"] = midnight
+    install([row])
+    r = client.get("/picks/pool?mode=upcoming").json()
+    assert [p["home"] for p in r["picks"]] == ["Date Only"]
+
+
+def test_empty_after_filtering_is_not_an_error(pool):
+    """Everything kicked off is a legitimate state late in a matchday."""
+    client, m, _, install = pool
+    install([_pick(-2, "A", "B"), _pick(-1, "C", "D")])
+    r = client.get("/picks/pool?mode=upcoming")
+    assert r.status_code == 200
+    assert r.json()["returned"] == 0
+    assert r.json()["pool_total"] == 0
+
+
+def test_served_pool_picks_are_audited_not_published(pool):
+    """The audit trail must land in served_pool_picks and must NOT reach
+    picks_history, whose count the published hit rate is computed from."""
+    import time
+    from nigeria.db import get_conn
+    client, m, _, install = pool
+    install([_pick(+2, "Audit FC", "Audit Rvrs"), _pick(+3, "Audit Two", "Opp")])
+    assert client.get("/picks/pool?mode=upcoming").status_code == 200
+
+    for _ in range(50):                      # the write is a daemon thread
+        with get_conn() as c:
+            n = c.execute("SELECT COUNT(*) AS n FROM served_pool_picks").fetchone()
+            n = n["n"] if hasattr(n, "keys") else n[0]
+        if n:
+            break
+        time.sleep(0.05)
+
+    with get_conn() as c:
+        served = c.execute("SELECT COUNT(*) AS n FROM served_pool_picks").fetchone()
+        published = c.execute("SELECT COUNT(*) AS n FROM picks_history").fetchone()
+    served = served["n"] if hasattr(served, "keys") else served[0]
+    published = published["n"] if hasattr(published, "keys") else published[0]
+    assert served == 2
+    assert published == 0, "pool candidates leaked into the published slate"
+
+
+# ---------------------------------------------------------------------------
+# Rescheduled fixtures — the orphan rows a moved match leaves behind
+# ---------------------------------------------------------------------------
+def _iso(days):
+    return (datetime.date.today() + datetime.timedelta(days=days)).isoformat()
+
+
+def test_rescheduled_orphan_is_voided_not_deleted(api):
+    """A league moves a match; we republish under the new date. The original
+    row can never grade — _score_from_csv matches on the exact date — so it is
+    voided, with the row kept for audit."""
+    client, m, _ = api
+    from nigeria.db import record_pick, get_conn
+    from nigeria.refresh import void_unresolvable
+
+    common = dict(league="T1", home="Besiktas", away="Erzurum BB",
+                  pick_label="1X", pick_team="Besiktas", pick_prob=0.91,
+                  confidence=1.0)
+    record_pick(match_date=_iso(-3), correct=1, **common)    # played + graded
+    record_pick(match_date=_iso(-1), **common)               # orphaned original
+
+    out = void_unresolvable()
+    assert out["rescheduled"] == 1
+
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT match_date, correct, voided, void_reason FROM picks_history "
+            "ORDER BY match_date"
+        ).fetchall()
+    rows = [dict(r) for r in rows]
+    assert len(rows) == 2, "the row must be kept, not deleted"
+    orphan = [r for r in rows if r["correct"] is None][0]
+    assert orphan["voided"] == 1
+    assert "rescheduled" in orphan["void_reason"]
+
+
+def test_legitimate_repeat_fixture_is_not_voided(api):
+    """Some leagues stage the same home/away pairing twice a season. Only a
+    move of a fortnight or less counts as a reschedule."""
+    client, m, _ = api
+    from nigeria.db import get_conn, record_pick
+    from nigeria.refresh import void_unresolvable
+
+    common = dict(league="SC0", home="Falkirk", away="Hearts", pick_label="X2",
+                  pick_team="Hearts", pick_prob=0.60, confidence=1.0)
+    record_pick(match_date=_iso(-40), correct=1, **common)   # first meeting
+    record_pick(match_date=_iso(+2), **common)               # second meeting
+
+    assert void_unresolvable()["rescheduled"] == 0
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT voided FROM picks_history WHERE correct IS NULL"
+        ).fetchone()
+    assert (dict(row)["voided"] or 0) == 0

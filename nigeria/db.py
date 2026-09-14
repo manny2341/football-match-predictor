@@ -131,6 +131,40 @@ CREATE TABLE IF NOT EXISTS accumulator_slips (
 CREATE INDEX IF NOT EXISTS idx_slips_email ON accumulator_slips (email);
 CREATE INDEX IF NOT EXISTS idx_slips_won ON accumulator_slips (won);
 
+-- What /picks/pool actually served. NOT picks_history, deliberately.
+--
+-- The rule this codebase holds is that nothing is shown which is not on the
+-- record; the rule it ALSO holds is that the published hit rate counts the
+-- picks we published, and the pool emits ~45 market selections a day against
+-- a published slate of a handful. Writing pool rows into picks_history would
+-- satisfy the first rule by breaking the second — multiplying the denominator
+-- of a number printed on the Track Record page with candidates nobody ever
+-- committed to.
+--
+-- So the audit trail lives here instead, and nothing aggregates it into a hit
+-- rate. Upserted on the same natural key picks_history uses, with counters,
+-- because the pool is cached for 30 minutes and served to every caller in
+-- that window: one row per distinct pick, not one per request.
+CREATE TABLE IF NOT EXISTS served_pool_picks (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    match_date      TEXT NOT NULL,
+    league          TEXT NOT NULL,
+    home            TEXT NOT NULL,
+    away            TEXT NOT NULL,
+    pick_label      TEXT NOT NULL,
+    market          TEXT,
+    selection       TEXT,
+    pick_prob       REAL NOT NULL,
+    fair_odds       REAL,
+    confidence      REAL,
+    serve_count     INTEGER NOT NULL DEFAULT 1,
+    first_served_at TEXT NOT NULL,
+    last_served_at  TEXT NOT NULL,
+    UNIQUE(match_date, league, home, away, pick_label)
+);
+CREATE INDEX IF NOT EXISTS idx_served_pool_date ON served_pool_picks (match_date);
+
+
 CREATE TABLE IF NOT EXISTS referrals (
     id                  INTEGER PRIMARY KEY AUTOINCREMENT,
     referrer_code       TEXT NOT NULL,
@@ -276,6 +310,40 @@ CREATE TABLE IF NOT EXISTS accumulator_slips (
 );
 CREATE INDEX IF NOT EXISTS idx_slips_email ON accumulator_slips (email);
 CREATE INDEX IF NOT EXISTS idx_slips_won ON accumulator_slips (won);
+
+-- What /picks/pool actually served. NOT picks_history, deliberately.
+--
+-- The rule this codebase holds is that nothing is shown which is not on the
+-- record; the rule it ALSO holds is that the published hit rate counts the
+-- picks we published, and the pool emits ~45 market selections a day against
+-- a published slate of a handful. Writing pool rows into picks_history would
+-- satisfy the first rule by breaking the second — multiplying the denominator
+-- of a number printed on the Track Record page with candidates nobody ever
+-- committed to.
+--
+-- So the audit trail lives here instead, and nothing aggregates it into a hit
+-- rate. Upserted on the same natural key picks_history uses, with counters,
+-- because the pool is cached for 30 minutes and served to every caller in
+-- that window: one row per distinct pick, not one per request.
+CREATE TABLE IF NOT EXISTS served_pool_picks (
+    id              SERIAL PRIMARY KEY,
+    match_date      TEXT NOT NULL,
+    league          TEXT NOT NULL,
+    home            TEXT NOT NULL,
+    away            TEXT NOT NULL,
+    pick_label      TEXT NOT NULL,
+    market          TEXT,
+    selection       TEXT,
+    pick_prob       REAL NOT NULL,
+    fair_odds       REAL,
+    confidence      REAL,
+    serve_count     INTEGER NOT NULL DEFAULT 1,
+    first_served_at TEXT NOT NULL,
+    last_served_at  TEXT NOT NULL,
+    UNIQUE(match_date, league, home, away, pick_label)
+);
+CREATE INDEX IF NOT EXISTS idx_served_pool_date ON served_pool_picks (match_date);
+
 
 CREATE TABLE IF NOT EXISTS referrals (
     id                  SERIAL PRIMARY KEY,
@@ -976,6 +1044,69 @@ def record_pick(*, match_date: str, league: str, home: str, away: str,
                  actual_h, actual_a, market, selection, book_odds, reasons,
                  correct, now_iso()),
             )
+
+
+def record_pool_served(rows: "list[dict]") -> int:
+    """Record what /picks/pool served, for audit only.
+
+    Kept out of picks_history on purpose — see the served_pool_picks comment in
+    the schema. Nothing reads this into a hit rate; it exists so "what did the
+    builder offer on day X" has an answer.
+
+    Upserts on the natural key and bumps a counter, because the pool is cached
+    for 30 minutes and handed to every caller in that window. Returns the
+    number of rows written so callers can log it.
+    """
+    if not rows:
+        return 0
+    ensure_schema()
+    ts = now_iso()
+    written = 0
+    with get_conn() as c:
+        for r in rows:
+            d = r.get("date")
+            match_date = (d.isoformat() if hasattr(d, "isoformat") else str(d or ""))[:10]
+            if not (match_date and r.get("league") and r.get("home")
+                    and r.get("away") and r.get("pick_label")):
+                continue
+            args = (match_date, r["league"], r["home"], r["away"], r["pick_label"],
+                    r.get("market"), r.get("selection"),
+                    float(r.get("pick_prob") or 0),
+                    float(r["fair_odds"]) if r.get("fair_odds") else None,
+                    float(r["confidence"]) if r.get("confidence") else None,
+                    ts, ts)
+            if IS_POSTGRES:
+                c.execute(
+                    """INSERT INTO served_pool_picks
+                       (match_date, league, home, away, pick_label, market, selection,
+                        pick_prob, fair_odds, confidence, first_served_at, last_served_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                       ON CONFLICT (match_date, league, home, away, pick_label)
+                       DO UPDATE SET
+                         serve_count    = served_pool_picks.serve_count + 1,
+                         last_served_at = EXCLUDED.last_served_at,
+                         pick_prob      = EXCLUDED.pick_prob,
+                         fair_odds      = EXCLUDED.fair_odds,
+                         confidence     = EXCLUDED.confidence""",
+                    args,
+                )
+            else:
+                c.execute(
+                    """INSERT INTO served_pool_picks
+                       (match_date, league, home, away, pick_label, market, selection,
+                        pick_prob, fair_odds, confidence, first_served_at, last_served_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                       ON CONFLICT (match_date, league, home, away, pick_label)
+                       DO UPDATE SET
+                         serve_count    = serve_count + 1,
+                         last_served_at = excluded.last_served_at,
+                         pick_prob      = excluded.pick_prob,
+                         fair_odds      = excluded.fair_odds,
+                         confidence     = excluded.confidence""",
+                    args,
+                )
+            written += 1
+    return written
 
 
 def committed_picks(limit: int = 200) -> list[dict]:

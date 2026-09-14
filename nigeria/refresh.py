@@ -25,7 +25,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -345,6 +345,15 @@ def void_unresolvable(days: int = STALE_AFTER_DAYS) -> dict:
          league whose feed carries neither.
       2. The match date passed more than `days` ago and no result ever arrived,
          because the fixture was not played when we said it would be.
+      3. The fixture was RESCHEDULED after we published. picks_history is
+         unique on (match_date, league, home, away, pick_label), so when a
+         league moves a match the republished pick is a new row and the
+         original is orphaned under a date on which nothing was played. It can
+         never grade: _score_from_csv matches on the exact date. Waiting the
+         full `days` for case 2 to sweep it is wrong when the same fixture has
+         already been graded under another date — and actively harmful if the
+         orphan is future-dated, because committed_picks() would keep serving
+         it as an upcoming pick for a match that has already been played.
 
     Voided picks are excluded from the pending count AND from the track record.
     They are not losses: recording a postponement as a loss would understate
@@ -353,7 +362,7 @@ def void_unresolvable(days: int = STALE_AFTER_DAYS) -> dict:
     ensure_schema()
     cutoff = (datetime.now(timezone.utc).date() - timedelta(days=days)).isoformat()
     today = datetime.now(timezone.utc).date().isoformat()
-    voided = {"no_result": 0, "undecidable": 0}
+    voided = {"no_result": 0, "undecidable": 0, "rescheduled": 0}
 
     with get_conn() as c:
         ph = "%s" if IS_POSTGRES else "?"
@@ -395,10 +404,56 @@ def void_unresolvable(days: int = STALE_AFTER_DAYS) -> dict:
                 ("fixture not played on the published date", cutoff),
             )
 
-    total = voided["no_result"] + voided["undecidable"]
+        # (3) Same fixture, two dates, one of them already graded.
+        #
+        # Bounded to a fortnight because a rescheduled match moves by days, not
+        # months, while some leagues legitimately stage the same home/away
+        # pairing more than once a season — the Scottish top flight plays a
+        # split, so Falkirk v Hearts at Falkirk can occur twice. Without the
+        # window this would void the second meeting as a duplicate of the
+        # first. Computed in Python rather than SQL because match_date is TEXT
+        # and date arithmetic is not portable between SQLite and Postgres.
+        rows = c.execute(
+            "SELECT id, match_date, league, home, away, correct, "
+            "       COALESCE(voided,0) AS voided FROM picks_history"
+        ).fetchall()
+        rows = [(r._d if IS_POSTGRES else dict(r)) for r in rows]
+
+        graded_dates: dict[tuple, set] = {}
+        for r in rows:
+            if r["correct"] is not None:
+                key = (r["league"], r["home"], r["away"])
+                graded_dates.setdefault(key, set()).add(str(r["match_date"])[:10])
+
+        for r in rows:
+            if r["correct"] is not None or r["voided"]:
+                continue
+            key = (r["league"], r["home"], r["away"])
+            mine = str(r["match_date"])[:10]
+            played_on = None
+            for other in graded_dates.get(key, ()):
+                if other == mine:
+                    continue
+                try:
+                    delta = abs((date.fromisoformat(other) - date.fromisoformat(mine)).days)
+                except ValueError:
+                    continue
+                if delta <= 14:
+                    played_on = other
+                    break
+            if played_on is None:
+                continue
+            c.execute(
+                f"UPDATE picks_history SET voided=1, void_reason={ph} WHERE id={ph}",
+                (f"fixture rescheduled — played and graded on {played_on}", r["id"]),
+            )
+            voided["rescheduled"] += 1
+
+    total = voided["no_result"] + voided["undecidable"] + voided["rescheduled"]
     if total:
         print(f"→ voided {total} unresolvable pick(s): "
-              f"{voided['undecidable']} undecidable, {voided['no_result']} never played")
+              f"{voided['undecidable']} undecidable, {voided['no_result']} never played, "
+              f"{voided['rescheduled']} rescheduled")
     return voided
 
 
