@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL as BASE } from "@/lib/site";
+import { serverAllFixtures } from "@/lib/serverApi";
+import { fixtureSlug } from "@/lib/fixtureSlug";
 
 /**
  * Discoverable routes. Kept lean — every URL here should be indexable and
@@ -17,6 +19,7 @@ const ROUTES: { path: string; priority: number; changeFreq: MetadataRoute.Sitema
   { path: "/pricing",      priority: 0.8, changeFreq: "monthly" },
   { path: "/about",        priority: 0.5, changeFreq: "monthly" },
   { path: "/help",         priority: 0.6, changeFreq: "monthly" },
+  { path: "/predictions",  priority: 0.9, changeFreq: "daily"  },
   // /settings and /tracker are NOT here. They were, while robots.ts
   // disallowed both — a sitemap is a request to index, so submitting a URL
   // you also forbid earns "Submitted URL blocked by robots.txt" in Search
@@ -30,12 +33,41 @@ const ROUTES: { path: string; priority: number; changeFreq: MetadataRoute.Sitema
   { path: "/delete-account",  priority: 0.3, changeFreq: "yearly" },
 ];
 
-export default function sitemap(): MetadataRoute.Sitemap {
+/** Revalidated hourly, in step with the fixture pages themselves. */
+export const revalidate = 3600;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
-  return ROUTES.map((r) => ({
+  const stat = ROUTES.map((r) => ({
     url: `${BASE}${r.path}`,
     lastModified: now,
     changeFrequency: r.changeFreq,
     priority: r.priority,
   }));
+
+  // Fixture pages render on demand, so the sitemap is the only thing that
+  // makes them discoverable — without it they are unreachable pages nobody
+  // has linked to. De-duplicated because a pairing can appear more than once
+  // in the schedule and the slug is deliberately date-free: one URL per
+  // ordered pairing, accumulating history, rather than one per meeting.
+  let fixtures: MetadataRoute.Sitemap = [];
+  try {
+    const seen = new Set<string>();
+    for (const f of await serverAllFixtures()) {
+      const slug = fixtureSlug(f.home, f.away);
+      if (!slug || seen.has(slug)) continue;
+      seen.add(slug);
+      fixtures.push({
+        url: `${BASE}/predictions/${slug}`,
+        lastModified: now,
+        changeFrequency: "daily" as const,
+        priority: 0.7,
+      });
+    }
+  } catch {
+    // A sitemap missing its fixture block is recoverable on the next
+    // revalidation; a sitemap that 500s is not served at all.
+  }
+
+  return [...stat, ...fixtures];
 }

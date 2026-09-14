@@ -95,3 +95,72 @@ export async function serverPicksForCaller<T>(
     return null;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Fixture pages (/predictions/[slug])
+// ---------------------------------------------------------------------------
+// These render on demand and are cached for an hour, so the fan-out below
+// happens once per hour for the whole site rather than once per visitor.
+// Everything here is PUBLIC data — schedule, form, head-to-head. Nothing
+// tier-gated is fetched, because these pages are served to crawlers and to
+// signed-out readers alike.
+
+const FIXTURE_TTL = 3600;
+
+export interface ApiFixture {
+  date: string | null;
+  home: string;
+  away: string;
+  predictable?: boolean;
+  league?: string;
+  league_name?: string;
+  flag?: string;
+}
+
+interface LeagueRow { code: string; name: string; flag?: string; has_fixtures?: boolean }
+
+/** Every upcoming fixture we have a schedule for, across all leagues. */
+export async function serverAllFixtures(): Promise<ApiFixture[]> {
+  const leagues = await get<LeagueRow[]>("/leagues", FIXTURE_TTL);
+  if (!leagues) return [];
+  const active = leagues.filter((l) => l.has_fixtures !== false);
+  const lists = await Promise.all(
+    active.map(async (l) => {
+      const d = await get<{ fixtures?: ApiFixture[] }>(
+        `/fixtures?league=${encodeURIComponent(l.code)}`, FIXTURE_TTL,
+      );
+      return (d?.fixtures ?? []).map((f) => ({
+        ...f, league: l.code, league_name: l.name, flag: l.flag,
+      }));
+    }),
+  );
+  return lists.flat().filter((f) => f.date);
+}
+
+export interface TeamForm {
+  team: string; form_string?: string; streak?: string;
+  record?: { W: number; D: number; L: number };
+  goals_for?: number; goals_against?: number; goal_diff?: number;
+  matches?: { date: string; home: string; away: string; score: string }[];
+}
+
+export function serverTeamForm(league: string, team: string) {
+  return get<TeamForm>(
+    `/team/form?league=${encodeURIComponent(league)}&team=${encodeURIComponent(team)}&last_n=5`,
+    FIXTURE_TTL,
+  );
+}
+
+export interface H2H {
+  total: number; home_team_wins: number; away_team_wins: number; draws: number;
+  avg_goals?: number; btts_pct?: number;
+  meetings?: { date: string; home: string; away: string; score: string }[];
+}
+
+export function serverH2H(league: string, home: string, away: string) {
+  return get<H2H>(
+    `/h2h?league=${encodeURIComponent(league)}&home=${encodeURIComponent(home)}`
+    + `&away=${encodeURIComponent(away)}`,
+    FIXTURE_TTL,
+  );
+}
