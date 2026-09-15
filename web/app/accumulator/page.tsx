@@ -24,6 +24,8 @@ import { useSession } from "@/lib/useSession";
 import { useTier } from "@/lib/useTier";
 import { SaveSlipButton, SavedSlipsRecord } from "@/components/accumulator/SaveSlip";
 import type { SlipsResponse } from "@/lib/api";
+import { planFrom, formatMonthly } from "@/lib/pricing";
+import { usePricing } from "@/lib/usePricing";
 
 const LEG_OPTIONS = [2, 3, 5, 7, 10];
 
@@ -37,6 +39,7 @@ const TIER_META: { key: RiskTolerance; label: string; emoji: string; desc: strin
 
 export default function AccumulatorPage() {
   const [pool, setPool] = useState<Pick[]>([]);
+  const pricing = usePricing();
   const [numLegs, setNumLegs] = useState(3);
   const [stake, setStake] = useState(1000);
   const [customOdds, setCustomOdds] = useState<number | null>(null);
@@ -283,7 +286,7 @@ export default function AccumulatorPage() {
           </h2>
           <p className="text-ink-secondary text-body-sm max-w-lg mx-auto leading-relaxed">
             {isAnonymous ? (
-              <>The accumulator builder is a paid feature. Sign in to your account, then upgrade to <b className="text-ink-primary">Silver</b> (₦1,500/mo) or higher to build up to 10-leg slips with correlation-adjusted odds, target-payout mode, and WhatsApp-ready copy.</>
+              <>The accumulator builder is a paid feature. Sign in to your account, then upgrade to <b className="text-ink-primary">Silver</b> ({formatMonthly(planFrom(pricing, "silver").price)}) or higher to build up to 10-leg slips with correlation-adjusted odds, target-payout mode, and WhatsApp-ready copy.</>
             ) : (
               <>You're on the <b className="text-ink-primary">Free</b> tier. Upgrade to <b className="text-ink-primary">Silver</b> for the full slip builder, target-odds mode, anchor rotation, and copy-to-WhatsApp.</>
             )}
@@ -295,7 +298,7 @@ export default function AccumulatorPage() {
               </Link>
             ) : (
               <Link href="/subscribe/silver" className="bg-gradient-brand text-white font-semibold px-5 py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all">
-                Upgrade to Silver · ₦1,500/mo
+                Upgrade to Silver · {formatMonthly(planFrom(pricing, "silver").price)}
               </Link>
             )}
             <Link href="/pricing" className="border border-outline-strong text-ink-primary font-semibold px-5 py-3 rounded-lg hover:bg-surface-hover transition-colors">
@@ -852,6 +855,7 @@ function MegaSection({
 }) {
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const [customInput, setCustomInput] = useState<string>("");
+  const pricing = usePricing();
 
   async function copyMega(slip: MegaSlip, idx: number) {
     try {
@@ -941,7 +945,7 @@ function MegaSection({
             href="/subscribe/diamond"
             className="bg-gradient-premium text-surface-base font-bold px-5 py-3 rounded-lg shadow-glow-gold hover:brightness-110 transition-all"
           >
-            Upgrade to Diamond · ₦10,000/mo
+            Upgrade to Diamond · {formatMonthly(planFrom(pricing, "diamond").price)}
           </Link>
           <Link
             href="/pricing"

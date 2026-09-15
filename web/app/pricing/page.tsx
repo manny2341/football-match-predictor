@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Check, ArrowRight } from "lucide-react";
 import { TIERS } from "@/lib/tiers";
 import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
+import { fetchPricing, formatNaira, planFrom, type PlanId } from "@/lib/pricing";
 
 /**
  * A real pricing page, because "/#pricing" was not one.
@@ -17,13 +18,21 @@ import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
  * in a market where the answer to "what do I get?" is usually a WhatsApp
  * message with a link in it.
  *
- * Content comes from lib/tiers.ts, the same source the landing cards and
- * limitForTier() read, so the numbers cannot drift apart.
+ * Feature copy comes from lib/tiers.ts, the same source the landing cards and
+ * limitForTier() read. PRICES do not: they come from the API, which computes
+ * them from the live paid-subscriber count, because the founding discount
+ * closes on a number this page cannot know. A hardcoded price here would keep
+ * advertising ₦1,500 after checkout had started charging ₦3,000.
  */
+export const revalidate = 60;
+
 export const metadata = {
   title: "Plans & pricing · BankerAI",
+  // Deliberately free of specific amounts. This string is cached by search
+  // engines and social previews for far longer than the founding window, and
+  // a stale price in a snippet is the one people quote back at you.
   description:
-    "Free forever with 3 predictions a day. Silver ₦1,500, Gold ₦3,500, Diamond ₦10,000 per month. No card required to start.",
+    "Free forever with 3 predictions a day. Founding-member pricing on Silver, Gold and Diamond while the first 500 spots last. No card required to start.",
 };
 
 /** Each paid tier includes everything below it. Saying so once per card is
@@ -36,7 +45,10 @@ const INCLUDES: Record<string, string | null> = {
   diamond: "Everything in Gold, plus:",
 };
 
-export default function PricingPage() {
+export default async function PricingPage() {
+  const snap = await fetchPricing();
+  const { founding_open: open, spots_left: left, cap } = snap;
+
   return (
     <div className="max-w-5xl mx-auto px-4 py-10 md:py-14">
       <header className="max-w-2xl">
@@ -48,9 +60,32 @@ export default function PricingPage() {
         </p>
       </header>
 
+      {open ? (
+        <div
+          className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-ds-accent/40 bg-ds-accent/10 px-4 py-3"
+          role="status"
+        >
+          <span className="rounded-md bg-ds-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ds-accent-fg">
+            Founding members
+          </span>
+          <span className="text-ds-sm font-semibold text-ds-fg tabular-nums">
+            {left.toLocaleString("en-NG")} of {cap.toLocaleString("en-NG")} spots left
+          </span>
+          <span className="text-ds-xs text-ds-muted">
+            Lock today&apos;s rate for as long as you stay subscribed.
+          </span>
+        </div>
+      ) : (
+        <p className="mt-6 text-ds-xs text-ds-muted">
+          Founding-member pricing closed after the first {cap.toLocaleString("en-NG")} members.
+          These are the standard rates.
+        </p>
+      )}
+
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {TIERS.map((t) => {
           const includes = INCLUDES[t.key];
+          const plan = planFrom(snap, t.key as PlanId);
           return (
             <section
               key={t.key}
@@ -73,13 +108,29 @@ export default function PricingPage() {
               </h2>
 
               <div className="mt-3 flex items-baseline gap-1.5">
+                {plan.discounted && (
+                  <span className="text-ds-sm text-ds-muted line-through decoration-ds-muted/60">
+                    {formatNaira(plan.list_price)}
+                  </span>
+                )}
                 <span className="font-display text-[30px] leading-none font-extrabold tracking-tight text-ds-fg">
-                  {t.price_display.replace("/mo", "")}
+                  {formatNaira(plan.price)}
                 </span>
                 <span className="text-ds-xs text-ds-muted">
-                  {t.price_naira === 0 ? "forever" : "/month"}
+                  {plan.price === 0 ? "forever" : "/month"}
                 </span>
               </div>
+
+              {plan.discounted && (
+                <div className="mt-2 flex flex-col gap-1">
+                  <span className="w-fit rounded-md border border-ds-accent/40 bg-ds-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ds-accent">
+                    Founding −{plan.discount_pct}%
+                  </span>
+                  <span className="text-[11px] leading-snug text-ds-muted">
+                    Locked at this rate while subscribed
+                  </span>
+                </div>
+              )}
 
               <div className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-lg border border-ds-border bg-ds-base px-2.5 py-1.5 text-ds-xs font-semibold text-ds-fg">
                 <span className="h-1.5 w-1.5 rounded-full bg-ds-accent" aria-hidden="true" />
@@ -142,6 +193,14 @@ export default function PricingPage() {
       </section>
 
       <p className="mt-6 text-ds-xs text-ds-muted leading-relaxed max-w-2xl">
+        {open && (
+          <>
+            Founding pricing ends once {cap.toLocaleString("en-NG")} members have
+            subscribed. Your rate is locked at whatever you first pay and stays
+            locked while you remain subscribed to that plan — if you cancel and
+            come back after the window closes, the standard rate applies.{" "}
+          </>
+        )}
         Cancel any time — message us on WhatsApp and it stops at the end of the
         current cycle. BankerAI is informational: we are not a bookmaker, we do not
         take bets and we do not hold your money. 18+.{" "}

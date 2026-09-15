@@ -103,10 +103,15 @@ def hook(api, monkeypatch):
     return api
 
 
-def _charge(reference: str, *, plan: dict | None, metadata: dict) -> dict:
+def _charge(reference: str, *, plan: dict | None, metadata: dict,
+            tier: str = "gold") -> dict:
+    """`tier` drives the AMOUNT, which the webhook now re-validates against the
+    plan's list and founding prices. A silver grant carrying a gold amount is
+    correctly refused, so the two have to agree here."""
+    from nigeria.pricing import plan_def, to_kobo
     data = {
         "reference": reference,
-        "amount": TIER_AMOUNT_KOBO["gold"],
+        "amount": to_kobo(plan_def(tier)["founding_price"]),
         "status": "success",
         "customer": {"email": "buyer@example.com", "customer_code": "CUS_1"},
         "metadata": metadata,
@@ -131,7 +136,7 @@ def test_one_off_charge_grants_the_tier(hook):
 def test_metadata_as_a_json_string_is_accepted(hook):
     """Paystack echoes metadata back as a dict or as a JSON string."""
     client, m, _ = hook
-    r = _webhook(hook, _charge("ref_str", plan=None,
+    r = _webhook(hook, _charge("ref_str", plan=None, tier="silver",
                                metadata=json.dumps({"tier": "silver"})))
     assert r.status_code == 200
     assert m.get_user_by_email("buyer@example.com")["tier"] == "silver"
@@ -155,4 +160,41 @@ def test_subscription_charge_still_resolves_from_the_plan(hook):
                                plan={"plan_code": TIER_PLAN_CODE["gold"]},
                                metadata={}))
     assert r.status_code == 200
+    assert m.get_user_by_email("buyer@example.com")["tier"] == "gold"
+
+
+def test_verify_requires_the_signed_in_account(api, monkeypatch):
+    client, m, sign_in = api
+    monkeypatch.setattr(m, "paystack_configured", lambda: True)
+    r = client.get("/subscribe/verify?reference=ref_1&email=buyer@example.com")
+    assert r.status_code == 401
+
+
+def test_verify_rejects_a_different_claimed_email(api, monkeypatch):
+    client, m, sign_in = api
+    sign_in("owner@example.com")
+    monkeypatch.setattr(m, "paystack_configured", lambda: True)
+    r = client.get(
+        "/subscribe/verify?reference=ref_1&email=buyer@example.com",
+        headers={"Authorization": "Bearer token"},
+    )
+    assert r.status_code == 403
+
+
+def test_verify_grants_only_the_verified_paystack_customer(api, monkeypatch):
+    client, m, sign_in = api
+    sign_in("buyer@example.com")
+    monkeypatch.setattr(m, "paystack_configured", lambda: True)
+    monkeypatch.setattr(m, "verify_transaction", lambda reference: {
+        "status": "success",
+        "customer": {"email": "buyer@example.com", "customer_code": "CUS_1"},
+        "metadata": {"tier": "gold"},
+        "amount": 350000,
+    })
+    r = client.get(
+        "/subscribe/verify?reference=ref_1&email=buyer@example.com",
+        headers={"Authorization": "Bearer token"},
+    )
+    assert r.status_code == 200
+    assert r.json()["tier"] == "gold"
     assert m.get_user_by_email("buyer@example.com")["tier"] == "gold"

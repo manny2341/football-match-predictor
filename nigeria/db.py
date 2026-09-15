@@ -619,6 +619,16 @@ def _run_migrations() -> None:
             ("paystack_subscription_code", "TEXT"),
             ("paystack_last_reference",    "TEXT"),
             ("tier_expires_at",            "TEXT"),
+            # Founding-member pricing.
+            #
+            # locked_price_naira is written ONCE, at the first successful
+            # payment, and never recomputed — that is what makes the founding
+            # rate survive the cap closing. It doubles as the "has ever paid"
+            # marker the spot counter uses, which is why it is never cleared
+            # on cancellation: a cancelled member used a spot, and clearing it
+            # would let the same 500 spots be sold twice.
+            ("locked_price_naira",         "INTEGER"),
+            ("founding_member",            "INTEGER DEFAULT 0"),
         ]
         # Read which columns exist before altering anything. ADD COLUMN IF NOT
         # EXISTS would be correct but still takes an AccessExclusiveLock on
@@ -1142,6 +1152,97 @@ def record_pool_served(rows: "list[dict]") -> int:
                 )
             written += 1
     return written
+
+
+def paid_subscriber_count(live: bool = False) -> int:
+    """How many paid subscriptions have ever existed.
+
+    Counts rows that have ever completed a payment, which is exactly what
+    locked_price_naira records. Counting CURRENT paid tiers would be wrong in
+    both directions: sweep_expired_subs() drops a lapsed member back to free,
+    so cancellations would free up a spot that was genuinely used, and a
+    manually granted trial tier would consume one that was never bought.
+
+    `live` is accepted for symmetry with the cached reader in the API layer;
+    this function always reads the database.
+    """
+    ensure_schema()
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT COUNT(*) AS n FROM users WHERE locked_price_naira IS NOT NULL"
+        ).fetchone()
+    return int((row["n"] if hasattr(row, "keys") else row[0]) or 0)
+
+
+def lock_founding_price(email: str, price_naira: int, founding: bool) -> bool:
+    """Record what a member first paid. First write wins.
+
+    Guarded by `locked_price_naira IS NULL` in SQL rather than read-then-write
+    so two webhooks racing on the same payment cannot both claim to be the
+    first. A renewal must never move this value.
+    """
+    ensure_schema()
+    with get_conn() as c:
+        ph = "%s" if IS_POSTGRES else "?"
+        c.execute(
+            f"UPDATE users SET locked_price_naira = {ph}, founding_member = {ph} "
+            f"WHERE email = {ph} AND locked_price_naira IS NULL",
+            (int(price_naira), 1 if founding else 0, email.strip().lower()),
+        )
+        row = c.execute(
+            f"SELECT locked_price_naira FROM users WHERE email = {ph}",
+            (email.strip().lower(),),
+        ).fetchone()
+    if not row:
+        return False
+    val = row["locked_price_naira"] if hasattr(row, "keys") else row[0]
+    return val is not None
+
+
+def locked_price_for(email: str) -> int | None:
+    """The price this member is grandfathered at, or None if they never paid."""
+    ensure_schema()
+    with get_conn() as c:
+        ph = "%s" if IS_POSTGRES else "?"
+        row = c.execute(
+            f"SELECT locked_price_naira FROM users WHERE email = {ph}",
+            (email.strip().lower(),),
+        ).fetchone()
+    if not row:
+        return None
+    val = row["locked_price_naira"] if hasattr(row, "keys") else row[0]
+    return int(val) if val is not None else None
+
+
+def backfill_founding_members() -> int:
+    """Give existing paid members the rate they are already paying.
+
+    Everyone who paid before this feature shipped bought at a founding price
+    by definition, so they are locked there. Idempotent — only fills rows that
+    have no locked price yet.
+    """
+    from nigeria.pricing import plan_def
+    ensure_schema()
+    filled = 0
+    with get_conn() as c:
+        ph = "%s" if IS_POSTGRES else "?"
+        rows = c.execute(
+            "SELECT email, tier FROM users "
+            "WHERE locked_price_naira IS NULL AND tier IN ('silver','gold','diamond')"
+        ).fetchall()
+        rows = [(r._d if IS_POSTGRES else dict(r)) for r in rows]
+        for r in rows:
+            try:
+                price = plan_def(r["tier"])["founding_price"]
+            except ValueError:
+                continue
+            c.execute(
+                f"UPDATE users SET locked_price_naira = {ph}, founding_member = 1 "
+                f"WHERE email = {ph} AND locked_price_naira IS NULL",
+                (price, r["email"]),
+            )
+            filled += 1
+    return filled
 
 
 def committed_picks(limit: int = 200) -> list[dict]:

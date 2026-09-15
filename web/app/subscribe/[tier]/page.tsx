@@ -8,6 +8,8 @@ import { useSession } from "@/lib/useSession";
 import { tierByKey } from "@/lib/tiers";
 import { getReferredBy } from "@/lib/referrals";
 import { useInstalledApp } from "@/lib/useInstalledApp";
+import { authHeader } from "@/lib/supabase";
+import { formatNaira } from "@/lib/pricing";
 
 /**
  * /subscribe/[tier] — the last screen the user sees before Paystack.
@@ -111,6 +113,33 @@ export default function SubscribeTierPage() {
    * integration has enabled, and access is time-boxed to 32 days with a
    * renewal reminder, exactly like the USDT route.
    */
+  // What this caller will actually be charged. The public /pricing snapshot is
+  // shared and cached, so it cannot answer for a grandfathered member — and
+  // showing the list price to someone checkout is about to bill at their
+  // locked founding rate is a worse error than showing a spinner.
+  const [quote, setQuote] = useState<{
+    amount_naira: number; list_price: number;
+    grandfathered: boolean; founding_open: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!user?.email || !tier || tier.key === "free") return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const base = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
+        const r = await fetch(
+          `${base}/pricing/quote?tier=${tier.key}&email=${encodeURIComponent(user.email!)}`,
+          { headers: await authHeader() },
+        );
+        if (!r.ok) return;
+        const d = await r.json();
+        if (!cancelled) setQuote(d);
+      } catch { /* the card falls back to the catalog price */ }
+    })();
+    return () => { cancelled = true; };
+  }, [user?.email, tier?.key]);
+
   async function goToPaystack(recurring: boolean) {
     if (!user) return;
     setBusy(true);
@@ -120,7 +149,7 @@ export default function SubscribeTierPage() {
       const callbackUrl = `${window.location.origin}/subscribe/callback?tier=${tier!.key}`;
       const r = await fetch(`${apiUrl.replace(/\/$/, "")}/subscribe/checkout`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await authHeader()) },
         body: JSON.stringify({
           email: user.email,
           tier: tier!.key,
@@ -150,7 +179,7 @@ export default function SubscribeTierPage() {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
       const r = await fetch(`${apiUrl.replace(/\/$/, "")}/subscribe/crypto/checkout`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await authHeader()) },
         body: JSON.stringify({ email: user.email, tier: tier!.key }),
       });
       if (!r.ok) {
@@ -182,8 +211,22 @@ export default function SubscribeTierPage() {
           <h1 className="font-display text-h1 font-bold text-ink-primary mt-2">
             {tier.label} tier
           </h1>
-          <div className="font-display text-hero text-brand-gradient font-extrabold my-4">
-            {tier.price_display}
+          <div className="my-4 space-y-1">
+            {quote && quote.amount_naira < quote.list_price && (
+              <div className="text-body-sm text-ink-tertiary line-through">
+                {formatNaira(quote.list_price)}/mo
+              </div>
+            )}
+            <div className="font-display text-hero text-brand-gradient font-extrabold">
+              {quote ? `${formatNaira(quote.amount_naira)}/mo` : tier.price_display}
+            </div>
+            {quote && quote.amount_naira < quote.list_price && (
+              <div className="text-caption text-ds-accent font-semibold">
+                {quote.grandfathered
+                  ? "Your founding rate — locked while you stay subscribed"
+                  : "Founding rate — locked while you stay subscribed"}
+              </div>
+            )}
           </div>
           <div className="text-ink-secondary text-body-sm">{tier.picks_per_day}</div>
         </div>
@@ -209,7 +252,7 @@ export default function SubscribeTierPage() {
             className="w-full bg-gradient-brand text-white font-semibold py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all disabled:opacity-50"
           >
             <span className="block">
-              {busy ? "Redirecting…" : `Subscribe monthly · ${tier.price_display}`}
+              {busy ? "Redirecting…" : `Subscribe monthly · ${quote ? formatNaira(quote.amount_naira) + "/mo" : tier.price_display}`}
             </span>
             <span className="block text-caption font-normal opacity-90">
               Card only · renews automatically
@@ -221,7 +264,7 @@ export default function SubscribeTierPage() {
             className="w-full bg-surface-base border border-outline-strong text-ink-primary font-semibold py-3 rounded-lg hover:border-ng-green transition-all disabled:opacity-50"
           >
             <span className="block">
-              {busy ? "Redirecting…" : `Pay once · ${tier.price_display}`}
+              {busy ? "Redirecting…" : `Pay once · ${quote ? formatNaira(quote.amount_naira) : tier.price_display.replace("/mo", "")}`}
             </span>
             <span className="block text-caption font-normal text-ink-tertiary">
               Bank transfer, USSD or card · 32 days, no auto-renew

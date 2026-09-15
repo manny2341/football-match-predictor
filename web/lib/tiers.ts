@@ -1,6 +1,15 @@
 /**
- * Tier catalog — mirrors nigeria/paystack.py::TIER_*. Keep these in sync
- * whenever prices change.
+ * Tier catalog — labels, allowances and feature copy.
+ *
+ * price_naira / price_display are NOT the authority and must not be used to
+ * decide what anyone pays. Prices now depend on the live paid-subscriber
+ * count (founding-member pricing closes at 500), which only the server can
+ * know, so the real numbers come from GET /pricing via lib/pricing.ts. The
+ * values here are the founding-window fallback used before that request
+ * resolves — correct while the window is open, and replaced the moment the
+ * snapshot arrives.
+ *
+ * nigeria/pricing.py is the source of truth for every amount that is charged.
  */
 
 export type Tier = "free" | "silver" | "gold" | "diamond";

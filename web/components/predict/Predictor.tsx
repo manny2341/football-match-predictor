@@ -16,6 +16,8 @@ import { ANONYMOUS_PREDICTS_PER_DAY, FREE_PREDICTS_PER_DAY } from "@/lib/tiers";
 import { useSession } from "@/lib/useSession";
 import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 import { authHeader } from "@/lib/supabase";
+import { planFrom, formatMonthly } from "@/lib/pricing";
+import { usePricing } from "@/lib/usePricing";
 
 interface LimitInfo {
   tier: string;
@@ -46,6 +48,7 @@ const FIXTURE_HORIZON_DAYS = 90;
 export function Predictor({ compact = false }: { compact?: boolean }) {
   const { user } = useSession();
   const [leagues, setLeagues] = useState<League[]>([]);
+  const pricing = usePricing();
   const [league, setLeague] = useState("E0");
   const [teams, setTeams] = useState<string[]>([]);
   const [home, setHome] = useState("");
@@ -454,7 +457,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
               onClick={() => track("checkout_started", { from: "predict_paywall", tier: "silver" })}
               className="bg-gradient-brand text-white font-semibold px-5 py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
             >
-              Upgrade to Silver · ₦1,500/mo
+              Upgrade to Silver · {formatMonthly(planFrom(pricing, "silver").price)}
             </Link>
             <Link
               href="/pricing"
@@ -605,7 +608,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
                 href="/subscribe/silver"
                 className="inline-flex bg-gradient-brand text-white font-semibold px-5 py-2.5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
               >
-                Unlock all markets · ₦1,500/mo
+                Unlock all markets · {formatMonthly(planFrom(pricing, "silver").price)}
               </Link>
             </section>
           ) : (

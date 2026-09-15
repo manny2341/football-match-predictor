@@ -22,13 +22,14 @@ Run locally:
 from __future__ import annotations
 
 import json
+import json as _json
 import hashlib
 import os
 import sys
 import time
 import threading
 from fastapi.responses import JSONResponse
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 
@@ -1803,8 +1804,8 @@ def admin_refresh(
 ) -> dict:
     """Regenerate upcoming picks + backfill actual scores.
 
-    Gated by the ADMIN_TOKEN env var. Called by a scheduled Next.js API route
-    on Vercel Cron every Thursday 17:00 UTC (18:00 WAT, before the weekend).
+    Gated by the ADMIN_TOKEN env var. Called by the scheduled Next.js API route
+    on Vercel Cron every day at 03:00 UTC.
     Safe to trigger manually via curl for ad-hoc refreshes.
     """
     expected = os.getenv("ADMIN_TOKEN", "").strip()
@@ -1905,8 +1906,92 @@ def me(email: str, authorization: str | None = Header(default=None)) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# Pricing — founding-member window
+# ---------------------------------------------------------------------------
+_PRICING_CACHE: tuple[float, dict] | None = None
+_PRICING_TTL_SEC = 60
+from nigeria.pricing import FOUNDING_CAP as FOUNDING_CAP_VALUE
+
+
+@app.get("/pricing")
+def pricing() -> dict:
+    """The price snapshot the pricing page renders.
+
+    Cached for a minute. The count only ever moves on a successful payment,
+    and the webhook busts this cache, so the window is a safety net rather
+    than the mechanism — "X of 500 spots left" would look broken if it lagged
+    a minute behind the payment the reader just made.
+
+    Checkout does NOT use this. It reads the count live, because a cached
+    count either side of the 500th signup would decide a real price.
+    """
+    global _PRICING_CACHE
+    now = time.time()
+    if _PRICING_CACHE and now - _PRICING_CACHE[0] < _PRICING_TTL_SEC:
+        return _PRICING_CACHE[1]
+    from nigeria.db import paid_subscriber_count
+    from nigeria.pricing import resolve_pricing
+    snap = resolve_pricing(paid_subscriber_count())
+    _PRICING_CACHE = (now, snap)
+    return snap
+
+
+@app.get("/pricing/quote")
+def pricing_quote(
+    tier: Literal["silver", "gold", "diamond"],
+    email: str,
+    authorization: str | None = Header(default=None),
+) -> dict:
+    """What THIS caller will actually be charged for `tier`.
+
+    Separate from /pricing because the public snapshot is cached and shared,
+    and a grandfathered member's rate is neither. The subscribe page needs the
+    real number: showing a founding member the ₦3,000 list price when checkout
+    is about to charge them ₦1,500 is a worse bug than showing nothing.
+
+    Authenticated, and only ever about the caller's own account — the same
+    ownership rule the payment endpoints use, because a quote reveals whether
+    an address is a paying member and at what rate.
+    """
+    owner = _require_payment_owner(authorization, email)
+    from nigeria.db import locked_price_for, paid_subscriber_count
+    from nigeria.pricing import plan_def, price_for_user
+
+    locked = locked_price_for(owner)
+    count = paid_subscriber_count()
+    amount = price_for_user(tier, count, locked)
+    plan = plan_def(tier)
+    return {
+        "tier": tier,
+        "amount_naira": amount,
+        "list_price": plan["list_price"],
+        "founding_price": plan["founding_price"],
+        "grandfathered": locked is not None and amount == locked and amount < plan["list_price"],
+        "founding_open": count < FOUNDING_CAP_VALUE,
+    }
+
+
+def _bust_pricing_cache() -> None:
+    global _PRICING_CACHE
+    _PRICING_CACHE = None
+
+
+# ---------------------------------------------------------------------------
 # Paystack subscriptions
 # ---------------------------------------------------------------------------
+def _require_payment_owner(authorization: str | None, claimed_email: str) -> str:
+    """Return the authenticated account email for payment operations."""
+    owner, verified = caller_identity(authorization, claimed_email)
+    if not verified or not owner:
+        raise HTTPException(
+            status_code=401,
+            detail={"error": "login_required", "message": "Sign in before making or verifying a payment."},
+        )
+    if owner != claimed_email.strip().lower():
+        raise HTTPException(403, detail="payment email does not match the signed-in account")
+    return owner
+
+
 class SubscribeRequest(BaseModel):
     email: EmailStr
     tier: Literal["silver", "gold", "diamond"]
@@ -1920,14 +2005,28 @@ class SubscribeRequest(BaseModel):
 
 
 @app.post("/subscribe/checkout")
-def subscribe_checkout(req: SubscribeRequest) -> dict:
+def subscribe_checkout(
+    req: SubscribeRequest,
+    authorization: str | None = Header(default=None),
+) -> dict:
     """Kick off a Paystack subscription. Returns the hosted checkout URL for
     the client to redirect the user to. Called from web/app/subscribe/[tier]."""
+    _require_payment_owner(authorization, str(req.email))
     if not paystack_configured():
         raise HTTPException(500, detail="Paystack not configured on server")
 
     # Make sure the user exists in our own DB before the payment lands.
     upsert_waitlist_user(email=req.email)
+
+    # Price is decided here, from the LIVE spot count and whatever this member
+    # is already locked at. The browser sends a plan id and nothing else — an
+    # amount from the client is an amount the client can edit.
+    from nigeria.db import paid_subscriber_count, locked_price_for
+    from nigeria.pricing import price_for_user
+    from nigeria.paystack import PlanNotConfigured
+
+    locked = locked_price_for(str(req.email))
+    amount_naira = price_for_user(req.tier, paid_subscriber_count(), locked)
 
     try:
         data = initialize_transaction(
@@ -1936,7 +2035,12 @@ def subscribe_checkout(req: SubscribeRequest) -> dict:
             callback_url=req.callback_url,
             referred_by=req.referred_by,
             recurring=req.recurring,
+            amount_naira=amount_naira,
         )
+    except PlanNotConfigured as e:
+        # Founding pricing closed and nobody created the list-price plan. The
+        # alternative to this 503 is billing the founding rate for ever.
+        raise HTTPException(503, detail=str(e))
     except Exception as e:
         raise HTTPException(502, detail=f"Paystack init failed: {e}")
 
@@ -1955,10 +2059,15 @@ def subscribe_checkout(req: SubscribeRequest) -> dict:
 
 
 @app.get("/subscribe/verify")
-def subscribe_verify(reference: str, email: str) -> dict:
+def subscribe_verify(
+    reference: str,
+    email: str,
+    authorization: str | None = Header(default=None),
+) -> dict:
     """Client-side fallback if the webhook is delayed. Idempotent — safe to
     call multiple times; only flips the tier the first time payment is
     genuinely `success`."""
+    verified_email_for_payment = _require_payment_owner(authorization, email)
     if not paystack_configured():
         raise HTTPException(500, detail="Paystack not configured on server")
     try:
@@ -1996,14 +2105,39 @@ def subscribe_verify(reference: str, email: str) -> dict:
     # a payment buys, or which one happens to win the race decides whether a
     # customer pays again next month.
     customer = data.get("customer") or {}
+    paystack_email = str(customer.get("email") or "").strip().lower()
+    if paystack_email and paystack_email != verified_email_for_payment:
+        raise HTTPException(403, detail="payment belongs to a different account")
+    # Same amount check the webhook applies. This path grants a tier too, so
+    # skipping it here would leave a door open that the webhook closed.
+    from nigeria.pricing import is_acceptable_amount, plan_def
+    amount_naira = int((data.get("amount") or 0)) // 100
+    if not is_acceptable_amount(tier, amount_naira):
+        raise HTTPException(
+            402, detail=f"payment amount ₦{amount_naira} does not match the price of {tier}")
+
     expires_at = (datetime.now(timezone.utc) + timedelta(days=32)).isoformat()
     update_user_tier(
-        email=email,
+        email=verified_email_for_payment,
         tier=tier,
         tier_expires_at=expires_at,
         paystack_customer_code=customer.get("customer_code"),
         paystack_last_reference=reference,
     )
+    # Lock on first payment, exactly as the webhook does — whichever path wins
+    # the race. lock_founding_price is a no-op once set, so the loser is
+    # harmless, and a member upgraded only through this fallback still gets a
+    # locked rate and still consumes a founding spot.
+    try:
+        from nigeria.db import lock_founding_price
+        lock_founding_price(
+            verified_email_for_payment, amount_naira,
+            founding=amount_naira < plan_def(tier)["list_price"],
+        )
+    except Exception as e:                          # noqa: BLE001 - never fatal
+        print(f"! [pricing] verify could not lock price for "
+              f"{verified_email_for_payment}: {e}")
+    _bust_pricing_cache()
     return {"paid": True, "status": status, "tier": tier, "amount": data.get("amount")}
 
 
@@ -2080,6 +2214,30 @@ async def subscribe_webhook(request: Request) -> dict:
     # Grant / renew access. Set expiry 32 days out — buffer beyond Paystack's
     # 30-day renewal cycle so a slightly-late renewal doesn't cause an outage.
     if event_type == "charge.success" and email and tier:
+        # Re-validate the amount before granting anything.
+        #
+        # The charge is the only fact here we did not author: metadata is
+        # echoed back from our own request, but `amount` is what Paystack
+        # actually settled. If it is neither this plan's list price nor its
+        # founding price, something is wrong — a tampered init, a stale plan,
+        # a manual dashboard charge — and the right response is to log it and
+        # grant nothing rather than upgrade on an amount we never set.
+        #
+        # BOTH prices are accepted on purpose: a founding member's renewal
+        # legitimately arrives at the founding rate years after the cap shut.
+        from nigeria.pricing import is_acceptable_amount
+        amount_naira = int((data.get("amount") or 0)) // 100
+        if not is_acceptable_amount(tier, amount_naira):
+            log_event(
+                email=email,
+                event_type="paystack_amount_rejected",
+                event_data=json.dumps({
+                    "tier": tier, "amount_naira": amount_naira,
+                    "reference": data.get("reference"),
+                })[:2000],
+            )
+            return {"ok": True, "ignored": "amount did not match either price"}
+
         expires_at = (datetime.now(timezone.utc) + timedelta(days=32)).isoformat()
         # subscription_code may live on the event root or nested under `subscription`
         sub_code = (
@@ -2099,6 +2257,20 @@ async def subscribe_webhook(request: Request) -> dict:
             # reminders that are their only prompt to pay again.
             clear_subscription_code=sub_code is None,
         )
+        # Lock the founding rate on the FIRST payment only. lock_founding_price
+        # is a no-op once set, so a renewal cannot move it — which is what
+        # keeps a founding member at their rate after the cap closes.
+        try:
+            from nigeria.db import lock_founding_price
+            from nigeria.pricing import plan_def
+            lock_founding_price(
+                email, amount_naira,
+                founding=amount_naira < plan_def(tier)["list_price"],
+            )
+        except Exception as e:                      # noqa: BLE001 - never fatal
+            print(f"! [pricing] could not lock founding price for {email}: {e}")
+        # A new paid member changes "X of 500 spots left".
+        _bust_pricing_cache()
         # Payment-confirmed email — never break the webhook if SMTP is down.
         try:
             amount_kobo = int(data.get("amount") or 0)
@@ -2189,10 +2361,15 @@ class CryptoCheckoutRequest(BaseModel):
 
 @app.post("/subscribe/crypto/checkout")
 @limiter.limit("10/minute")   # payment creation calls CryptAPI, keep bounded
-def crypto_checkout(request: Request, req: CryptoCheckoutRequest) -> dict:
+def crypto_checkout(
+    request: Request,
+    req: CryptoCheckoutRequest,
+    authorization: str | None = Header(default=None),
+) -> dict:
     """Create a USDT-TRC20 deposit address for a new subscription. Returns
     the address + expected amount + QR code URL. Client displays these and
     polls /subscribe/crypto/status/{id} until confirmed."""
+    _require_payment_owner(authorization, str(req.email))
     if not cryptapi_configured():
         raise HTTPException(500, detail="Crypto payments not configured on server")
     amount = TIER_PRICES_USDT.get(req.tier)

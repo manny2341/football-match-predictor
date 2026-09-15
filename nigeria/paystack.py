@@ -48,6 +48,61 @@ TIER_PLAN_CODE: dict[Tier, str] = {
     "diamond": os.getenv("PAYSTACK_PLAN_DIAMOND", "PLN_95ixryigo6pqks6"),   # ₦10,000 / month
 }
 
+#: Plan codes at LIST price, for subscribers who arrive after the founding cap.
+#:
+#: A Paystack plan carries its own amount and OVERRIDES whatever `amount` the
+#: transaction sends. That is the whole constraint behind founding pricing on
+#: the recurring path: the server cannot simply compute ₦3,000 and charge it,
+#: because a transaction carrying the ₦1,500 plan bills ₦1,500 whatever we ask
+#: for. Raising the price for new subscribers therefore needs a SECOND plan per
+#: tier, created in the Paystack dashboard at the list amount.
+#:
+#: Unset means "not created yet". Nothing falls back to the founding plan when
+#: one is missing: that would sell a ₦3,000 subscription for ₦1,500 for ever,
+#: silently, and the mistake would only surface in a revenue report months
+#: later. subscription_plan_code() raises instead, and checkout refuses.
+#:
+#: The happy side of the same constraint: an EXISTING subscription keeps
+#: billing against the plan it was created on, so a founding member is
+#: grandfathered by Paystack itself for as long as they stay subscribed.
+TIER_PLAN_CODE_LIST: dict[Tier, str] = {
+    "free":    "",
+    "silver":  os.getenv("PAYSTACK_PLAN_SILVER_LIST",  ""),   # ₦3,000 / month
+    "gold":    os.getenv("PAYSTACK_PLAN_GOLD_LIST",    ""),   # ₦7,000 / month
+    "diamond": os.getenv("PAYSTACK_PLAN_DIAMOND_LIST", ""),   # ₦15,000 / month
+}
+
+
+class PlanNotConfigured(RuntimeError):
+    """No Paystack plan exists for the price we intend to charge."""
+
+
+def subscription_plan_code(tier: Tier, amount_naira: int) -> str:
+    """The plan code that bills exactly `amount_naira` for `tier`.
+
+    Raises rather than guessing. A wrong plan code here is a mis-priced
+    recurring subscription that renews wrongly every month.
+    """
+    from nigeria.pricing import plan_def
+    plan = plan_def(tier)
+    if amount_naira == plan["founding_price"]:
+        code = TIER_PLAN_CODE.get(tier) or ""
+        if not code:
+            raise PlanNotConfigured(f"No founding plan code configured for '{tier}'")
+        return code
+    if amount_naira == plan["list_price"]:
+        code = TIER_PLAN_CODE_LIST.get(tier) or ""
+        if not code:
+            raise PlanNotConfigured(
+                f"Founding pricing has closed and no list-price Paystack plan "
+                f"exists for '{tier}' (set PAYSTACK_PLAN_{tier.upper()}_LIST). "
+                f"Refusing to bill the founding rate for a list-price signup."
+            )
+        return code
+    raise PlanNotConfigured(
+        f"₦{amount_naira} matches neither the founding nor the list price for '{tier}'"
+    )
+
 
 def is_live_mode() -> bool:
     """True when running against a live Paystack key."""
@@ -200,6 +255,7 @@ def initialize_transaction(
     callback_url: str,
     referred_by: str | None = None,
     recurring: bool = True,
+    amount_naira: int | None = None,
 ) -> dict:
     """
     Create a Paystack transaction for the given tier.
@@ -234,13 +290,18 @@ def initialize_transaction(
     """
     if tier == "free":
         raise ValueError("Free tier does not require a Paystack transaction.")
-    plan_code = TIER_PLAN_CODE[tier]
-    if recurring and not plan_code:
-        raise ValueError(f"No plan_code configured for tier '{tier}'")
+
+    # The amount is decided by the caller, from the live spot count and the
+    # member's locked price — never looked up from a constant here, and never
+    # accepted from the browser. TIER_AMOUNT_KOBO remains only as the founding
+    # baseline that plan_price_warnings() checks Paystack against.
+    from nigeria.pricing import plan_def, to_kobo as _to_kobo
+    if amount_naira is None:
+        amount_naira = plan_def(tier)["founding_price"]
 
     body = {
         "email":       email.strip().lower(),
-        "amount":      TIER_AMOUNT_KOBO[tier],
+        "amount":      _to_kobo(amount_naira),
         "currency":    "NGN",
         "callback_url": callback_url,
         "metadata": {
@@ -251,11 +312,16 @@ def initialize_transaction(
             # so the plan code cannot identify the tier — without this the
             # payment would succeed and grant nothing.
             "recurring": recurring,
+            # The webhook re-validates against this rather than trusting the
+            # charged amount alone.
+            "amount_naira": int(amount_naira),
             "initiated_at": int(time.time()),
         },
     }
     if recurring:
-        body["plan"] = plan_code
+        # Raises PlanNotConfigured if no plan bills this exact amount, which
+        # the endpoint turns into a refusal rather than a cheaper charge.
+        body["plan"] = subscription_plan_code(tier, int(amount_naira))
     r = requests.post(
         f"{PAYSTACK_BASE}/transaction/initialize",
         json=body, headers=_headers(), timeout=15,

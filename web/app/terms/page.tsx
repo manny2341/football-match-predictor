@@ -46,9 +46,24 @@ export default function TermsPage() {
 
       <Section id="paid-subscriptions" title="3. Paid subscriptions">
         <p>
-          Pricing is displayed on the Service in Nigerian Naira (Silver ₦1,500/mo,
-          Gold ₦3,500/mo, Diamond ₦10,000/mo) and in USDT-TRC20 (Silver $2, Gold $5,
-          Diamond $15). Naira payments are processed by <strong>Paystack</strong> and
+          Current prices are always displayed on the{" "}
+          <a href="/pricing">pricing page</a> and on the checkout screen before
+          you pay. Standard monthly rates are Silver ₦3,000, Gold ₦7,000 and
+          Diamond ₦15,000; USDT-TRC20 equivalents are Silver $2, Gold $5 and
+          Diamond $15.
+        </p>
+        <p>
+          <strong>Founding-member pricing.</strong> Until 500 paid subscriptions
+          have been taken in total, new subscribers pay a reduced founding rate
+          (currently Silver ₦1,500, Gold ₦3,500, Diamond ₦10,000). The rate you
+          first pay is recorded against your account and does not change while
+          you remain continuously subscribed to that plan. If your subscription
+          lapses or you cancel and later re-subscribe after the 500th paid
+          subscription, the standard rate applies. Cancelled subscriptions still
+          count toward the 500.
+        </p>
+        <p>
+          Naira payments are processed by <strong>Paystack</strong> and
           are offered two ways, which you choose at checkout:
         </p>
         <p>

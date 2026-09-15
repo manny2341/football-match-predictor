@@ -17,7 +17,7 @@ const FAQ = [
   },
   {
     q: "What do the tiers cost?",
-    a: "Free tier (3 predictions/day, 1X2 only) is genuinely free. Silver ₦1,500/mo unlocks unlimited predictions and 10 daily picks. Gold ₦3,500/mo adds 30 Coach questions. Diamond ₦10,000/mo is the full experience.",
+    a: "Free tier (3 predictions/day, 1X2 only) is genuinely free. Silver unlocks unlimited predictions and 10 daily picks, Gold adds 30 Coach questions and the accumulator builder, and Diamond is the full experience. Current prices — including founding-member rates while the first 500 spots last — are on the pricing page.",
   },
   {
     q: "Can I bet through BankerAI?",

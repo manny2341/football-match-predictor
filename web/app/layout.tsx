@@ -59,7 +59,10 @@ export const metadata: Metadata = {
   openGraph: {
     title: "BankerAI — AI football tips for Nigeria",
     description:
-      `${SUPPORTED_LEAGUES} leagues. AI predictions with a public track record — wins and losses. Free tier + Gold from ₦3,500.`,
+      // No amount here on purpose: this string is cached by search engines and
+      // social previews far longer than the founding window lasts, and a stale
+      // price in a snippet is the one people quote back at you.
+      `${SUPPORTED_LEAGUES} leagues. AI predictions with a public track record — wins and losses. Free tier, plus founding-member pricing while the first 500 spots last.`,
     type: "website",
     locale: "en_NG",
     siteName: "BankerAI",

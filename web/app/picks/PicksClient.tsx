@@ -21,6 +21,8 @@ import { PreferencesCard } from "@/components/picks/PreferencesCard";
 import { PremiumMatchCard } from "@/components/picks/PremiumMatchCard";
 import { FilterChip, ChipRow } from "@/components/picks/FilterChips";
 import { limitForTier } from "@/lib/useTier";
+import { planFrom, formatMonthly } from "@/lib/pricing";
+import { usePricing } from "@/lib/usePricing";
 
 const MARKET_FAMILIES = [
   { key: "1x2",       label: "Match result",     match: (m: string) => m === "1X2" || m === "" },
@@ -83,6 +85,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
   // rendered "Waitlist · 3 picks/day" as a resolved answer.
   const { user, loading: sessionLoading } = useSession();
   const [mode, setMode] = useState<"backtest" | "upcoming">("upcoming");
+  const pricing = usePricing();
   const [n, setN] = useState(10);
   const [rawPicks, setRawPicks] = useState<Pick[] | null>(seed?.picks ?? null);
   const [envelope, setEnvelope] = useState<PicksEnvelope | null>(seed?.envelope ?? null);
@@ -325,9 +328,9 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
     ?? (tier === "loading" ? "Loading…" : labelForTier(tier));
   const isPaid = tier === "silver" || tier === "gold" || tier === "diamond";
   const nextTierUp = tier === "waitlist" || tier === "free"
-    ? { key: "silver",  label: "Silver",  picks: limitForTier("silver") ?? 10, price: "₦1,500/mo" }
+    ? { key: "silver",  label: "Silver",  picks: limitForTier("silver") ?? 10, price: formatMonthly(planFrom(pricing, "silver").price) }
     : tier === "silver"
-    ? { key: "gold",    label: "Gold",    picks: limitForTier("gold") ?? 25, price: "₦3,500/mo" }
+    ? { key: "gold",    label: "Gold",    picks: limitForTier("gold") ?? 25, price: formatMonthly(planFrom(pricing, "gold").price) }
     : null;
 
   const freshness = formatFreshness(fetchedAt);

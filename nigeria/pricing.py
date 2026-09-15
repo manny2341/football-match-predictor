@@ -1,0 +1,115 @@
+"""Founding-member pricing — the single source of truth for what a plan costs.
+
+Python owns this, not TypeScript, because this is the number that gets
+CHARGED. The browser renders a price; this module decides one. Putting the
+authority in the client would create a second price table free to drift from
+the one Paystack is handed, which is the failure mode every other price
+constant in this repo already warns about.
+
+The rules:
+
+  * List prices are the real prices. Founding prices are a launch discount.
+  * The discount is open while FEWER THAN `FOUNDING_CAP` paid subscriptions
+    have ever existed. Free accounts never count. A cancelled paid account
+    still counts — it used a spot, and un-counting it would let the same 500
+    spots be sold repeatedly.
+  * Anyone who first paid at a founding price keeps it for as long as they
+    stay continuously subscribed. That price is STORED on their row at first
+    payment and never recomputed: recomputing it would silently re-price
+    every existing member the moment the cap was reached.
+"""
+from __future__ import annotations
+
+from typing import Literal, TypedDict
+
+FOUNDING_CAP = 500
+
+PlanId = Literal["free", "silver", "gold", "diamond"]
+PaidPlanId = Literal["silver", "gold", "diamond"]
+
+
+class PlanDef(TypedDict):
+    id: str
+    name: str
+    list_price: int
+    founding_price: int
+    picks_per_day: int
+
+
+#: picks_per_day mirrors nigeria/config.py::TIERS, which is what the API
+#: actually enforces. Feature copy deliberately lives in web/lib/tiers.ts and
+#: is NOT duplicated here — this module is about money.
+PLANS: tuple[PlanDef, ...] = (
+    {"id": "free",    "name": "Free",    "list_price": 0,     "founding_price": 0,     "picks_per_day": 3},
+    {"id": "silver",  "name": "Silver",  "list_price": 3000,  "founding_price": 1500,  "picks_per_day": 10},
+    {"id": "gold",    "name": "Gold",    "list_price": 7000,  "founding_price": 3500,  "picks_per_day": 25},
+    {"id": "diamond", "name": "Diamond", "list_price": 15000, "founding_price": 10000, "picks_per_day": 40},
+)
+
+_BY_ID = {p["id"]: p for p in PLANS}
+
+
+def plan_def(plan_id: str) -> PlanDef:
+    p = _BY_ID.get(plan_id)
+    if p is None:
+        raise ValueError(f"Unknown plan: {plan_id}")
+    return p
+
+
+def resolve_pricing(paid_subscribers: int) -> dict:
+    """The snapshot the pricing page renders. Pure — no database, no clock."""
+    count = max(0, int(paid_subscribers))
+    founding_open = count < FOUNDING_CAP
+    plans = []
+    for p in PLANS:
+        price = p["founding_price"] if founding_open else p["list_price"]
+        discounted = price < p["list_price"]
+        plans.append({
+            **p,
+            "price": price,
+            "discounted": discounted,
+            "discount_pct": round((1 - price / p["list_price"]) * 100) if discounted else 0,
+        })
+    return {
+        "paid_subscribers": count,
+        "cap": FOUNDING_CAP,
+        "founding_open": founding_open,
+        "spots_left": max(0, FOUNDING_CAP - count),
+        "plans": plans,
+    }
+
+
+def price_for_user(plan_id: str, paid_subscribers: int,
+                   locked_price: int | None = None) -> int:
+    """What THIS caller pays, in naira. Server-side only.
+
+    `locked_price` is what is stored on their row from a previous payment.
+    It is honoured only when it is a real discount on this plan — a stored
+    value above the list price is ignored rather than trusted, because a row
+    that somehow held 99999 must never become a 99999-naira charge.
+    """
+    plan = plan_def(plan_id)
+    if plan["list_price"] <= 0:
+        return 0
+    if locked_price is not None and 0 < locked_price <= plan["list_price"]:
+        return int(locked_price)
+    return (plan["founding_price"] if paid_subscribers < FOUNDING_CAP
+            else plan["list_price"])
+
+
+def is_acceptable_amount(plan_id: str, naira: int) -> bool:
+    """Would we have charged this? Used by the webhook before granting access.
+
+    Deliberately accepts EITHER price rather than recomputing the current one:
+    a renewal for a founding member legitimately arrives at the founding price
+    long after the cap closed, and a payment that began just before the 500th
+    signup can land just after it. Anything else is rejected.
+    """
+    plan = _BY_ID.get(plan_id)
+    if plan is None:
+        return False
+    return int(naira) in {plan["list_price"], plan["founding_price"]}
+
+
+def to_kobo(naira: int) -> int:
+    return int(round(naira * 100))
