@@ -48,7 +48,7 @@ on our WhatsApp / Telegram channels.
 - Subscriptions renew monthly unless cancelled at least 24 hours before the
   next billing date.
 - **Cancellation:** you can cancel any time from your account settings or by
-  emailing hello@bankerai.ng. Cancellation takes effect at the end of the
+  emailing oitechdev@bankerai.ng. Cancellation takes effect at the end of the
   current paid period.
 - **Refunds:** except where our published guarantees apply (e.g. the Diamond
   tier weekly hit-rate guarantee), subscription fees are non-refundable.
@@ -137,4 +137,4 @@ Arbitration and Conciliation Act.
 
 ## 14. Contact
 
-Questions about these Terms? Email **hello@bankerai.ng**.
+Questions about these Terms? Email **oitechdev@bankerai.ng**.

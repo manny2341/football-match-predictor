@@ -16,7 +16,7 @@ export const SUPPORT_NUMBER_DISPLAY = "+234 812 311 2505";
 /** Business support email — served via Brevo on the bankerai.ng domain.
  *  Legit corporate contact channel (personal Gmail was flagging as
  *  unprofessional for a Naija .ng registrant). Set up in Brevo: Domains →
- *  bankerai.ng → Inbound Emails → forward `hello@bankerai.ng` to the
+ *  bankerai.ng → Inbound Emails → forward `oitechdev@bankerai.ng` to the
  *  founder's personal inbox. */
 // Re-exported, not redefined. This file used to declare its own copy, which
 // is how the address ended up hardcoded in fourteen places: importers reached

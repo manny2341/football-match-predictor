@@ -11,9 +11,9 @@ international best practice where possible.
 ## 1. Who we are
 
 BankerAI is operated from Lagos, Nigeria. For privacy matters you can reach
-us at **hello@bankerai.ng** or via post at (address on request).
+us at **oitechdev@bankerai.ng** or via post at (address on request).
 
-Our Data Protection Contact is: **hello@bankerai.ng**.
+Our Data Protection Contact is: **oitechdev@bankerai.ng**.
 
 ## 2. What we collect
 
@@ -24,7 +24,7 @@ Our Data Protection Contact is: **hello@bankerai.ng**.
 - **Payments:** billing name and payment reference from Paystack or
   Flutterwave. **We do not store your card number or CVV** — those live
   with the payment processor
-- **Support messages:** anything you send to hello@bankerai.ng, our WhatsApp
+- **Support messages:** anything you send to oitechdev@bankerai.ng, our WhatsApp
   Business number, or a Telegram admin
 
 ### Data collected automatically
@@ -120,7 +120,7 @@ You have the right to:
 - **Withdraw consent** — for marketing or referral tracking, at any time
 - **Lodge a complaint** — with the Nigeria Data Protection Commission (NDPC)
 
-To exercise any of these rights email **hello@bankerai.ng**. We respond
+To exercise any of these rights email **oitechdev@bankerai.ng**. We respond
 within 30 days.
 
 ## 9. Marketing communications
@@ -153,7 +153,7 @@ date at the top.
 ## 13. Contact us
 
 For any question about how we handle your data:
-📧 **hello@bankerai.ng**
+📧 **oitechdev@bankerai.ng**
 📱 Support WhatsApp: (published on the site)
 
 To exercise your NDPR rights, please use the subject line **"NDPR request"**

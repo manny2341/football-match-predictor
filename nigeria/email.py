@@ -221,7 +221,7 @@ def send_renewal_reminder(*, to_email: str, tier: str, days_remaining: int,
 
 #: Where owner alerts go. Not a customer address — these carry subscriber
 #: counts and revenue implications.
-SUPPORT_EMAIL = os.environ.get("SUPPORT_EMAIL", "hello@bankerai.ng").strip()
+SUPPORT_EMAIL = os.environ.get("SUPPORT_EMAIL", "oitechdev@bankerai.ng").strip()
 
 #: Where owner alerts go. Defaults to the support address but is separately
 #: overridable, because they are different jobs: one is published to

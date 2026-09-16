@@ -21,7 +21,7 @@ export const SITE_URL =
  * redeploy, not just an env edit — Vercel serves cached builds otherwise.
  */
 export const SUPPORT_EMAIL =
-  (process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "hello@bankerai.ng").trim();
+  (process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "oitechdev@bankerai.ng").trim();
 
 /** mailto: with an optional prefilled subject. */
 export const supportMailto = (subject?: string) =>
