@@ -221,7 +221,13 @@ def send_renewal_reminder(*, to_email: str, tier: str, days_remaining: int,
 
 #: Where owner alerts go. Not a customer address — these carry subscriber
 #: counts and revenue implications.
-OWNER_ALERT_EMAIL = os.environ.get("OWNER_ALERT_EMAIL", "hello@bankerai.ng").strip()
+SUPPORT_EMAIL = os.environ.get("SUPPORT_EMAIL", "hello@bankerai.ng").strip()
+
+#: Where owner alerts go. Defaults to the support address but is separately
+#: overridable, because they are different jobs: one is published to
+#: customers, the other carries subscriber counts and should be able to point
+#: at a personal inbox without appearing on the website.
+OWNER_ALERT_EMAIL = os.environ.get("OWNER_ALERT_EMAIL", SUPPORT_EMAIL).strip()
 
 
 def send_founding_cap_alert(*, count: int, cap: int, reached: bool,

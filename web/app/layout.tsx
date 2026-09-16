@@ -12,7 +12,7 @@ import { FeedbackModal } from "@/components/FeedbackModal";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
 import { ReferralTracker } from "@/components/ReferralTracker";
-import { SITE_URL } from "@/lib/site";
+import { SITE_URL, SUPPORT_EMAIL } from "@/lib/site";
 import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 
 const inter = Inter({
@@ -123,7 +123,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               "contactPoint": {
                 "@type": "ContactPoint",
                 "contactType": "customer support",
-                "email": "hello@bankerai.ng",
+                "email": SUPPORT_EMAIL,
                 "telephone": "+234-812-311-2505",
                 "availableLanguage": ["English", "Nigerian Pidgin"],
               },

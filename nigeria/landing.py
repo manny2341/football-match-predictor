@@ -32,6 +32,7 @@ from nigeria.config import (
 from nigeria.geo import block_if_not_allowed
 from nigeria.signups import save_signup, count_signups
 from club.top_picks import rank_top_picks
+from nigeria.email import SUPPORT_EMAIL
 
 
 st.set_page_config(
@@ -393,12 +394,12 @@ st.markdown(
       <div style='color:#c9d1d9;font-weight:600;margin-bottom:8px'>{BRAND_EMOJI} {BRAND_NAME}</div>
       <div style='max-width:640px;margin:0 auto'>{DISCLAIMER}</div>
       <div style='margin-top:16px'>
-        © 2026 {BRAND_NAME} · Lagos, Nigeria · hello@bankerai.ng
+        © 2026 {BRAND_NAME} · Lagos, Nigeria · {SUPPORT_EMAIL}
       </div>
       <div style='margin-top:8px;font-size:11px'>
         <a href='?page=terms' style='color:#8b949e;margin:0 8px'>Terms of Service</a> ·
         <a href='?page=privacy' style='color:#8b949e;margin:0 8px'>Privacy Policy</a> ·
-        <a href='mailto:hello@bankerai.ng' style='color:#8b949e;margin:0 8px'>Contact</a>
+        <a href='mailto:{SUPPORT_EMAIL}' style='color:#8b949e;margin:0 8px'>Contact</a>
       </div>
     </div>
     """,

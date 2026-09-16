@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SUPPORT_EMAIL, supportMailto } from "@/lib/site";
 
 /**
  * Public account-deletion instructions.
@@ -49,8 +50,8 @@ export default function DeleteAccountPage() {
           <h2 id="by-email">If you cannot sign in</h2>
           <p>
             Email{" "}
-            <a href="mailto:hello@bankerai.ng?subject=Account%20deletion%20request">
-              hello@bankerai.ng
+            <a href={supportMailto("Account deletion request")}>
+              {SUPPORT_EMAIL}
             </a>{" "}
             from the address on the account, with the subject{" "}
             <b>Account deletion request</b>. We action these within 30 days, as

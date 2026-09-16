@@ -13,6 +13,7 @@ import streamlit as st
 import requests
 
 from nigeria.config import ALLOWED_COUNTRIES, BRAND_NAME, DEV_MODE, PRIMARY_COUNTRY
+from nigeria.email import SUPPORT_EMAIL
 
 
 @st.cache_data(ttl=3600)
@@ -69,7 +70,7 @@ def block_if_not_allowed() -> None:
             Right now we've detected you're outside our launch region.<br>
             Drop your email and we'll ping you when we open up.
           </p>
-          <a href='mailto:hello@bankerai.ng?subject=Waitlist%20{country}'
+          <a href='mailto:{SUPPORT_EMAIL}?subject=Waitlist%20{country}'
              style='display:inline-block;margin-top:16px;padding:12px 32px;
                     background:#008751;color:white;border-radius:8px;
                     text-decoration:none;font-weight:600'>

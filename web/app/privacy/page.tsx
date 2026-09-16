@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LegalDocument, Section, LEGAL_DOCS } from "@/components/legal/LegalDocument";
+import { SUPPORT_EMAIL, supportMailto } from "@/lib/site";
 
 const doc = LEGAL_DOCS.find((d) => d.slug === "privacy")!;
 
@@ -91,7 +92,7 @@ export default function PrivacyPage() {
         <p>
           Access, correction, deletion, restriction, objection, portability,
           withdrawal of consent — all available. Email{" "}
-          <a href="mailto:hello@bankerai.ng?subject=NDPR%20request">hello@bankerai.ng</a>{" "}
+          <a href={supportMailto("NDPR request")}>{SUPPORT_EMAIL}</a>{" "}
           with subject <strong>&quot;NDPR request&quot;</strong>.
         </p>
       </Section>
@@ -112,7 +113,7 @@ export default function PrivacyPage() {
 
       <Section id="contact" title="Contact">
         <p>
-          <a href="mailto:hello@bankerai.ng">hello@bankerai.ng</a>
+          <a href={supportMailto()}>{SUPPORT_EMAIL}</a>
         </p>
       </Section>
     </LegalDocument>

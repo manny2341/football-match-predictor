@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LegalDocument, Section, LEGAL_DOCS } from "@/components/legal/LegalDocument";
+import { SUPPORT_EMAIL, supportMailto } from "@/lib/site";
 
 const doc = LEGAL_DOCS.find((d) => d.slug === "responsible-use")!;
 
@@ -133,7 +134,7 @@ export default function ResponsibleUsePage() {
 
       <Section id="contact" title="Contact">
         <p>
-          <a href="mailto:hello@bankerai.ng">hello@bankerai.ng</a>
+          <a href={supportMailto()}>{SUPPORT_EMAIL}</a>
         </p>
       </Section>
     </LegalDocument>

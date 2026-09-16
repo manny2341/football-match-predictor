@@ -18,7 +18,10 @@ export const SUPPORT_NUMBER_DISPLAY = "+234 812 311 2505";
  *  unprofessional for a Naija .ng registrant). Set up in Brevo: Domains →
  *  bankerai.ng → Inbound Emails → forward `hello@bankerai.ng` to the
  *  founder's personal inbox. */
-export const SUPPORT_EMAIL = "hello@bankerai.ng";
+// Re-exported, not redefined. This file used to declare its own copy, which
+// is how the address ended up hardcoded in fourteen places: importers reached
+// for whichever module they already had open. lib/site.ts owns it.
+export { SUPPORT_EMAIL } from "@/lib/site";
 
 /**
  * Build a wa.me link with an optional pre-filled message. Works on every

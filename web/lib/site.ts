@@ -8,3 +8,21 @@
  */
 export const SITE_URL =
   (process.env.NEXT_PUBLIC_SITE_URL || "https://bankerai-app.vercel.app").replace(/\/$/, "");
+
+/**
+ * The address customers are told to write to.
+ *
+ * It was hardcoded in fourteen places, four of them legal pages — Terms,
+ * Privacy, Responsible Use, and the account-deletion page Google Play
+ * requires to be reachable. Changing mailbox therefore meant a grep, and
+ * missing one meant publishing a dead contact address in a policy document.
+ *
+ * NEXT_PUBLIC_SUPPORT_EMAIL is inlined at BUILD time, so changing it needs a
+ * redeploy, not just an env edit — Vercel serves cached builds otherwise.
+ */
+export const SUPPORT_EMAIL =
+  (process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "hello@bankerai.ng").trim();
+
+/** mailto: with an optional prefilled subject. */
+export const supportMailto = (subject?: string) =>
+  `mailto:${SUPPORT_EMAIL}${subject ? `?subject=${encodeURIComponent(subject)}` : ""}`;

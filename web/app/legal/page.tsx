@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LEGAL_DOCS } from "@/components/legal/LegalDocument";
+import { SUPPORT_EMAIL, supportMailto } from "@/lib/site";
 
 /**
  * Index of the legal documents.
@@ -50,10 +51,10 @@ export default function LegalIndexPage() {
       <p className="mt-8 text-ds-sm text-ds-subtle">
         Questions about any of these?{" "}
         <a
-          href="mailto:hello@bankerai.ng"
+          href={supportMailto()}
           className="text-ds-accent underline underline-offset-4"
         >
-          hello@bankerai.ng
+          {SUPPORT_EMAIL}
         </a>
       </p>
     </div>
