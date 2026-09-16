@@ -29,10 +29,32 @@ import requests
 # Config
 # ---------------------------------------------------------------------------
 CRYPTAPI_BASE = "https://api.cryptapi.io"
-CRYPTAPI_COIN = "trc20/usdt"   # USDT on Tron — lowest fees, most common in NG
 
-# Tier pricing in USDT. Higher than direct NGN conversion so ~$0.30 network
-# fees stay proportional. Adjust here and redeploy — no downstream changes.
+#: Which USDT chain we collect on.
+#:
+#: This was hardcoded to trc20/usdt with a comment claiming Tron had "the
+#: lowest fees" and "~$0.30 network fees". Both are wrong, and it made USDT
+#: unusable: CryptAPI's own /info/ endpoint reports a MINIMUM TRANSACTION of
+#: 10.00 USDT on TRC-20 and an estimated network fee of 12.90. Silver at $2
+#: and Gold at $5 are therefore below the floor — CryptAPI will not process
+#: or forward them, so the deposit address it hands out can never settle.
+#: Measured on production: eight payment attempts by six different users, all
+#: Silver, every one stuck pending for ever. (No funds were lost; the chain
+#: showed zero incoming transactions, so nobody's money is stranded.)
+#:
+#: Comparison from the same endpoint:
+#:     trc20/usdt     min 10.00   est network fee 12.90
+#:     erc20/usdt     min  2.00   est network fee  0.00  (but real gas is high)
+#:     bep20/usdt     min  1.00   est network fee  0.00
+#:     polygon/usdt   min  0.50   est network fee  0.12
+#:
+#: Configurable so switching chains is a Railway variable plus a wallet
+#: address, not a code change.
+CRYPTAPI_COIN = os.environ.get("CRYPTAPI_COIN", "trc20/usdt").strip()
+
+# Tier pricing in USDT. Whatever you set here must clear the chain's minimum
+# transaction — minimum_transaction_coin() below enforces that at checkout
+# rather than letting a customer discover it by waiting.
 TIER_PRICES_USDT: dict[str, float] = {
     "silver":  2.0,
     "gold":    5.0,
@@ -46,15 +68,73 @@ TIER_LABEL: dict[str, str] = {
 }
 
 
+def _address_env_names() -> tuple[str, ...]:
+    """Env vars that may hold the receiving wallet, most specific first.
+
+    CRYPTAPI_WALLET_ADDRESS is chain-agnostic and the one to use going
+    forward. The TRC-20-specific name is still read so switching chains does
+    not require both variables to change at once — but note a wallet address
+    is chain-specific, so changing CRYPTAPI_COIN without changing the address
+    would forward funds to an address on the wrong network.
+    """
+    return ("CRYPTAPI_WALLET_ADDRESS", "CRYPTAPI_USDT_TRC20_ADDRESS")
+
+
 def is_configured() -> bool:
-    return bool(os.environ.get("CRYPTAPI_USDT_TRC20_ADDRESS", "").strip())
+    return any(os.environ.get(n, "").strip() for n in _address_env_names())
 
 
 def _receiving_address() -> str:
-    addr = os.environ.get("CRYPTAPI_USDT_TRC20_ADDRESS", "").strip()
-    if not addr:
-        raise RuntimeError("CRYPTAPI_USDT_TRC20_ADDRESS not configured")
-    return addr
+    for name in _address_env_names():
+        addr = os.environ.get(name, "").strip()
+        if addr:
+            return addr
+    raise RuntimeError("No CryptAPI receiving wallet configured "
+                       "(set CRYPTAPI_WALLET_ADDRESS)")
+
+
+_MIN_CACHE: dict[str, tuple[float, float]] = {}
+_MIN_TTL_SEC = 6 * 60 * 60
+
+
+def minimum_transaction_coin(coin: str | None = None) -> float | None:
+    """CryptAPI's minimum payable amount for this chain, in USDT.
+
+    Returns None if it cannot be determined. Callers treat None as "cannot
+    verify" and let the payment through rather than blocking every checkout
+    on a third-party outage — the failure this guards against is a permanent
+    mispricing, not a transient one, and it is caught the moment the endpoint
+    answers again.
+    """
+    import time as _time
+    c = (coin or CRYPTAPI_COIN).strip()
+    now = _time.time()
+    hit = _MIN_CACHE.get(c)
+    if hit and now - hit[0] < _MIN_TTL_SEC:
+        return hit[1]
+    try:
+        r = requests.get(f"{CRYPTAPI_BASE}/{c}/info/", timeout=10)
+        r.raise_for_status()
+        val = float((r.json() or {}).get("minimum_transaction_coin") or 0)
+    except Exception:
+        return None
+    if val <= 0:
+        return None
+    _MIN_CACHE[c] = (now, val)
+    return val
+
+
+def unpayable_reason(amount_usdt: float, coin: str | None = None) -> str | None:
+    """Why this amount cannot be paid on this chain, or None if it can."""
+    minimum = minimum_transaction_coin(coin)
+    if minimum is None:
+        return None
+    if amount_usdt < minimum:
+        c = (coin or CRYPTAPI_COIN).strip()
+        return (f"{c} has a minimum payment of {minimum:g} USDT and this tier "
+                f"costs {amount_usdt:g} USDT, so the payment could never "
+                f"settle.")
+    return None
 
 
 def _callback_base() -> str:

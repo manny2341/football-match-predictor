@@ -122,6 +122,34 @@ export default function SubscribeTierPage() {
     grandfathered: boolean; founding_open: boolean;
   } | null>(null);
 
+  // Whether USDT can actually be paid for this tier on the configured chain.
+  // CryptAPI enforces a per-chain minimum; below it the deposit address is
+  // issued and never settles, so offering the button is offering a dead end.
+  const [usdtPayable, setUsdtPayable] = useState<boolean | null>(null);
+  const [usdtReason, setUsdtReason] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!tier || tier.key === "free") return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const base = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
+        const r = await fetch(`${base}/subscribe/crypto/limits`);
+        if (!r.ok) return;
+        const d = await r.json();
+        const row = d?.tiers?.[tier.key];
+        if (cancelled || !row) return;
+        setUsdtPayable(!!row.payable);
+        if (!row.payable && d.minimum_usdt) {
+          setUsdtReason(
+            `USDT on ${String(d.coin).toUpperCase()} has a ${d.minimum_usdt} USDT minimum — this plan is $${row.amount_usdt}.`,
+          );
+        }
+      } catch { /* leave the button as-is rather than hiding a working option */ }
+    })();
+    return () => { cancelled = true; };
+  }, [tier?.key]);
+
   useEffect(() => {
     if (!user?.email || !tier || tier.key === "free") return;
     let cancelled = false;
@@ -270,6 +298,11 @@ export default function SubscribeTierPage() {
               Bank transfer, USSD or card · 32 days, no auto-renew
             </span>
           </button>
+          {usdtPayable === false ? (
+            <p className="text-caption text-ink-tertiary text-center leading-snug">
+              {usdtReason} Pay with Naira above, or choose a higher plan.
+            </p>
+          ) : (
           <button
             onClick={goToUsdt}
             disabled={busy}
@@ -277,6 +310,7 @@ export default function SubscribeTierPage() {
           >
             {busy ? "Preparing…" : `Pay with USDT · ${tier.key === "silver" ? "$2" : tier.key === "gold" ? "$5" : "$15"} (TRC-20)`}
           </button>
+          )}
           <Link
             href="/pricing"
             className="block text-center text-ink-tertiary hover:text-ink-primary text-body-sm underline underline-offset-4"

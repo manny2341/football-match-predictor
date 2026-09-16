@@ -2415,6 +2415,17 @@ def crypto_checkout(
     if not cryptapi_configured():
         raise HTTPException(500, detail="Crypto payments not configured on server")
     amount = TIER_PRICES_USDT.get(req.tier)
+    # Refuse rather than create an address that can never settle.
+    #
+    # CryptAPI enforces a per-chain minimum transaction. Below it, a deposit
+    # address is still issued and the payment page still polls — for ever.
+    # Six users spent eight attempts on exactly that before anyone reported
+    # it, because nothing anywhere said the amount was impossible.
+    if amount is not None:
+        from nigeria.cryptapi import unpayable_reason
+        reason = unpayable_reason(float(amount))
+        if reason:
+            raise HTTPException(503, detail=f"USDT is unavailable for this tier. {reason}")
     if amount is None:
         raise HTTPException(400, detail=f"Unknown tier: {req.tier}")
 
@@ -2524,6 +2535,29 @@ def crypto_status(payment_id: str) -> dict:
         "value_received":  p["value_received"] or 0,
         "txid":            p["txid"],
         "confirmations":   p["confirmations"] or 0,
+    }
+
+
+@app.get("/subscribe/crypto/limits")
+def crypto_limits() -> dict:
+    """Which tiers can actually be paid in USDT on the configured chain.
+
+    Exists so the subscribe page can hide a button that cannot work, instead
+    of the customer discovering it by waiting on a page that never updates.
+    """
+    from nigeria.cryptapi import (CRYPTAPI_COIN, TIER_PRICES_USDT,
+                                  minimum_transaction_coin, unpayable_reason)
+    minimum = minimum_transaction_coin()
+    return {
+        "coin": CRYPTAPI_COIN,
+        "minimum_usdt": minimum,
+        "tiers": {
+            tier: {
+                "amount_usdt": amount,
+                "payable": unpayable_reason(float(amount)) is None,
+            }
+            for tier, amount in TIER_PRICES_USDT.items()
+        },
     }
 
 
