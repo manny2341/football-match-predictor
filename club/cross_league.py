@@ -498,7 +498,19 @@ UEFA_COMPS: dict[str, dict] = {
 #: iterates UEFA_COMPS, so anything parked here cannot reach production.
 UEFA_COMPS_PENDING_CALIBRATION: dict[str, dict] = {}
 
-ESPN_SCOREBOARD = "http://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard?dates={date_range}"
+#: ESPN's scoreboard, queried ONE CALENDAR MONTH at a time (dates=YYYYMM).
+#:
+#: This used to request a range, dates=YYYYMMDD-YYYYMMDD. ESPN now answers
+#: HTTP 400 to any ranged query on this endpoint, and the caller turned that
+#: into an empty list, so every UEFA competition silently reported "no
+#: fixtures" — 124 upcoming ties across the Champions League, Europa League
+#: and Conference League, including matches kicking off the same evening.
+#:
+#: Verified against the live API: dates=20260916-20261016 -> 400,
+#: dates=20260916 -> 200 with 0 events, no dates -> 200 with only the current
+#: matchday, dates=202609 -> 200 with all 18 of that month's fixtures. The
+#: month form is the only one that covers a future window in one call.
+ESPN_SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard?dates={month}"
 
 
 def fetch_uefa_qualifier_fixtures(code: str, days_ahead: int = 14) -> list[dict]:
@@ -510,20 +522,41 @@ def fetch_uefa_qualifier_fixtures(code: str, days_ahead: int = 14) -> list[dict]
     comp = UEFA_COMPS.get(code)
     if not comp:
         return []
-    today = pd.Timestamp.utcnow().normalize()
+    now = pd.Timestamp.utcnow()
+    today = now.normalize()
     end = today + pd.Timedelta(days=days_ahead)
-    date_range = f"{today.strftime('%Y%m%d')}-{end.strftime('%Y%m%d')}"
-    url = ESPN_SCOREBOARD.format(slug=comp["espn"], date_range=date_range)
-    try:
-        r = requests.get(url, timeout=15)
-        r.raise_for_status()
-        payload = r.json() or {}
-    except Exception:
-        return []
 
-    events = payload.get("events") or []
+    # Every calendar month the window touches, since ESPN answers per month.
+    months: list[str] = []
+    cursor = today.replace(day=1)
+    while cursor <= end:
+        months.append(cursor.strftime("%Y%m"))
+        cursor = (cursor + pd.Timedelta(days=32)).replace(day=1)
+
+    events: list[dict] = []
+    for month in months:
+        url = ESPN_SCOREBOARD.format(slug=comp["espn"], month=month)
+        try:
+            r = requests.get(url, timeout=15)
+            r.raise_for_status()
+            events.extend((r.json() or {}).get("events") or [])
+        except Exception as e:
+            # Logged, not swallowed. Returning [] silently is what let a 400
+            # read as "there is no European football on" for weeks.
+            print(f"! [cross_league] {code} {month}: fixture fetch failed ({e})")
+            continue
     out: list[dict] = []
+    seen_ids: set = set()
     for ev in events:
+        # Month queries overlap at the edges and return past fixtures too.
+        ev_id = ev.get("id")
+        if ev_id is not None:
+            if ev_id in seen_ids:
+                continue
+            seen_ids.add(ev_id)
+        kickoff = pd.to_datetime(ev.get("date"), errors="coerce", utc=True)
+        if pd.isna(kickoff) or kickoff < now or kickoff > end:
+            continue
         date_iso = (ev.get("date") or "")[:10]
         comps = ev.get("competitions") or []
         if not comps:
@@ -548,7 +581,10 @@ def fetch_uefa_qualifier_fixtures(code: str, days_ahead: int = 14) -> list[dict]
             "code":  code,
             "name":  comp["name"],
             "flag":  comp["flag"],
-            "date":  pd.to_datetime(date_iso, errors="coerce"),
+            # Full kickoff timestamp, not just the calendar date: the
+            # date-only value made every UEFA tie look like a 00:00 kickoff,
+            # which the kicked-off filters treat as lasting all day.
+            "date":  kickoff,
             "home":  resolve_team_name(home_name),
             "away":  resolve_team_name(away_name),
             "home_display": home_name,   # original ESPN name for user-facing display
