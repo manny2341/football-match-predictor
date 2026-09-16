@@ -24,6 +24,12 @@ from typing import Literal, TypedDict
 
 FOUNDING_CAP = 500
 
+#: Alert the owner this far out as well as at the cap. The warning is not
+#: decoration: closing the window needs list-price Paystack plans that do not
+#: exist yet, and checkout returns 503 rather than under-charging if the cap
+#: arrives without them. Fifty spots is the notice period for creating them.
+FOUNDING_WARN_AT = FOUNDING_CAP - 50
+
 PlanId = Literal["free", "silver", "gold", "diamond"]
 PaidPlanId = Literal["silver", "gold", "diamond"]
 
@@ -113,3 +119,23 @@ def is_acceptable_amount(plan_id: str, naira: int) -> bool:
 
 def to_kobo(naira: int) -> int:
     return int(round(naira * 100))
+
+
+def public_snapshot(snap: dict) -> dict:
+    """The same snapshot with the subscriber numbers removed.
+
+    `/pricing` is unauthenticated and cached by browsers and CDNs, so every
+    field in it is published. "485 of 500 spots left" is arithmetic away from
+    "this company has fifteen paying customers" — a number that belongs to the
+    owner, not to competitors, journalists, or a prospect deciding whether the
+    product has traction. The discount itself is still advertised; only the
+    count goes.
+
+    `cap` stays because "the first 500 members" is the offer, and it reveals
+    nothing on its own.
+    """
+    return {
+        "cap": snap["cap"],
+        "founding_open": snap["founding_open"],
+        "plans": snap["plans"],
+    }

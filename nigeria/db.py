@@ -1154,6 +1154,23 @@ def record_pool_served(rows: "list[dict]") -> int:
     return written
 
 
+def event_exists(event_type: str) -> bool:
+    """Has an event of this type ever been logged?
+
+    Used to make one-shot owner alerts idempotent. The webhook fires on every
+    payment, so without this the 500th member would be announced again on the
+    501st, and every one after that.
+    """
+    ensure_schema()
+    with get_conn() as c:
+        ph = "%s" if IS_POSTGRES else "?"
+        row = c.execute(
+            f"SELECT 1 AS hit FROM analytics_events WHERE event_type = {ph} LIMIT 1",
+            (event_type,),
+        ).fetchone()
+    return row is not None
+
+
 def paid_subscriber_count(live: bool = False) -> int:
     """How many paid subscriptions have ever existed.
 

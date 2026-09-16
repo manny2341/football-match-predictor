@@ -47,7 +47,7 @@ const INCLUDES: Record<string, string | null> = {
 
 export default async function PricingPage() {
   const snap = await fetchPricing();
-  const { founding_open: open, spots_left: left, cap } = snap;
+  const { founding_open: open, cap } = snap;
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-10 md:py-14">
@@ -68,8 +68,14 @@ export default async function PricingPage() {
           <span className="rounded-md bg-ds-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ds-accent-fg">
             Founding members
           </span>
-          <span className="text-ds-sm font-semibold text-ds-fg tabular-nums">
-            {left.toLocaleString("en-NG")} of {cap.toLocaleString("en-NG")} spots left
+          {/* No running count. It was "485 of 500 spots left", which is one
+              subtraction away from publishing how many paying customers the
+              business has — to competitors and to every prospect deciding
+              whether this thing has traction. The scarcity is real and worth
+              stating; the tally is the owner's, and now lives behind
+              /admin/stats. */}
+          <span className="text-ds-sm font-semibold text-ds-fg">
+            Introductory rate for the first {cap.toLocaleString("en-NG")} members
           </span>
           <span className="text-ds-xs text-ds-muted">
             Lock today&apos;s rate for as long as you stay subscribed.

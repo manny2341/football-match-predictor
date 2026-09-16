@@ -191,9 +191,29 @@ def test_pricing_endpoint_shape(api):
     assert r.status_code == 200
     d = r.json()
     assert d["cap"] == 500 and d["founding_open"] is True
-    assert d["spots_left"] == 500
     assert [p["id"] for p in d["plans"]] == ["free", "silver", "gold", "diamond"]
     assert [p["price"] for p in d["plans"]] == [0, 1500, 3500, 10000]
+
+
+def test_pricing_endpoint_never_publishes_the_subscriber_count(api):
+    """The endpoint is unauthenticated and cached, so every field is public.
+    "485 of 500 spots left" is one subtraction from "this company has fifteen
+    paying customers"."""
+    client, m, _ = api
+    m._bust_pricing_cache()
+    d = client.get("/pricing").json()
+    assert "paid_subscribers" not in d
+    assert "spots_left" not in d
+    # And the payload must not change shape as members join — if any field
+    # tracked the count, adding payers would move it.
+    from nigeria.db import lock_founding_price, upsert_waitlist_user
+    before = client.get("/pricing").json()
+    for i in range(7):
+        upsert_waitlist_user(email=f"payer{i}@example.com")
+        lock_founding_price(f"payer{i}@example.com", 1500, founding=True)
+    m._bust_pricing_cache()
+    after = client.get("/pricing").json()
+    assert after == before, "a field in the public snapshot tracks the subscriber count"
 
 
 def test_pricing_endpoint_never_exposes_a_locked_price(api):
@@ -203,3 +223,75 @@ def test_pricing_endpoint_never_exposes_a_locked_price(api):
     m._bust_pricing_cache()
     body = client.get("/pricing").text
     assert "locked" not in body.lower()
+
+
+def test_admin_stats_still_reports_the_founding_position(api, monkeypatch):
+    """Removing it from the public snapshot must not remove it from the
+    owner's own view — otherwise nobody can see the window closing."""
+    client, m, _ = api
+    monkeypatch.setenv("ADMIN_TOKEN", "test-admin-token")
+    from nigeria.db import lock_founding_price, upsert_waitlist_user
+    for i in range(4):
+        upsert_waitlist_user(email=f"paid{i}@example.com")
+        lock_founding_price(f"paid{i}@example.com", 3500, founding=True)
+
+    r = client.get("/admin/stats", headers={"x-admin-token": "test-admin-token"})
+    assert r.status_code == 200
+    f = r.json()["founding"]
+    assert f["spots_used"] == 4
+    assert f["spots_left"] == 496
+    assert f["open"] is True
+
+    assert client.get("/admin/stats").status_code in (401, 500)
+
+
+# --------------------------------------------------------------------------
+# Owner alerts
+# --------------------------------------------------------------------------
+def test_alert_fires_once_at_the_cap(api, monkeypatch):
+    client, m, _ = api
+    sent = []
+    monkeypatch.setattr("nigeria.email.send_founding_cap_alert",
+                        lambda **kw: sent.append(kw) or True)
+
+    m._maybe_alert_founding(500)
+    m._maybe_alert_founding(501)          # the 501st must not re-announce
+    m._maybe_alert_founding(600)
+    assert len(sent) == 1
+    assert sent[0]["reached"] is True and sent[0]["count"] == 500
+
+
+def test_warning_fires_before_the_cap(api, monkeypatch):
+    """The warning is the notice period for creating the list-price Paystack
+    plans; without them the cap arrives and checkout 503s."""
+    client, m, _ = api
+    sent = []
+    monkeypatch.setattr("nigeria.email.send_founding_cap_alert",
+                        lambda **kw: sent.append(kw) or True)
+
+    from nigeria.pricing import FOUNDING_WARN_AT
+    m._maybe_alert_founding(FOUNDING_WARN_AT)
+    m._maybe_alert_founding(FOUNDING_WARN_AT + 1)
+    assert len(sent) == 1
+    assert sent[0]["reached"] is False
+
+
+def test_no_alert_well_below_the_threshold(api, monkeypatch):
+    client, m, _ = api
+    sent = []
+    monkeypatch.setattr("nigeria.email.send_founding_cap_alert",
+                        lambda **kw: sent.append(kw) or True)
+    m._maybe_alert_founding(15)
+    assert sent == []
+
+
+def test_a_failing_alert_never_breaks_the_payment(api, monkeypatch):
+    """This runs inside the webhook. An alert that cannot send must not turn a
+    customer's successful payment into an error."""
+    client, m, _ = api
+
+    def boom(**kw):
+        raise RuntimeError("smtp down")
+
+    monkeypatch.setattr("nigeria.email.send_founding_cap_alert", boom)
+    m._maybe_alert_founding(500)          # must not raise

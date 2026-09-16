@@ -1930,8 +1930,12 @@ def pricing() -> dict:
     if _PRICING_CACHE and now - _PRICING_CACHE[0] < _PRICING_TTL_SEC:
         return _PRICING_CACHE[1]
     from nigeria.db import paid_subscriber_count
-    from nigeria.pricing import resolve_pricing
-    snap = resolve_pricing(paid_subscriber_count())
+    from nigeria.pricing import public_snapshot, resolve_pricing
+    # public_snapshot drops paid_subscribers and spots_left. This endpoint is
+    # unauthenticated and cached, so anything it returns is published — and
+    # "485 of 500 spots left" is one subtraction away from announcing how many
+    # paying customers the business has.
+    snap = public_snapshot(resolve_pricing(paid_subscriber_count()))
     _PRICING_CACHE = (now, snap)
     return snap
 
@@ -1969,6 +1973,41 @@ def pricing_quote(
         "grandfathered": locked is not None and amount == locked and amount < plan["list_price"],
         "founding_open": count < FOUNDING_CAP_VALUE,
     }
+
+
+def _maybe_alert_founding(count: int) -> None:
+    """Tell the owner when the founding window is nearly, or actually, closed.
+
+    Fires from the payment paths, which is the only place the count moves.
+    One-shot per threshold: the webhook runs on every payment, so without the
+    event-log guard the 500th member would be announced again on the 501st and
+    on every payment after that.
+
+    Never fatal, and deliberately silent about failures beyond a log line — an
+    alert that cannot send must not turn a customer's successful payment into
+    an error.
+    """
+    try:
+        from nigeria.db import event_exists, log_event
+        from nigeria.email import send_founding_cap_alert
+        from nigeria.pricing import FOUNDING_CAP, FOUNDING_WARN_AT
+
+        if count >= FOUNDING_CAP:
+            key, reached = "founding_cap_reached", True
+        elif count >= FOUNDING_WARN_AT:
+            key, reached = "founding_cap_warning", False
+        else:
+            return
+        if event_exists(key):
+            return
+        # Log first. If the send throws after delivering, a retry would send a
+        # second copy; logging first means the worst case is a missed alert
+        # that the count still makes obvious, rather than repeated mail.
+        log_event(email="", event_type=key,
+                  event_data=f'{{"count":{count},"cap":{FOUNDING_CAP}}}')
+        send_founding_cap_alert(count=count, cap=FOUNDING_CAP, reached=reached)
+    except Exception as e:                          # noqa: BLE001 - never fatal
+        print(f"! [pricing] founding alert failed: {e}")
 
 
 def _bust_pricing_cache() -> None:
@@ -2138,6 +2177,8 @@ def subscribe_verify(
         print(f"! [pricing] verify could not lock price for "
               f"{verified_email_for_payment}: {e}")
     _bust_pricing_cache()
+    from nigeria.db import paid_subscriber_count as _count
+    _maybe_alert_founding(_count())
     return {"paid": True, "status": status, "tier": tier, "amount": data.get("amount")}
 
 
@@ -2269,8 +2310,9 @@ async def subscribe_webhook(request: Request) -> dict:
             )
         except Exception as e:                      # noqa: BLE001 - never fatal
             print(f"! [pricing] could not lock founding price for {email}: {e}")
-        # A new paid member changes "X of 500 spots left".
         _bust_pricing_cache()
+        from nigeria.db import paid_subscriber_count as _count
+        _maybe_alert_founding(_count())
         # Payment-confirmed email — never break the webhook if SMTP is down.
         try:
             amount_kobo = int(data.get("amount") or 0)
@@ -2590,10 +2632,22 @@ def admin_stats(x_admin_token: str = Header(default="")) -> dict:
             f"AND tier_expires_at > {ph}", (now_iso,),
         ).fetchone()
         n_trial = on_trial["n"] if hasattr(on_trial, "keys") else on_trial[0]
+    # Founding-spot position. It lives HERE, behind the admin token, and not
+    # on the public /pricing snapshot — the count is the business's own number.
+    from nigeria.db import paid_subscriber_count
+    from nigeria.pricing import FOUNDING_CAP, FOUNDING_WARN_AT
+    used = paid_subscriber_count()
     return {
         "total": count_users(),
         "by_tier": by_tier,
         "with_future_expiry": int(n_trial),
+        "founding": {
+            "spots_used": used,
+            "cap": FOUNDING_CAP,
+            "spots_left": max(0, FOUNDING_CAP - used),
+            "open": used < FOUNDING_CAP,
+            "warn_at": FOUNDING_WARN_AT,
+        },
         "as_of": now_iso,
     }
 

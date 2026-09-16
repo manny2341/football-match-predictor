@@ -27,11 +27,15 @@ export interface PricedPlan {
   discount_pct: number;
 }
 
+/**
+ * What GET /pricing returns. Note what is NOT here: the paid-subscriber count
+ * and the spots-left figure. The endpoint is unauthenticated and cached, so
+ * every field in it is published, and the count is the business's own number —
+ * it is served behind the admin token instead.
+ */
 export interface PricingSnapshot {
-  paid_subscribers: number;
   cap: number;
   founding_open: boolean;
-  spots_left: number;
   plans: PricedPlan[];
 }
 
@@ -70,10 +74,8 @@ export async function fetchPricing(): Promise<PricingSnapshot> {
 /** Mirrors nigeria/pricing.py at the founding window. Used only when the API
  *  is unreachable; tests/test_founding_pricing.py owns the real numbers. */
 export const FALLBACK_SNAPSHOT: PricingSnapshot = {
-  paid_subscribers: 0,
   cap: 500,
   founding_open: true,
-  spots_left: 500,
   plans: [
     { id: "free",    name: "Free",    list_price: 0,     founding_price: 0,     picks_per_day: 3,  price: 0,     discounted: false, discount_pct: 0 },
     { id: "silver",  name: "Silver",  list_price: 3000,  founding_price: 1500,  picks_per_day: 10, price: 1500,  discounted: true,  discount_pct: 50 },

@@ -217,3 +217,67 @@ def send_renewal_reminder(*, to_email: str, tier: str, days_remaining: int,
         f"— BankerAI"
     )
     return _send(to_email, subject, _shell(inner), text)
+
+
+#: Where owner alerts go. Not a customer address — these carry subscriber
+#: counts and revenue implications.
+OWNER_ALERT_EMAIL = os.environ.get("OWNER_ALERT_EMAIL", "hello@bankerai.ng").strip()
+
+
+def send_founding_cap_alert(*, count: int, cap: int, reached: bool,
+                            to_email: str | None = None) -> bool:
+    """Tell the owner the founding window is closing, or has closed.
+
+    Two moments, because they need different actions. The warning exists so
+    there is time to create the list-price Paystack plans; without them the
+    cap arrives and recurring checkout returns 503 rather than quietly selling
+    a ₦3,000 plan for ₦1,500. The cap alert is the confirmation that new
+    subscribers are now on list prices.
+    """
+    to = (to_email or OWNER_ALERT_EMAIL).strip()
+    if not to:
+        return False
+
+    if reached:
+        subject = f"Founding pricing has closed — {count} paid members"
+        headline = "Founding pricing is now closed"
+        body = (
+            f"<p>The {cap}th paid subscription has been taken "
+            f"(<b>{count}</b> total). New subscribers now see and pay list "
+            f"prices: Silver ₦3,000, Gold ₦7,000, Diamond ₦15,000.</p>"
+            "<p>Existing founding members keep their rate for as long as they "
+            "stay subscribed — that is stored per account and is not affected "
+            "by this.</p>"
+            "<p><b>Check now:</b> if the list-price Paystack plans "
+            "(PAYSTACK_PLAN_SILVER_LIST, _GOLD_LIST, _DIAMOND_LIST) are not "
+            "set, monthly-subscription checkout is returning 503 rather than "
+            "billing the founding rate. One-off payments are unaffected.</p>"
+        )
+        text = (
+            f"Founding pricing closed. {count} paid members ({cap} cap).\n"
+            "New subscribers pay list prices. Existing founding members keep theirs.\n"
+            "If PAYSTACK_PLAN_*_LIST are unset, monthly checkout is returning 503."
+        )
+    else:
+        left = max(0, cap - count)
+        subject = f"Founding pricing: {left} spots left"
+        headline = f"{left} founding spots left"
+        body = (
+            f"<p><b>{count}</b> of {cap} founding spots are taken.</p>"
+            "<p>Before the last one goes, create the list-price plans in "
+            "Paystack (₦3,000 / ₦7,000 / ₦15,000) and set "
+            "PAYSTACK_PLAN_SILVER_LIST, PAYSTACK_PLAN_GOLD_LIST and "
+            "PAYSTACK_PLAN_DIAMOND_LIST on Railway.</p>"
+            "<p>A Paystack plan carries its own price and overrides the amount "
+            "a transaction sends, so the server cannot raise a subscription "
+            "price without a second plan. If the cap arrives without them, "
+            "monthly checkout returns 503 instead of under-charging.</p>"
+        )
+        text = (
+            f"{count} of {cap} founding spots taken; {left} left.\n"
+            "Create list-price Paystack plans and set PAYSTACK_PLAN_*_LIST "
+            "before the cap, or monthly checkout will 503."
+        )
+
+    html = _shell(f"<h2 style='margin:0 0 12px'>{headline}</h2>{body}")
+    return _send(to, subject, html, text)
