@@ -574,12 +574,38 @@ def _rebuild_pool_async(cache_key, mode, n_bankers, n_value,
     threading.Thread(target=_run, daemon=True).start()
 
 
+#: The pool has to be able to fill the LARGEST tier allowance, with enough
+#: slack left for the kicked-off filter to take its share.
+#:
+#: It could not. The knobs below were 30/30 with a 15-per-family and
+#: 5-per-league cap, which built about 28 picks — while Diamond advertises 40
+#: a day. A Diamond member therefore could not reach their allowance at any
+#: hour, and by evening, once the day's fixtures had started, the pool was
+#: down to 12. Reported as "it says 40 picks but my pool shows 20".
+#:
+#: Supply was never the problem: the same slate offered 7,930 viable market
+#: selections across 429 fixtures in 29 leagues. The caps were simply sized
+#: below the product they were feeding.
+#:
+#: Measured on that slate at 18:49 UTC, with most of the day already played:
+#:     30/30, family 15, league 5   ->  28 built,  12 usable
+#:     60/60, family 30, league 8   ->  52 built,  32 usable
+#:     90/90, family 40, league 10  ->  78 built,  58 usable   <- chosen
+#:    120/120, family 60, league 12 -> 115 built,  95 usable
+#:
+#: 90/90 clears 40 with room to spare late in the day without inflating the
+#: pool past anything a reader will look at. max_per_match stays at 2: legs
+#: from the same fixture are correlated, the accumulator builder refuses more
+#: than one of them anyway, and a third would displace a usable pick.
+_LARGEST_TIER_ALLOWANCE = 40
+
+
 def rank_diverse_pool(mode: str = "upcoming",
-                       n_bankers: int = 30,
-                       n_value: int = 30,
-                       max_per_league: int = 5,
+                       n_bankers: int = 90,
+                       n_value: int = 90,
+                       max_per_league: int = 10,
                        max_per_match: int = 2,
-                       max_per_market_family: int = 15,
+                       max_per_market_family: int = 40,
                        _force_rebuild: bool = False) -> list[dict]:
     """Return a market-diverse pool for the accumulator engine.
 
@@ -595,8 +621,8 @@ def rank_diverse_pool(mode: str = "upcoming",
     """
     from club.multi_market_picks import _extract_markets
 
-    # v5 = season-awareness gate + date-proximity boost in _pool_upcoming
-    cache_key = ("diverse_v5", mode, n_bankers, n_value, max_per_league,
+    # v6 = pool sized to fill the largest tier allowance (see above)
+    cache_key = ("diverse_v6", mode, n_bankers, n_value, max_per_league,
                  max_per_match, max_per_market_family)
     now = time.time()
     # _force_rebuild skips the READ, not the write. The background rebuild used

@@ -243,3 +243,42 @@ def test_a_graded_pick_does_not_stay_voided(api):
     assert row["correct"] == 1, "the grade must be kept, not discarded"
     assert (row["voided"] or 0) == 0
     assert row["void_reason"] is None
+
+
+def test_the_pool_can_fill_the_largest_tier_allowance(monkeypatch):
+    """Diamond advertises 40 picks a day. A pool that builds 28 cannot deliver
+    that at any hour, let alone after the kicked-off filter has taken its
+    share — which is how "it says 40 picks but my pool shows 20" happened.
+
+    Asserted against the ranker's own defaults rather than a live slate, so
+    this pins the CONFIGURATION, not the weather: it fails if someone lowers
+    the knobs back under the allowance they feed.
+    """
+    import inspect
+    from club.top_picks import rank_diverse_pool, _LARGEST_TIER_ALLOWANCE
+
+    sig = inspect.signature(rank_diverse_pool)
+    n_bankers = sig.parameters["n_bankers"].default
+    n_value = sig.parameters["n_value"].default
+    per_family = sig.parameters["max_per_market_family"].default
+    per_league = sig.parameters["max_per_league"].default
+
+    # The candidate set offered to the diversity caps must be at least double
+    # the allowance, because the caps and the kicked-off filter both cut into
+    # it before a reader sees anything.
+    assert n_bankers + n_value >= 2 * _LARGEST_TIER_ALLOWANCE, (
+        f"pool offers {n_bankers + n_value} candidates for a "
+        f"{_LARGEST_TIER_ALLOWANCE}-pick allowance"
+    )
+    # And no single cap may sit below the allowance itself, or it alone
+    # becomes the ceiling.
+    assert per_family >= _LARGEST_TIER_ALLOWANCE
+    assert per_league * 4 >= _LARGEST_TIER_ALLOWANCE
+
+
+def test_the_allowance_matches_what_the_api_enforces():
+    """_LARGEST_TIER_ALLOWANCE is a sizing target, and it is only meaningful
+    if it tracks the real tier table."""
+    from club.top_picks import _LARGEST_TIER_ALLOWANCE
+    from nigeria.config import TIERS
+    assert _LARGEST_TIER_ALLOWANCE == max(c["picks_per_day"] for c in TIERS.values())
