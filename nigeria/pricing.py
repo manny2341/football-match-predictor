@@ -155,3 +155,20 @@ def public_snapshot(snap: dict) -> dict:
         "founding_open": snap["founding_open"],
         "plans": snap["plans"],
     }
+
+
+def price_paid_at(plan_id: str, naira: int) -> int:
+    """Which of the plan's two prices this charge represents.
+
+    The settled amount is not the price: Paystack adds its fee to it when the
+    merchant passes fees to the customer, so a 10,000 Diamond arrives as
+    10,253. Storing that raw figure as the locked price would grandfather the
+    member at 10,253 and quote them that on every renewal for ever.
+
+    Returns the list price if the charge clears it, otherwise the founding
+    price — the two legitimate rates, never the arbitrary amount in between.
+    """
+    plan = plan_def(plan_id)
+    if plan["list_price"] <= 0:
+        return 0
+    return plan["list_price"] if int(naira) >= plan["list_price"] else plan["founding_price"]

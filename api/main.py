@@ -2169,9 +2169,11 @@ def subscribe_verify(
     # locked rate and still consumes a founding spot.
     try:
         from nigeria.db import lock_founding_price
+        from nigeria.pricing import price_paid_at
+        locked = price_paid_at(tier, amount_naira)
         lock_founding_price(
-            verified_email_for_payment, amount_naira,
-            founding=amount_naira < plan_def(tier)["list_price"],
+            verified_email_for_payment, locked,
+            founding=locked < plan_def(tier)["list_price"],
         )
     except Exception as e:                          # noqa: BLE001 - never fatal
         print(f"! [pricing] verify could not lock price for "
@@ -2303,10 +2305,13 @@ async def subscribe_webhook(request: Request) -> dict:
         # keeps a founding member at their rate after the cap closes.
         try:
             from nigeria.db import lock_founding_price
-            from nigeria.pricing import plan_def
+            from nigeria.pricing import plan_def, price_paid_at
+            # The PLAN price, not the settled amount — Paystack's fee is
+            # inside the latter and must not become someone's locked rate.
+            locked = price_paid_at(tier, amount_naira)
             lock_founding_price(
-                email, amount_naira,
-                founding=amount_naira < plan_def(tier)["list_price"],
+                email, locked,
+                founding=locked < plan_def(tier)["list_price"],
             )
         except Exception as e:                      # noqa: BLE001 - never fatal
             print(f"! [pricing] could not lock founding price for {email}: {e}")
