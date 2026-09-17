@@ -114,7 +114,23 @@ def is_acceptable_amount(plan_id: str, naira: int) -> bool:
     plan = _BY_ID.get(plan_id)
     if plan is None:
         return False
-    return int(naira) in {plan["list_price"], plan["founding_price"]}
+    paid = int(naira)
+    if plan["list_price"] <= 0:
+        return paid >= 0
+
+    # AT LEAST the cheapest legitimate price for this plan — not an exact
+    # match. Exact equality looked obviously right and rejected every real
+    # payment for a day: Paystack's merchant setting "pass transaction fee to
+    # customer" is on, so the settled amount is the plan price PLUS the fee.
+    # A 10,000 Diamond arrived as 10,253, Gold as 3,654, Silver as 1,522 —
+    # each a few naira over, each refused, each a customer charged and left on
+    # the free tier.
+    #
+    # Overpayment can never be the customer's problem, so the floor is the
+    # lower of the two prices: a founding member's renewal still clears it
+    # years after the cap, and anything genuinely short is still refused.
+    floor = min(plan["founding_price"], plan["list_price"])
+    return paid >= floor
 
 
 def to_kobo(naira: int) -> int:

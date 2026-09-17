@@ -92,10 +92,20 @@ def test_both_prices_are_acceptable_amounts():
     assert is_acceptable_amount("gold", 7000)
 
 
-def test_any_other_amount_is_refused():
+def test_an_amount_above_the_price_is_accepted():
+    """Paystack's "pass transaction fee to customer" setting adds its fee to
+    the charge, so the settled amount arrives ABOVE the plan price. An exact
+    match refused every real payment for a day — Diamond at 10,253 against a
+    10,000 plan, Gold at 3,654, Silver at 1,522 — each customer charged and
+    left on the free tier. Overpayment is never the customer's problem."""
+    assert is_acceptable_amount("diamond", 10_253)
+    assert is_acceptable_amount("gold", 3_654)
+    assert is_acceptable_amount("silver", 1_522)
+
+
+def test_underpayment_is_still_refused():
     assert not is_acceptable_amount("gold", 1)
     assert not is_acceptable_amount("gold", 3499)
-    assert not is_acceptable_amount("gold", 15000)     # a different tier's price
     assert not is_acceptable_amount("platinum", 7000)
 
 
