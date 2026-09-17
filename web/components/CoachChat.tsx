@@ -294,7 +294,7 @@ export function CoachChat({
   const hasMessages = messages.length > 0;
 
   return (
-    <div className="card p-0 overflow-hidden flex flex-col">
+    <div className="card p-0 overflow-hidden flex flex-col flex-1 min-h-0">
       {/* Header — shown when we have match context and/or a coach quota to surface */}
       {(matchContext?.home && matchContext?.away) || quota ? (
         <div className="px-4 py-3 bg-gradient-to-r from-gold/10 to-transparent border-b border-outline-subtle">
@@ -335,7 +335,10 @@ export function CoachChat({
       {/* Message viewport */}
       <div
         ref={scrollRef}
-        className={`${heightClass} overflow-y-auto space-y-4 px-4 py-4 sm:px-5`}
+        // overscroll-contain stops a scroll that reaches the end of the
+        // answer from chaining to the page behind the modal, which on a phone
+        // reads as the dialog refusing to move.
+        className={`${heightClass} overflow-y-auto overscroll-contain space-y-4 px-4 py-4 sm:px-5`}
       >
         {!hasMessages && (
           <EmptyState

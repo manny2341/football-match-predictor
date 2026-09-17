@@ -27,7 +27,7 @@ const CoachChat = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-[55vh] grid place-items-center text-caption text-ink-tertiary">
+      <div className="flex-1 min-h-0 grid place-items-center text-caption text-ink-tertiary">
         Loading coach…
       </div>
     ),
@@ -115,8 +115,23 @@ export function AskCoachButton({ matchContext, variant = "compact" }: AskCoachBu
                 ×
               </button>
             </div>
-            <div className="flex-1 overflow-hidden p-3 sm:p-4">
-              <CoachChat matchContext={matchContext} starterPrompts={starters} heightClass="h-[55vh]" />
+            {/* min-h-0 is doing real work here. A flex child defaults to
+                min-height:auto, which refuses to shrink below its content —
+                so the chat kept its full height, the modal clipped the
+                overflow, and the bottom of a long answer sat permanently
+                below the fold with no way to reach it. The scroll container
+                was scrolling; its lower portion was simply outside the box.
+
+                The chat is now sized BY the space available (flex-1 min-h-0)
+                rather than asserting 55vh and hoping it fits, so the answer
+                scrolls to its end and the composer stays on screen at every
+                viewport height. */}
+            <div className="flex-1 min-h-0 overflow-hidden p-3 sm:p-4 flex flex-col">
+              <CoachChat
+                matchContext={matchContext}
+                starterPrompts={starters}
+                heightClass="flex-1 min-h-0"
+              />
             </div>
           </div>
         </div>
