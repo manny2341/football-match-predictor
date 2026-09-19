@@ -37,6 +37,71 @@ export default function SubscribeTierPage() {
     }
   }, [sessionLoading, user, router, tierParam]);
 
+  // ---------------------------------------------------------------------
+  // Every hook this component owns lives ABOVE the early returns below.
+  //
+  // These three were added underneath them. React counts hooks per render,
+  // so the moment useInstalledApp() resolved — or an unknown tier param
+  // became a known one — the number of hooks changed between two renders and
+  // React threw, which the error boundary showed as "Something broke on that
+  // page". Clicking Upgrade from a free account hit it every time.
+  // ---------------------------------------------------------------------
+  // What this caller will actually be charged. The public /pricing snapshot is
+  // shared and cached, so it cannot answer for a grandfathered member — and
+  // showing the list price to someone checkout is about to bill at their
+  // locked founding rate is a worse error than showing a spinner.
+  const [quote, setQuote] = useState<{
+    amount_naira: number; list_price: number;
+    grandfathered: boolean; founding_open: boolean;
+  } | null>(null);
+
+  // Whether USDT can actually be paid for this tier on the configured chain.
+  // CryptAPI enforces a per-chain minimum; below it the deposit address is
+  // issued and never settles, so offering the button is offering a dead end.
+  const [usdtPayable, setUsdtPayable] = useState<boolean | null>(null);
+  const [usdtReason, setUsdtReason] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!tier || tier.key === "free") return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const base = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
+        const r = await fetch(`${base}/subscribe/crypto/limits`);
+        if (!r.ok) return;
+        const d = await r.json();
+        const row = d?.tiers?.[tier.key];
+        if (cancelled || !row) return;
+        setUsdtPayable(!!row.payable);
+        if (!row.payable && d.minimum_usdt) {
+          setUsdtReason(
+            `USDT on ${String(d.coin).toUpperCase()} has a ${d.minimum_usdt} USDT minimum — this plan is $${row.amount_usdt}.`,
+          );
+        }
+      } catch { /* leave the button as-is rather than hiding a working option */ }
+    })();
+    return () => { cancelled = true; };
+  }, [tier?.key]);
+
+  useEffect(() => {
+    if (!user?.email || !tier || tier.key === "free") return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const base = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
+        const r = await fetch(
+          `${base}/pricing/quote?tier=${tier.key}&email=${encodeURIComponent(user.email!)}`,
+          { headers: await authHeader() },
+        );
+        if (!r.ok) return;
+        const d = await r.json();
+        if (!cancelled) setQuote(d);
+      } catch { /* the card falls back to the catalog price */ }
+    })();
+    return () => { cancelled = true; };
+  }, [user?.email, tier?.key]);
+
+
   // The checkout is the choke point every purchase path funnels through, so
   // gating it here covers all twelve call sites — and any added later.
   //
@@ -113,61 +178,6 @@ export default function SubscribeTierPage() {
    * integration has enabled, and access is time-boxed to 32 days with a
    * renewal reminder, exactly like the USDT route.
    */
-  // What this caller will actually be charged. The public /pricing snapshot is
-  // shared and cached, so it cannot answer for a grandfathered member — and
-  // showing the list price to someone checkout is about to bill at their
-  // locked founding rate is a worse error than showing a spinner.
-  const [quote, setQuote] = useState<{
-    amount_naira: number; list_price: number;
-    grandfathered: boolean; founding_open: boolean;
-  } | null>(null);
-
-  // Whether USDT can actually be paid for this tier on the configured chain.
-  // CryptAPI enforces a per-chain minimum; below it the deposit address is
-  // issued and never settles, so offering the button is offering a dead end.
-  const [usdtPayable, setUsdtPayable] = useState<boolean | null>(null);
-  const [usdtReason, setUsdtReason] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!tier || tier.key === "free") return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const base = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
-        const r = await fetch(`${base}/subscribe/crypto/limits`);
-        if (!r.ok) return;
-        const d = await r.json();
-        const row = d?.tiers?.[tier.key];
-        if (cancelled || !row) return;
-        setUsdtPayable(!!row.payable);
-        if (!row.payable && d.minimum_usdt) {
-          setUsdtReason(
-            `USDT on ${String(d.coin).toUpperCase()} has a ${d.minimum_usdt} USDT minimum — this plan is $${row.amount_usdt}.`,
-          );
-        }
-      } catch { /* leave the button as-is rather than hiding a working option */ }
-    })();
-    return () => { cancelled = true; };
-  }, [tier?.key]);
-
-  useEffect(() => {
-    if (!user?.email || !tier || tier.key === "free") return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const base = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
-        const r = await fetch(
-          `${base}/pricing/quote?tier=${tier.key}&email=${encodeURIComponent(user.email!)}`,
-          { headers: await authHeader() },
-        );
-        if (!r.ok) return;
-        const d = await r.json();
-        if (!cancelled) setQuote(d);
-      } catch { /* the card falls back to the catalog price */ }
-    })();
-    return () => { cancelled = true; };
-  }, [user?.email, tier?.key]);
-
   async function goToPaystack(recurring: boolean) {
     if (!user) return;
     setBusy(true);
