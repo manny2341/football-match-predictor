@@ -104,6 +104,26 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
   // when a paying member would be shown the free tier's allowance.
   const tierState = useTier(signedIn ? user?.email : undefined);
 
+  // Who should see the pricing section.
+  //
+  // It used to be "anyone signed out", on the reasoning that a homepage sales
+  // section is for people deciding whether to sign up. That conflates having
+  // an account with having bought something. A free member has not bought
+  // anything — they are still deciding, and they are the single group most
+  // likely to convert. Hiding the tiers from them removed the one place they
+  // would naturally look, and the fallback the decision leaned on ("/pricing
+  // stays in the nav") turned out to be the sixth item of the last section of
+  // the More sheet.
+  //
+  // So: shown to visitors and to free members, hidden from people who have
+  // already paid. Hidden too while a signed-in reader's tier is still
+  // resolving, because appearing and then vanishing a moment later is worse
+  // than never appearing — and useTier reports null rather than guessing.
+  const isPaidMember =
+    tierState.tier === "silver" || tierState.tier === "gold" || tierState.tier === "diamond";
+  const tierKnown = !tierState.loading && !tierState.failed && tierState.tier !== null;
+  const showPricing = !signedIn || (tierKnown && !isPaidMember);
+
   // Top of the funnel. Once per visit, and only once the session is known.
   //
   // This fired on mount with `anonymous: !signedIn`, and signedIn is false
@@ -799,21 +819,17 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
         </section>
       </Reveal>
 
-      {/* Tiers */}
-      {/* Hidden from everyone signed in, free tier included.
-      
-          A homepage sales section is for people deciding whether to sign up.
-          Once someone has an account, the right moment to raise price is when
-          they actually hit a limit — the predictor's paywall does that in
-          context — not a pitch they scroll past every visit. /pricing stays in
-          the nav and the More sheet for anyone who goes looking. */}
-      {!signedIn && (
+      {/* Tiers — see showPricing above. Visitors and free members see this;
+          paying members do not. */}
+      {showPricing && (
       <Reveal>
         <section className="py-14 border-t border-outline-subtle">
           <div className="text-center max-w-2xl mx-auto">
             <h2 className="font-display text-ds-xl font-bold text-ds-fg">Pricing built for Naira wallets</h2>
             <p className="text-ink-secondary text-body-sm mt-2">
-              Free forever tier. Paid plans unlock more markets and live channels.
+              {signedIn
+                ? "You're on the free plan. Paid plans unlock more picks each day, every market, and the accumulator builder."
+                : "Free forever tier. Paid plans unlock more markets and live channels."}
             </p>
           </div>
 
