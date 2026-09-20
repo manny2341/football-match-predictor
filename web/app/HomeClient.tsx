@@ -76,6 +76,8 @@ const PLAN_UI: Record<string, { tagline: string; cta: string; highlights: string
 
 import Link from "next/link";
 import { TIERS as TIER_CATALOG } from "@/lib/tiers";
+import { formatNaira, planFrom, type PlanId } from "@/lib/pricing";
+import { usePricing } from "@/lib/usePricing";
 import { GuideInlineCard } from "@/components/guide/GuideInlineCard";
 import { Predictor } from "@/components/predict/Predictor";
 import { TodaysPrediction } from "@/components/predict/TodaysPrediction";
@@ -119,6 +121,20 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
   // already paid. Hidden too while a signed-in reader's tier is still
   // resolving, because appearing and then vanishing a moment later is worse
   // than never appearing — and useTier reports null rather than guessing.
+  // Live prices, same source as /pricing.
+  //
+  // These cards read price_display off the static catalog, which is the
+  // founding-window FALLBACK, not the price anyone is charged. That left the
+  // homepage showing a bare "₦1,500" while /pricing showed "₦3,000 struck
+  // through, ₦1,500, Founding −50%, locked while subscribed" — the weaker
+  // pitch on the busier page, and shown to free members the moment the
+  // section was unhidden for them.
+  //
+  // It was also a mismatch on a timer: once the 500th member signs up,
+  // checkout charges the list price while a hardcoded card would still
+  // advertise the founding one.
+  const pricing = usePricing();
+
   const isPaidMember =
     tierState.tier === "silver" || tierState.tier === "gold" || tierState.tier === "diamond";
   const tierKnown = !tierState.loading && !tierState.failed && tierState.tier !== null;
@@ -831,6 +847,16 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
                 ? "You're on the free plan. Paid plans unlock more picks each day, every market, and the accumulator builder."
                 : "Free forever tier. Paid plans unlock more markets and live channels."}
             </p>
+            {pricing.founding_open && (
+              <p className="mt-3 inline-flex flex-wrap items-center justify-center gap-x-2 rounded-2xl border border-ds-accent/40 bg-ds-accent/10 px-4 py-2">
+                <span className="rounded-md bg-ds-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ds-accent-fg">
+                  Founding members
+                </span>
+                <span className="text-body-sm font-semibold text-ds-fg">
+                  Introductory rate for the first {pricing.cap.toLocaleString("en-NG")} members
+                </span>
+              </p>
+            )}
           </div>
 
           {/* Trust strip. The full licence disclosure used to sit here as a
@@ -880,6 +906,7 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
           >
             {TIER_CATALOG.map((t) => {
               const ui = PLAN_UI[t.key];
+              const plan = planFrom(pricing, t.key as PlanId);
               return (
                 <div
                   key={t.key}
@@ -903,17 +930,33 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
 
                   {/* Price — the anchor of the card, so it gets the most weight */}
                   <div className="mt-5 flex items-baseline gap-1.5">
+                    {plan.discounted && (
+                      <span className="text-body-sm text-ink-tertiary line-through decoration-ink-tertiary/60">
+                        {formatNaira(plan.list_price)}
+                      </span>
+                    )}
                     <span
                       className={`font-display text-[34px] leading-none font-extrabold tracking-tight ${
                         t.featured ? "text-brand-gradient" : "text-ink-primary"
                       }`}
                     >
-                      {t.price_display.replace("/mo", "")}
+                      {formatNaira(plan.price)}
                     </span>
                     <span className="text-caption text-ink-tertiary">
-                      {t.price_naira === 0 ? "forever" : "/month"}
+                      {plan.price === 0 ? "forever" : "/month"}
                     </span>
                   </div>
+
+                  {plan.discounted && (
+                    <div className="mt-2 flex flex-col gap-1">
+                      <span className="w-fit rounded-md border border-ds-accent/40 bg-ds-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ds-accent">
+                        Founding −{plan.discount_pct}%
+                      </span>
+                      <span className="text-[11px] leading-snug text-ink-tertiary">
+                        Locked at this rate while subscribed
+                      </span>
+                    </div>
+                  )}
 
                   {/* Allowance — the number people actually compare on */}
                   <div className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-lg border border-outline-subtle bg-surface-base/60 px-2.5 py-1.5 text-caption font-semibold text-ink-secondary">
