@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useSession } from "@/lib/useSession";
+import { useTier } from "@/lib/useTier";
 import { DESKTOP_PRIMARY as PRIMARY_LINKS, DESKTOP_MORE as MORE_LINKS } from "@/lib/nav";
 
 export function Nav() {
@@ -13,6 +14,25 @@ export function Nav() {
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
   const initial = (user?.email || "?").slice(0, 1).toUpperCase();
+
+  // A free member had no way to upgrade that did not require knowing where to
+  // look. The only navigational route was More -> scroll past Tools and
+  // Insights -> "Plans & pricing", the sixth item of the last section, under a
+  // label that reads like documentation rather than an action. Everything else
+  // was a contextual upsell, which by definition only appears once you have
+  // already hit a wall.
+  //
+  // So the chrome carries one, on every page, for exactly the people it
+  // applies to.
+  //
+  // `failed` and `loading` both suppress it deliberately: useTier reports a
+  // null tier rather than guessing "free" when the lookup times out, and
+  // showing a paying Diamond member an Upgrade button is a worse error than
+  // showing a free member nothing for a second.
+  const tierState = useTier(user?.email);
+  const showUpgrade =
+    !!user && !tierState.loading && !tierState.failed &&
+    (tierState.tier === "free" || tierState.tier === "waitlist");
 
   // Close More dropdown on outside click or Escape.
   useEffect(() => {
@@ -114,6 +134,14 @@ export function Nav() {
         </div>
 
         <div className="flex items-center gap-2">
+          {showUpgrade && (
+            <Link
+              href="/pricing"
+              className="rounded-lg bg-ds-accent px-3 py-1.5 text-caption font-bold text-ds-accent-fg hover:brightness-[1.08] transition-[filter] duration-ds whitespace-nowrap"
+            >
+              Upgrade
+            </Link>
+          )}
           <ThemeToggle />
           {/* One conditional governs all three states. "Join waitlist" used to
               sit outside it, so a signed-in customer was invited to join a
