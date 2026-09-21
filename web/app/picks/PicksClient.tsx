@@ -94,6 +94,9 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
   // indistinguishable from the reader's side, and the second is what people
   // reasonably assume when a whole day comes back empty.
   const [leaguesCovered, setLeaguesCovered] = useState<number | null>(null);
+  /** Everything we cover, fixtures or not — so the line below can explain why
+   *  the active number is smaller instead of looking like a contradiction. */
+  const [leaguesTotal, setLeaguesTotal] = useState<number | null>(null);
   const [hasPrefs, setHasPrefs] = useState(false);
   const [minConfidence, setMinConfidence] = useState(0);
   // Same eligibility rule the Accumulator uses — imported, not restated.
@@ -152,7 +155,10 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
 
   useEffect(() => {
     api.leagues()
-      .then((ls) => setLeaguesCovered(ls.filter((l) => l.has_fixtures !== false).length))
+      .then((ls) => {
+        setLeaguesCovered(ls.filter((l) => l.has_fixtures !== false).length);
+        setLeaguesTotal(ls.length);
+      })
       .catch(() => {});
   }, []);
 
@@ -612,9 +618,16 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
                 <>Nothing is scheduled in this window. The model is working normally.</>
               )}
             </p>
+            {/* Says "leagues and competitions", because three of these are the
+                UEFA competitions and calling them leagues is what made this
+                number look like it contradicted the homepage. And it names the
+                total, so a smaller active count reads as "the rest are between
+                seasons" rather than "coverage shrank". */}
             {leaguesCovered != null && (
               <p className="mt-2 text-caption text-ink-tertiary">
-                Checked all {leaguesCovered} leagues currently carrying fixtures.
+                Checked all {leaguesCovered} of {leaguesTotal ?? leaguesCovered} leagues
+                and competitions we cover — the rest have no fixtures scheduled
+                right now.
               </p>
             )}
             <button

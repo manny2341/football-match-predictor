@@ -76,6 +76,7 @@ const PLAN_UI: Record<string, { tagline: string; cta: string; highlights: string
 
 import Link from "next/link";
 import { TIERS as TIER_CATALOG } from "@/lib/tiers";
+import { domesticLeagueCount } from "@/lib/api";
 import { formatNaira, planFrom, type PlanId } from "@/lib/pricing";
 import { usePricing } from "@/lib/usePricing";
 import { GuideInlineCard } from "@/components/guide/GuideInlineCard";
@@ -96,6 +97,8 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
   const [days, setDays] = useState<number | null>(null);
   const [picks, setPicks] = useState<Pick[] | null>(null);
   const [leagueCount, setLeagueCount] = useState<number>(SUPPORTED_LEAGUES);
+  /** UEFA competitions, counted and named separately from leagues. */
+  const [competitionCount, setCompetitionCount] = useState<number>(0);
   // Whether the last-matchday fetch actually failed. Without this an empty
   // list is rendered as "no graded picks", which is a claim about the record
   // rather than about the request — and the record is the one thing this
@@ -192,7 +195,16 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
   // adding a league updates the headline without anyone editing copy. Keeps
   // the constant on failure rather than blanking the stat.
   useEffect(() => {
-    api.leagues().then((ls) => { if (ls.length) setLeagueCount(ls.length); }).catch(() => {});
+    // Domestic leagues only. Counting the three UEFA competitions as leagues
+    // is what produced "38 leagues covered" on a site that says 35 everywhere
+    // else — including its own page metadata two lines of code away.
+    api.leagues()
+      .then((ls) => {
+        const n = domesticLeagueCount(ls);
+        if (n) setLeagueCount(n);
+        setCompetitionCount(ls.length - n);
+      })
+      .catch(() => {});
   }, []);
 
   const correctCount = (picks ?? []).filter((p) => p.correct).length;
@@ -467,7 +479,7 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
         <section className="py-14 md:py-20 border-t border-outline-subtle">
           <SectionAnchor label="Coverage" />
           <h2 className="font-display text-ds-xl font-bold text-ds-fg mt-2">
-            {leagueCount} leagues, 4 continents
+            {leagueCount} leagues{competitionCount ? ` + ${competitionCount} European competitions` : ""}, 4 continents
           </h2>
           <p className="text-body-sm text-ink-secondary mt-2 max-w-xl">
             Every fixture from the top-flight cathedrals to the underdog basements. Every match published before kickoff, then graded.

@@ -367,7 +367,20 @@ export class PredictLoginRequiredError extends Error {
  */
 /** Competitions priced only on the server, from the calibrated cross-league
  *  registry. The browser has no ratings file for these and never will. */
-const UEFA_COMPETITIONS = new Set(["UCL", "UEL", "UECL", "UCLQ", "UELQ"]);
+export const UEFA_COMPETITIONS = new Set(["UCL", "UEL", "UECL", "UCLQ", "UELQ"]);
+
+/**
+ * Domestic leagues only, for anywhere that says "N leagues".
+ *
+ * /leagues returns 38 rows, three of which are the Champions League, Europa
+ * League and Conference League. Those are knockout/league-phase competitions,
+ * not leagues, and counting them made the homepage claim 38 while every other
+ * surface — metadata, the flyer, /pricing — said 35. Same word, three
+ * different definitions, so the numbers could never agree.
+ */
+export function domesticLeagueCount(rows: { code: string }[]): number {
+  return rows.filter((l) => !UEFA_COMPETITIONS.has(l.code)).length;
+}
 
 export class ApiUnreachableError extends Error {
   constructor(public readonly cause_?: unknown) {
