@@ -12,10 +12,11 @@ import {
 } from "@/lib/trackRecord";
 import { TrackRecordCharts } from "@/components/TrackRecordCharts";
 import { describePick } from "@/lib/pickLabel";
+import { Pagination, Select } from "@/components/ui";
 import { HitRateChart, ProfitLossChart, MonthlySummaryCards } from "@/components/charts/MonthlyCharts";
 
 type DateRangeKey = "all" | "7" | "30" | "90" | "365";
-/** Rows shown before the reader asks for the rest. */
+/** Rows per page. 25 fits a laptop screen without scrolling the header away. */
 const ROWS_PER_PAGE = 25;
 
 const DATE_RANGE_OPTIONS: { key: DateRangeKey; label: string }[] = [
@@ -48,14 +49,28 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
   // else on the page is reachable. Show a readable slice and let the reader
   // ask for the rest — the full record is still one tap away, so nothing is
   // hidden, just not forced.
-  const [showAllRows, setShowAllRows] = useState(false);
+  // Numbered pages rather than a show-all toggle. "Review all 1,946 picks"
+  // laid out two thousand rows the reader never looked at, and gave no way to
+  // return to a particular stretch of the record — which is the one thing
+  // somebody auditing a ledger actually wants.
+  const [page, setPage] = useState(1);
   const [leagueFilter, setLeagueFilter] = useState<string>("all");
   const [dateRange, setDateRange] = useState<DateRangeKey>("all");
+
+  // Any filter change puts the reader back on page 1. Without this, someone
+  // on page 40 who narrows to one league lands on a page that no longer
+  // exists and sees an empty table — which reads as "no picks", not "wrong
+  // page".
+  useEffect(() => { setPage(1); }, [leagueFilter, dateRange, filter]);
   const [allLeagues, setAllLeagues] = useState<League[]>(seed?.leagues ?? []);
   // Whether the numbers above come from picks we actually published, or from
   // the backtest standing in while live history fills up. Surfaced to the user
   // — claiming a backtest is a live record would be dishonest.
   const [source, setSource] = useState<"live" | "backtest">(seed?.picks?.length ? "live" : "backtest");
+  // Switching between the live record and the backtest changes the row set
+  // too, so it resets the page for the same reason the filters do. Declared
+  // here rather than beside them because `source` is defined below those.
+  useEffect(() => { setPage(1); }, [source]);
   // Grading state as reported by the API. Null latestGraded means nothing has
   // been graded yet, which the empty state has to say out loud.
   const [grading, setGrading] = useState<{
@@ -366,48 +381,32 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
         <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold mr-1">
           Filter
         </div>
-        <div className="flex items-center gap-2">
-          <label htmlFor="tr-league" className="text-body-sm text-ink-secondary">League:</label>
-          <select
-            id="tr-league"
-            className="bg-surface-base border border-outline-subtle rounded-lg px-3 py-1.5 text-body-sm text-ink-primary focus:border-ng-green transition-colors"
-            value={leagueFilter}
-            onChange={(e) => setLeagueFilter(e.target.value)}
-          >
-            <option value="all">All leagues ({leagueOptions.length})</option>
-            {leagueOptions.some((l) => l.hasScored) && (
-              <optgroup label="With scored history">
-                {leagueOptions.filter((l) => l.hasScored).map((l) => (
-                  <option key={l.code} value={l.code}>
-                    {l.flag} {l.name}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            {leagueOptions.some((l) => !l.hasScored) && (
-              <optgroup label="No scored picks yet">
-                {leagueOptions.filter((l) => !l.hasScored).map((l) => (
-                  <option key={l.code} value={l.code}>
-                    {l.flag} {l.name}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-          </select>
-        </div>
-        <div className="flex items-center gap-2">
-          <label htmlFor="tr-range" className="text-body-sm text-ink-secondary">Range:</label>
-          <select
-            id="tr-range"
-            className="bg-surface-base border border-outline-subtle rounded-lg px-3 py-1.5 text-body-sm text-ink-primary focus:border-ng-green transition-colors"
-            value={dateRange}
-            onChange={(e) => setDateRange(e.target.value as DateRangeKey)}
-          >
-            {DATE_RANGE_OPTIONS.map((o) => (
-              <option key={o.key} value={o.key}>{o.label}</option>
-            ))}
-          </select>
-        </div>
+        <Select
+          label="League"
+          value={leagueFilter}
+          onChange={setLeagueFilter}
+          size="sm"
+          className="min-w-[13rem]"
+          options={[
+            { value: "all", label: `All leagues (${leagueOptions.length})` },
+            // Leagues with a scored history first; the rest are listed but
+            // marked, so a reader choosing one is not surprised by an empty
+            // table. The old <optgroup> said the same thing and was invisible
+            // on iOS, which draws its own picker.
+            ...leagueOptions.filter((l) => l.hasScored)
+              .map((l) => ({ value: l.code, label: `${l.flag} ${l.name}` })),
+            ...leagueOptions.filter((l) => !l.hasScored)
+              .map((l) => ({ value: l.code, label: `${l.flag} ${l.name}`, hint: "no picks yet" })),
+          ]}
+        />
+        <Select
+          label="Range"
+          value={dateRange}
+          onChange={(v) => setDateRange(v as DateRangeKey)}
+          size="sm"
+          className="min-w-[10rem]"
+          options={DATE_RANGE_OPTIONS.map((o) => ({ value: o.key, label: o.label }))}
+        />
         {(leagueFilter !== "all" || dateRange !== "all") && (
           <button
             onClick={() => { setLeagueFilter("all"); setDateRange("all"); }}
@@ -662,7 +661,9 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
               </tr>
             </thead>
             <tbody>
-              {(showAllRows ? displayed : displayed.slice(0, ROWS_PER_PAGE)).map((p, i) => {
+              {displayed
+                .slice((page - 1) * ROWS_PER_PAGE, page * ROWS_PER_PAGE)
+                .map((p, i) => {
                 const band = confidenceBand(p.pick_prob);
                 return (
                   <tr key={`${p.date}-${p.home}-${i}`} className="border-t border-outline-subtle">
@@ -788,26 +789,15 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
           </ul>
         </div>
 
-        {displayed.length > ROWS_PER_PAGE && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-caption text-ink-tertiary">
-              Showing{" "}
-              <b className="text-ink-secondary">
-                {showAllRows ? displayed.length : Math.min(ROWS_PER_PAGE, displayed.length)}
-              </b>{" "}
-              of {displayed.length} picks in this filter.
-            </p>
-            <button
-              type="button"
-              onClick={() => setShowAllRows((v) => !v)}
-              className="min-h-[40px] rounded-ds-md border border-ds-border-strong px-4 text-ds-sm font-semibold text-ds-fg hover:bg-ds-hover transition-colors duration-ds"
-            >
-              {showAllRows
-                ? `Show first ${ROWS_PER_PAGE}`
-                : `Review all ${displayed.length} picks`}
-            </button>
-          </div>
-        )}
+        <Pagination
+          className="mt-4"
+          page={page}
+          totalPages={Math.max(1, Math.ceil(displayed.length / ROWS_PER_PAGE))}
+          onChange={setPage}
+          totalItems={displayed.length}
+          pageSize={ROWS_PER_PAGE}
+          itemNoun="picks in this filter"
+        />
       </section>
     </div>
   );

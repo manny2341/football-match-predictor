@@ -319,6 +319,50 @@ address, and **fails open** if CryptAPI is unreachable.
   to shrink below its content, which is why a scroll area overflows instead of scrolling.
 - No `any`, no `@ts-ignore`, no `!` on network data.
 
+### Controls — every filter, picker and pager comes from one place
+
+**`web/components/ui/` is the only source of interactive controls.** Before
+building any filter, dropdown, calendar, date field, time field, segmented
+control or pager, import the template. Do not hand-roll one, and do not style
+a native element to look like one.
+
+```ts
+import { Select, FilterChips, DatePicker, TimePicker, Calendar, Pagination } from "@/components/ui";
+```
+
+| Need | Use | Not |
+|---|---|---|
+| Choose one of many | `Select` | `<select>` |
+| Choose one of ≤5, all visible | `FilterChips` | a row of hand-styled buttons |
+| A date | `DatePicker` | `<input type="date">` |
+| A time | `TimePicker` | `<input type="time">` |
+| A month grid | `Calendar` | a date library |
+| A long list | `Pagination` | "show all", infinite scroll |
+
+**Never a native `<select>`, `<input type="date">` or `<input type="time">`.**
+Mobile browsers draw their own control for all three and ignore the stylesheet,
+so on the device most of this audience uses, a system-grey sheet opens in the
+middle of a dark ledger. A native select also cannot show a check against the
+current value or a hint beside an option, which is what makes a filter readable
+at a glance.
+
+**If a control needs a value the tokens do not have, add it to
+`components/ui/tokens.ts`** rather than inlining it. Every spacing, radius,
+height, focus ring and hover state resolves to a token there, so one edit moves
+the whole system. An inline one-off is how a design system stops being one.
+
+**A new control must be keyboard-operable before it ships.** The templates
+implement the listbox pattern properly — roving focus, type-to-jump, Home/End,
+Escape, focus returned to the trigger. A custom control that cannot be driven
+from a keyboard is worse than the native one it replaced, because it looks
+finished.
+
+**Pagination, not "show all", on any list that can exceed about 50 rows.** A
+reader auditing a record needs to return to the same place; "show all" both
+lays out thousands of unread rows and loses their position. Reset to page 1
+whenever the filtered set changes, or someone on page 40 who narrows a filter
+lands on a page that no longer exists and reads the empty table as "no picks".
+
 ### Security invariants
 
 - **Entitlement comes from a verified token.** `caller_identity()` returns a tier only for a
@@ -430,6 +474,9 @@ can be priced, drop the rest).
 - **Never trust `| head; echo $?`** as a gate.
 - **Never write a price, league count or allowance as a literal** in a component. Read the
   snapshot or the config.
+- **Never add a native `<select>`, `<input type="date">` or `<input type="time">`,** and never
+  hand-roll a dropdown, calendar or pager. Import from `@/components/ui`.
+- **Never inline a control style.** Add the value to `components/ui/tokens.ts` instead.
 - **Never delete a row from `picks_history`.** Void it, with a reason.
 - **Never edit a file you have only seen through the graph.** Graphify locates; reading decides.
 - **Never assume Vercel deployed.** It does not, on its own.
