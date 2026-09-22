@@ -553,6 +553,7 @@ def backfill_from_espn() -> int:
                                      resolve_team_name)
     from club.cross_league import (UEFA_COMPS,
                                    resolve_team_name as _cross_league_name)
+    from club.international import INTL_COMPS, canonical_nation
 
     ensure_schema()
     today = datetime.now(timezone.utc).date().isoformat()
@@ -574,7 +575,13 @@ def backfill_from_espn() -> int:
 
     filled, unmatched, pushed = 0, [], []
     for (code, day), group in by_key.items():
-        path = ESPN_LEAGUE_PATHS.get(code)
+        # International competitions carry their ESPN slug in their own
+        # registry — they have no entry in ESPN_LEAGUE_PATHS, which is keyed by
+        # domestic league code. Without this they matched nothing here, sat
+        # pending, and were auto-voided ten days later as "never played".
+        is_intl = code in INTL_COMPS
+        path = ESPN_LEAGUE_PATHS.get(code) or (
+            INTL_COMPS[code]["espn"] if is_intl else None)
         if not path:
             continue
         url = ("http://site.api.espn.com/apis/site/v2/sports/soccer/"
@@ -609,7 +616,12 @@ def backfill_from_espn() -> int:
             side = {}
             for x in comp.get("competitors") or []:
                 nm = ((x.get("team") or {}).get("displayName")) or ""
-                if is_uefa:
+                if is_intl:
+                    # Nations are stored under the same canonical spelling the
+                    # ratings use, so one resolver serves both and they cannot
+                    # drift ("Côte d'Ivoire" vs "Ivory Coast").
+                    nm = canonical_nation(nm)
+                elif is_uefa:
                     # European picks are stored under canonical registry names
                     # ("Dortmund"), while ESPN grades them as "Borussia
                     # Dortmund". Reuse the same resolver that created the

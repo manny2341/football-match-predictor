@@ -711,6 +711,16 @@ def rank_diverse_pool(mode: str = "upcoming",
     cross_league = _cross_league_picks()
     n_cross_league_reserved = 8
 
+    # Internationals get their own reserved slots for the same reason the
+    # UEFA ties do: the domestic diversity caps would crowd them out entirely
+    # during exactly the window where they are the only football on.
+    try:
+        international = _international_picks()
+    except Exception as e:                      # noqa: BLE001 - never fatal
+        print(f"! [international] pick build failed: {e}")
+        international = []
+    n_international_reserved = 10
+
     # ---- Ranking + diversity caps ------------------------------------
     # Two flavour buckets: bankers (high prob, low odds) + value (mid prob,
     # moderate odds — actual accumulator sweet spot).
@@ -771,6 +781,33 @@ def rank_diverse_pool(mode: str = "upcoming",
             added_cl += 1
     if cross_league:
         print(f"[cross_league] added {added_cl} of {len(cross_league)} picks to final pool")
+
+    # Round-robin across competitions, not straight down the confidence sort.
+    #
+    # Sorting by confidence alone handed all ten slots to AFCON qualifying,
+    # because CAF groups contain the biggest mismatches and a mismatch scores
+    # highest. A reader during an international window would have seen ten
+    # African qualifiers and no Nations League at all. Taking the best from
+    # each competition in turn keeps the window representative of the football
+    # actually being played.
+    by_comp: dict[str, list[dict]] = {}
+    for p in sorted(international, key=lambda x: -x["confidence"]):
+        by_comp.setdefault(p["league"], []).append(p)
+    interleaved: list[dict] = []
+    while any(by_comp.values()):
+        for comp in list(by_comp):
+            if by_comp[comp]:
+                interleaved.append(by_comp[comp].pop(0))
+    international = interleaved
+
+    added_intl = 0
+    for p in international:
+        if added_intl >= n_international_reserved:
+            break
+        if _try_add(p, ignore_family_cap=True):
+            added_intl += 1
+    if international:
+        print(f"[international] added {added_intl} of {len(international)} picks to final pool")
 
     _POOL_CACHE[cache_key] = (now, combined)
     return combined
@@ -953,6 +990,88 @@ def _cross_league_picks() -> list[dict]:
                     "reasons": reasons,
                 })
     return out
+
+
+def _international_picks() -> list[dict]:
+    """Elo-only picks for upcoming national-team fixtures.
+
+    Mirrors _cross_league_picks: same Elo-only shape, same 1X2 + Double
+    Chance restriction, same de-weighting so full-model club picks win a
+    ranking tie. It exists because domestic football empties during an
+    international window — measured on the September 2026 break, 10 of 21 days
+    carried one fixture or fewer.
+
+    fetch_international_fixtures defaults to publishable competitions only, so
+    friendlies never reach this function. That is deliberate and is the whole
+    of the product half of the friendly rule: a friendly still moves a rating,
+    it simply never becomes a pick.
+    """
+    from club.international import (fetch_international_fixtures,
+                                    predict_international, national_team_elo)
+    from club.multi_market_picks import _extract_markets
+
+    fixtures = fetch_international_fixtures(days_ahead=21)
+    print(f"[international] {len(fixtures)} publishable fixtures with both nations priced")
+
+    out: list[dict] = []
+    for fx in fixtures:
+        pred = predict_international(fx["home"], fx["away"])
+        if pred is None:
+            # Unpriceable, or a cross-confederation pair the guard refuses.
+            continue
+        try:
+            selections = _extract_markets(pred, fx["home"], fx["away"])
+        except Exception:
+            continue
+        for sel in selections:
+            prob = float(sel["prob"])
+            if prob < 0.35 or prob > 0.95:
+                continue
+            # Elo alone supports 1X2 and Double Chance. Anything Poisson-derived
+            # would be invention: there is no attack/defence model for nations.
+            if sel["market"] not in ("1X2", "Double Chance"):
+                continue
+            fair = to_odds(prob)
+            confidence = (
+                prob * _market_weight(sel["market"]) * 0.90
+                * _date_proximity_boost(fx["date"])
+            )
+            out.append({
+                "league": fx["code"],
+                "league_name": fx["name"],
+                "flag": fx["flag"],
+                "date": fx["date"],
+                "home": fx["home"], "away": fx["away"],
+                "pick_team": sel["pick_team"], "pick_label": sel["pick_label"],
+                "market": sel["market"], "selection": sel["selection"],
+                "pick_prob": prob, "fair_odds": float(fair),
+                "book_odds": None, "edge": 0.0, "confidence": float(confidence),
+                "expected_score": {"home": int(round(pred["lambda_home"])),
+                                   "away": int(round(pred["lambda_away"]))},
+                "actual_score": None, "correct": None,
+                "reasons": _international_reasons(pred, fx, sel),
+            })
+    return out
+
+
+def _international_reasons(pred: dict, fx: dict, sel: dict) -> list[str]:
+    """Reasoning bullets for a national-team pick.
+
+    Says plainly what the number is built from. These picks have no form,
+    lineup or injury input — squads assemble days before kickoff — and
+    pretending otherwise would be the kind of confident vagueness the rest of
+    this product avoids.
+    """
+    diff = pred["_features"]["elo_diff"]
+    pct = round(sel["prob"] * 100)
+    stronger = fx["home"] if diff >= 0 else fx["away"]
+    return [
+        f"{sel['pick_label']} at {pct}% — from national-team ratings only.",
+        f"{stronger} rates {abs(diff):.0f} Elo points higher over four years "
+        f"of {fx['name']} and comparable fixtures.",
+        "No form or lineup input: international squads assemble days before "
+        "kickoff, so late withdrawals are not priced.",
+    ]
 
 
 def _cross_league_reasons(pred: dict, home: str, away: str, sel: dict) -> list[str]:

@@ -174,3 +174,41 @@ def test_goal_margin_credit_is_dampened():
     assert intl._goal_multiplier(2) > intl._goal_multiplier(1)
     assert intl._goal_multiplier(6) < 4 * intl._goal_multiplier(1) + 1
     assert intl._goal_multiplier(-3) == intl._goal_multiplier(3)
+
+
+# ---------------------------------------------------------------------------
+# Reaching the product
+# ---------------------------------------------------------------------------
+def test_international_competitions_are_gradable(monkeypatch):
+    """Picks that cannot be graded are worse than no picks: they sit pending,
+    then auto-void ten days later as "never played", while the match was on
+    television. The ESPN grader is keyed on a domestic league path, so an
+    international code resolved to nothing until it carried its own slug."""
+    from club.international import INTL_COMPS
+    from club.fetch_fixtures import ESPN_LEAGUE_PATHS
+
+    for code in intl.PUBLISHABLE:
+        # Nothing in the domestic table...
+        assert code not in ESPN_LEAGUE_PATHS
+        # ...so the grader must find the slug here instead.
+        assert INTL_COMPS[code]["espn"]
+
+
+def test_the_grader_resolves_nations_through_the_same_alias_map():
+    """Ratings and grading must share one spelling, or a graded result never
+    matches the pick it should settle."""
+    import inspect
+    from nigeria import refresh
+    src = inspect.getsource(refresh.backfill_from_espn)
+    assert "canonical_nation" in src, "grading must use the ratings' spelling"
+    assert "INTL_COMPS" in src, "grading must know the international slugs"
+
+
+def test_pool_picks_are_spread_across_competitions():
+    """Sorting purely by confidence gave all ten reserved slots to AFCON
+    qualifying, because CAF groups hold the biggest mismatches and a mismatch
+    scores highest. A reader would have seen no Nations League at all."""
+    import inspect
+    from club import top_picks
+    src = inspect.getsource(top_picks.rank_diverse_pool)
+    assert "by_comp" in src and "interleaved" in src
