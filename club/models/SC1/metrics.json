@@ -2,57 +2,57 @@
   "league_code": "SC1",
   "league_name": "Scottish Championship",
   "bookmaker_baseline": {
-    "accuracy": 0.46518105849582175,
-    "log_loss": 1.033129093429202,
-    "f1_macro": 0.34960747039427503,
-    "n": 359
+    "accuracy": 0.45539906103286387,
+    "log_loss": 1.0628714539607949,
+    "f1_macro": 0.3504549325444848,
+    "n": 213
   },
   "xgb": {
-    "accuracy": 0.44846796657381616,
-    "log_loss": 1.0534795057960762,
-    "f1_macro": 0.41314254695087405
+    "accuracy": 0.431924882629108,
+    "log_loss": 1.0699646644714296,
+    "f1_macro": 0.38962676755480424
   },
   "lgb": {
-    "accuracy": 0.45125348189415043,
-    "log_loss": 1.0514249838643284,
-    "f1_macro": 0.4171770124455938
+    "accuracy": 0.4507042253521127,
+    "log_loss": 1.0749279324122616,
+    "f1_macro": 0.4183982525542815
   },
   "blend": {
-    "accuracy": 0.44846796657381616,
-    "log_loss": 1.0534795057960762,
-    "f1_macro": 0.41314254695087405
+    "accuracy": 0.431924882629108,
+    "log_loss": 1.0699646644714296,
+    "f1_macro": 0.38962676755480424
   },
   "poisson": {
-    "mae_home_goals": 0.9826431764201533,
-    "mae_away_goals": 0.8762699138155222
+    "mae_home_goals": 0.9896786691437305,
+    "mae_away_goals": 0.859690032374691
   },
   "aux_poisson": {
     "poisson_ht_home": {
-      "mae": 0.7001859434467836
+      "mae": 0.7015919497874981
     },
     "poisson_ht_away": {
-      "mae": 0.6229183953618604
+      "mae": 0.5866333881454289
     },
     "poisson_corners_h": {
-      "mae": 2.3647938113358693
+      "mae": 2.337578849613387
     },
     "poisson_corners_a": {
-      "mae": 2.116980722023584
+      "mae": 1.9553868815372808
     },
     "poisson_cards_h": {
-      "mae": 1.1108912727626918
+      "mae": 1.0953327238279889
     },
     "poisson_cards_a": {
-      "mae": 1.1486522905673822
+      "mae": 1.0667301220513286
     }
   },
   "blend_weight_xgb": 1.0,
-  "optimal_draw_boost": 1.65,
-  "dixon_coles_rho": -0.010000000000000009,
-  "calibrated": false,
+  "optimal_draw_boost": 1.2,
+  "dixon_coles_rho": -0.04000000000000001,
+  "calibrated": true,
   "test_seasons": [
-    "2024-2025",
-    "2025-2026"
+    "2025-2026",
+    "2026-2027"
   ],
-  "test_n": 359
+  "test_n": 213
 }

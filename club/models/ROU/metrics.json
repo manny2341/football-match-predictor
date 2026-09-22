@@ -2,35 +2,38 @@
   "league_code": "ROU",
   "league_name": "SuperLiga Romaniei",
   "bookmaker_baseline": {
-    "note": "no B365 in test"
+    "accuracy": 0.5214105793450882,
+    "log_loss": 1.0090793516761236,
+    "f1_macro": 0.3900717338217338,
+    "n": 397
   },
   "xgb": {
-    "accuracy": 0.4938650306748466,
-    "log_loss": 1.0129968305293748,
-    "f1_macro": 0.3825261045109878
+    "accuracy": 0.5239294710327456,
+    "log_loss": 1.00362050874174,
+    "f1_macro": 0.39716418831928335
   },
   "lgb": {
-    "accuracy": 0.48466257668711654,
-    "log_loss": 1.0231527672114071,
-    "f1_macro": 0.3939022575785988
+    "accuracy": 0.49622166246851385,
+    "log_loss": 1.0031115015556855,
+    "f1_macro": 0.40355332105633185
   },
   "blend": {
-    "accuracy": 0.4938650306748466,
-    "log_loss": 1.0129968305293748,
-    "f1_macro": 0.3825261045109878
+    "accuracy": 0.49622166246851385,
+    "log_loss": 1.0031115015556855,
+    "f1_macro": 0.40355332105633185
   },
   "poisson": {
-    "mae_home_goals": 0.9574124217033386,
-    "mae_away_goals": 0.727062463760376
+    "mae_home_goals": 0.9703072309494019,
+    "mae_away_goals": 0.7254840731620789
   },
   "aux_poisson": {},
-  "blend_weight_xgb": 1.0,
-  "optimal_draw_boost": 2.05,
+  "blend_weight_xgb": 0.0,
+  "optimal_draw_boost": 1.55,
   "dixon_coles_rho": -0.04000000000000001,
-  "calibrated": true,
+  "calibrated": false,
   "test_seasons": [
     "2025/2026",
     "2026/2027"
   ],
-  "test_n": 326
+  "test_n": 397
 }

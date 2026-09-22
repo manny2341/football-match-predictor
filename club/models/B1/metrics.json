@@ -2,57 +2,57 @@
   "league_code": "B1",
   "league_name": "Belgian Pro League",
   "bookmaker_baseline": {
-    "accuracy": 0.4967532467532468,
-    "log_loss": 1.0073889826587692,
-    "f1_macro": 0.37170663859574454,
-    "n": 616
+    "accuracy": 0.49728260869565216,
+    "log_loss": 1.0008845372516426,
+    "f1_macro": 0.3646961554361306,
+    "n": 368
   },
   "xgb": {
-    "accuracy": 0.4943639291465378,
-    "log_loss": 1.0275560289715908,
-    "f1_macro": 0.37730995347220286
+    "accuracy": 0.49326145552560646,
+    "log_loss": 1.0316676216353138,
+    "f1_macro": 0.3724190915202151
   },
   "lgb": {
-    "accuracy": 0.48792270531400966,
-    "log_loss": 1.0343600970245312,
-    "f1_macro": 0.37777447929837676
+    "accuracy": 0.49056603773584906,
+    "log_loss": 1.0311690431940352,
+    "f1_macro": 0.38262281878682275
   },
   "blend": {
-    "accuracy": 0.4895330112721417,
-    "log_loss": 1.0281022004684277,
-    "f1_macro": 0.37688044772753954
+    "accuracy": 0.49326145552560646,
+    "log_loss": 1.0300461432685366,
+    "f1_macro": 0.3789645330687603
   },
   "poisson": {
-    "mae_home_goals": 0.9606060981750488,
-    "mae_away_goals": 0.8847945332527161
+    "mae_home_goals": 0.9587811827659607,
+    "mae_away_goals": 0.9256176948547363
   },
   "aux_poisson": {
     "poisson_ht_home": {
-      "mae": 0.6657440634023759
+      "mae": 0.6337499498035708
     },
     "poisson_ht_away": {
-      "mae": 0.6507707874140432
+      "mae": 0.64034532223429
     },
     "poisson_corners_h": {
-      "mae": 2.1715346059491556
+      "mae": 2.1465312836947787
     },
     "poisson_corners_a": {
-      "mae": 1.9544631354270443
+      "mae": 2.0580774330385934
     },
     "poisson_cards_h": {
-      "mae": 1.053946399208038
+      "mae": 1.0229721933683615
     },
     "poisson_cards_a": {
-      "mae": 1.138528980555073
+      "mae": 1.0956733644490615
     }
   },
-  "blend_weight_xgb": 0.6000000000000001,
-  "optimal_draw_boost": 1.65,
+  "blend_weight_xgb": 0.8,
+  "optimal_draw_boost": 1.8,
   "dixon_coles_rho": -0.05000000000000002,
-  "calibrated": true,
+  "calibrated": false,
   "test_seasons": [
-    "2024-2025",
-    "2025-2026"
+    "2025-2026",
+    "2026-2027"
   ],
-  "test_n": 621
+  "test_n": 371
 }

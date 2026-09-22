@@ -2,35 +2,38 @@
   "league_code": "POL",
   "league_name": "Ekstraklasa",
   "bookmaker_baseline": {
-    "note": "no B365 in test"
+    "accuracy": 0.4412532637075718,
+    "log_loss": 1.0560286999359998,
+    "f1_macro": 0.3023853976682027,
+    "n": 383
   },
   "xgb": {
-    "accuracy": 0.45737704918032784,
-    "log_loss": 1.0564043564554613,
-    "f1_macro": 0.2858146948816427
+    "accuracy": 0.45430809399477806,
+    "log_loss": 1.0647834733942898,
+    "f1_macro": 0.32634282936575887
   },
   "lgb": {
-    "accuracy": 0.45901639344262296,
-    "log_loss": 1.060748170706531,
-    "f1_macro": 0.29362694082136176
+    "accuracy": 0.4412532637075718,
+    "log_loss": 1.0722062383855604,
+    "f1_macro": 0.329723221861652
   },
   "blend": {
-    "accuracy": 0.45901639344262296,
-    "log_loss": 1.060748170706531,
-    "f1_macro": 0.29362694082136176
+    "accuracy": 0.45430809399477806,
+    "log_loss": 1.0647834733942898,
+    "f1_macro": 0.32634282936575887
   },
   "poisson": {
-    "mae_home_goals": 0.9902203679084778,
-    "mae_away_goals": 0.8277844786643982
+    "mae_home_goals": 0.9950705170631409,
+    "mae_away_goals": 0.8124957084655762
   },
   "aux_poisson": {},
-  "blend_weight_xgb": 0.0,
-  "optimal_draw_boost": 1.65,
+  "blend_weight_xgb": 1.0,
+  "optimal_draw_boost": 1.25,
   "dixon_coles_rho": -0.07,
   "calibrated": true,
   "test_seasons": [
-    "2024/2025",
-    "2025/2026"
+    "2025/2026",
+    "2026/2027"
   ],
-  "test_n": 610
+  "test_n": 383
 }

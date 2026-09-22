@@ -2,35 +2,38 @@
   "league_code": "JPN",
   "league_name": "J1 League",
   "bookmaker_baseline": {
-    "note": "no B365 in test"
+    "accuracy": 0.49563318777292575,
+    "log_loss": 1.0228735173541295,
+    "f1_macro": 0.37055320203146286,
+    "n": 458
   },
   "xgb": {
-    "accuracy": 0.45322793148880103,
-    "log_loss": 1.0693837223640301,
-    "f1_macro": 0.3448833304229694
+    "accuracy": 0.4868995633187773,
+    "log_loss": 1.0397945622629094,
+    "f1_macro": 0.36194600539602345
   },
   "lgb": {
-    "accuracy": 0.4400527009222661,
-    "log_loss": 1.07314611641298,
-    "f1_macro": 0.36027627021692393
+    "accuracy": 0.4868995633187773,
+    "log_loss": 1.05009589933877,
+    "f1_macro": 0.3380126896979116
   },
   "blend": {
-    "accuracy": 0.4492753623188406,
-    "log_loss": 1.069068073607712,
-    "f1_macro": 0.3581802588606183
+    "accuracy": 0.49563318777292575,
+    "log_loss": 1.0406715619969586,
+    "f1_macro": 0.36673264919865955
   },
   "poisson": {
-    "mae_home_goals": 0.9612085223197937,
-    "mae_away_goals": 0.8495644927024841
+    "mae_home_goals": 0.9251500964164734,
+    "mae_away_goals": 0.8438021540641785
   },
   "aux_poisson": {},
-  "blend_weight_xgb": 0.45,
-  "optimal_draw_boost": 1.6,
+  "blend_weight_xgb": 0.8500000000000001,
+  "optimal_draw_boost": 2.0,
   "dixon_coles_rho": 0.03999999999999998,
   "calibrated": true,
   "test_seasons": [
-    "2024",
-    "2025"
+    "2025",
+    "2026/2027"
   ],
-  "test_n": 759
+  "test_n": 458
 }

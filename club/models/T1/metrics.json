@@ -2,57 +2,57 @@
   "league_code": "T1",
   "league_name": "Turkish S\u00fcper Lig",
   "bookmaker_baseline": {
-    "accuracy": 0.5736434108527132,
-    "log_loss": 0.943831554275186,
-    "f1_macro": 0.42724416532953624,
-    "n": 645
+    "accuracy": 0.5238095238095238,
+    "log_loss": 0.9746203271791537,
+    "f1_macro": 0.39917439232507723,
+    "n": 357
   },
   "xgb": {
-    "accuracy": 0.5627906976744186,
-    "log_loss": 0.9542357287833207,
-    "f1_macro": 0.43178527458269816
+    "accuracy": 0.5210084033613446,
+    "log_loss": 0.982812411885554,
+    "f1_macro": 0.397311634493726
   },
   "lgb": {
-    "accuracy": 0.5612403100775194,
-    "log_loss": 0.9595843969893282,
-    "f1_macro": 0.44185926057530533
+    "accuracy": 0.5266106442577031,
+    "log_loss": 0.991118382465532,
+    "f1_macro": 0.4289746855238603
   },
   "blend": {
-    "accuracy": 0.5627906976744186,
-    "log_loss": 0.9542342222821576,
-    "f1_macro": 0.4365039015112641
+    "accuracy": 0.5238095238095238,
+    "log_loss": 0.9837673042970603,
+    "f1_macro": 0.4038423450188156
   },
   "poisson": {
-    "mae_home_goals": 0.9537362863851148,
-    "mae_away_goals": 0.864673953555351
+    "mae_home_goals": 0.9376303221331257,
+    "mae_away_goals": 0.8449890146068498
   },
   "aux_poisson": {
     "poisson_ht_home": {
-      "mae": 0.6513984916002854
+      "mae": 0.6632550146733346
     },
     "poisson_ht_away": {
-      "mae": 0.6087064016494692
+      "mae": 0.6123962380638978
     },
     "poisson_corners_h": {
-      "mae": 2.2430853469771628
+      "mae": 2.3056743579084467
     },
     "poisson_corners_a": {
-      "mae": 1.9490050044118987
+      "mae": 1.9689013991369253
     },
     "poisson_cards_h": {
-      "mae": 1.1898612281920746
+      "mae": 1.1478568823063742
     },
     "poisson_cards_a": {
-      "mae": 1.271108632687456
+      "mae": 1.2262344206748557
     }
   },
   "blend_weight_xgb": 0.7000000000000001,
-  "optimal_draw_boost": 2.3,
-  "dixon_coles_rho": -0.05000000000000002,
+  "optimal_draw_boost": 1.4,
+  "dixon_coles_rho": -0.06,
   "calibrated": true,
   "test_seasons": [
-    "2024-2025",
-    "2025-2026"
+    "2025-2026",
+    "2026-2027"
   ],
-  "test_n": 645
+  "test_n": 357
 }

@@ -2,35 +2,38 @@
   "league_code": "MLS",
   "league_name": "MLS",
   "bookmaker_baseline": {
-    "note": "no B365 in test"
+    "accuracy": 0.49513513513513513,
+    "log_loss": 1.0255649200632115,
+    "f1_macro": 0.34100885849589785,
+    "n": 925
   },
   "xgb": {
-    "accuracy": 0.4594594594594595,
-    "log_loss": 1.05844325088809,
-    "f1_macro": 0.23508384696540618
+    "accuracy": 0.46652267818574517,
+    "log_loss": 1.0422858852264203,
+    "f1_macro": 0.2736611062335382
   },
   "lgb": {
-    "accuracy": 0.46074646074646075,
-    "log_loss": 1.0640172607437457,
-    "f1_macro": 0.23820908195614576
+    "accuracy": 0.46004319654427644,
+    "log_loss": 1.0517551111098684,
+    "f1_macro": 0.2686147469979099
   },
   "blend": {
-    "accuracy": 0.4594594594594595,
-    "log_loss": 1.059024904942084,
-    "f1_macro": 0.23508384696540618
+    "accuracy": 0.46436285097192226,
+    "log_loss": 1.0435999519226602,
+    "f1_macro": 0.27138429336231534
   },
   "poisson": {
-    "mae_home_goals": 1.042923092842102,
-    "mae_away_goals": 0.9450161457061768
+    "mae_home_goals": 1.0382606983184814,
+    "mae_away_goals": 0.9300556182861328
   },
   "aux_poisson": {},
   "blend_weight_xgb": 0.8,
-  "optimal_draw_boost": 1.85,
-  "dixon_coles_rho": -0.03,
+  "optimal_draw_boost": 1.9500000000000002,
+  "dixon_coles_rho": -0.04000000000000001,
   "calibrated": true,
   "test_seasons": [
     "2025",
     "2026"
   ],
-  "test_n": 777
+  "test_n": 926
 }

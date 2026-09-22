@@ -2,57 +2,57 @@
   "league_code": "D2",
   "league_name": "2. Bundesliga",
   "bookmaker_baseline": {
-    "accuracy": 0.46885245901639344,
-    "log_loss": 1.0444811978415203,
-    "f1_macro": 0.33721959600600204,
-    "n": 610
+    "accuracy": 0.4972067039106145,
+    "log_loss": 1.0370435120887251,
+    "f1_macro": 0.352047728932151,
+    "n": 358
   },
   "xgb": {
-    "accuracy": 0.4344262295081967,
-    "log_loss": 1.0577844304876833,
-    "f1_macro": 0.2896884344450606
+    "accuracy": 0.4720670391061452,
+    "log_loss": 1.0466920928761259,
+    "f1_macro": 0.29669920966992097
   },
   "lgb": {
-    "accuracy": 0.45737704918032784,
-    "log_loss": 1.0607625211729983,
-    "f1_macro": 0.337886018437616
+    "accuracy": 0.4972067039106145,
+    "log_loss": 1.0403279909171215,
+    "f1_macro": 0.3277366158904964
   },
   "blend": {
-    "accuracy": 0.4344262295081967,
-    "log_loss": 1.0575793276042142,
-    "f1_macro": 0.29180434254332144
+    "accuracy": 0.4720670391061452,
+    "log_loss": 1.0466920928761259,
+    "f1_macro": 0.29669920966992097
   },
   "poisson": {
-    "mae_home_goals": 1.0193054676055908,
-    "mae_away_goals": 0.9346727728843689
+    "mae_home_goals": 1.0039342641830444,
+    "mae_away_goals": 0.9159708619117737
   },
   "aux_poisson": {
     "poisson_ht_home": {
-      "mae": 0.7131231074939008
+      "mae": 0.738992795181674
     },
     "poisson_ht_away": {
-      "mae": 0.647025804759049
+      "mae": 0.6781906813549596
     },
     "poisson_corners_h": {
-      "mae": 2.215688361887072
+      "mae": 2.2031772682786652
     },
     "poisson_corners_a": {
-      "mae": 2.054036688413776
+      "mae": 2.082689902635926
     },
     "poisson_cards_h": {
-      "mae": 1.1174149476113866
+      "mae": 1.0878279229116175
     },
     "poisson_cards_a": {
-      "mae": 1.2251761178501317
+      "mae": 1.1650138214313783
     }
   },
-  "blend_weight_xgb": 0.65,
-  "optimal_draw_boost": 1.35,
-  "dixon_coles_rho": -0.1,
-  "calibrated": true,
+  "blend_weight_xgb": 1.0,
+  "optimal_draw_boost": 1.65,
+  "dixon_coles_rho": -0.09000000000000001,
+  "calibrated": false,
   "test_seasons": [
-    "2024-2025",
-    "2025-2026"
+    "2025-2026",
+    "2026-2027"
   ],
-  "test_n": 610
+  "test_n": 358
 }

@@ -2,57 +2,57 @@
   "league_code": "I2",
   "league_name": "Serie B",
   "bookmaker_baseline": {
-    "accuracy": 0.4610303830911493,
-    "log_loss": 1.0336342067997422,
-    "f1_macro": 0.33941237705026345,
-    "n": 757
+    "accuracy": 0.4801864801864802,
+    "log_loss": 1.0202443309829736,
+    "f1_macro": 0.34862531502018984,
+    "n": 429
   },
   "xgb": {
-    "accuracy": 0.44914134742404227,
-    "log_loss": 1.0419052019800719,
-    "f1_macro": 0.3597354964345256
+    "accuracy": 0.47785547785547783,
+    "log_loss": 1.0258563118096566,
+    "f1_macro": 0.41263600176124055
   },
   "lgb": {
-    "accuracy": 0.4464993394980185,
-    "log_loss": 1.049311708896488,
-    "f1_macro": 0.3713646093777669
+    "accuracy": 0.4988344988344988,
+    "log_loss": 1.0191343844780945,
+    "f1_macro": 0.4360514580766297
   },
   "blend": {
-    "accuracy": 0.4438573315719947,
-    "log_loss": 1.0429221012693195,
-    "f1_macro": 0.3503785470450495
+    "accuracy": 0.4801864801864802,
+    "log_loss": 1.023696437968338,
+    "f1_macro": 0.41662312668881235
   },
   "poisson": {
-    "mae_home_goals": 0.8677621539706756,
-    "mae_away_goals": 0.7789840430533083
+    "mae_home_goals": 0.8740837094667074,
+    "mae_away_goals": 0.7755902485969739
   },
   "aux_poisson": {
     "poisson_ht_home": {
-      "mae": 0.6400850904192603
+      "mae": 0.6256095205709373
     },
     "poisson_ht_away": {
-      "mae": 0.5932871080846421
+      "mae": 0.5938127899503375
     },
     "poisson_corners_h": {
-      "mae": 2.1409874460026326
+      "mae": 2.1803176658692616
     },
     "poisson_corners_a": {
-      "mae": 2.044371404610033
+      "mae": 2.0548317537996876
     },
     "poisson_cards_h": {
-      "mae": 1.1055265465059871
+      "mae": 1.1226904453375401
     },
     "poisson_cards_a": {
-      "mae": 1.114989967610751
+      "mae": 1.133788143560325
     }
   },
-  "blend_weight_xgb": 0.75,
-  "optimal_draw_boost": 1.35,
-  "dixon_coles_rho": -0.14,
-  "calibrated": true,
+  "blend_weight_xgb": 0.8,
+  "optimal_draw_boost": 1.75,
+  "dixon_coles_rho": -0.13,
+  "calibrated": false,
   "test_seasons": [
-    "2024-2025",
-    "2025-2026"
+    "2025-2026",
+    "2026-2027"
   ],
-  "test_n": 757
+  "test_n": 429
 }

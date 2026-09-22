@@ -2,57 +2,57 @@
   "league_code": "D1",
   "league_name": "Bundesliga",
   "bookmaker_baseline": {
-    "accuracy": 0.5327868852459017,
-    "log_loss": 0.970001632142007,
-    "f1_macro": 0.3963216948291575,
-    "n": 610
+    "accuracy": 0.5483870967741935,
+    "log_loss": 0.9493970990167532,
+    "f1_macro": 0.40185241115473674,
+    "n": 341
   },
   "xgb": {
-    "accuracy": 0.5262295081967213,
-    "log_loss": 0.9884171463648567,
-    "f1_macro": 0.3937618539716236
+    "accuracy": 0.5659824046920822,
+    "log_loss": 0.9642335497850852,
+    "f1_macro": 0.4235803230096191
   },
   "lgb": {
-    "accuracy": 0.5163934426229508,
-    "log_loss": 1.002025594731915,
-    "f1_macro": 0.4097081703903293
+    "accuracy": 0.5278592375366569,
+    "log_loss": 0.9843567868119839,
+    "f1_macro": 0.40496668290848165
   },
   "blend": {
-    "accuracy": 0.5262295081967213,
-    "log_loss": 0.9884171463648567,
-    "f1_macro": 0.3937618539716236
+    "accuracy": 0.5659824046920822,
+    "log_loss": 0.9642335497850852,
+    "f1_macro": 0.4235803230096191
   },
   "poisson": {
-    "mae_home_goals": 1.0599582195281982,
-    "mae_away_goals": 0.9564681053161621
+    "mae_home_goals": 1.0758085250854492,
+    "mae_away_goals": 0.939087450504303
   },
   "aux_poisson": {
     "poisson_ht_home": {
-      "mae": 0.7163940320167635
+      "mae": 0.7049017334438838
     },
     "poisson_ht_away": {
-      "mae": 0.6641903077733928
+      "mae": 0.6590366681649887
     },
     "poisson_corners_h": {
-      "mae": 2.152603015132334
+      "mae": 2.2745985656190126
     },
     "poisson_corners_a": {
-      "mae": 1.9253405416736071
+      "mae": 1.86667681859036
     },
     "poisson_cards_h": {
-      "mae": 1.1044902135977408
+      "mae": 1.0716262776131504
     },
     "poisson_cards_a": {
-      "mae": 1.083701379389207
+      "mae": 1.1048306663714547
     }
   },
   "blend_weight_xgb": 1.0,
-  "optimal_draw_boost": 2.1,
+  "optimal_draw_boost": 1.65,
   "dixon_coles_rho": -0.13,
-  "calibrated": true,
+  "calibrated": false,
   "test_seasons": [
-    "2024-2025",
-    "2025-2026"
+    "2025-2026",
+    "2026-2027"
   ],
-  "test_n": 610
+  "test_n": 341
 }
