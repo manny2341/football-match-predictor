@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useSession } from "@/lib/useSession";
 import { useTier } from "@/lib/useTier";
+import { useUnreadUpdates } from "@/lib/useUnreadUpdates";
 import { DESKTOP_PRIMARY as PRIMARY_LINKS, DESKTOP_MORE as MORE_LINKS } from "@/lib/nav";
 
 export function Nav() {
@@ -29,6 +30,9 @@ export function Nav() {
   // null tier rather than guessing "free" when the lookup times out, and
   // showing a paying Diamond member an Upgrade button is a worse error than
   // showing a free member nothing for a second.
+  // Hook, above every return — see the subscribe-page crash in CLAUDE.md.
+  const hasUnreadUpdates = useUnreadUpdates();
+
   const tierState = useTier(user?.email);
   const showUpgrade =
     !!user && !tierState.loading && !tierState.failed &&
@@ -134,6 +138,19 @@ export function Nav() {
         </div>
 
         <div className="flex items-center gap-2">
+          {hasUnreadUpdates && (
+            <Link
+              href="/updates"
+              className="relative rounded-lg border border-ds-border px-3 py-1.5 text-caption font-semibold text-ds-fg hover:border-ds-accent transition-colors"
+            >
+              What&apos;s new
+              <span
+                className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-ds-accent"
+                aria-hidden="true"
+              />
+              <span className="sr-only">(unread)</span>
+            </Link>
+          )}
           {showUpgrade && (
             <Link
               href="/pricing"

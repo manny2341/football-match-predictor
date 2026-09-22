@@ -164,6 +164,30 @@ CREATE TABLE IF NOT EXISTS served_pool_picks (
 );
 CREATE INDEX IF NOT EXISTS idx_served_pool_date ON served_pool_picks (match_date);
 
+-- Product updates, newsletter style. Server-owned, admin-authored, read by
+-- everyone.
+--
+-- A table rather than a file in the repo, because publishing an update should
+-- not require a deploy. The alternative was a committed markdown file, which
+-- couples "tell users what changed" to "ship code" and guarantees the note
+-- goes out late or not at all.
+--
+-- `slug` is the natural key so re-running a seed cannot post the same update
+-- twice. `published_at` is when it should appear, not when the row was
+-- written, so an update can be staged.
+CREATE TABLE IF NOT EXISTS announcements (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    slug            TEXT NOT NULL UNIQUE,
+    title           TEXT NOT NULL,
+    summary         TEXT NOT NULL,
+    body            TEXT NOT NULL,
+    category        TEXT NOT NULL DEFAULT 'update',
+    published_at    TEXT NOT NULL,
+    created_at      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_announcements_published ON announcements (published_at);
+
+
 
 CREATE TABLE IF NOT EXISTS referrals (
     id                  INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -343,6 +367,30 @@ CREATE TABLE IF NOT EXISTS served_pool_picks (
     UNIQUE(match_date, league, home, away, pick_label)
 );
 CREATE INDEX IF NOT EXISTS idx_served_pool_date ON served_pool_picks (match_date);
+
+-- Product updates, newsletter style. Server-owned, admin-authored, read by
+-- everyone.
+--
+-- A table rather than a file in the repo, because publishing an update should
+-- not require a deploy. The alternative was a committed markdown file, which
+-- couples "tell users what changed" to "ship code" and guarantees the note
+-- goes out late or not at all.
+--
+-- `slug` is the natural key so re-running a seed cannot post the same update
+-- twice. `published_at` is when it should appear, not when the row was
+-- written, so an update can be staged.
+CREATE TABLE IF NOT EXISTS announcements (
+    id              SERIAL PRIMARY KEY,
+    slug            TEXT NOT NULL UNIQUE,
+    title           TEXT NOT NULL,
+    summary         TEXT NOT NULL,
+    body            TEXT NOT NULL,
+    category        TEXT NOT NULL DEFAULT 'update',
+    published_at    TEXT NOT NULL,
+    created_at      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_announcements_published ON announcements (published_at);
+
 
 
 CREATE TABLE IF NOT EXISTS referrals (
@@ -1260,6 +1308,58 @@ def backfill_founding_members() -> int:
             )
             filled += 1
     return filled
+
+
+def list_announcements(limit: int = 30) -> list[dict]:
+    """Published updates, newest first. Public — no user scoping."""
+    ensure_schema()
+    now = now_iso()
+    with get_conn() as c:
+        ph = "%s" if IS_POSTGRES else "?"
+        rows = c.execute(
+            f"SELECT slug, title, summary, body, category, published_at "
+            f"FROM announcements WHERE published_at <= {ph} "
+            f"ORDER BY published_at DESC LIMIT {ph}",
+            (now, max(1, int(limit))),
+        ).fetchall()
+    return [(r._d if IS_POSTGRES else dict(r)) for r in rows]
+
+
+def upsert_announcement(*, slug: str, title: str, summary: str, body: str,
+                        category: str = "update",
+                        published_at: str | None = None) -> bool:
+    """Publish or revise one update. Keyed on slug, so a re-run revises rather
+    than duplicating — seeds and retries are safe."""
+    ensure_schema()
+    ts = published_at or now_iso()
+    with get_conn() as c:
+        if IS_POSTGRES:
+            c.execute(
+                """INSERT INTO announcements
+                   (slug, title, summary, body, category, published_at, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT (slug) DO UPDATE SET
+                     title = EXCLUDED.title,
+                     summary = EXCLUDED.summary,
+                     body = EXCLUDED.body,
+                     category = EXCLUDED.category,
+                     published_at = EXCLUDED.published_at""",
+                (slug, title, summary, body, category, ts, now_iso()),
+            )
+        else:
+            c.execute(
+                """INSERT INTO announcements
+                   (slug, title, summary, body, category, published_at, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT (slug) DO UPDATE SET
+                     title = excluded.title,
+                     summary = excluded.summary,
+                     body = excluded.body,
+                     category = excluded.category,
+                     published_at = excluded.published_at""",
+                (slug, title, summary, body, category, ts, now_iso()),
+            )
+    return True
 
 
 def committed_picks(limit: int = 200) -> list[dict]:

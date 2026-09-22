@@ -1906,6 +1906,69 @@ def me(email: str, authorization: str | None = Header(default=None)) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# Product updates — the newsletter surface
+# ---------------------------------------------------------------------------
+_UPDATES_CACHE: tuple[float, list] | None = None
+_UPDATES_TTL_SEC = 300
+
+
+@app.get("/announcements")
+def announcements(limit: int = 30) -> dict:
+    """Published product updates, newest first.
+
+    Public and cached for five minutes. Nothing here is per-user: an update is
+    the same text for everyone, and making it personal would turn a changelog
+    into a profile.
+    """
+    global _UPDATES_CACHE
+    now = time.time()
+    if _UPDATES_CACHE and now - _UPDATES_CACHE[0] < _UPDATES_TTL_SEC:
+        rows = _UPDATES_CACHE[1]
+    else:
+        from nigeria.db import list_announcements
+        rows = list_announcements(limit=max(1, min(limit, 50)))
+        _UPDATES_CACHE = (now, rows)
+    return {"count": len(rows), "updates": rows}
+
+
+class AnnouncementRequest(BaseModel):
+    slug: str = Field(..., min_length=3, max_length=80)
+    title: str = Field(..., min_length=3, max_length=140)
+    summary: str = Field(..., min_length=3, max_length=300)
+    body: str = Field(..., min_length=3, max_length=8000)
+    category: Literal["update", "feature", "fix", "coverage"] = "update"
+    published_at: str | None = None
+
+
+@app.post("/admin/announcements")
+def admin_publish_announcement(
+    req: AnnouncementRequest,
+    x_admin_token: str = Header(default=""),
+) -> dict:
+    """Publish or revise one update. Admin-gated, keyed on slug.
+
+    Writing goes through the admin token rather than a repo file so telling
+    users what changed does not require a deploy — the note would otherwise
+    always go out late, or not at all.
+    """
+    expected = os.getenv("ADMIN_TOKEN", "").strip()
+    if not expected:
+        raise HTTPException(500, detail="ADMIN_TOKEN not configured")
+    if x_admin_token != expected:
+        raise HTTPException(401, detail="invalid admin token")
+
+    from nigeria.db import upsert_announcement
+    upsert_announcement(
+        slug=req.slug.strip(), title=req.title.strip(),
+        summary=req.summary.strip(), body=req.body.strip(),
+        category=req.category, published_at=req.published_at,
+    )
+    global _UPDATES_CACHE
+    _UPDATES_CACHE = None
+    return {"ok": True, "slug": req.slug.strip()}
+
+
+# ---------------------------------------------------------------------------
 # Pricing — founding-member window
 # ---------------------------------------------------------------------------
 _PRICING_CACHE: tuple[float, dict] | None = None

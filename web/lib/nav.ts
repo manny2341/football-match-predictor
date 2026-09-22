@@ -46,6 +46,12 @@ export const ROUTES = {
                  desc: "Learn about BankerAI, our AI models and responsible-prediction principles." },
   settings:    { href: "/settings",     label: "Preferences",
                  desc: "Risk profile, favourite teams and league selection." },
+  // Content, not settings. /notifications is "how may we contact you";
+  // this is "what changed". They were nearly merged, which would have buried
+  // a changelog inside a preferences screen.
+  updates:     { href: "/updates",      label: "What's new", short: "Updates",
+                 desc: "New competitions, model changes and fixes — newest first.",
+                 badge: "NEW" as NavBadge },
   notifications: { href: "/notifications", label: "Notifications",
                    desc: "Receive match reminders, AI updates and account alerts.",
                    badge: "NEW" as NavBadge },
@@ -64,6 +70,7 @@ export const DESKTOP_PRIMARY: NavRoute[] = [
   ROUTES.picks, ROUTES.predict, ROUTES.accumulator, ROUTES.coach, ROUTES.tracker,
 ];
 export const DESKTOP_MORE: NavRoute[] = [
+  ROUTES.updates,
   ROUTES.pricing,
   ROUTES.injuries, ROUTES.trackRecord, ROUTES.leaderboard,
   ROUTES.about, ROUTES.handbook, ROUTES.settings,
@@ -89,7 +96,7 @@ export const MOBILE_PRIMARY: NavRoute[] = [
 export const MOBILE_MORE_SECTIONS: { title: string; items: NavRoute[] }[] = [
   { title: "Tools",    items: [ROUTES.coach, ROUTES.tracker, ROUTES.injuries] },
   { title: "Insights", items: [ROUTES.trackRecord, ROUTES.leaderboard] },
-  { title: "Account",  items: [ROUTES.pricing, ROUTES.notifications, ROUTES.settings, ROUTES.help, ROUTES.handbook, ROUTES.about] },
+  { title: "Account",  items: [ROUTES.updates, ROUTES.pricing, ROUTES.notifications, ROUTES.settings, ROUTES.help, ROUTES.handbook, ROUTES.about] },
 ];
 
 // Flat list preserved for anywhere that still consumes it.
@@ -106,9 +113,10 @@ export const MOBILE_MORE: NavRoute[] = MOBILE_MORE_SECTIONS.flatMap((s) => s.ite
 // League FLAGS elsewhere in the product stay as emoji deliberately: they come
 // from the API as data, and with club/competition logos blocked on licensing
 // grounds they're the only visual league identifier we have.
-import { Bell, Bot, BookOpen, ClipboardList, CreditCard, Info, MessageCircle, Settings, Stethoscope, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
+import { Bell, Bot, BookOpen, ClipboardList, CreditCard, Info, Megaphone, MessageCircle, Settings, Stethoscope, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
 
 export const MOBILE_MORE_ICON: Record<string, LucideIcon> = {
+  "/updates":       Megaphone,
   "/pricing":       CreditCard,
   "/coach":         Bot,
   "/tracker":       ClipboardList,
@@ -125,6 +133,7 @@ export const MOBILE_MORE_ICON: Record<string, LucideIcon> = {
 // Tile hue per menu item — matches the icon's semantic category so the sheet
 // scans visually before you read a label.
 export const MOBILE_MORE_TILE_HUE: Record<string, "violet" | "cyan" | "gold" | "green"> = {
+  "/updates":       "green",
   "/pricing":       "gold",
   "/coach":         "violet",
   "/tracker":       "violet",

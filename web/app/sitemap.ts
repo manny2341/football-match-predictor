@@ -20,6 +20,7 @@ const ROUTES: { path: string; priority: number; changeFreq: MetadataRoute.Sitema
   { path: "/about",        priority: 0.5, changeFreq: "monthly" },
   { path: "/help",         priority: 0.6, changeFreq: "monthly" },
   { path: "/predictions",  priority: 0.9, changeFreq: "daily"  },
+  { path: "/updates",      priority: 0.6, changeFreq: "weekly" },
   // /settings and /tracker are NOT here. They were, while robots.ts
   // disallowed both — a sitemap is a request to index, so submitting a URL
   // you also forbid earns "Submitted URL blocked by robots.txt" in Search
