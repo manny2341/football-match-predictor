@@ -199,6 +199,23 @@ def warm_pick_caches(reason: str, refresh_fixtures: bool = False) -> None:
             rows = rank_diverse_pool(mode="upcoming")
             print(f"[warm] pool ready in {time.time() - started:.1f}s "
                   f"({len(rows)} picks, trigger={reason})")
+
+            # Same revert problem as the fixtures, same place to undo it.
+            # top5-daily.json is committed, so every deploy resets it to
+            # whatever is in git — it was serving a window that had closed 48
+            # days earlier, and only a READER triggered a rebuild, which meant
+            # that reader still got the stale report. Rebuilding here means the
+            # revert is corrected before anyone asks. Staleness-gated by
+            # _maybe_rebuild_top5, so a fresh report costs nothing.
+            try:
+                import json as _json
+                from pathlib import Path as _Path
+                _p = (_Path(__file__).resolve().parents[1]
+                      / "club" / "data" / "top5-daily.json")
+                if _p.exists():
+                    _maybe_rebuild_top5(_json.loads(_p.read_text()))
+            except Exception as e:                  # noqa: BLE001 - never fatal
+                print(f"! [warm] top5 staleness check failed: {e}")
         except Exception as e:                      # noqa: BLE001 - never fatal
             print(f"! [warm] pool build failed (trigger={reason}): {e}")
         finally:
