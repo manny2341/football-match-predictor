@@ -139,14 +139,21 @@ export function Top5DailyPanel() {
         What the {d.top_n} highest-ranked picks each day actually returned, scored against
         real closing prices, over the {d.window_days} days to {d.to}. Models were trained
         only on matches before this window.
-        {/* The old copy said the non-qualifying days "fell in the off-season".
-            They mostly didn't: most had football but fewer than N picks, and
-            dropping them biases the sample toward busy matchdays. Say so. */}
+        {/* Two different denominators, and the copy used to conflate them.
+            The win rate and ROI cover EVERY pick on EVERY matchday, taking
+            however many that day offered — summarise() sets `picks` to the
+            full row count. Only the N-fold line needs a day with a complete
+            set, which is what `days` counts. The old wording said the short
+            days "are excluded" and that the sample "leans toward busy
+            matchdays"; both were false for the headline figures, and the
+            second was backwards. */}
         {d.match_days != null && d.match_days > d.by_confidence.days ? (
           <>
-            {" "}Of the {d.match_days} days with matches, {d.by_confidence.days} had a full{" "}
-            {d.top_n} to rank; the other {d.match_days - d.by_confidence.days} had fewer and
-            are excluded, so this leans toward busy matchdays.
+            {" "}Only {d.match_days} of those days had matches at all, and just{" "}
+            {d.by_confidence.days} offered a complete set of {d.top_n} to rank. The win
+            rate and ROI below cover every pick on all {d.match_days} matchdays, taking
+            however many each day produced; the {d.top_n}-fold line can only use the
+            complete {d.by_confidence.days === 1 ? "day" : "days"}.
           </>
         ) : (
           <>
@@ -217,10 +224,16 @@ export function Top5DailyPanel() {
 
       <p className="mt-4 rounded-xl border border-outline-subtle bg-surface-base/50 p-3 text-caption leading-relaxed text-ink-tertiary">
         <b className="text-ink-secondary">Read this carefully.</b> Both lines are{" "}
-        {d.by_confidence.picks} picks over {d.by_confidence.days} full days — far too few to
-        settle anything. The ROI margin of error spans roughly ±30 points, so neither
+        {d.by_confidence.picks} picks across {d.match_days ?? d.by_confidence.days}{" "}
+        {(d.match_days ?? d.by_confidence.days) === 1 ? "matchday" : "matchdays"} — far too
+        few to settle anything. The ROI margin of error spans roughly ±30 points, so neither
         result is proven, and the higher win rate is currently the one losing money.
         Ranking by value takes shorter odds less often and longer prices more often.
+        {d.by_confidence.days <= 2 && (
+          <> The {d.top_n}-fold line rests on{" "}
+          {d.by_confidence.days === 1 ? "a single day" : `${d.by_confidence.days} days`}, which
+          settles nothing at all.</>
+        )}
         {/* The paradox worth naming: a line can beat the market's implied rate
             and still lose, because what matters is the price the winners came
             at, not the average across all picks. */}
