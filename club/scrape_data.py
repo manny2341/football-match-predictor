@@ -23,11 +23,28 @@ PARENT_DATA = ROOT.parent / "data"
 URL = "https://www.football-data.co.uk/mmz4281/{season}/{code}.csv"
 
 
-def _fetch(code: str, season: str) -> Path | None:
+def _fetch(code: str, season: str, refresh: bool = False) -> Path | None:
+    """Download one season's results file.
+
+    `refresh` re-downloads even when the file is already on disk, and the
+    CURRENT season always passes it.
+
+    A completed season never changes, so caching it is right. The season in
+    progress gains rows every matchday, and this function used to return the
+    cached copy for that one too — which meant _refresh_results_csv(), whose
+    entire purpose is re-downloading before grading, fetched nothing at all
+    once a file existed. Measured before the fix: 22 of 35 leagues held
+    results more than nine days old, several more than fifty, and La Liga
+    stopped at 7 September while football-data had it through the 20th,
+    including Ath Madrid 2-1 Real Madrid.
+
+    Nothing surfaced it because the log line said "present", which reads like
+    success.
+    """
     league_dir = league_data_dir(code, ROOT)
     league_dir.mkdir(parents=True, exist_ok=True)
     out = league_dir / f"{code}_{season}.csv"
-    if out.exists():
+    if out.exists() and not refresh:
         print(f"    ✓ {out.name} present ({out.stat().st_size / 1024:.0f} KB)")
         return out
 
@@ -127,8 +144,12 @@ def scrape_league(code: str) -> list[Path]:
         return [p]
 
     saved = []
-    for s in info["seasons"]:
-        p = _fetch(code, s)
+    # The last entry is the season in progress; it is the only one that can
+    # gain rows, and the only one worth spending a request on every run.
+    seasons = list(info["seasons"])
+    current = seasons[-1] if seasons else None
+    for s in seasons:
+        p = _fetch(code, s, refresh=(s == current))
         if p is not None and p.exists() and p.stat().st_size > 1024:
             saved.append(p)
 

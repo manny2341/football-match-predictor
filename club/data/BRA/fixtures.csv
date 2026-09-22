@@ -1,22 +1,13 @@
-Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams,Provisional
-2026-09-12 00:00:00+00:00,Coritiba,Athletico-PR,True,,
-2026-09-12 19:00:00+00:00,Atletico-MG,Fluminense,True,,
-2026-09-12 19:00:00+00:00,Gremio,Vasco,True,,
-2026-09-12 20:00:00+00:00,Chapecoense-SC,Internacional,True,,
-2026-09-12 21:30:00+00:00,Palmeiras,Sao Paulo,True,,
-2026-09-12 23:30:00+00:00,Botafogo RJ,Bragantino,True,,
-2026-09-13 00:00:00+00:00,Santos,Cruzeiro,True,,
-2026-09-13 19:00:00+00:00,Mirassol,Vitoria,True,,
-2026-09-13 20:30:00+00:00,Flamengo RJ,Corinthians,True,,
-2026-09-14 23:00:00+00:00,Bahia,Remo,True,,
-2026-09-16 22:30:00+00:00,Botafogo RJ,Gremio,True,,
-2026-09-19 19:00:00+00:00,Atletico-MG,Chapecoense-SC,True,,
-2026-09-19 20:00:00+00:00,Mirassol,Botafogo RJ,True,,
-2026-09-19 21:30:00+00:00,Remo,Santos,True,,
-2026-09-19 23:30:00+00:00,Vasco,Coritiba,True,,
-2026-09-20 00:00:00+00:00,Sao Paulo,Internacional,True,,
-2026-09-20 14:00:00+00:00,Gremio,Palmeiras,True,,
-2026-09-20 19:00:00+00:00,Corinthians,Fluminense,True,,
-2026-09-20 19:00:00+00:00,Vitoria,Cruzeiro,True,,
-2026-09-20 21:30:00+00:00,Flamengo RJ,Bragantino,True,,
-2026-09-20 22:30:00+00:00,Athletico-PR,Bahia,True,,
+Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams,Provisional,B365H,B365D,B365A,PSH,PSD,PSA,AvgH,AvgD,AvgA,MaxH,MaxD,MaxA
+2026-09-20 00:00:00+00:00,Vitoria,Cruzeiro,,,,2.82,3.2,2.5,,,,2.79,3.25,2.44,2.9,3.4,2.5
+2026-09-20 00:00:00+00:00,Corinthians,Fluminense,,,,2.1,3.1,3.75,,,,2.12,3.1,3.54,2.2,3.2,3.75
+2026-09-20 00:00:00+00:00,Gremio,Palmeiras,,,,4.2,3.6,1.81,,,,3.98,3.57,1.83,4.2,3.7,1.88
+2026-09-20 00:00:00+00:00,Sao Paulo,Internacional,,,,1.81,3.5,4.33,,,,1.85,3.44,4.1,1.91,3.6,4.33
+2026-09-20 00:00:00+00:00,Vasco,Coritiba,,,,1.51,3.9,7.0,,,,1.53,4.0,5.84,1.58,4.2,7.0
+2026-09-20 00:00:00+00:00,Athletico-PR,Bahia,,,,2.15,3.3,3.4,,,,2.09,3.4,3.26,2.15,3.5,3.4
+2026-09-20 00:00:00+00:00,Flamengo RJ,Bragantino,,,,1.33,5.0,8.5,,,,1.35,4.88,7.85,1.4,5.0,9.1
+2026-09-20 14:00:00+00:00,Gremio,Palmeiras,True,,,,,,,,,,,,,,
+2026-09-20 19:00:00+00:00,Vitoria,Cruzeiro,True,,,,,,,,,,,,,,
+2026-09-20 19:00:00+00:00,Corinthians,Fluminense,True,,,,,,,,,,,,,,
+2026-09-20 21:30:00+00:00,Flamengo RJ,Bragantino,True,,,,,,,,,,,,,,
+2026-09-20 22:30:00+00:00,Athletico-PR,Bahia,True,,,,,,,,,,,,,,

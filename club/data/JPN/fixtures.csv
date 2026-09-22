@@ -1,21 +1,5 @@
-Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams,Provisional
-2026-09-11 10:00:00+00:00,Kyoto,Kashiwa Reysol,True,,
-2026-09-11 10:00:00+00:00,Vissel Kobe,Kashima Antlers,True,,
-2026-09-12 09:00:00+00:00,Mito Hollyhock,Kawasaki Frontale,False,Mito Hollyhock,
-2026-09-12 09:30:00+00:00,Shimizu S-Pulse,Avispa Fukuoka,True,,
-2026-09-12 10:00:00+00:00,Gamba Osaka,FC Tokyo,True,,
-2026-09-12 10:00:00+00:00,Machida,Yokohama F. Marinos,True,,
-2026-09-12 10:00:00+00:00,Sanfrecce Hiroshima,Cerezo Osaka,True,,
-2026-09-12 10:00:00+00:00,V-Varen Nagasaki,Nagoya Grampus,True,,
-2026-09-13 09:00:00+00:00,Tokyo Verdy 1969,JEF United Ichihara-Chiba,False,Tokyo Verdy 1969; JEF United Ichihara-Chiba,
-2026-09-13 09:30:00+00:00,Urawa Reds,Okayama,True,,
-2026-09-19 09:00:00+00:00,Avispa Fukuoka,Sanfrecce Hiroshima,True,,
-2026-09-19 09:00:00+00:00,Kawasaki Frontale,Kashima Antlers,True,,
-2026-09-19 09:30:00+00:00,Shimizu S-Pulse,JEF United Ichihara-Chiba,False,JEF United Ichihara-Chiba,
-2026-09-19 09:30:00+00:00,Urawa Reds,Tokyo Verdy 1969,False,Tokyo Verdy 1969,
-2026-09-19 09:30:00+00:00,V-Varen Nagasaki,Cerezo Osaka,True,,
-2026-09-19 10:00:00+00:00,Okayama,Kyoto,True,,
-2026-09-19 10:00:00+00:00,FC Tokyo,Nagoya Grampus,True,,
-2026-09-19 10:30:00+00:00,Yokohama F. Marinos,Mito Hollyhock,False,Mito Hollyhock,
-2026-09-20 08:00:00+00:00,Gamba Osaka,Vissel Kobe,True,,
-2026-09-20 08:00:00+00:00,Machida,Kashiwa Reysol,True,,
+Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams,Provisional,B365H,B365D,B365A,PSH,PSD,PSA,AvgH,AvgD,AvgA,MaxH,MaxD,MaxA
+2026-09-20 00:00:00+00:00,Gamba Osaka,Vissel Kobe,,,,3.5,3.2,2.15,,,,3.18,3.25,2.15,3.5,3.4,2.25
+2026-09-20 00:00:00+00:00,Machida,Kashiwa Reysol,,,,2.5,3.25,2.65,,,,2.5,3.28,2.6,2.6,3.4,2.66
+2026-09-20 08:00:00+00:00,Gamba Osaka,Vissel Kobe,True,,,,,,,,,,,,,,
+2026-09-20 08:00:00+00:00,Machida,Kashiwa Reysol,True,,,,,,,,,,,,,,

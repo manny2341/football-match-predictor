@@ -1,13 +1,9 @@
-Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams,Provisional
-2026-09-11 17:00:00+00:00,FC Copenhagen,Horsens,True,,
-2026-09-13 12:00:00+00:00,Lyngby,Sonderjyske,True,,
-2026-09-13 12:00:00+00:00,Silkeborg,Viborg,True,,
-2026-09-13 14:00:00+00:00,Randers FC,Odense,True,,
-2026-09-13 16:00:00+00:00,Nordsjaelland,Aarhus,True,,
-2026-09-14 17:00:00+00:00,Midtjylland,Brondby,True,,
-2026-09-18 17:00:00+00:00,Lyngby,Silkeborg,True,,
-2026-09-19 16:00:00+00:00,Odense,Midtjylland,True,,
-2026-09-20 12:00:00+00:00,Brondby,FC Copenhagen,True,,
-2026-09-20 12:00:00+00:00,Sonderjyske,Randers FC,True,,
-2026-09-20 14:00:00+00:00,Horsens,Aarhus,True,,
-2026-09-20 16:00:00+00:00,Viborg,Nordsjaelland,True,,
+Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams,Provisional,B365H,B365D,B365A,PSH,PSD,PSA,AvgH,AvgD,AvgA,MaxH,MaxD,MaxA
+2026-09-20 00:00:00+00:00,Sonderjyske,Randers FC,,,,2.7,3.5,2.4,,,,2.68,3.48,2.34,2.85,3.6,2.4
+2026-09-20 00:00:00+00:00,Brondby,FC Copenhagen,,,,3.3,3.5,2.05,,,,3.06,3.53,2.08,3.3,3.75,2.15
+2026-09-20 00:00:00+00:00,Viborg,Nordsjaelland,,,,2.7,3.8,2.2,,,,2.73,3.65,2.23,2.8,3.8,2.3
+2026-09-20 00:00:00+00:00,Horsens,Aarhus,,,,3.75,3.7,1.86,,,,3.68,3.58,1.86,3.8,3.7,1.91
+2026-09-20 12:00:00+00:00,Sonderjyske,Randers FC,True,,,,,,,,,,,,,,
+2026-09-20 12:00:00+00:00,Brondby,FC Copenhagen,True,,,,,,,,,,,,,,
+2026-09-20 14:00:00+00:00,Horsens,Aarhus,True,,,,,,,,,,,,,,
+2026-09-20 16:00:00+00:00,Viborg,Nordsjaelland,True,,,,,,,,,,,,,,

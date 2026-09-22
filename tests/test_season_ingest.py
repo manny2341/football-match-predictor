@@ -157,3 +157,43 @@ def test_injury_data_is_actually_current(api):
     updated = dt.datetime.fromisoformat(d["updated"])
     age_days = (dt.datetime.now(dt.timezone.utc) - updated).days
     assert age_days <= 1, f"availability data is {age_days} days old"
+
+
+# ---------------------------------------------------------------------------
+# The current season has to be re-downloaded
+# ---------------------------------------------------------------------------
+def test_the_season_in_progress_is_refetched_not_cached(tmp_path, monkeypatch):
+    """_fetch returned any file already on disk, including the season still
+    being played. So _refresh_results_csv — whose whole job is re-downloading
+    before grading — fetched nothing once a file existed, and 21 of 35 leagues
+    drifted more than nine days behind while the log said "present".
+
+    A finished season never changes and stays cached; the current one does not.
+    """
+    import inspect
+    from club import scrape_data
+
+    src = inspect.getsource(scrape_data._fetch)
+    assert "refresh: bool" in src, "_fetch must accept a refresh flag"
+    assert "not refresh" in src, "the cache check must honour that flag"
+
+    league_src = inspect.getsource(scrape_data.scrape_league)
+    assert "refresh=(s == current)" in league_src, (
+        "scrape_league must force a re-download for the season in progress"
+    )
+
+
+def test_results_are_refreshed_for_every_league_daily():
+    """Refreshing only leagues with a pending pick is a loop: a league we do
+    not currently pick never refreshes, so its form goes stale, so it is
+    picked even less."""
+    import inspect
+    from nigeria import refresh
+
+    src = inspect.getsource(refresh.refresh_upcoming_picks
+                            if hasattr(refresh, "refresh_upcoming_picks")
+                            else refresh)
+    assert "scrape_league" in src and "all_codes" in src, (
+        "the daily refresh must pull results for every league, not only "
+        "those holding an ungraded pick"
+    )

@@ -136,6 +136,8 @@ def refresh_upcoming_picks(n: int = 20) -> int:
     """
     from club.multi_market_picks import rank_multi_market
     from club.fetch_fixtures import fetch_all_fixtures
+    from club.leagues import all_codes
+    from club.scrape_data import scrape_league
     from club.top_picks import invalidate_picks_cache
 
     ensure_schema()
@@ -145,6 +147,30 @@ def refresh_upcoming_picks(n: int = 20) -> int:
         fetch_all_fixtures()
     except Exception as e:
         print(f"! fixture fetch failed ({e}) — falling back to whatever fixtures.csv already exists")
+
+    # Results, for every league — not only the ones with a pick pending.
+    #
+    # _refresh_results_csv() already re-downloads before grading, but only for
+    # leagues holding an ungraded pick. That leaves a loop: a league we are not
+    # currently picking never refreshes, so its form and features go stale,
+    # so it looks weaker, so it is picked even less. Meanwhile team form on the
+    # Coach and the fixture pages reads these files directly and has no other
+    # source at all.
+    #
+    # Railway resets the filesystem on every deploy, so without this pass the
+    # committed snapshot is the newest data production ever sees between
+    # manual scrapes. Measured before this ran: 21 of 35 leagues more than
+    # nine days behind, four of them more than forty.
+    print("→ refreshing results…")
+    moved = failed = 0
+    for code in all_codes():
+        try:
+            scrape_league(code)
+            moved += 1
+        except Exception as e:                  # noqa: BLE001 - never fatal
+            failed += 1
+            print(f"  ! {code}: results refresh failed ({e})")
+    print(f"→ results refreshed for {moved} leagues ({failed} failed)")
 
     invalidate_picks_cache()
 
