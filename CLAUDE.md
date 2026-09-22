@@ -363,6 +363,24 @@ lays out thousands of unread rows and loses their position. Reset to page 1
 whenever the filtered set changes, or someone on page 40 who narrows a filter
 lands on a page that no longer exists and reads the empty table as "no picks".
 
+### Counting competitions
+
+`/leagues` returns 38 rows: **35 domestic leagues and 3 UEFA competitions**, with
+the international codes joining as they grade. "League" is not a safe noun for
+that total.
+
+- A **league** figure uses `domesticLeagueCount()` from `lib/api.ts`, which
+  excludes the UEFA codes. This is the number in marketing copy and metadata: 35.
+- A **total over everything in the record** — a filter list, a coverage count —
+  is called **competitions**, never leagues.
+- `SUPPORTED_LEAGUES` (35) is the static marketing constant and must agree with
+  `domesticLeagueCount()`.
+
+This shipped three times: the homepage said 38, the picks page 33 and the track
+record 38, each correct about something and none agreeing.
+`tests/test_league_counting.py` fails the build if a raw count is labelled
+"leagues" again, and the guard was verified by re-introducing the bug.
+
 ### Security invariants
 
 - **Entitlement comes from a verified token.** `caller_identity()` returns a tier only for a

@@ -382,13 +382,19 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
           Filter
         </div>
         <Select
-          label="League"
+          label="Competition"
           value={leagueFilter}
           onChange={setLeagueFilter}
           size="sm"
           className="min-w-[13rem]"
           options={[
-            { value: "all", label: `All leagues (${leagueOptions.length})` },
+            // "Competitions", not "leagues". This list is every code that can
+            // appear in the record, and three of them are the UEFA
+            // competitions — with the international codes joining them as soon
+            // as those grade. Calling the total "38 leagues" contradicted the
+            // homepage, which counts 35, and would have drifted further every
+            // time a competition was added.
+            { value: "all", label: `All competitions (${leagueOptions.length})` },
             // Leagues with a scored history first; the rest are listed but
             // marked, so a reader choosing one is not surprised by an empty
             // table. The old <optgroup> said the same thing and was invisible
@@ -780,7 +786,7 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
             </li>
             <li className="flex gap-2">
               <span aria-hidden="true" className="text-ds-accent">&bull;</span>
-              <span>Different leagues publish at different times, so some settle days before others.</span>
+              <span>Different competitions publish at different times, so some settle days before others.</span>
             </li>
             <li className="flex gap-2">
               <span aria-hidden="true" className="text-ds-accent">&bull;</span>
