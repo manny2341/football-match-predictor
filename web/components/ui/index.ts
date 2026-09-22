@@ -6,6 +6,7 @@
  * will look subtly wrong within a month — see CLAUDE.md §"Controls".
  */
 export { Select, FilterChips, type SelectOption } from "./Select";
+export { ScrollChips, type ScrollChipOption } from "./ScrollChips";
 export { Calendar, toISODate, type ISODate } from "./Calendar";
 export { DatePicker, TimePicker } from "./DatePicker";
 export { Pagination, pageWindow } from "./Pagination";
