@@ -128,6 +128,28 @@ python3 -m nigeria.fpl_fetch             # injury/availability snapshot
 **`| head` lies about exit status.** `npx tsc --noEmit | head -5; echo $?` reports *head's*
 status, not the compiler's. Redirect to a file and check `$?`, or the gate is theatre.
 
+### Retraining — the order is not optional
+
+```bash
+python3 -m club.scrape_data        # 1. results   (current season is re-downloaded)
+python3 -m club.cross_league_priors  # 2. priors  -> club/data/global_team_elos.json
+python3 -m club.build_features     # 3. features  (READS the priors from step 2)
+python3 -m club.train              # 4. models
+```
+
+**Step 3 reads step 2's output.** Roughly 30–36 teams per league are cold-start
+and inherit their rating from `global_team_elos.json` rather than from their own
+match history — about 1,300 inheritances across the 35 leagues. Build features
+before rebuilding the priors and every one of those teams is trained on a
+stale rating, silently: nothing errors, the artefacts all look fresh, and the
+predictions are simply wrong. This was done in the wrong order on 2026-09-22
+and the whole pass had to be discarded and redone.
+
+Before retraining, confirm the six pinned ML versions still match
+(`numpy`, `pandas`, `scipy`, `scikit-learn`, `xgboost`, `joblib`) — artefacts
+must deserialise identically. Snapshot a handful of predictions first and diff
+them after, so the change is observed rather than assumed.
+
 ---
 
 ## 4. Tech Stack

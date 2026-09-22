@@ -1,9 +1,12 @@
-# ⚽ Premier League Match Outcome Predictor
+# ⚽ BankerAI Football Prediction Platform
 
-End-to-end ML system that predicts **Home Win / Draw / Away Win** probabilities
-for any EPL fixture using **10 seasons of real match data** (3,776 matches,
-2014–2024). XGBoost classifier with Elo + rolling-form features, served via
-FastAPI and a Streamlit dashboard.
+Multi-league football prediction platform that serves **Home Win / Draw / Away
+Win** probabilities, extended markets, published picks, subscriptions, and
+track-record data through a FastAPI backend and web/mobile clients.
+
+The original EPL-only training demo remains in `src/`, `api.py`, and `app.py`.
+The supported production application is the multi-league stack under `api/`,
+`club/`, `web/`, and `mobile/`.
 
 ---
 
@@ -26,21 +29,18 @@ expected, given they have insider info and decades of pricing refinement. We're
 
 ---
 
-## Architecture
+## Current Architecture
 
 ```
-Real EPL CSVs ─► build_features.py ─► processed.parquet
-                                            │
-                                            ▼
-                                     train.py
-                                  (LR / XGBoost / Calibrated)
-                                            │
-                                            ▼
-                                     models/model.joblib
-                                       │            │
-                                       ▼            ▼
-                                  api.py        app.py
-                                 (FastAPI)    (Streamlit)
+football-data / ESPN / FPL ─► club/ ingest + feature pipelines
+             │
+             ▼
+           club/ models + Elo
+             │
+       ┌────────────────────┴────────────────────┐
+       ▼                                         ▼
+     api.main:app                              web/ and mobile/
+     FastAPI on Railway                         client applications
 ```
 
 ## Project structure
@@ -52,8 +52,13 @@ football-match-predictor/
 │   └── train.py             # Train LR + XGBoost, evaluate, save best
 ├── data/                    # Raw CSVs from football-data.co.uk (10 seasons)
 ├── models/                  # model.joblib + metrics.json
-├── api.py                   # FastAPI backend
-├── app.py                   # Streamlit frontend
+├── api/main.py              # Supported FastAPI backend
+├── club/                    # Multi-league features, models, fixtures, picks
+├── web/                     # Next.js web client
+├── mobile/                  # Expo mobile client
+├── nigeria/                 # Accounts, payments, analytics, persistence
+├── api.py                   # Legacy EPL-only demo entrypoint
+├── app.py                   # Legacy Streamlit frontend
 ├── requirements.txt
 └── README.md
 ```
@@ -78,7 +83,7 @@ streamlit run app.py
 # → http://localhost:8501
 
 # 3b. Or run the FastAPI service
-uvicorn api:app --reload
+uvicorn api.main:app --reload --port 8080
 # → http://localhost:8000/docs
 ```
 
