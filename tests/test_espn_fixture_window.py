@@ -18,6 +18,7 @@ reporting success while whole leagues had no fixtures at all.
 Neither test hits the network.
 """
 import re
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -159,3 +160,39 @@ def test_internationals_are_listed_and_openable():
         assert code in INTL_COMPS
         assert INTL_COMPS[code].get("name")
         assert INTL_COMPS[code].get("flag")
+
+
+def test_every_listed_competition_is_predictable():
+    """A competition you can browse to must be one you can predict on.
+
+    /leagues listed the internationals and /fixtures opened them while
+    /predict still rejected the codes, so the flow ended in
+    "Unknown league 'NATIONS'" — a dead end reached by following the UI.
+    Guards the three surfaces against drifting apart again.
+    """
+    from club.cross_league import UEFA_COMPS
+    from club.international import INTL_COMPS, PUBLISHABLE
+
+    main = open(
+        Path(__file__).resolve().parent.parent / "api" / "main.py",
+        encoding="utf-8",
+    ).read()
+    guard = main[main.index('@app.post("/predict")'):]
+    # Cut at the raise statement, not at the phrase "Unknown league" — that
+    # phrase also appears in the explanatory comment above the check, which
+    # truncated the slice before the code it was meant to inspect.
+    guard = guard[: guard.index('raise HTTPException(400, f"Unknown league')]
+    assert "is_cross_league" in guard
+    assert "is_international" in guard, \
+        "/predict rejects the international codes that /leagues advertises"
+    # The publish rule must hold here too, not just on the listing.
+    assert "PUBLISHABLE" in guard, \
+        "/predict must not price a competition it refuses to publish"
+    assert PUBLISHABLE and UEFA_COMPS and INTL_COMPS
+
+
+def test_friendlies_are_not_predictable():
+    """The friendly rule has to hold on every surface, not just the list."""
+    from club.international import INTL_COMPS, PUBLISHABLE
+
+    assert "FRIENDLY" in INTL_COMPS and "FRIENDLY" not in PUBLISHABLE

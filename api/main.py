@@ -725,8 +725,17 @@ def _anon_key(request: Request) -> str:
 def predict(request: Request, req: PredictRequest,
             authorization: str | None = Header(default=None)) -> dict:
     from club.cross_league import UEFA_COMPS
+    from club.international import INTL_COMPS, PUBLISHABLE as INTL_PUBLISHABLE
     is_cross_league = req.league in UEFA_COMPS
-    if req.league not in LEAGUES and not is_cross_league:
+    # Internationals are listed by /leagues and opened by /fixtures, so they
+    # must also be predictable: without this, a user could browse to the
+    # Nations League, pick a tie and be told "Unknown league 'NATIONS'".
+    # Friendlies are not published anywhere, so they are not predictable here
+    # either — the publish rule has to hold on every surface or it is not a
+    # rule, it is a filter on one page.
+    is_international = req.league in INTL_COMPS and req.league in INTL_PUBLISHABLE
+    if (req.league not in LEAGUES and not is_cross_league
+            and not is_international):
         raise HTTPException(400, f"Unknown league '{req.league}'")
     if req.home == req.away:
         raise HTTPException(400, "Pick two different teams.")
@@ -827,7 +836,26 @@ def predict(request: Request, req: PredictRequest,
     # those come back at 0.0 and the UI's minimum-probability filter drops
     # them rather than showing invented numbers.
     try:
-        if is_cross_league:
+        if is_international:
+            from club.international import predict_international
+            r = predict_international(req.home, req.away)
+            if r is None:
+                # predict_international refuses across confederations: the
+                # sub-pools are only weakly connected (4.3% cross-links, all
+                # friendlies), so a Morocco-vs-Spain number would be an
+                # artefact of the pool, not a comparison. Refusing is the
+                # honest answer.
+                raise HTTPException(404, (
+                    f"No comparable rating for {req.home} v {req.away}. "
+                    "National teams are only compared within a confederation, "
+                    "and each side needs at least 8 matches behind it."
+                ))
+            mls = r.get("most_likely_score") or {}
+            r = {**r,
+                 "home": req.home, "away": req.away,
+                 "most_likely_score": (mls.get("h", 1), mls.get("a", 1)),
+                 "elo_only": True}
+        elif is_cross_league:
             from club.cross_league import predict_cross_league
             r = predict_cross_league(req.home, req.away)
             if r is None:
