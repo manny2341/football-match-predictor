@@ -240,6 +240,44 @@ def root() -> dict:
     return {"ok": True, "brand": BRAND_NAME, "leagues": len(LEAGUES)}
 
 
+# Internationals are fetched once and shared by /leagues and /fixtures.
+#
+# fetch_international_fixtures() calls ESPN once per competition, and /leagues
+# is hit on nearly every page load — without this, listing the competitions
+# would fire seven upstream requests per visitor. The window is deliberately
+# wide: international football runs in bursts a month or more apart, so a
+# competition between windows must read "no fixtures", not disappear.
+_INTL_FIXTURE_TTL_SEC = 15 * 60
+_INTL_FIXTURE_HORIZON_DAYS = 90
+_INTL_FIXTURES_CACHE: tuple[float, dict[str, list[dict]]] | None = None
+
+
+def _international_fixtures_by_code(force: bool = False) -> dict[str, list[dict]]:
+    """Publishable international fixtures, grouped by competition code.
+
+    Never raises: a dead upstream must make the competitions read as empty,
+    not take /leagues down with it.
+    """
+    global _INTL_FIXTURES_CACHE
+    now = time.time()
+    if (not force and _INTL_FIXTURES_CACHE
+            and now - _INTL_FIXTURES_CACHE[0] < _INTL_FIXTURE_TTL_SEC):
+        return _INTL_FIXTURES_CACHE[1]
+    grouped: dict[str, list[dict]] = {}
+    try:
+        from club.international import fetch_international_fixtures
+        for f in fetch_international_fixtures(
+                days_ahead=_INTL_FIXTURE_HORIZON_DAYS, publishable_only=True):
+            grouped.setdefault(f["code"], []).append(f)
+    except Exception as e:                          # noqa: BLE001 - never fatal
+        print(f"! [international] fixture fetch failed: {e}")
+        if _INTL_FIXTURES_CACHE:
+            return _INTL_FIXTURES_CACHE[1]
+        return {}
+    _INTL_FIXTURES_CACHE = (now, grouped)
+    return grouped
+
+
 @app.get("/leagues")
 def leagues() -> list[dict]:
     """Every league, each flagged with whether it currently has a schedule.
@@ -304,6 +342,24 @@ def leagues() -> list[dict]:
             has = False
         out.append({"code": code, "name": comp["name"], "country": "Europe",
                     "flag": comp["flag"], "has_fixtures": has, "elo_only": True})
+
+    # International competitions, listed last.
+    #
+    # These were priced, ranked and published in the picks pool but were not
+    # in this list at all, so there was no way to BROWSE to them: a user only
+    # ever saw an international if one happened to rank into the top picks.
+    # Same shape as the European block — no per-competition model, so
+    # elo_only, and the friendly rule is enforced upstream by
+    # publishable_only, which is why FRIENDLY never appears here.
+    from club.international import INTL_COMPS, PUBLISHABLE
+    grouped = _international_fixtures_by_code()
+    for code in INTL_COMPS:
+        if code not in PUBLISHABLE:
+            continue
+        comp = INTL_COMPS[code]
+        out.append({"code": code, "name": comp["name"],
+                    "country": "International", "flag": comp["flag"],
+                    "has_fixtures": bool(grouped.get(code)), "elo_only": True})
     return out
 
 
@@ -362,6 +418,41 @@ def fixtures(request: Request, league: str, team: str | None = None,
                 "unpriced_teams": [], "provisional_teams": [],
                 # ESPN's own names, for display — the values above are the
                 # canonical registry names the model and grader use.
+                "home_display": f.get("home_display", f["home"]),
+                "away_display": f.get("away_display", f["away"]),
+            } for f in fx],
+        }
+
+    # International competitions. Listed by /leagues, so they must open.
+    #
+    # There is no fixtures.csv for these — they are fetched live, like the
+    # European competitions above — so falling through to the file read would
+    # 404 a competition the league list had just advertised.
+    from club.international import INTL_COMPS, PUBLISHABLE
+    if code in INTL_COMPS:
+        from datetime import datetime as _dt, timezone as _tz
+        if code not in PUBLISHABLE:
+            # Friendlies inform the ratings but are never published, and that
+            # must not read as "no matches on" — it is a deliberate omission.
+            raise HTTPException(
+                404, detail=f"{code} is not published")
+        fx = list(_international_fixtures_by_code().get(code, []))
+        if team:
+            fx = [f for f in fx if team in (f["home"], f["away"])]
+        horizon = _dt.now(_tz.utc) + timedelta(days=max(1, min(days, 120)))
+        fx = [f for f in fx if f["date"] <= horizon]
+        fx = sorted(fx, key=lambda f: f["date"])[:limit]
+        return {
+            "league": code,
+            "updated": _dt.now(_tz.utc).isoformat(timespec="seconds"),
+            "count": len(fx),
+            "fixtures": [{
+                "date": f["date"].isoformat(),
+                "home": f["home"], "away": f["away"],
+                # fetch_international_fixtures only returns ties both sides of
+                # which are priceable, so everything here is predictable.
+                "predictable": True,
+                "unpriced_teams": [], "provisional_teams": [],
                 "home_display": f.get("home_display", f["home"]),
                 "away_display": f.get("away_display", f["away"]),
             } for f in fx],

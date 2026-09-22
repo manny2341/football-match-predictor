@@ -73,3 +73,55 @@ def test_uefa_codes_are_declared_once():
         if re.search(r'new Set\(\s*\[\s*"UCL"', text):
             hits.append(str(path.relative_to(WEB)))
     assert len(hits) <= 1, f"UEFA competition list declared in several places: {hits}"
+
+
+def test_domestic_count_excludes_by_flag_not_by_code_list():
+    """The fourth instance, caught before shipping.
+
+    domesticLeagueCount() filtered against a hardcoded set of UEFA codes.
+    That set had to be edited by hand every time a non-league competition
+    was added to /leagues, and it was not: adding the six international
+    competitions (World Cup qualifying x3, Nations League, AFCON, AFCON
+    qualifying) took the homepage's "N leagues" from 35 to 41 without a
+    single line of that copy changing.
+
+    The count now filters on `elo_only`, which the API already sets for
+    exactly the rows that have no per-league model — so a competition added
+    later is excluded automatically rather than waiting to be noticed.
+    """
+    src = (WEB / "lib" / "api.ts").read_text(encoding="utf-8")
+    body = src[src.index("export function domesticLeagueCount"):]
+    body = body[: body.index("\n}")]
+    # Look at the FILTER, not the whole function: the parameter type also
+    # mentions elo_only, so scanning the body as a whole passes even when the
+    # filter still uses the hardcoded code list. That is exactly how the first
+    # version of this test passed against the bug it was written to catch.
+    predicate = body[body.index("rows.filter"):]
+    assert "elo_only" in predicate, (
+        "domesticLeagueCount must exclude non-league competitions by flag; "
+        "a hardcoded code list silently miscounts every competition added later"
+    )
+
+
+def test_every_non_league_competition_is_flagged_elo_only():
+    """The flag the count depends on must actually be set.
+
+    UEFA and international competitions have no per-league model, so the
+    API marks them elo_only. If a future competition is appended to
+    /leagues without that flag it would be counted as a domestic league,
+    which is the bug this whole file exists for.
+    """
+    import re as _re
+
+    main = (Path(__file__).resolve().parent.parent / "api" / "main.py").read_text(
+        encoding="utf-8"
+    )
+    leagues_src = main[main.index('@app.get("/leagues")'):]
+    leagues_src = leagues_src[: leagues_src.index("@app.get(", 10)]
+    appends = _re.findall(r"out\.append\(\{(.+?)\}\)", leagues_src, _re.S)
+    assert len(appends) >= 2, "expected the UEFA and international append blocks"
+    for block in appends:
+        assert "elo_only" in block, (
+            "a competition is appended to /leagues without elo_only; "
+            f"block: {block[:120]}"
+        )

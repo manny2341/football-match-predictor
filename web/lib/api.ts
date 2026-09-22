@@ -372,14 +372,27 @@ export const UEFA_COMPETITIONS = new Set(["UCL", "UEL", "UECL", "UCLQ", "UELQ"])
 /**
  * Domestic leagues only, for anywhere that says "N leagues".
  *
- * /leagues returns 38 rows, three of which are the Champions League, Europa
- * League and Conference League. Those are knockout/league-phase competitions,
- * not leagues, and counting them made the homepage claim 38 while every other
- * surface — metadata, the flyer, /pricing — said 35. Same word, three
- * different definitions, so the numbers could never agree.
+ * /leagues returns domestic leagues plus competitions that are not leagues:
+ * the Champions League, Europa League and Conference League, and the
+ * international competitions (World Cup qualifying, the Nations League,
+ * AFCON and AFCON qualifying). Counting those made the homepage claim 38
+ * while every other surface — metadata, the flyer, /pricing — said 35. Same
+ * word, several definitions, so the numbers could never agree.
+ *
+ * Filters on `elo_only`, not on a list of codes. The code list had to be
+ * edited every time a competition was added, and was not: adding the six
+ * international competitions would have made this read 41. `elo_only` is
+ * already set by the API for exactly the rows that have no per-league model,
+ * which is the same set, so a new competition is excluded automatically.
+ * The code set remains as the fallback for any caller that passes rows
+ * without the flag.
  */
-export function domesticLeagueCount(rows: { code: string }[]): number {
-  return rows.filter((l) => !UEFA_COMPETITIONS.has(l.code)).length;
+export function domesticLeagueCount(
+  rows: { code: string; elo_only?: boolean }[],
+): number {
+  return rows.filter(
+    (l) => (l.elo_only === undefined ? !UEFA_COMPETITIONS.has(l.code) : !l.elo_only),
+  ).length;
 }
 
 export class ApiUnreachableError extends Error {

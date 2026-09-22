@@ -118,3 +118,44 @@ def test_uefa_default_survives_an_international_break():
         f"UEFA fixture window is {default}d — the next tie was 21 days out "
         f"during the 2026-09 break, so every European pick vanished"
     )
+
+
+def test_international_fetch_walks_every_month():
+    """The international fetch must not query only its two end months.
+
+    It did: `for month in {now.strftime("%Y%m"), end.strftime("%Y%m")}`.
+    At days_ahead=90 that asked ESPN for September and December and never
+    for October or November, so a WIDER window returned FEWER fixtures —
+    150 at 21 days against 96 at 90, ending 29 Sep instead of 6 Oct.
+    International football runs in windows a month or more apart, so the
+    skipped months are exactly where the fixtures are.
+    """
+    import re
+
+    from club import international as intl
+
+    src = open(intl.__file__, encoding="utf-8").read()
+    assert not re.search(
+        r"for month in \{\s*now\.strftime", src
+    ), "international fetch is querying only its end months again"
+    assert "while cursor <= end:" in src, \
+        "international fetch must walk every month in the window"
+
+
+def test_internationals_are_listed_and_openable():
+    """Priced competitions must be BROWSABLE, not only rankable.
+
+    Internationals were predicted, ranked and published into the picks
+    pool while being absent from /leagues entirely, so a user could only
+    ever see one if it happened to rank into the top picks. Friendlies stay
+    out of both, by the publish rule.
+    """
+    from club.international import INTL_COMPS, PUBLISHABLE
+
+    assert "FRIENDLY" in INTL_COMPS
+    assert "FRIENDLY" not in PUBLISHABLE
+    assert PUBLISHABLE, "no international competition is publishable"
+    for code in PUBLISHABLE:
+        assert code in INTL_COMPS
+        assert INTL_COMPS[code].get("name")
+        assert INTL_COMPS[code].get("flag")

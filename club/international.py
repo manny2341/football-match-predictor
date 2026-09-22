@@ -507,10 +507,25 @@ def fetch_international_fixtures(days_ahead: int = 21,
     end = now + timedelta(days=max(1, days_ahead))
     codes = [c for c in INTL_COMPS if (c in PUBLISHABLE or not publishable_only)]
 
+    # EVERY calendar month the window touches, not just its two ends.
+    #
+    # This was {now, end}, which silently skipped the middle: at days_ahead=90
+    # it queried September and December and never asked for October or
+    # November, so a WIDER window returned FEWER fixtures — 150 at 21 days
+    # against 96 at 90, ending 29 Sep instead of 6 Oct. International football
+    # runs in windows a month or more apart, so the skipped months are exactly
+    # where the fixtures are.
+    months: list[str] = []
+    cursor = now.replace(day=1)
+    while cursor <= end:
+        months.append(cursor.strftime("%Y%m"))
+        nxt = cursor.replace(day=28) + timedelta(days=4)
+        cursor = nxt.replace(day=1)
+
     out, seen = [], set()
     for code in codes:
         meta = INTL_COMPS[code]
-        for month in {now.strftime("%Y%m"), end.strftime("%Y%m")}:
+        for month in months:
             for ev in _events(meta["espn"], month):
                 m = _parse(ev, code)
                 if not m or m["completed"]:
