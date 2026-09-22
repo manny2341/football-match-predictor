@@ -37,3 +37,6 @@ web/tsconfig.tsbuildinfo
 *.jks
 android.keystore
 web/android/
+
+# graphify code graph — generated, rebuildable with `graphify update .`
+graphify-out/
