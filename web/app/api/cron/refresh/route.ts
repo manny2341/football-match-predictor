@@ -1,7 +1,7 @@
 /**
- * Vercel Cron endpoint — fires the weekly picks refresh.
+ * Vercel Cron endpoint — fires the daily picks refresh.
  *
- * Scheduled via vercel.json `crons` (Thursday 17:00 UTC = 18:00 WAT). Also
+ * Scheduled via vercel.json `crons` (03:00 UTC = 04:00 WAT). Also
  * hittable manually with the CRON_SECRET header for ad-hoc refreshes.
  *
  * Vercel guarantees that scheduled invocations include the

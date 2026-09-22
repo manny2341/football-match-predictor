@@ -89,7 +89,7 @@ function Inner() {
         try {
           const r = await fetch(
             `${apiUrl}/subscribe/verify?reference=${encodeURIComponent(reference)}&email=${encodeURIComponent(email)}`,
-            { signal: AbortSignal.timeout(8000) },
+            { headers: await authHeader(), signal: AbortSignal.timeout(8000) },
           );
           const d = await r.json();
           if (r.ok && d.paid && d.tier) {
