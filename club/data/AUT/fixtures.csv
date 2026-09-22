@@ -1,7 +1,25 @@
-Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams,Provisional,B365H,B365D,B365A,PSH,PSD,PSA,AvgH,AvgD,AvgA,MaxH,MaxD,MaxA
-2026-09-20 00:00:00+00:00,Ried,Wolfsberger AC,,,,1.91,3.8,3.5,,,,1.9,3.55,3.53,1.95,3.8,3.8
-2026-09-20 00:00:00+00:00,Hartberg,LASK,,,,10.0,5.5,1.25,,,,9.19,5.42,1.25,10.75,5.75,1.28
-2026-09-20 00:00:00+00:00,Salzburg,Sturm Graz,,,,1.62,4.2,4.33,,,,1.63,4.19,4.17,1.68,4.33,4.35
-2026-09-20 12:30:00+00:00,Hartberg,LASK,True,,,,,,,,,,,,,,
-2026-09-20 12:30:00+00:00,Ried,Wolfsberger AC,True,,,,,,,,,,,,,,
-2026-09-20 15:00:00+00:00,Salzburg,Sturm Graz,True,,,,,,,,,,,,,,
+Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams,Provisional
+2026-10-10 15:00:00+00:00,Grazer AK,Salzburg,True,,
+2026-10-10 15:00:00+00:00,Tirol,Ried,True,,
+2026-10-10 17:30:00+00:00,Austria Vienna,Sturm Graz,True,,
+2026-10-11 12:30:00+00:00,Altach,Wolfsberger AC,True,,
+2026-10-11 12:30:00+00:00,Hartberg,A. Lustenau,True,,
+2026-10-11 15:00:00+00:00,LASK,SK Rapid,True,,
+2026-10-16 17:30:00+00:00,SK Rapid,Hartberg,True,,
+2026-10-17 15:00:00+00:00,A. Lustenau,LASK,True,,
+2026-10-17 17:30:00+00:00,Ried,Austria Vienna,True,,
+2026-10-18 12:30:00+00:00,Salzburg,Altach,True,,
+2026-10-18 12:30:00+00:00,Wolfsberger AC,Tirol,True,,
+2026-10-18 15:00:00+00:00,Sturm Graz,Grazer AK,True,,
+2026-10-23 17:30:00+00:00,Altach,Austria Vienna,True,,
+2026-10-24 15:00:00+00:00,Hartberg,Wolfsberger AC,True,,
+2026-10-24 15:00:00+00:00,Tirol,Grazer AK,True,,
+2026-10-24 17:30:00+00:00,SK Rapid,A. Lustenau,True,,
+2026-10-25 13:30:00+00:00,Sturm Graz,Ried,True,,
+2026-10-25 16:00:00+00:00,LASK,Salzburg,True,,
+2026-10-30 18:30:00+00:00,Grazer AK,Hartberg,True,,
+2026-10-31 16:00:00+00:00,Altach,Ried,True,,
+2026-10-31 18:30:00+00:00,LASK,Tirol,True,,
+2026-11-01 13:30:00+00:00,Salzburg,A. Lustenau,True,,
+2026-11-01 13:30:00+00:00,Wolfsberger AC,Sturm Graz,True,,
+2026-11-01 16:00:00+00:00,Austria Vienna,SK Rapid,True,,

@@ -1,9 +1,25 @@
-Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams,Provisional,B365H,B365D,B365A,PSH,PSD,PSA,AvgH,AvgD,AvgA,MaxH,MaxD,MaxA
-2026-09-20 00:00:00+00:00,Sonderjyske,Randers FC,,,,2.7,3.5,2.4,,,,2.68,3.48,2.34,2.85,3.6,2.4
-2026-09-20 00:00:00+00:00,Brondby,FC Copenhagen,,,,3.3,3.5,2.05,,,,3.06,3.53,2.08,3.3,3.75,2.15
-2026-09-20 00:00:00+00:00,Viborg,Nordsjaelland,,,,2.7,3.8,2.2,,,,2.73,3.65,2.23,2.8,3.8,2.3
-2026-09-20 00:00:00+00:00,Horsens,Aarhus,,,,3.75,3.7,1.86,,,,3.68,3.58,1.86,3.8,3.7,1.91
-2026-09-20 12:00:00+00:00,Sonderjyske,Randers FC,True,,,,,,,,,,,,,,
-2026-09-20 12:00:00+00:00,Brondby,FC Copenhagen,True,,,,,,,,,,,,,,
-2026-09-20 14:00:00+00:00,Horsens,Aarhus,True,,,,,,,,,,,,,,
-2026-09-20 16:00:00+00:00,Viborg,Nordsjaelland,True,,,,,,,,,,,,,,
+Date,HomeTeam,AwayTeam,Predictable,UnpricedTeams,Provisional
+2026-10-09 17:00:00+00:00,Nordsjaelland,Odense,True,,
+2026-10-11 12:00:00+00:00,Randers FC,Viborg,True,,
+2026-10-11 12:00:00+00:00,Silkeborg,Horsens,True,,
+2026-10-11 14:00:00+00:00,Brondby,Lyngby,True,,
+2026-10-11 16:00:00+00:00,Midtjylland,FC Copenhagen,True,,
+2026-10-12 17:00:00+00:00,Aarhus,Sonderjyske,True,,
+2026-10-16 17:00:00+00:00,Horsens,Randers FC,True,,
+2026-10-18 12:00:00+00:00,Lyngby,Nordsjaelland,True,,
+2026-10-18 12:00:00+00:00,Sonderjyske,Silkeborg,True,,
+2026-10-18 14:00:00+00:00,Odense,Brondby,True,,
+2026-10-18 16:00:00+00:00,FC Copenhagen,Aarhus,True,,
+2026-10-19 17:00:00+00:00,Viborg,Midtjylland,True,,
+2026-10-23 17:00:00+00:00,Randers FC,Brondby,True,,
+2026-10-25 13:00:00+00:00,Midtjylland,Lyngby,True,,
+2026-10-25 13:00:00+00:00,Silkeborg,Nordsjaelland,True,,
+2026-10-25 15:00:00+00:00,Horsens,Sonderjyske,True,,
+2026-10-25 17:00:00+00:00,Aarhus,Viborg,True,,
+2026-10-26 18:00:00+00:00,FC Copenhagen,Odense,True,,
+2026-10-30 18:00:00+00:00,Lyngby,Randers FC,True,,
+2026-11-01 13:00:00+00:00,Odense,Silkeborg,True,,
+2026-11-01 13:00:00+00:00,Viborg,Horsens,True,,
+2026-11-01 15:00:00+00:00,Nordsjaelland,Midtjylland,True,,
+2026-11-01 17:00:00+00:00,Brondby,Aarhus,True,,
+2026-11-02 18:00:00+00:00,Sonderjyske,FC Copenhagen,True,,

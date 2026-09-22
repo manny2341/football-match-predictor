@@ -56,8 +56,20 @@ FIXTURES_URL = "https://www.football-data.co.uk/fixtures.csv"
 #      documented, but the pricing page blocks automated fetching.
 # Replace fetch_espn_fixtures() and cross_league.py's ESPN_SCOREBOARD together;
 # they use the same endpoint.
+#: Queried ONE CALENDAR MONTH at a time (dates=YYYYMM).
+#:
+#: This used to request dates=YYYYMMDD-YYYYMMDD. ESPN answers HTTP 400 to any
+#: ranged query on this endpoint, and the caller turned that into "no events",
+#: so whole leagues silently reported an empty fixture list — B1, RUS, AUT,
+#: DNK and SWZ were 400ing on every refresh while the run still printed
+#: success. The month form is the only one that covers a future window.
+#:
+#: Month queries are NOT bounded by the caller's window: they return the whole
+#: month, including fixtures already played, and consecutive months overlap at
+#: the edges. The event loop below therefore dedupes on event id and filters
+#: each kickoff to [now, end] — the ranged query used to do both server-side.
 ESPN_SCOREBOARD_URL = (
-    "http://site.api.espn.com/apis/site/v2/sports/soccer/{path}/scoreboard?dates={date_range}"
+    "http://site.api.espn.com/apis/site/v2/sports/soccer/{path}/scoreboard?dates={month}"
 )
 ESPN_LEAGUE_PATHS = {
     # UEFA competitions. Grading reads this map too, so a European pick that
@@ -77,7 +89,11 @@ ESPN_LEAGUE_PATHS = {
     "JPN": "jpn.1",         # J1 League
     "SWE": "swe.1",         # Allsvenskan
     "NOR": "nor.1",         # Eliteserien
-    "FIN": "fin.1",         # Veikkausliiga
+    # Veikkausliiga. Slug resolves but ESPN has NEVER returned an event for
+    # it — re-verified 2026-09-22 across 202607..202611, all HTTP 200 with 0
+    # events. fetch_new_league_fixtures() is this league's real source; the
+    # entry stays so grading can still resolve the code.
+    "FIN": "fin.1",
     # European top-5 — added because football-data.co.uk's fixtures bundle
     # doesn't publish next-season fixtures until a week before kickoff.
     # ESPN carries the pre-season schedules earlier, so users can see
@@ -119,7 +135,10 @@ ESPN_LEAGUE_PATHS = {
     "RUS": "rus.1",         # Russian Premier League  (32 fixtures in next 30d)
     "AUT": "aut.1",         # Austrian Bundesliga     (24)
     "DNK": "den.1",         # Danish Superliga        (22)
-    "SWZ": "sui.1",         # Swiss Super League — endpoint valid, 0 events
+    # Swiss Super League. Same dead-slug story as FIN, re-verified 2026-09-22:
+    # 202607..202611 all HTTP 200 with 0 events. Served by the new-league
+    # bundle instead.
+    "SWZ": "sui.1",
                             # right now; populates when ESPN publishes.
     # NOT added, and they need a different source:
     #   POL — ESPN has no Ekstraklasa endpoint (pol.1 / pol.ekstraklasa / pol.2
@@ -588,21 +607,44 @@ def fetch_espn_fixtures(code: str, days_ahead: int | None = None) -> Path | None
     if not path:
         return None
     if days_ahead is None:
-        days_ahead = ESPN_DAYS_AHEAD_BY_LEAGUE.get(code, 14)
-    today = pd.Timestamp.utcnow().normalize()
+        # 45, not 14. An international break is longer than a fortnight, so a
+        # 14-day window fell entirely inside one and the league reported "no
+        # fixtures" rather than "none this week". Measured on 2026-09-22, the
+        # gap to the next domestic fixture was AUT 17 days, DNK 16, RUS 16 —
+        # all outside a 14-day window, all inside a 45-day one. Euro leagues
+        # override to 90 above; 45 is the floor that survives a break.
+        days_ahead = ESPN_DAYS_AHEAD_BY_LEAGUE.get(code, 45)
+    now = pd.Timestamp.utcnow()
+    today = now.normalize()
     end = today + pd.Timedelta(days=days_ahead)
-    date_range = f"{today.strftime('%Y%m%d')}-{end.strftime('%Y%m%d')}"
-    url = ESPN_SCOREBOARD_URL.format(path=path, date_range=date_range)
-    print(f"→ Fetching {code} fixtures from ESPN ({days_ahead}-day window)…")
-    try:
-        r = requests.get(url, timeout=20)
-        r.raise_for_status()
-        payload = r.json() or {}
-    except Exception as e:
-        print(f"  ! {code}: {e}")
-        return None
 
-    events = payload.get("events") or []
+    # Every calendar month the window touches, since ESPN answers per month.
+    months: list[str] = []
+    cursor = today.replace(day=1)
+    while cursor <= end:
+        months.append(cursor.strftime("%Y%m"))
+        cursor = (cursor + pd.Timedelta(days=32)).replace(day=1)
+
+    print(f"→ Fetching {code} fixtures from ESPN ({days_ahead}-day window, "
+          f"{len(months)} month call(s))…")
+    events: list[dict] = []
+    failures = 0
+    for month in months:
+        url = ESPN_SCOREBOARD_URL.format(path=path, month=month)
+        try:
+            r = requests.get(url, timeout=20)
+            r.raise_for_status()
+            events.extend((r.json() or {}).get("events") or [])
+        except Exception as e:
+            # Logged per month, not swallowed into a bare "no events": a 400 on
+            # every month is a broken query, not an empty calendar.
+            failures += 1
+            print(f"  ! {code} {month}: {e}")
+            continue
+
+    if failures == len(months):
+        print(f"  ! {code}: every month query failed — fixtures not refreshed")
+        return None
     if not events:
         print(f"  ! {code}: ESPN returned no events for the window")
         return None
@@ -632,7 +674,18 @@ def fetch_espn_fixtures(code: str, days_ahead: int | None = None) -> Path | None
     # means the shortening merged two real clubs (the failure mode that would
     # silently attach Independiente Rivadavia's fixtures to Independiente).
     resolution_of: dict[str, set[str]] = {}
+    seen_ids: set = set()
     for ev in events:
+        # Month queries overlap at the edges and include matches already
+        # played, so the window the caller asked for is enforced here.
+        ev_id = ev.get("id")
+        if ev_id is not None:
+            if ev_id in seen_ids:
+                continue
+            seen_ids.add(ev_id)
+        kickoff = pd.to_datetime(ev.get("date"), errors="coerce", utc=True)
+        if pd.isna(kickoff) or kickoff < now or kickoff > end:
+            continue
         # Preserve the FULL timezone-aware kickoff timestamp. Truncating to
         # YYYY-MM-DD caused a subtle bug: a Saturday 23:30 UTC MLS kickoff is
         # already Sunday 00:30 WAT for Nigerian users, so labeling it "Tomorrow"
@@ -936,7 +989,15 @@ def fetch_all_fixtures() -> dict:
                 result["failed"].append(code)
 
     espn_empty: list[str] = []
-    for code in ESPN_LEAGUE_PATHS:
+    # UCL/UEL/UECL (and the qualifier codes) live in ESPN_LEAGUE_PATHS so that
+    # GRADING can resolve them, but they are not domestic leagues: they have no
+    # entry in the league registry, so league_data_dir() raises "Unknown league"
+    # and the run reported three failures on every refresh. Their fixtures come
+    # from cross_league.fetch_uefa_qualifier_fixtures(), which serves them
+    # correctly — 83 ties across the three competitions on 2026-09-22. Fetching
+    # them here as though they were leagues can only ever fail.
+    domestic = set(all_codes())
+    for code in [c for c in ESPN_LEAGUE_PATHS if c in domestic]:
         try:
             if fetch_espn_fixtures(code) is not None:
                 result["espn"] += 1
