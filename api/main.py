@@ -1462,9 +1462,23 @@ def _domestic_league_of(team: str) -> str | None:
 
 
 @app.get("/team/form")
-def team_form_endpoint(league: str, team: str, last_n: int = 5,
+def team_form_endpoint(team: str, league: str | None = None, last_n: int = 5,
                        before: str | None = None) -> dict:
+    """Recent form for a club.
+
+    `league` is optional. A club plays in exactly one league and the rating
+    registry already knows which, so requiring the caller to supply it made
+    the Coach stop and ask "which league?" about Real Madrid — in the same
+    breath as saying Real Madrid play in La Liga. Answering a question the
+    answer to which you have just stated is the most annoying kind of
+    clarifying question.
+    """
     from club.cross_league import UEFA_COMPS
+    if not league:
+        league = _domestic_league_of(team)
+        if not league:
+            raise HTTPException(
+                404, f"'{team}' is not a club in any league we cover")
     if league not in LEAGUES and league not in UEFA_COMPS:
         raise HTTPException(400, f"Unknown league '{league}'")
     if last_n < 1 or last_n > 20:
@@ -1496,8 +1510,27 @@ def team_form_endpoint(league: str, team: str, last_n: int = 5,
 
 
 @app.get("/h2h")
-def h2h_endpoint(league: str, home: str, away: str, last_n: int = 10) -> dict:
+def h2h_endpoint(home: str, away: str, league: str | None = None,
+                 last_n: int = 10) -> dict:
+    """Head-to-head between two clubs.
+
+    `league` is optional for the same reason it is on /team/form: the registry
+    knows where each club plays. Resolved from the HOME side, then checked
+    against the away side — two clubs from different leagues share no domestic
+    history, and saying so is more useful than a confident empty result.
+    """
     from club.cross_league import UEFA_COMPS
+    if not league:
+        league = _domestic_league_of(home)
+        if not league:
+            raise HTTPException(
+                404, f"'{home}' is not a club in any league we cover")
+        away_league = _domestic_league_of(away)
+        if away_league and away_league != league:
+            raise HTTPException(
+                404,
+                f"{home} play in {league} and {away} in {away_league}, so they "
+                f"share no domestic head-to-head record")
     if league not in LEAGUES and league not in UEFA_COMPS:
         raise HTTPException(400, f"Unknown league '{league}'")
     if home == away:

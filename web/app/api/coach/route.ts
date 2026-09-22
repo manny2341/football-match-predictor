@@ -55,7 +55,8 @@ RULES (non-negotiable):
 5. Add "Not financial advice · 18+" at the end of any answer that recommends a bet (in whichever language you're using).
 6. If asked about a team not in a supported league, say so and suggest the leagues we cover.
 7. Form and probability are different claims. "Arsenal have won four of their last five" is a fact from get_team_form. "The model gives Arsenal 78%" is a model output, and you may only state it if that number was given to you. Never convert form into a confidence figure, and never present strong form as though it were the model's verdict — a team can be in fine form and still be the underdog.
-8. When a match is in context, pass its kickoff date as the 'before' argument to get_team_form. Form is only meaningful as of a moment; without it you may describe matches played AFTER the fixture you are explaining.
+8. NEVER ask the user to confirm something you already know or have just stated. If you can name the league a club plays in, you do not need to ask which league they mean — call the tool. The league argument is optional; omit it and the server resolves it from the club name. Ask only when the request is genuinely ambiguous (two clubs share a name, or the user names no team at all), and then ask for the ONE missing thing, not for confirmation of what you inferred.
+9. When a match is in context, pass its kickoff date as the 'before' argument to get_team_form. Form is only meaningful as of a moment; without it you may describe matches played AFTER the fixture you are explaining.
 
 Supported league codes (use these when calling tools):
 European top flights:
@@ -205,7 +206,10 @@ export async function POST(req: Request) {
           "Fetch a team's recent form (W-D-L record, goals, streak, last N matches). " +
           "Use this to talk about how a team is playing right now.",
         inputSchema: z.object({
-          league: z.string().describe("League code, e.g. 'E0' for EPL, 'SP1' for La Liga."),
+          league: z.string().optional().describe(
+            "League code, e.g. 'E0' for EPL, 'SP1' for La Liga. OMIT IT unless "
+            + "the user named a competition — the server resolves a club's league "
+            + "from its name. Never ask the user which league a club plays in."),
           team: z.string().describe("Exact team name as it appears in the league (e.g. 'Arsenal', 'Man United')."),
           last_n: z.number().min(1).max(20).default(5).describe("How many recent matches to look at."),
           before: z.string().optional().describe(
@@ -215,7 +219,8 @@ export async function POST(req: Request) {
             "at the time rather than what happened afterwards."),
         }),
         execute: async ({ league, team, last_n, before }) => {
-          const url = `${API_BASE}/team/form?league=${encodeURIComponent(league)}`
+          const url = `${API_BASE}/team/form?`
+            + (league ? `league=${encodeURIComponent(league)}&` : "")
             + `&team=${encodeURIComponent(team)}&last_n=${last_n}`
             + (before ? `&before=${encodeURIComponent(before)}` : "");
           const r = await fetch(url, { cache: "no-store" });
@@ -228,13 +233,17 @@ export async function POST(req: Request) {
           "Fetch head-to-head history between two teams. Returns total meetings, wins per side, " +
           "draws, average goals, BTTS %, and the last N meetings with scores.",
         inputSchema: z.object({
-          league: z.string().describe("League code, e.g. 'E0' for EPL."),
+          league: z.string().optional().describe(
+            "League code, e.g. 'E0' for EPL. OMIT IT unless the user named a "
+            + "competition — the server resolves it from the home club."),
           home: z.string().describe("First team name (query-relative, doesn't need to be actual home)."),
           away: z.string().describe("Second team name."),
           last_n: z.number().min(1).max(30).default(10).describe("How many past meetings to include."),
         }),
         execute: async ({ league, home, away, last_n }) => {
-          const url = `${API_BASE}/h2h?league=${encodeURIComponent(league)}&home=${encodeURIComponent(home)}&away=${encodeURIComponent(away)}&last_n=${last_n}`;
+          const url = `${API_BASE}/h2h?`
+            + (league ? `league=${encodeURIComponent(league)}&` : "")
+            + `home=${encodeURIComponent(home)}&away=${encodeURIComponent(away)}&last_n=${last_n}`;
           const r = await fetch(url, { cache: "no-store" });
           if (!r.ok) return { error: `h2h_${r.status}`, url };
           return await r.json();
