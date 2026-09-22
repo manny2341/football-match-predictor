@@ -90,3 +90,31 @@ def test_leagues_without_an_espn_path_are_not_fetched():
     for code in ("POL", "ROU", "SC2", "SC3"):
         assert ff.ESPN_LEAGUE_PATHS.get(code) is None
         assert ff.fetch_espn_fixtures(code) is None
+
+
+def test_uefa_horizon_is_one_constant_everywhere():
+    """api/main.py must not keep its own copy of the UEFA horizon.
+
+    It did, at 90, while fetch_uefa_qualifier_fixtures() defaulted to 14.
+    /leagues therefore advertised European competitions as having fixtures
+    while the picks pool, which took the default, produced none.
+    """
+    import api.main as main
+    from club.cross_league import UEFA_FIXTURE_HORIZON_DAYS
+
+    assert main.UEFA_FIXTURE_HORIZON_DAYS is UEFA_FIXTURE_HORIZON_DAYS
+
+
+def test_uefa_default_survives_an_international_break():
+    """UEFA matchdays are 2-3 weeks apart; a fortnight window empties."""
+    import inspect
+
+    from club.cross_league import fetch_uefa_qualifier_fixtures
+
+    default = inspect.signature(
+        fetch_uefa_qualifier_fixtures
+    ).parameters["days_ahead"].default
+    assert default >= 30, (
+        f"UEFA fixture window is {default}d — the next tie was 21 days out "
+        f"during the 2026-09 break, so every European pick vanished"
+    )

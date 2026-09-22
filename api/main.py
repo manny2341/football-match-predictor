@@ -871,7 +871,10 @@ def predict(request: Request, req: PredictRequest,
 #: How far ahead to look for European fixtures. /leagues, /teams and
 #: /fixtures must agree: when they did not, the predictor offered a
 #: competition whose team list was empty and whose chip read "no fixtures".
-UEFA_FIXTURE_HORIZON_DAYS = 90
+# Imported, not redeclared: this constant and the default on
+# fetch_uefa_qualifier_fixtures() drifted apart (90 here, 14 there) and the
+# picks pool quietly used the smaller one.
+from club.cross_league import UEFA_FIXTURE_HORIZON_DAYS  # noqa: E402
 
 TIER_PICK_LIMIT = {
     name.lower(): cfg["picks_per_day"] for name, cfg in TIERS.items()

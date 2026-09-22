@@ -513,7 +513,23 @@ UEFA_COMPS_PENDING_CALIBRATION: dict[str, dict] = {}
 ESPN_SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard?dates={month}"
 
 
-def fetch_uefa_qualifier_fixtures(code: str, days_ahead: int = 14) -> list[dict]:
+#: How far ahead UEFA fixtures are looked for, everywhere.
+#:
+#: This was a bare default of 14 on fetch_uefa_qualifier_fixtures() while
+#: api/main.py passed its own 90, so the two disagreed: /leagues advertised
+#: European competitions as having fixtures while the picks pool, which took
+#: the default, found none and printed "0 fixtures with both teams known".
+#:
+#: 14 days cannot work for UEFA regardless. Matchdays are two to three weeks
+#: apart, and during an international break the next tie is further out still
+#: — on 2026-09-22 the next UCL tie was 21 days away, so every European pick
+#: silently disappeared from the product for the duration of the break.
+UEFA_FIXTURE_HORIZON_DAYS = 90
+
+
+def fetch_uefa_qualifier_fixtures(
+    code: str, days_ahead: int = UEFA_FIXTURE_HORIZON_DAYS
+) -> list[dict]:
     """Pull upcoming fixtures for a UEFA qualifier competition from ESPN,
     filter to matches where BOTH teams have known Elo, return simple dicts
     ready to feed into a prediction loop."""
