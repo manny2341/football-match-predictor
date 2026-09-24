@@ -367,6 +367,18 @@ export class PredictLoginRequiredError extends Error {
  */
 /** Competitions priced only on the server, from the calibrated cross-league
  *  registry. The browser has no ratings file for these and never will. */
+/**
+ * Leagues the browser can price without the API.
+ *
+ * MUST match the ratings files actually shipped in web/public/data — one
+ * entry per `ratings-<CODE>.json`. predictOffline() reads those files, so a
+ * code missing here has no offline path and must not be answered with a
+ * substituted sample. tests/test_offline_fallback.py asserts the two agree.
+ */
+export const BROWSER_PRICEABLE_LEAGUES = new Set([
+  "B1", "D1", "E0", "E1", "F1", "I1", "MLS", "N1", "P1", "SC0", "SP1", "T1",
+]);
+
 export const UEFA_COMPETITIONS = new Set(["UCL", "UEL", "UECL", "UCLQ", "UELQ"]);
 
 /**
@@ -646,20 +658,27 @@ export const api = {
                    }
                    if (r.ok) return r.json() as Promise<Prediction>;
                  }
-                 // A European tie cannot be priced in the browser, so there
-                 // is no honest fallback for one.
+                 // Can this competition honestly be priced in the browser?
                  //
-                 // Everything below prices from cached per-league ratings, and
-                 // cross-league strength lives in the calibrated registry on
-                 // the server — /data/ratings-UCL.json does not exist and
-                 // cannot. The chain therefore fell through every step to the
-                 // generic sample at the end, which either handed back a
-                 // fabricated Champions League prediction or threw the
-                 // browser's raw fetch error, surfacing as "Load failed".
+                 // Everything below prices from cached per-league ratings. A
+                 // competition with no ratings file fell through every step to
+                 // the generic sample at the end — which is a Man City v
+                 // Arsenal prediction with the two team names substituted in.
+                 // Andorra v Malta was served 52/30/18 because that is Man
+                 // City at home to Arsenal. It carries a "sample" banner, but
+                 // it is still a fabricated number attached to a real fixture
+                 // that people bet on.
                  //
-                 // Neither is acceptable, and the honest answer is short: we
-                 // could not reach the model.
-                 if (UEFA_COMPETITIONS.has(payload.league)) {
+                 // This guard used to name only the UEFA competitions, so it
+                 // covered 3 of the 32 competitions that have no ratings file.
+                 // The other 29 — every league outside the cached twelve, and
+                 // all six international competitions — still reached the
+                 // sample. Driving it off the ratings we actually ship means a
+                 // competition added later is covered without anyone
+                 // remembering to add it here.
+                 //
+                 // The honest answer is short: we could not reach the model.
+                 if (!BROWSER_PRICEABLE_LEAGUES.has(payload.league)) {
                    throw new ApiUnreachableError();
                  }
 
