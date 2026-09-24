@@ -60,6 +60,17 @@ export default function SubscribeTierPage() {
   // issued and never settles, so offering the button is offering a dead end.
   const [usdtPayable, setUsdtPayable] = useState<boolean | null>(null);
   const [usdtReason, setUsdtReason] = useState<string | null>(null);
+  // The networks we accept, and the amount, both from the server.
+  //
+  // The button used to hardcode "$2/$5/$15 (TRC-20)". Every part of that is
+  // now wrong — the tiers are 5/10/15 and we collect on BEP-20 and Polygon —
+  // so Silver advertised $2 and would have charged $5. Prices belong to the
+  // server for exactly this reason; a copy in the client drifts silently.
+  const [usdtChains, setUsdtChains] = useState<
+    { coin: string; label: string }[]
+  >([]);
+  const [usdtCoin, setUsdtCoin] = useState<string | null>(null);
+  const [usdtAmount, setUsdtAmount] = useState<number | null>(null);
 
   useEffect(() => {
     if (!tier || tier.key === "free") return;
@@ -72,10 +83,23 @@ export default function SubscribeTierPage() {
         const d = await r.json();
         const row = d?.tiers?.[tier.key];
         if (cancelled || !row) return;
-        setUsdtPayable(!!row.payable);
-        if (!row.payable && d.minimum_usdt) {
+        // Offer only the networks this tier can actually settle on. The
+        // minimum transaction differs per chain, so a tier can be payable on
+        // one and impossible on another.
+        const chains: { coin: string; label: string }[] = (d?.chains ?? [])
+          .filter((c: { tiers?: Record<string, { payable?: boolean }> }) =>
+            c?.tiers?.[tier.key]?.payable)
+          .map((c: { coin: string; label?: string }) => ({
+            coin: c.coin, label: c.label || c.coin,
+          }));
+        setUsdtChains(chains);
+        setUsdtCoin((prev) => prev ?? (chains[0]?.coin ?? d?.coin ?? null));
+        setUsdtAmount(typeof row.amount_usdt === "number" ? row.amount_usdt : null);
+        const payable = chains.length > 0 || !!row.payable;
+        setUsdtPayable(payable);
+        if (!payable && d.minimum_usdt) {
           setUsdtReason(
-            `USDT on ${String(d.coin).toUpperCase()} has a ${d.minimum_usdt} USDT minimum — this plan is $${row.amount_usdt}.`,
+            `USDT on ${d.label || d.coin} has a ${d.minimum_usdt} USDT minimum — this plan is $${row.amount_usdt}.`,
           );
         }
       } catch { /* leave the button as-is rather than hiding a working option */ }
@@ -218,7 +242,10 @@ export default function SubscribeTierPage() {
       const r = await fetch(`${apiUrl.replace(/\/$/, "")}/subscribe/crypto/checkout`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(await authHeader()) },
-        body: JSON.stringify({ email: user.email, tier: tier!.key }),
+        body: JSON.stringify({
+          email: user.email, tier: tier!.key,
+          ...(usdtCoin ? { coin: usdtCoin } : {}),
+        }),
       });
       if (!r.ok) {
         const detail = await r.json().catch(() => ({}));
@@ -313,13 +340,44 @@ export default function SubscribeTierPage() {
               {usdtReason} Pay with Naira above, or choose a higher plan.
             </p>
           ) : (
-          <button
-            onClick={goToUsdt}
-            disabled={busy}
-            className="w-full bg-surface-base border border-outline-strong text-ink-primary font-semibold py-3 rounded-lg hover:border-ng-green transition-all disabled:opacity-50"
-          >
-            {busy ? "Preparing…" : `Pay with USDT · ${tier.key === "silver" ? "$2" : tier.key === "gold" ? "$5" : "$15"} (TRC-20)`}
-          </button>
+          <div className="space-y-2">
+            {usdtChains.length > 1 && (
+              <div className="flex gap-2">
+                {usdtChains.map((c) => (
+                  <button
+                    key={c.coin}
+                    type="button"
+                    onClick={() => setUsdtCoin(c.coin)}
+                    aria-pressed={usdtCoin === c.coin}
+                    className={
+                      "flex-1 text-caption py-2 rounded-lg border transition-colors " +
+                      (usdtCoin === c.coin
+                        ? "border-ng-green text-ink-primary"
+                        : "border-outline-strong text-ink-tertiary hover:text-ink-primary")
+                    }
+                  >
+                    {c.label.replace(/^USDT on /, "")}
+                  </button>
+                ))}
+              </div>
+            )}
+            <button
+              onClick={goToUsdt}
+              disabled={busy}
+              className="w-full bg-surface-base border border-outline-strong text-ink-primary font-semibold py-3 rounded-lg hover:border-ng-green transition-all disabled:opacity-50"
+            >
+              <span className="block">
+                {busy
+                  ? "Preparing…"
+                  : `Pay with USDT${usdtAmount != null ? ` · $${usdtAmount}` : ""}`}
+              </span>
+              {!busy && usdtCoin && (
+                <span className="block text-caption font-normal text-ink-tertiary">
+                  {usdtChains.find((c) => c.coin === usdtCoin)?.label ?? usdtCoin}
+                </span>
+              )}
+            </button>
+          </div>
           )}
           <Link
             href="/pricing"
