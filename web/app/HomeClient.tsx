@@ -888,13 +888,19 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
               </a>
             </p>
             {/* Both payment rails are live (Paystack card/transfer, and USDT
-                TRC-20 via CryptAPI) but the page only ever mentioned Paystack,
-                so crypto-first users had no way to know they were catered for
-                until they reached checkout. */}
+                via CryptAPI) but the page only ever mentioned Paystack, so
+                crypto-first users had no way to know they were catered for
+                until they reached checkout.
+
+                The chain is not named here. It is chosen at checkout and can
+                change; a chain named on the homepage is a second source of
+                truth that goes stale silently, which is exactly how the
+                payment page came to name one chain while showing a deposit
+                address issued for another. */}
             <ul className="flex flex-wrap items-center justify-center gap-x-2 gap-y-2 text-caption text-ink-tertiary">
               {[
                 { icon: CreditCard, label: "Card & transfer via Paystack" },
-                { icon: Bitcoin, label: "Or pay with USDT (TRC-20)" },
+                { icon: Bitcoin, label: "Or pay with USDT" },
                 { icon: Undo2, label: "Cancel anytime" },
                 { icon: Banknote, label: "Prices in Nigerian Naira" },
               ].map((c) => (

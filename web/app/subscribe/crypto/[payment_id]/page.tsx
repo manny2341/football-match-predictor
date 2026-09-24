@@ -2,7 +2,13 @@
 
 import { AlertTriangle, Check, CheckCircle2, Copy } from "lucide-react";
 /**
- * /subscribe/crypto/[payment_id] — USDT-TRC20 payment landing page.
+ * /subscribe/crypto/[payment_id] — USDT payment landing page.
+ *
+ * The network is read from the payment, never assumed. This page hardcoded
+ * "TRON (TRC-20)" while rendering whatever deposit address the server
+ * issued — so after collection moved to BEP-20 and Polygon it displayed an
+ * 0x address under an instruction to send on Tron. Following that costs the
+ * customer their money, which makes it the most dangerous string on the site.
  *
  * Flow:
  *   1. Fetch payment record → show deposit address, expected USDT, QR code
@@ -23,6 +29,8 @@ interface CryptoStatus {
   tier: string;
   deposit_address: string;
   expected_amount: number;
+  coin?: string;
+  coin_label?: string;
   value_received: number;
   txid: string | null;
   confirmations: number;
@@ -112,13 +120,18 @@ export default function CryptoPaymentPage() {
   }
 
   const pctReceived = Math.min(1, (status.value_received || 0) / status.expected_amount);
+  // Both derived from the payment itself. Empty rather than guessed: naming
+  // the wrong network is worse than naming none, because the customer acts
+  // on it.
+  const networkLabel = status.coin_label || "";
+  const network = networkLabel.replace(/^USDT on /, "");
 
   return (
     <div className="max-w-md mx-auto px-4 py-12">
       <div className="card p-8 space-y-6">
         <div className="text-center">
           <div className="text-caption text-ink-tertiary uppercase tracking-widest font-bold">
-            Pay with USDT · TRC-20
+            Pay with USDT{network ? ` · ${network}` : ""}
           </div>
           <h1 className="font-display text-h1 font-bold text-ink-primary mt-2 capitalize">
             {status.tier} tier
@@ -126,7 +139,9 @@ export default function CryptoPaymentPage() {
           <div className="font-display text-hero text-brand-gradient font-extrabold my-3">
             ${status.expected_amount.toFixed(2)}
           </div>
-          <div className="text-ink-secondary text-body-sm">Send this exact amount from any USDT-TRC20 wallet.</div>
+          <div className="text-ink-secondary text-body-sm">
+            Send this exact amount{networkLabel ? ` as ${networkLabel}` : ""}.
+          </div>
         </div>
 
         <div className="flex justify-center">
@@ -213,9 +228,15 @@ export default function CryptoPaymentPage() {
         )}
 
         <div className="pt-4 border-t border-outline-subtle text-caption text-ink-tertiary leading-relaxed">
-          <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" /> <b>Send USDT on the TRON (TRC-20) network only.</b> Other networks
-          (ERC-20, BEP-20, Solana) will not be credited. Underpayment stays
-          pending — you can top up with a second transaction.
+          <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />{" "}
+          <b>
+            {networkLabel
+              ? `Send ${networkLabel} only.`
+              : "Send on the network shown above only."}
+          </b>{" "}
+          Any other network will not be credited and cannot be recovered.
+          Underpayment stays pending — you can top up with a second
+          transaction.
           <div className="mt-3">
             <Link href="/account" className="text-ds-accent hover:underline">← Back to account</Link>
           </div>

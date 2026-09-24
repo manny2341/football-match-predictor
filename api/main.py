@@ -2785,6 +2785,14 @@ def crypto_status(payment_id: str) -> dict:
     p = get_crypto_payment(payment_id)
     if not p:
         raise HTTPException(404, detail="unknown payment_id")
+    # The network is returned because the payment page has to TELL the
+    # customer which one to send on, and it was hardcoding "TRON (TRC-20)"
+    # while displaying an 0x address. The chain is a property of this
+    # payment, not of the deployment: it is whatever was chosen at checkout
+    # and stored on the row, so an address issued before a chain change
+    # still shows the network it was actually created for.
+    from nigeria.cryptapi import coin_label
+    coin = p.get("coin") or ""
     return {
         "payment_id":      p["id"],
         "status":          p["status"],
@@ -2794,6 +2802,8 @@ def crypto_status(payment_id: str) -> dict:
         "value_received":  p["value_received"] or 0,
         "txid":            p["txid"],
         "confirmations":   p["confirmations"] or 0,
+        "coin":            coin,
+        "coin_label":      coin_label(coin) if coin else "",
     }
 
 

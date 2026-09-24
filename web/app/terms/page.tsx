@@ -50,8 +50,11 @@ export default function TermsPage() {
           Current prices are always displayed on the{" "}
           <a href="/pricing">pricing page</a> and on the checkout screen before
           you pay. Standard monthly rates are Silver ₦3,000, Gold ₦7,000 and
-          Diamond ₦15,000; USDT-TRC20 equivalents are Silver $2, Gold $5 and
-          Diamond $15.
+          Diamond ₦15,000. USDT prices are set separately for international
+          subscribers, not converted from Naira: Silver $5, Gold $10 and
+          Diamond $15, payable on BNB Smart Chain (BEP-20) or Polygon. The
+          network you send on is chosen at checkout and shown on the payment
+          screen.
         </p>
         <p>
           <strong>Founding-member pricing.</strong> Until 500 paid subscriptions

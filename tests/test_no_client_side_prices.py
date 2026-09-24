@@ -18,8 +18,64 @@ the USDT path.
 import re
 from pathlib import Path
 
-PAGE = (Path(__file__).resolve().parent.parent
-        / "web" / "app" / "subscribe" / "[tier]" / "page.tsx")
+WEB = Path(__file__).resolve().parent.parent / "web"
+PAGE = WEB / "app" / "subscribe" / "[tier]" / "page.tsx"
+
+#: Every surface that talks to a paying customer about money or networks.
+#:
+#: Scoped to one file first, which is precisely how this shipped twice: the
+#: button on the tier page was fixed while the payment page kept instructing
+#: "Send USDT on the TRON (TRC-20) network only" above an 0x address, and the
+#: terms page kept quoting $2/$5 USDT prices we no longer charge.
+PAYMENT_SURFACES = [
+    WEB / "app" / "subscribe" / "[tier]" / "page.tsx",
+    WEB / "app" / "subscribe" / "crypto" / "[payment_id]" / "page.tsx",
+    WEB / "app" / "terms" / "page.tsx",
+    WEB / "app" / "HomeClient.tsx",
+]
+
+
+def _strip(text: str) -> str:
+    out = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("//") or stripped.startswith("*"):
+            continue
+        if "//" in line and "http" not in line:
+            line = line[: line.index("//")]
+        out.append(line)
+    return "\n".join(out)
+
+
+def test_no_payment_surface_names_a_fixed_network():
+    """The chain is per-payment. Naming one in the UI goes stale silently.
+
+    The payment page named TRON while rendering the 0x address issued for
+    BEP-20. A customer following that instruction loses the money, which
+    makes it the most dangerous string on the site.
+    """
+    offenders = []
+    for page in PAYMENT_SURFACES:
+        if not page.exists():
+            continue
+        body = _strip(page.read_text(encoding="utf-8"))
+        for dead in ("TRC-20", "TRC20", "TRON"):
+            if dead in body:
+                offenders.append(f"{page.name}: {dead}")
+    assert not offenders, (
+        "a payment surface hardcodes a network: " + ", ".join(offenders)
+    )
+
+
+def test_terms_quote_the_real_usdt_prices():
+    """Terms are a contract. Stale prices there are worse than stale copy."""
+    from nigeria.cryptapi import TIER_PRICES_USDT
+
+    terms = (WEB / "app" / "terms" / "page.tsx").read_text(encoding="utf-8")
+    for tier, amount in TIER_PRICES_USDT.items():
+        assert f"${amount:g}" in terms, (
+            f"terms do not state the real USDT price for {tier} (${amount:g})"
+        )
 
 
 def _source() -> str:
