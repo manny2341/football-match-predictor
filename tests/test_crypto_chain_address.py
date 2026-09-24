@@ -75,3 +75,61 @@ def test_tier_prices_clear_the_chain_minimum(monkeypatch):
     assert min(prices.values()) >= 1.0, (
         "a tier is priced below the BEP-20 minimum transaction"
     )
+
+
+# ---------------------------------------------------------------------------
+# Offering more than one network
+# ---------------------------------------------------------------------------
+def _multi(monkeypatch, coins: str, default: str, address: str = EVM):
+    monkeypatch.setenv("CRYPTAPI_WALLET_ADDRESS", address)
+    monkeypatch.setenv("CRYPTAPI_COINS", coins)
+    monkeypatch.setenv("CRYPTAPI_COIN", default)
+    import nigeria.cryptapi as c
+    return importlib.reload(c)
+
+
+def test_a_network_we_do_not_offer_is_rejected(monkeypatch):
+    """The coin string goes straight into the CryptAPI URL that issues the
+    deposit address, so it is validated rather than trusted."""
+    c = _multi(monkeypatch, "bep20/usdt,polygon/usdt", "bep20/usdt")
+    assert c.resolve_coin("polygon/usdt") == "polygon/usdt"
+    with pytest.raises(ValueError):
+        c.resolve_coin("trc20/usdt")
+    with pytest.raises(ValueError):
+        c.resolve_coin("../../etc/passwd")
+
+
+def test_omitting_the_network_picks_the_first_enabled(monkeypatch):
+    c = _multi(monkeypatch, "bep20/usdt,polygon/usdt", "bep20/usdt")
+    assert c.resolve_coin(None) == "bep20/usdt"
+
+
+def test_both_evm_chains_share_one_wallet(monkeypatch):
+    """The reason offering two networks costs nothing in key management."""
+    c = _multi(monkeypatch, "bep20/usdt,polygon/usdt", "bep20/usdt")
+    assert c._receiving_address("bep20/usdt") == EVM
+    assert c._receiving_address("polygon/usdt") == EVM
+
+
+def test_every_offered_network_has_a_human_label(monkeypatch):
+    """A customer picks a network in their wallet, not a chain slug.
+
+    Choosing the wrong one is the most common way a crypto payment is lost,
+    so every chain we offer must be nameable in words.
+    """
+    c = _multi(monkeypatch, "bep20/usdt,polygon/usdt", "bep20/usdt")
+    for coin in c.ENABLED_COINS:
+        label = c.coin_label(coin)
+        assert label and label != coin, f"{coin} has no human-readable label"
+
+
+def test_payability_is_decided_per_network(monkeypatch):
+    """The same tier can be payable on one chain and impossible on another.
+
+    Silver is 2 USDT. Tron's minimum is 10, BEP-20's is 1. This is the whole
+    reason the chain moved, so it is asserted rather than assumed.
+    """
+    c = _multi(monkeypatch, "trc20/usdt,bep20/usdt", "bep20/usdt", address=TRON)
+    silver = c.TIER_PRICES_USDT["silver"]
+    assert c.unpayable_reason(silver, "trc20/usdt") is not None
+    assert c.unpayable_reason(silver, "bep20/usdt") is None

@@ -52,6 +52,48 @@ CRYPTAPI_BASE = "https://api.cryptapi.io"
 #: address, not a code change.
 CRYPTAPI_COIN = os.environ.get("CRYPTAPI_COIN", "trc20/usdt").strip()
 
+#: Chains offered at checkout, in display order.
+#:
+#: More than one because BEP-20 and Polygon are both EVM chains and therefore
+#: share a single 0x wallet — offering both costs one extra option on the
+#: payment screen and no extra key management. Which one a customer picks is
+#: about which network their USDT already sits on, and getting that wrong is
+#: how people lose funds, so it is their choice rather than ours.
+#:
+#: Defaults to CRYPTAPI_COIN alone so an existing single-chain deployment is
+#: unchanged until CRYPTAPI_COINS is set.
+ENABLED_COINS: list[str] = [
+    c.strip() for c in os.environ.get("CRYPTAPI_COINS", CRYPTAPI_COIN).split(",")
+    if c.strip()
+]
+
+#: What a customer must select in their wallet. Getting this wrong is the
+#: single most common way to lose a crypto payment, so it is shown rather
+#: than left implied by a chain slug most people have never seen.
+COIN_LABEL: dict[str, str] = {
+    "trc20/usdt":   "USDT on Tron (TRC-20)",
+    "bep20/usdt":   "USDT on BNB Smart Chain (BEP-20)",
+    "polygon/usdt": "USDT on Polygon",
+    "erc20/usdt":   "USDT on Ethereum (ERC-20)",
+}
+
+
+def coin_label(coin: str) -> str:
+    return COIN_LABEL.get(coin, coin)
+
+
+def resolve_coin(requested: str | None) -> str:
+    """The chain to collect on, or raise if it is not one we offer."""
+    if not requested:
+        return ENABLED_COINS[0] if ENABLED_COINS else CRYPTAPI_COIN
+    c = requested.strip().lower()
+    if c not in ENABLED_COINS:
+        raise ValueError(
+            f"{requested} is not an accepted network. "
+            f"Choose one of: {', '.join(ENABLED_COINS)}."
+        )
+    return c
+
 # Tier pricing in USDT. Whatever you set here must clear the chain's minimum
 # transaction — minimum_transaction_coin() below enforces that at checkout
 # rather than letting a customer discover it by waiting.
@@ -141,9 +183,9 @@ def _raw_receiving_address() -> str:
                        "(set CRYPTAPI_WALLET_ADDRESS)")
 
 
-def _receiving_address() -> str:
+def _receiving_address(coin: str | None = None) -> str:
     addr = _raw_receiving_address()
-    mismatch = address_chain_mismatch(addr)
+    mismatch = address_chain_mismatch(addr, coin)
     if mismatch:
         # Refuse rather than collect into a wallet that cannot be swept.
         raise RuntimeError(mismatch)
@@ -211,14 +253,16 @@ class CreateAddressResult(TypedDict):
     minimum_transaction: int   # in smallest coin unit (satoshis-equivalent)
 
 
-def create_payment_address(payment_id: str, nonce: str) -> CreateAddressResult:
+def create_payment_address(payment_id: str, nonce: str,
+                           coin: str | None = None) -> CreateAddressResult:
     """Ask CryptAPI to generate a fresh unique deposit address bound to our
     receiving wallet + a callback URL that includes this payment's id + nonce.
 
     The nonce is a per-payment secret we store in the DB and verify on the
     callback so a spoofed webhook can't credit a payment we didn't initiate.
     """
-    receiving = _receiving_address()
+    coin = (coin or CRYPTAPI_COIN).strip()
+    receiving = _receiving_address(coin)
     callback_url = f"{_callback_base()}/subscribe/crypto/callback?payment_id={payment_id}&nonce={nonce}"
 
     params = {
@@ -229,7 +273,7 @@ def create_payment_address(payment_id: str, nonce: str) -> CreateAddressResult:
         "pending":  1,   # fire callback on 0-confirmation (pending) too
         "confirmations": 1,   # then again on 1-confirmation (settled)
     }
-    url = f"{CRYPTAPI_BASE}/{CRYPTAPI_COIN}/create/?{urlencode(params)}"
+    url = f"{CRYPTAPI_BASE}/{coin}/create/?{urlencode(params)}"
 
     r = requests.get(url, timeout=15)
     r.raise_for_status()
@@ -245,14 +289,14 @@ def create_payment_address(payment_id: str, nonce: str) -> CreateAddressResult:
 
 
 def qr_code_url(address: str, amount_usdt: float | None = None,
-                size: int = 512) -> str:
+                size: int = 512, coin: str | None = None) -> str:
     """Public URL to a QR code image users can scan from a mobile wallet.
     Encodes the deposit address and optionally the exact amount so the wallet
     pre-fills the send form. Uses CryptAPI's own QR helper for consistency."""
     params: dict[str, str | int] = {"address": address, "size": size}
     if amount_usdt:
         params["value"] = f"{amount_usdt:.4f}"
-    return f"{CRYPTAPI_BASE}/{CRYPTAPI_COIN}/qrcode/?{urlencode(params)}"
+    return f"{CRYPTAPI_BASE}/{(coin or CRYPTAPI_COIN).strip()}/qrcode/?{urlencode(params)}"
 
 
 def new_nonce() -> str:

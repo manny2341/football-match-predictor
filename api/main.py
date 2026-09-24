@@ -2639,6 +2639,9 @@ def auth_on_signin(request: Request, req: OnSigninRequest) -> dict:
 class CryptoCheckoutRequest(BaseModel):
     email: EmailStr
     tier: Literal["silver", "gold", "diamond"]
+    # Which network the customer is sending from. Optional so existing
+    # clients keep working; omitted means the first enabled chain.
+    coin: str | None = None
 
 
 @app.post("/subscribe/crypto/checkout")
@@ -2655,19 +2658,30 @@ def crypto_checkout(
     if not cryptapi_configured():
         raise HTTPException(500, detail="Crypto payments not configured on server")
     amount = TIER_PRICES_USDT.get(req.tier)
+    if amount is None:
+        raise HTTPException(400, detail=f"Unknown tier: {req.tier}")
+
+    # Which network the customer is paying on. Validated against the enabled
+    # list rather than trusted, because the coin string is put straight into
+    # the CryptAPI URL that issues the deposit address.
+    from nigeria.cryptapi import resolve_coin, coin_label, unpayable_reason
+    try:
+        coin = resolve_coin(req.coin)
+    except ValueError as e:
+        raise HTTPException(400, detail=str(e))
+
     # Refuse rather than create an address that can never settle.
     #
     # CryptAPI enforces a per-chain minimum transaction. Below it, a deposit
     # address is still issued and the payment page still polls — for ever.
     # Six users spent eight attempts on exactly that before anyone reported
-    # it, because nothing anywhere said the amount was impossible.
-    if amount is not None:
-        from nigeria.cryptapi import unpayable_reason
-        reason = unpayable_reason(float(amount))
-        if reason:
-            raise HTTPException(503, detail=f"USDT is unavailable for this tier. {reason}")
-    if amount is None:
-        raise HTTPException(400, detail=f"Unknown tier: {req.tier}")
+    # it, because nothing anywhere said the amount was impossible. The check
+    # is per-chain: the same tier can be payable on one network and not on
+    # another, which is the whole reason more than one is offered.
+    reason = unpayable_reason(float(amount), coin)
+    if reason:
+        raise HTTPException(
+            503, detail=f"{coin_label(coin)} is unavailable for this tier. {reason}")
 
     # Ensure the user exists in our DB before their payment lands, so the
     # callback can flip their tier without a race against signup.
@@ -2677,14 +2691,14 @@ def crypto_checkout(
     payment_id = uuid.uuid4().hex[:24]
     nonce = crypto_new_nonce()
     try:
-        addr = crypto_create_address(payment_id=payment_id, nonce=nonce)
+        addr = crypto_create_address(payment_id=payment_id, nonce=nonce, coin=coin)
     except Exception as e:
         raise HTTPException(502, detail=f"CryptAPI create failed: {e}")
 
     create_crypto_payment(
         payment_id=payment_id, email=str(req.email), tier=req.tier,
         deposit_address=addr["address_in"], expected_amount=amount,
-        nonce=nonce, coin=CRYPTAPI_COIN,
+        nonce=nonce, coin=coin,
     )
     log_event(
         email=str(req.email), event_type="crypto_checkout_initiated",
@@ -2694,11 +2708,16 @@ def crypto_checkout(
         "payment_id":      payment_id,
         "deposit_address": addr["address_in"],
         "amount_usdt":     amount,
-        "coin":            CRYPTAPI_COIN,
-        "qr_code_url":     crypto_qr_url(addr["address_in"], amount),
+        "coin":            coin,
+        # The chain in words. "bep20/usdt" means nothing to someone choosing a
+        # network in their wallet, and picking the wrong one is the single
+        # most common way a crypto payment is lost.
+        "coin_label":      coin_label(coin),
+        "qr_code_url":     crypto_qr_url(addr["address_in"], amount, coin=coin),
         "tier":            req.tier,
-        "note":            "Send EXACTLY this amount from any USDT-TRC20 wallet. "
-                           "Underpayment or wrong network = no tier grant.",
+        "note":            f"Send EXACTLY {amount} USDT on {coin_label(coin)}. "
+                           f"Sending on any other network will not reach us and "
+                           f"cannot be recovered.",
     }
 
 
@@ -2780,24 +2799,46 @@ def crypto_status(payment_id: str) -> dict:
 
 @app.get("/subscribe/crypto/limits")
 def crypto_limits() -> dict:
-    """Which tiers can actually be paid in USDT on the configured chain.
+    """Which tiers can actually be paid in USDT, on which networks.
 
     Exists so the subscribe page can hide a button that cannot work, instead
     of the customer discovering it by waiting on a page that never updates.
+
+    Reported per chain, not once: the minimum transaction differs by network,
+    so the same tier is payable on one and impossible on another. Tron's
+    minimum is 10 USDT, which is above both Silver (2) and Gold (5) — the
+    reason eight payment attempts from six users hung for ever.
+
+    The top-level keys describe the DEFAULT chain and are kept so existing
+    clients keep working; `chains` is the full picture.
     """
-    from nigeria.cryptapi import (CRYPTAPI_COIN, TIER_PRICES_USDT,
-                                  minimum_transaction_coin, unpayable_reason)
-    minimum = minimum_transaction_coin()
+    from nigeria.cryptapi import (ENABLED_COINS, TIER_PRICES_USDT, coin_label,
+                                  minimum_transaction_coin, resolve_coin,
+                                  unpayable_reason)
+
+    def _for(coin: str) -> dict:
+        return {
+            "coin": coin,
+            "label": coin_label(coin),
+            "minimum_usdt": minimum_transaction_coin(coin),
+            "tiers": {
+                tier: {
+                    "amount_usdt": amount,
+                    "payable": unpayable_reason(float(amount), coin) is None,
+                }
+                for tier, amount in TIER_PRICES_USDT.items()
+            },
+        }
+
+    default = resolve_coin(None)
+    chains = [_for(c) for c in ENABLED_COINS]
+    head = next((c for c in chains if c["coin"] == default), chains[0] if chains else None)
     return {
-        "coin": CRYPTAPI_COIN,
-        "minimum_usdt": minimum,
-        "tiers": {
-            tier: {
-                "amount_usdt": amount,
-                "payable": unpayable_reason(float(amount)) is None,
-            }
-            for tier, amount in TIER_PRICES_USDT.items()
-        },
+        "coin": default,
+        "label": coin_label(default),
+        "minimum_usdt": (head or {}).get("minimum_usdt"),
+        "tiers": (head or {}).get("tiers", {}),
+        "chains": chains,
     }
 
 
