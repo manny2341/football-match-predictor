@@ -87,3 +87,43 @@ export const FALLBACK_SNAPSHOT: PricingSnapshot = {
 export function planFrom(snap: PricingSnapshot, id: PlanId): PricedPlan {
   return snap.plans.find((p) => p.id === id) ?? FALLBACK_SNAPSHOT.plans.find((p) => p.id === id)!;
 }
+
+/** USDT pricing and the networks we collect on, for international buyers. */
+export type UsdtPricing = {
+  networks: string[];
+  amounts: Record<string, number>;
+};
+
+/**
+ * International pricing, read from the API.
+ *
+ * Deliberately has NO fallback table. A stale copy of a price or a chain in
+ * the client is the bug this codebase keeps rediscovering — the pay button,
+ * the payment page, the terms and the receipt all carried one. When the API
+ * cannot be reached the pricing page simply omits the USDT line rather than
+ * quoting a figure or a network it cannot confirm.
+ */
+export async function fetchUsdtPricing(): Promise<UsdtPricing | null> {
+  try {
+    const r = await fetch(`${API_BASE}/subscribe/crypto/limits`, {
+      next: { revalidate: 60 },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!r.ok) throw new Error(String(r.status));
+    const d = await r.json();
+    const chains: { coin: string; label?: string; tiers?: Record<string, { amount_usdt?: number; payable?: boolean }> }[] =
+      d?.chains ?? [];
+    if (!chains.length) return null;
+    const amounts: Record<string, number> = {};
+    for (const [tier, row] of Object.entries(chains[0].tiers ?? {})) {
+      if (typeof row?.amount_usdt === "number") amounts[tier] = row.amount_usdt;
+    }
+    if (!Object.keys(amounts).length) return null;
+    return {
+      networks: chains.map((c) => (c.label || c.coin).replace(/^USDT on /, "")),
+      amounts,
+    };
+  } catch {
+    return null;
+  }
+}

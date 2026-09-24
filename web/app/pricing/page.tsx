@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Check, ArrowRight } from "lucide-react";
 import { TIERS } from "@/lib/tiers";
 import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
-import { fetchPricing, formatNaira, planFrom, type PlanId } from "@/lib/pricing";
+import { fetchPricing, fetchUsdtPricing, formatNaira, planFrom, type PlanId } from "@/lib/pricing";
 
 /**
  * A real pricing page, because "/#pricing" was not one.
@@ -47,6 +47,13 @@ const INCLUDES: Record<string, string | null> = {
 
 export default async function PricingPage() {
   const snap = await fetchPricing();
+  // International buyers had no way to learn USDT was accepted: this page
+  // showed Naira only, and the pay-with-USDT button lives behind the login
+  // on /subscribe/[tier]. Someone outside Nigeria saw a price in a currency
+  // they do not hold and left before reaching the option that was built for
+  // them. Null when the API cannot be reached — the line is omitted rather
+  // than guessed.
+  const usdt = await fetchUsdtPricing();
   const { founding_open: open, cap } = snap;
 
   return (
@@ -88,6 +95,20 @@ export default async function PricingPage() {
         </p>
       )}
 
+      {usdt && (
+        <div
+          className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl border border-ds-border bg-ds-raised px-4 py-3"
+          role="note"
+        >
+          <span className="text-ds-sm font-semibold text-ds-fg">
+            Paying from outside Nigeria?
+          </span>
+          <span className="text-ds-sm text-ds-muted">
+            Subscribe in USDT on {usdt.networks.join(" or ")}. No card needed.
+          </span>
+        </div>
+      )}
+
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {TIERS.map((t) => {
           const includes = INCLUDES[t.key];
@@ -126,6 +147,12 @@ export default async function PricingPage() {
                   {plan.price === 0 ? "forever" : "/month"}
                 </span>
               </div>
+
+              {usdt?.amounts[t.key] != null && (
+                <div className="mt-1.5 text-[11px] text-ds-muted">
+                  or <b className="text-ds-fg">${usdt.amounts[t.key]}</b> in USDT
+                </div>
+              )}
 
               {plan.discounted && (
                 <div className="mt-2 flex flex-col gap-1">

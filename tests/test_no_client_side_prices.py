@@ -152,3 +152,39 @@ def test_the_amount_comes_from_the_server():
         "the page never reads the server's amount; it is rendering a number "
         "it decided for itself"
     )
+
+
+def test_usdt_is_discoverable_on_the_pricing_page():
+    """International buyers must be able to find out USDT is accepted.
+
+    The pricing page showed Naira only and never mentioned USDT, while the
+    pay-with-USDT button lives behind the login on /subscribe/[tier]. So
+    the only people who could discover the payment method built for
+    international buyers were people who had already signed up and chosen
+    a tier — after seeing a price in a currency they do not hold.
+    """
+    page = (WEB / "app" / "pricing" / "page.tsx").read_text(encoding="utf-8")
+    assert "fetchUsdtPricing" in page, (
+        "the pricing page does not read USDT pricing, so international "
+        "buyers cannot learn the option exists"
+    )
+    assert "USDT" in _strip(page)
+
+
+def test_the_pricing_page_has_no_fallback_usdt_table():
+    """Omit rather than guess.
+
+    A stale copy of a price or a network in the client is the bug this
+    repo keeps rediscovering. If the API is unreachable the USDT line is
+    dropped, never rendered from a local constant.
+    """
+    lib = (WEB / "lib" / "pricing.ts").read_text(encoding="utf-8")
+    fn = lib[lib.index("export async function fetchUsdtPricing"):]
+    assert "return null;" in fn, (
+        "fetchUsdtPricing must fail closed; a fallback price table is how "
+        "the client starts quoting numbers the server never agreed to"
+    )
+    for dead in ("TRC-20", "TRC20", "bep20/usdt", "polygon/usdt"):
+        assert dead not in _strip(
+            (WEB / "app" / "pricing" / "page.tsx").read_text(encoding="utf-8")
+        ), f"the pricing page hardcodes {dead!r}"
