@@ -151,10 +151,22 @@ def send_welcome(*, to_email: str, name: str = "", referral_code: str | None = N
 
 
 def send_payment_confirmed(*, to_email: str, tier: str, method: str,
-                           amount_display: str, expires_at: str) -> bool:
+                           amount_display: str, expires_at: str,
+                           method_label: str | None = None) -> bool:
+    """Confirm a payment. `method_label` names how they actually paid.
+
+    This used to derive the label from a single hardcoded chain name — a
+    constant pretending to be a lookup. After collection moved to BEP-20
+    and Polygon it told customers they had paid on a network we no longer
+    collect on, in the one message they keep as their receipt.
+    Callers pass the real network; the old constant is gone rather than
+    defaulted to, so a caller that forgets says "Crypto" instead of
+    something specific and wrong.
+    """
     tier_label = tier.capitalize()
     subject = f"You're now {tier_label} tier · BankerAI"
-    method_label = "USDT-TRC20" if method.lower() == "crypto" else "Paystack"
+    if not method_label:
+        method_label = "Crypto" if method.lower() == "crypto" else "Paystack"
     inner = f"""
 <h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">Payment confirmed ✅</h1>
 <p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">

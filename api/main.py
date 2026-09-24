@@ -2767,10 +2767,15 @@ def crypto_callback(payment_id: str, nonce: str, request: Request) -> dict:
             event_data=f'{{"tier":"{p["tier"]}","txid":"{txid}","value":{value_received}}}',
         )
         try:
+            from nigeria.cryptapi import coin_label as _coin_label
+            _coin = p.get("coin") or ""
             email_payment_confirmed(
                 to_email=p["email"], tier=p["tier"], method="crypto",
                 amount_display=f"${p['expected_amount']:.2f} USDT",
                 expires_at=expires_at,
+                # The network they actually paid on, from this payment's own
+                # row — the receipt must not name a different one.
+                method_label=_coin_label(_coin) if _coin else "Crypto",
             )
         except Exception as e:
             print(f"[crypto_callback] payment-confirmed email failed: {e}")

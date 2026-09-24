@@ -67,6 +67,25 @@ def test_no_payment_surface_names_a_fixed_network():
     )
 
 
+def test_the_receipt_email_does_not_hardcode_a_network():
+    """The confirmation email is the receipt people keep.
+
+    send_payment_confirmed() derived its method label as
+    `"USDT-TRC20" if method == "crypto"` — a constant pretending to be a
+    lookup, which after the chain move told customers they had paid on a
+    network we do not collect on.
+    """
+    email_py = (Path(__file__).resolve().parent.parent
+                / "nigeria" / "email.py").read_text(encoding="utf-8")
+    fn = email_py[email_py.index("def send_payment_confirmed"):]
+    fn = fn[: fn.index("\ndef ")]
+    for dead in ("TRC-20", "TRC20", "TRON"):
+        assert dead not in fn, (
+            f"send_payment_confirmed still hardcodes {dead!r}; the network "
+            f"comes from the payment row"
+        )
+
+
 def test_terms_quote_the_real_usdt_prices():
     """Terms are a contract. Stale prices there are worse than stale copy."""
     from nigeria.cryptapi import TIER_PRICES_USDT

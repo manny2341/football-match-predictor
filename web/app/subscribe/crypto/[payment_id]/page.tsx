@@ -109,7 +109,12 @@ export default function CryptoPaymentPage() {
     return (
       <div className="max-w-md mx-auto px-4 py-12">
         <div className="card p-8 text-center space-y-4 border-ng-green/50">
-          <div className="text-6xl"><CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" /></div>
+          {/* Sized on the icon, not the wrapper: text-6xl does nothing to an
+              SVG with an explicit size, so the confirmation tick rendered at
+              16px on the one screen that should feel like it worked. */}
+          <div className="flex justify-center text-ng-green">
+            <CheckCircle2 size={56} strokeWidth={2} aria-hidden="true" />
+          </div>
           <h1 className="font-display text-h1 font-bold text-ink-primary">Payment confirmed</h1>
           <p className="text-ink-secondary text-body-sm">
             Your <b className="text-ink-primary">{status.tier}</b> tier is active. Redirecting to your account…
