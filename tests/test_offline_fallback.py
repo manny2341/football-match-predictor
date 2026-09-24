@@ -75,3 +75,50 @@ def test_internationals_have_no_offline_path():
             f"{code} is declared browser-priceable; it would be answered "
             f"with a substituted Man City v Arsenal sample"
         )
+
+
+def test_no_request_path_uses_a_preflight_ping():
+    """A probe must never decide whether to make the real request.
+
+    predict/signup/feedback/event each gated on `await isApiUp()`, which
+    fires a separate GET / first. A failed probe — Railway cold start,
+    redeploy, one blip — skipped the real request entirely, and a `false`
+    sticks for 20s without re-checking. The model answered 200 throughout
+    while the UI reported "could not reach the model", and a real signup
+    was written to localStorage with a fabricated "PROTO-" referral code.
+
+    tryApiThenStatic() already records the verdict: "The request itself
+    tells us everything the probe did." Only isPrototypeMode(), which
+    renders a banner rather than deciding a request, may still call it.
+    """
+    src = API_TS.read_text(encoding="utf-8")
+    offenders = []
+    for i, line in enumerate(src.splitlines(), 1):
+        if "await isApiUp()" not in line:
+            continue
+        stripped = line.strip()
+        if stripped.startswith("//") or stripped.startswith("*"):
+            continue
+        if "return !(await isApiUp())" in stripped:      # isPrototypeMode
+            continue
+        offenders.append(f"{i}: {stripped}")
+    assert not offenders, (
+        "a request path is gated on a pre-flight ping again:\n  "
+        + "\n  ".join(offenders)
+    )
+
+
+def test_a_server_refusal_is_not_reported_as_unreachable():
+    """A reachable server that says no is not an unreachable server.
+
+    Any status that was not 401/429 fell out of the live-API block into
+    the offline chain, so an explained refusal — "national teams are only
+    compared within a confederation" — reached the user as a connection
+    problem, or as a substituted sample.
+    """
+    src = API_TS.read_text(encoding="utf-8")
+    block = src[src.index("// 1. Try the live API"):]
+    block = block[: block.index("// Can this competition honestly be priced")]
+    assert "The server answered and refused" in block, \
+        "predict() no longer surfaces the server's own refusal message"
+    assert "throw new Error(msg)" in block

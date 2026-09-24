@@ -599,8 +599,20 @@ export const api = {
                },
 
   predict:     async (payload: { league: string; home: string; away: string; email?: string }) => {
-                 // 1. Try the live API
-                 if (await isApiUp()) {
+                 // 1. Try the live API.
+                 //
+                 // No pre-flight ping. This used to be `if (await isApiUp())`,
+                 // which fired a separate GET / and skipped the real request
+                 // entirely when that probe failed — and a `false` sticks for
+                 // 20s without re-checking. A Railway cold start, a redeploy or
+                 // one network blip therefore took the model out of the loop
+                 // while it was up and answering 200, and the caller was told
+                 // "could not reach the model" about a request never made.
+                 //
+                 // tryApiThenStatic() had this removed for the same reason and
+                 // records the verdict: "The request itself tells us everything
+                 // the probe did." predict() was simply never migrated.
+                 if (!apiKnownDown()) {
                    // The auth header is resolved BEFORE the request, not inside
                    // its argument list. Built inline, a failure reading the
                    // Supabase session rejected the whole call and surfaced as
@@ -626,6 +638,7 @@ export const api = {
                      // through to the offline chain: that would answer an
                      // unreachable server with a sample prediction presented
                      // as real. Say we could not reach it.
+                     markApiDown();
                      throw new ApiUnreachableError(e);
                    }
                    if (r.status === 429) {
@@ -656,7 +669,24 @@ export const api = {
                        d.upgrade_limit ?? 0,
                      );
                    }
-                   if (r.ok) return r.json() as Promise<Prediction>;
+                   if (r.ok) {
+                     markApiUp();
+                     return r.json() as Promise<Prediction>;
+                   }
+                   // The server answered and refused. Say what it said.
+                   //
+                   // Anything that was not 401/429 used to fall out of this
+                   // block into the offline chain, where it became either a
+                   // substituted sample or "could not reach the model" — so a
+                   // deliberate, explained refusal ("national teams are only
+                   // compared within a confederation") was reported to the
+                   // user as a connection problem. A reachable server that
+                   // says no is not an unreachable server.
+                   markApiUp();
+                   const body = await r.json().catch(() => ({}));
+                   const detail = body?.detail ?? body;
+                   const msg = typeof detail === "string" ? detail : detail?.message;
+                   if (msg) throw new Error(msg);
                  }
                  // Can this competition honestly be priced in the browser?
                  //
@@ -911,13 +941,22 @@ export const api = {
 
   // Signup + feedback + events: no static fallback needed. In prototype mode
   // we save to localStorage so the UX still feels responsive.
+  // signup/feedback/event previously gated on isApiUp(), a separate GET /
+  // fired before the real request. When that probe failed — a Railway cold
+  // start, a redeploy, one blip — the request was never attempted and the
+  // caller took the offline branch while the server was up.
+  //
+  // For signup that meant a real registration was written to localStorage and
+  // the visitor was handed a "PROTO-" referral code as though they had joined.
+  // The account did not exist anywhere. Attempting the request first is the
+  // whole fix; the localStorage branch remains only for a genuine failure.
   signup:      async (payload: {
                  name: string; email: string; whatsapp: string;
                  state?: string; favourite_team?: string;
                  tier_interest?: string; referral_source?: string;
                  referred_by?: string | null; invite_code?: string | null;
                }) => {
-                 if (await isApiUp()) {
+                 if (!apiKnownDown()) {
                    const r = await fetch(`${API_BASE}/signup`, {
                      method: "POST",
                      headers: { "Content-Type": "application/json", ...(await authHeader()) },
@@ -936,7 +975,7 @@ export const api = {
                },
 
   feedback:    async (payload: { email?: string; page: string; rating?: number; comment?: string }) => {
-                 if (await isApiUp()) {
+                 if (!apiKnownDown()) {
                    const r = await fetch(`${API_BASE}/feedback`, {
                      method: "POST",
                      headers: { "Content-Type": "application/json", ...(await authHeader()) },
@@ -953,7 +992,7 @@ export const api = {
                },
 
   event:       async (payload: { email?: string; event_type: string; event_data?: string }) => {
-                 if (await isApiUp()) {
+                 if (!apiKnownDown()) {
                    try {
                      await fetch(`${API_BASE}/event`, {
                        method: "POST",
