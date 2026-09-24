@@ -93,10 +93,29 @@ TIERS = {
         "picks_per_day": 40,
         "predicts_per_day": None,   # None = unlimited
         "channels": ["Everything above + monthly 1-on-1"],
+        # No outcome guarantee here, deliberately.
+        #
+        # This listed "Guaranteed refund if week hit-rate < 50%". That is a
+        # money-back promise tied to betting results, and it contradicts the
+        # disclaimer the product shows on its own pricing page — "not advice,
+        # not a tip, and not a guarantee of any outcome". Two things follow.
+        #
+        # It is an open-ended liability: the refund triggers on a losing week,
+        # which is exactly when the most subscribers would claim it at once.
+        #
+        # And it is the single worst line an acquirer can find in a file for a
+        # prediction product. Paystack has already classified this category as
+        # high risk for chargebacks; advertising a performance guarantee is the
+        # thing that confirms the classification rather than arguing against it.
+        #
+        # Replaced with the Top 5 daily report, which is real, already built,
+        # and already gated to this tier (PicksClient renders Top5DailyPanel
+        # only when tier === "diamond"). It describes what the tier gives
+        # rather than promising what the football will do.
         "features": [
             "All Gold features",
             "Monthly 1-on-1 strategy call",
-            "Guaranteed refund if week hit-rate < 50%",
+            "Top 5 daily report — 30-day settled performance",
             "Private WhatsApp direct line",
         ],
     },
