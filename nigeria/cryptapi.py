@@ -97,9 +97,19 @@ def resolve_coin(requested: str | None) -> str:
 # Tier pricing in USDT. Whatever you set here must clear the chain's minimum
 # transaction — minimum_transaction_coin() below enforces that at checkout
 # rather than letting a customer discover it by waiting.
+#: International pricing, set independently of the Naira prices.
+#:
+#: These are NOT a conversion of the NGN tiers and are not meant to be. The
+#: Naira prices are founding-rate local pricing; these are what an
+#: international subscriber pays, at a level that survives network fees and
+#: clears every offered chain's minimum transaction.
+#:
+#: Raised from 2/5/15 on 2026-09-24. At $2, Silver sat close enough to the
+#: floor that only Tron's 10 USDT minimum was blocking it; the new floor is
+#: the product's worth abroad rather than the chain's limit.
 TIER_PRICES_USDT: dict[str, float] = {
-    "silver":  2.0,
-    "gold":    5.0,
+    "silver":   5.0,
+    "gold":    10.0,
     "diamond": 15.0,
 }
 

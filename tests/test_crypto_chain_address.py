@@ -60,17 +60,44 @@ def test_unknown_chain_is_not_blocked(monkeypatch):
     assert c.address_chain_mismatch() is None
 
 
+def test_usdt_prices_are_the_agreed_international_rates():
+    """Set deliberately, not converted from Naira.
+
+    Pinned so a later edit to the NGN tiers does not silently drag these
+    with it: they are separate decisions about separate markets.
+    """
+    import nigeria.cryptapi as c
+    assert c.TIER_PRICES_USDT == {"silver": 5.0, "gold": 10.0, "diamond": 15.0}
+
+
+def test_every_tier_clears_every_offered_chain_minimum(monkeypatch):
+    """No tier may be unpayable on a network we offer.
+
+    This is the failure that stranded eight payments: a tier priced below
+    the chain's minimum transaction still issues a deposit address and
+    still polls, for ever.
+    """
+    c = _multi(monkeypatch, "bep20/usdt,polygon/usdt", "bep20/usdt")
+    MINIMUMS = {"bep20/usdt": 1.0, "polygon/usdt": 0.5}
+    for coin, minimum in MINIMUMS.items():
+        for tier, amount in c.TIER_PRICES_USDT.items():
+            assert amount >= minimum, (
+                f"{tier} at {amount} USDT is below {coin}'s {minimum} minimum"
+            )
+
+
 def test_tier_prices_clear_the_chain_minimum(monkeypatch):
     """Every sellable tier must be payable on the configured chain.
 
-    TRC-20's 10 USDT minimum is above Silver (2) and Gold (5), which is why
-    eight payment attempts from six users hung for ever. Documented here as
-    the reason the chain has to move, not just as a preference.
+    TRC-20's 10 USDT minimum was above Silver and Gold when they were priced
+    at 2 and 5 USDT, which is why eight payment attempts from six users hung
+    for ever. Prices are now 5/10/15, so Gold would scrape past that floor —
+    but Silver still would not, and the floor was never the reason to stay.
+    Documented here as the reason the chain moved, not as a preference.
     """
     c = _mod(monkeypatch, EVM, "bep20/usdt")
     prices = c.TIER_PRICES_USDT
-    assert prices["silver"] < 10, "Silver would be unpayable on TRC-20"
-    assert prices["gold"] < 10, "Gold would be unpayable on TRC-20"
+    assert prices["silver"] < 10, "Silver is payable on TRC-20; the move was unnecessary"
     # BEP-20's minimum is 1.00; every tier must clear it.
     assert min(prices.values()) >= 1.0, (
         "a tier is priced below the BEP-20 minimum transaction"
