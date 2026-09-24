@@ -72,6 +72,20 @@ export default function SubscribeTierPage() {
   const [usdtCoin, setUsdtCoin] = useState<string | null>(null);
   const [usdtAmount, setUsdtAmount] = useState<number | null>(null);
 
+  // Which rail the visitor already chose on the homepage, carried in ?pay=.
+  //
+  // Read from location rather than useSearchParams so this page does not
+  // need a Suspense boundary for it. It only reorders what is offered —
+  // both rails stay available here — so a missing or unreadable value
+  // degrades to the existing behaviour rather than blocking checkout.
+  const [preferred, setPreferred] = useState<"paystack" | "usdt" | null>(null);
+  useEffect(() => {
+    try {
+      const v = new URLSearchParams(window.location.search).get("pay");
+      if (v === "paystack" || v === "usdt") setPreferred(v);
+    } catch { /* no query string is not an error */ }
+  }, []);
+
   useEffect(() => {
     if (!tier || tier.key === "free") return;
     let cancelled = false;
@@ -306,6 +320,16 @@ export default function SubscribeTierPage() {
         </ul>
 
         <div className="space-y-3">
+          {/* Carried from the homepage selector. It reorders emphasis only —
+              both rails stay on this page, because someone who picked wrong
+              (or landed here directly) must still be able to switch without
+              going back. */}
+          {preferred === "usdt" && (
+            <p className="rounded-lg border border-ds-accent/40 bg-ds-accent/10 px-3 py-2 text-caption text-ink-secondary">
+              You chose to pay in <b className="text-ink-primary">USDT</b>.
+              Naira options are below if you would rather use them.
+            </p>
+          )}
           {/* Two Naira routes, because the payment method follows from the
               billing model and the customer is the only one who knows which
               they can actually use. The method is named on the button rather
@@ -314,7 +338,11 @@ export default function SubscribeTierPage() {
           <button
             onClick={() => goToPaystack(true)}
             disabled={busy}
-            className="w-full bg-gradient-brand text-white font-semibold py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all disabled:opacity-50"
+            className={
+              preferred === "usdt"
+                ? "w-full bg-surface-base border border-outline-strong text-ink-primary font-semibold py-3 rounded-lg hover:border-ng-green transition-all disabled:opacity-50"
+                : "w-full bg-gradient-brand text-white font-semibold py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all disabled:opacity-50"
+            }
           >
             <span className="block">
               {busy ? "Redirecting…" : `Subscribe monthly · ${quote ? formatNaira(quote.amount_naira) + "/mo" : tier.price_display}`}
@@ -364,7 +392,11 @@ export default function SubscribeTierPage() {
             <button
               onClick={goToUsdt}
               disabled={busy}
-              className="w-full bg-surface-base border border-outline-strong text-ink-primary font-semibold py-3 rounded-lg hover:border-ng-green transition-all disabled:opacity-50"
+              className={
+                preferred === "usdt"
+                  ? "w-full bg-gradient-brand text-white font-semibold py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all disabled:opacity-50"
+                  : "w-full bg-surface-base border border-outline-strong text-ink-primary font-semibold py-3 rounded-lg hover:border-ng-green transition-all disabled:opacity-50"
+              }
             >
               <span className="block">
                 {busy

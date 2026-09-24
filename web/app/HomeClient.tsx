@@ -2,7 +2,7 @@
 
 // `Home` is not imported: this file already exports a component named Home.
 // Lucide's house glyph is aliased instead.
-import { Activity, Banknote, BarChart3, Bitcoin, BookOpen, Bot, Brain, Check, CheckCircle2, ClipboardList, CreditCard, Goal, Hand, History, House as HouseIcon, Lock, MessageCircle, Rocket, Scale, Search, Settings, Star, Stethoscope, Target, Ticket, TrendingUp, Trophy, Undo2, Wallet, X, type LucideIcon } from "lucide-react";
+import { Activity, Banknote, BarChart3, BookOpen, Bot, Brain, Check, CheckCircle2, ClipboardList, Goal, Hand, History, House as HouseIcon, Lock, MessageCircle, Rocket, Scale, Search, Settings, Star, Stethoscope, Target, Ticket, TrendingUp, Trophy, Undo2, Wallet, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
 import { api, type Pick } from "@/lib/api";
 import { AnimatedCount } from "@/components/AnimatedCount";
@@ -76,6 +76,7 @@ const PLAN_UI: Record<string, { tagline: string; cta: string; highlights: string
 
 import Link from "next/link";
 import { TIERS as TIER_CATALOG } from "@/lib/tiers";
+import { PaymentMethodChooser } from "@/components/pricing/PaymentMethodChooser";
 import { domesticLeagueCount } from "@/lib/api";
 import { formatNaira, planFrom, type PlanId } from "@/lib/pricing";
 import { usePricing } from "@/lib/usePricing";
@@ -887,20 +888,16 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
                 How it works →
               </a>
             </p>
-            {/* Both payment rails are live (Paystack card/transfer, and USDT
-                via CryptAPI) but the page only ever mentioned Paystack, so
-                crypto-first users had no way to know they were catered for
-                until they reached checkout.
-
-                The chain is not named here. It is chosen at checkout and can
-                change; a chain named on the homepage is a second source of
-                truth that goes stale silently, which is exactly how the
-                payment page came to name one chain while showing a deposit
-                address issued for another. */}
+            {/* Reassurances only. The two payment rails used to sit in this
+                same row — "Card & transfer via Paystack", "Or pay with USDT" —
+                four pills of equal weight, two of them payment routes and two
+                of them reassurances. That flattened the one distinction that
+                matters: Paystack is Nigeria-only, and a subscriber abroad
+                cannot use it at all. Both rails now live in the payment
+                selector below the plans, where the difference is the point
+                rather than a footnote. */}
             <ul className="flex flex-wrap items-center justify-center gap-x-2 gap-y-2 text-caption text-ink-tertiary">
               {[
-                { icon: CreditCard, label: "Card & transfer via Paystack" },
-                { icon: Bitcoin, label: "Or pay with USDT" },
                 { icon: Undo2, label: "Cancel anytime" },
                 { icon: Banknote, label: "Prices in Nigerian Naira" },
               ].map((c) => (
@@ -1013,6 +1010,20 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
               );
             })}
           </div>
+
+          {/* Below the plans, not above: choose what you are buying, then how
+              you pay for it. Owns no payment logic — it routes to
+              /subscribe/[tier] with the method in the query string, and that
+              page runs both checkouts exactly as before. */}
+          <PaymentMethodChooser
+            plans={TIER_CATALOG.filter((t) => t.key !== "free").map((t) => ({
+              key: t.key,
+              label: t.label,
+            }))}
+            defaultPlan={
+              (TIER_CATALOG.find((t) => t.featured) ?? TIER_CATALOG[1]).key
+            }
+          />
         </section>
       </Reveal>
       )}
