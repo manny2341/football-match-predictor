@@ -22,6 +22,23 @@ DATA = WEB / "public" / "data"
 API_TS = WEB / "lib" / "api.ts"
 
 
+def _code_only(block: str) -> str:
+    """Strip // comments so a guard inspects code, not prose about it.
+
+    Written after three separate tests in this repo passed or failed on
+    their own explanatory comments rather than the code they guard.
+    """
+    out = []
+    for line in block.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("//") or stripped.startswith("*"):
+            continue
+        if "//" in line:
+            line = line[: line.index("//")]
+        out.append(line)
+    return "\n".join(out)
+
+
 def _declared_codes() -> set[str]:
     src = API_TS.read_text(encoding="utf-8")
     m = re.search(
@@ -122,3 +139,38 @@ def test_a_server_refusal_is_not_reported_as_unreachable():
     assert "The server answered and refused" in block, \
         "predict() no longer surfaces the server's own refusal message"
     assert "throw new Error(msg)" in block
+
+
+def test_predict_never_locks_itself_out_of_a_retry():
+    """A failed prediction must not suppress the next attempt.
+
+    markApiDown() sets a 20s window during which apiKnownDown() is true and
+    the request is skipped without being made. predict() both set that flag
+    on failure and honoured it, so one blip — a container waking, a dropped
+    connection — made the NEXT press fail instantly and identically without
+    touching the network. Waiting out the 20s made it work.
+
+    Reported exactly that way: "first and second try fail, leave it for a
+    bit and it then works." Predicting is a deliberate button press; it
+    always attempts.
+    """
+    src = API_TS.read_text(encoding="utf-8")
+    body = src[src.index("  predict:"):]
+    body = _code_only(body[: body.index("  picks:")])
+    assert "markApiDown()" not in body, (
+        "predict() marks the API down on failure again — that is what made "
+        "the user's retry a no-op for 20 seconds"
+    )
+    assert "apiKnownDown()" not in body, (
+        "predict() is gated on the down-cache again; a deliberate retry must "
+        "always reach the network"
+    )
+
+
+def test_predict_request_is_bounded():
+    """An unbounded fetch hangs on a spinner instead of failing fast."""
+    src = API_TS.read_text(encoding="utf-8")
+    body = src[src.index("  predict:"):]
+    body = _code_only(body[: body.index("  picks:")])
+    assert "AbortSignal.timeout" in body, \
+        "the predict request has no timeout; a hung call never returns"

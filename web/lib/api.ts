@@ -612,7 +612,16 @@ export const api = {
                  // tryApiThenStatic() had this removed for the same reason and
                  // records the verdict: "The request itself tells us everything
                  // the probe did." predict() was simply never migrated.
-                 if (!apiKnownDown()) {
+                 //
+                 // Nor is it gated on apiKnownDown(). Predicting is a button the
+                 // user deliberately pressed, and the down-cache lasts 20s: one
+                 // failed attempt made the NEXT press skip the request without
+                 // trying, so it failed identically and instantly. Waiting out
+                 // the 20s made it work — which is exactly how this was
+                 // reported: "first and second try fail, leave it a bit and it
+                 // then works." The cache exists to spare wasted calls on a page
+                 // load, not to refuse someone asking again.
+                 {
                    // The auth header is resolved BEFORE the request, not inside
                    // its argument list. Built inline, a failure reading the
                    // Supabase session rejected the whole call and surfaced as
@@ -632,13 +641,24 @@ export const api = {
                        headers: { "Content-Type": "application/json", ...auth },
                        body: JSON.stringify(payload),
                        cache: "no-store",
+                       // Bounded so a hung request fails in 25s instead of
+                       // hanging on a spinner. Generous enough for a Railway
+                       // cold start, which is the usual cause of the first
+                       // attempt being the slow one.
+                       signal: AbortSignal.timeout(25_000),
                      });
                    } catch (e) {
                      // A transport failure is not a verdict. Do NOT fall
                      // through to the offline chain: that would answer an
                      // unreachable server with a sample prediction presented
                      // as real. Say we could not reach it.
-                     markApiDown();
+                     //
+                     // And do NOT markApiDown() here: that is what made the
+                     // retry pointless. One blip — a container waking, a
+                     // dropped connection — locked out the next 20 seconds of
+                     // attempts, turning a transient failure into a run of
+                     // them. Pressing the button again now really does try
+                     // again.
                      throw new ApiUnreachableError(e);
                    }
                    if (r.status === 429) {
