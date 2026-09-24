@@ -92,8 +92,25 @@ def test_limits_endpoint_reports_what_the_ui_needs(api, monkeypatch):
 
 
 def test_the_wallet_address_is_chain_agnostic(monkeypatch):
-    """Switching chains must not require editing a TRC-20-named variable."""
+    """Switching chains must not require editing a TRC-20-named variable.
+
+    The address here is a full EVM address paired with an EVM chain. It used
+    to be the placeholder "0xabc" against the default TRC-20 chain, which is
+    two things a real deployment can never be: too short to be an address at
+    all, and on the wrong network for the chain being collected on. That now
+    fails the chain/address check in test_crypto_chain_address.py, which is
+    the check that stops customer funds being forwarded to an address on a
+    network that cannot receive them.
+
+    The intent of this test is unchanged: CRYPTAPI_WALLET_ADDRESS is read in
+    preference to the TRC-20-specific name, so switching chains does not mean
+    editing a variable named after the chain being left behind.
+    """
+    addr = "0x" + "b" * 40
     monkeypatch.delenv("CRYPTAPI_USDT_TRC20_ADDRESS", raising=False)
-    monkeypatch.setenv("CRYPTAPI_WALLET_ADDRESS", "0xabc")
+    monkeypatch.setenv("CRYPTAPI_WALLET_ADDRESS", addr)
+    monkeypatch.setenv("CRYPTAPI_COIN", "bep20/usdt")
+    import importlib
+    importlib.reload(k)
     assert k.is_configured()
-    assert k._receiving_address() == "0xabc"
+    assert k._receiving_address() == addr

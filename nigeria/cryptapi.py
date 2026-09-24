@@ -84,13 +84,70 @@ def is_configured() -> bool:
     return any(os.environ.get(n, "").strip() for n in _address_env_names())
 
 
-def _receiving_address() -> str:
+#: Address shape per chain family. A wallet address is chain-specific, and
+#: CryptAPI forwards collected funds to whatever address we hand it — it does
+#: not check that the address belongs to the chain we are collecting on.
+#:
+#: So switching CRYPTAPI_COIN without switching the address does not fail
+#: loudly: it forwards real customer payments to an address on the wrong
+#: network, where they are unrecoverable. The existing TRC-20 wallet is a
+#: 34-character Tron address beginning with T; every EVM chain (BEP-20,
+#: ERC-20, Polygon) needs a 42-character 0x address instead. The two are not
+#: interchangeable and one cannot be converted into the other.
+#:
+#: This is checked before any address is issued rather than trusted to
+#: whoever edits the Railway variables.
+_ADDRESS_SHAPE: dict[str, tuple[str, str]] = {
+    # chain prefix: (human description, regex)
+    "trc20":   ("a Tron address (34 chars, starts with T)", r"^T[1-9A-HJ-NP-Za-km-z]{33}$"),
+    "bep20":   ("an EVM address (42 chars, starts with 0x)", r"^0x[0-9a-fA-F]{40}$"),
+    "erc20":   ("an EVM address (42 chars, starts with 0x)", r"^0x[0-9a-fA-F]{40}$"),
+    "polygon": ("an EVM address (42 chars, starts with 0x)", r"^0x[0-9a-fA-F]{40}$"),
+}
+
+
+def address_chain_mismatch(address: str | None = None,
+                           coin: str | None = None) -> str | None:
+    """Why this wallet cannot receive on this chain, or None if it can.
+
+    Returns None for a chain we have no shape for: unknown is not the same as
+    wrong, and refusing every unrecognised chain would block a future one for
+    no reason.
+    """
+    import re
+
+    c = (coin or CRYPTAPI_COIN).strip().lower()
+    family = c.split("/", 1)[0]
+    shape = _ADDRESS_SHAPE.get(family)
+    if not shape:
+        return None
+    addr = (address if address is not None else _raw_receiving_address()).strip()
+    description, pattern = shape
+    if re.match(pattern, addr):
+        return None
+    return (f"The configured wallet does not look like {description}, which is what "
+            f"{c} pays out to. Sending to an address on the wrong network "
+            f"loses the funds. Set CRYPTAPI_WALLET_ADDRESS to a {family} "
+            f"address, or set CRYPTAPI_COIN back to the chain this wallet "
+            f"belongs to.")
+
+
+def _raw_receiving_address() -> str:
     for name in _address_env_names():
         addr = os.environ.get(name, "").strip()
         if addr:
             return addr
     raise RuntimeError("No CryptAPI receiving wallet configured "
                        "(set CRYPTAPI_WALLET_ADDRESS)")
+
+
+def _receiving_address() -> str:
+    addr = _raw_receiving_address()
+    mismatch = address_chain_mismatch(addr)
+    if mismatch:
+        # Refuse rather than collect into a wallet that cannot be swept.
+        raise RuntimeError(mismatch)
+    return addr
 
 
 _MIN_CACHE: dict[str, tuple[float, float]] = {}
