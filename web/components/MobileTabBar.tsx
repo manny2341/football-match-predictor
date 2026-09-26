@@ -25,7 +25,11 @@ const PRIMARY_TABS = MOBILE_PRIMARY.map((r) => ({
 }));
 
 export function MobileTabBar() {
-  const path = usePathname();
+  const pathname = usePathname();
+  // Vercel can render the root route through its internal `/index` alias even
+  // though the browser URL (and therefore the hydrated pathname) is `/`.
+  // Canonicalising that alias keeps the server and browser markup identical.
+  const path = pathname === "/index" ? "/" : pathname;
   const router = useRouter();
   const { user, loading } = useSession();
   const [moreOpen, setMoreOpen] = useState(false);

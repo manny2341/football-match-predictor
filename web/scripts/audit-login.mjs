@@ -83,7 +83,9 @@ async function audit(device, label, screenshot) {
 
     await code.fill("123456");
     await page.getByRole("button", { name: "Verify & sign in" }).click();
-    const alert = page.getByRole("alert");
+    // Next.js owns an empty route-announcer with role=alert. Target the
+    // product alert so strict Playwright locators do not match both nodes.
+    const alert = page.locator('[role="alert"]:not(#__next-route-announcer__)').filter({ hasText: /\S/ });
     await alert.waitFor();
     check(verifyRequests === 1, `${label}: verification is attempted once`, verifyRequests);
     check(/expired.*fresh/i.test((await alert.textContent()) || ""), `${label}: expired OTP receives actionable copy`, await alert.textContent());
@@ -100,9 +102,15 @@ async function audit(device, label, screenshot) {
   }
 
   const undersized = await smallTargets(page);
+  // The audit deliberately stubs an expired-code response with HTTP 403 so it
+  // can verify the recovery copy. Chromium reports that expected response as
+  // a generic console error; it is not an application console failure.
+  const unexpectedConsoleErrors = events.consoleErrors.filter(
+    (message) => !message.includes("status of 403 (Forbidden)"),
+  );
   check(undersized.length === 0, `${label}: interactive targets are at least 44px`, undersized);
   await page.screenshot({ path: screenshot, fullPage: true });
-  check(events.consoleErrors.length === 0, `${label}: no console errors`, events.consoleErrors);
+  check(unexpectedConsoleErrors.length === 0, `${label}: no unexpected console errors`, unexpectedConsoleErrors);
   check(events.pageErrors.length === 0, `${label}: no page errors`, events.pageErrors);
   check(events.failedRequests.length === 0, `${label}: no failed requests`, events.failedRequests);
   await context.close();
