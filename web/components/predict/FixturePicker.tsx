@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { Fixture, FixtureList, League } from "@/lib/api";
 import { LeagueChips } from "./LeagueChips";
 import { Card } from "@/components/ui/Card";
+import { Select } from "@/components/ui/Select";
 
 /**
  * League → Team → Upcoming fixture.
@@ -77,31 +78,40 @@ export function FixturePicker({
   const [fixtureWindow, setFixtureWindow] = useState({ key: "", count: pageSize });
   const visibleCount = fixtureWindow.key === listKey ? fixtureWindow.count : pageSize;
   const visibleFixtures = list?.fixtures.slice(0, visibleCount) ?? [];
-  const selectCls =
-    "w-full min-h-[44px] rounded-ds-md border border-ds-border bg-ds-inset px-3 " +
-    "text-ds-sm text-ds-fg focus:border-ds-accent transition-colors duration-ds";
-
   // The rail is the discoverable control; the select below stays as the
   // accessible one and the only practical way to reach the fortieth league.
   const rail = <LeagueChips leagues={leagues} value={league} onChange={onLeague} />;
 
+  // The same control the track record uses, for the same reason: a native
+  // <select> cannot show a flag, cannot mark an option as unavailable, and on
+  // iOS is replaced by the system picker that ignores styling entirely. This
+  // list runs to forty-odd competitions, so the flag is the fastest way to
+  // find one and the "no schedule" hint is what stops a reader picking a
+  // competition that has nothing to offer.
+  //
+  // Ordered the same way too: competitions with a schedule first, the rest
+  // listed but marked, rather than hidden. A missing schedule is temporary.
   const competition = (
-    <label className="block">
-      {/* The rail above carries the same value, so this stops reading as a
-          duplicate and starts reading as what it is: the way to reach any of
-          the leagues the rail has scrolled past. */}
-      <span className="block text-ds-xs font-medium uppercase tracking-wide text-ds-subtle mb-1.5">
-        All competitions
-      </span>
-      <select className={selectCls} value={league} onChange={(e) => onLeague(e.target.value)}>
-        {leagues.map((l) => (
-          <option key={l.code} value={l.code}>
-            {l.name}
-            {l.has_fixtures === false ? " — no schedule" : ""}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Select
+      label="Competition"
+      value={league}
+      onChange={onLeague}
+      size="md"
+      className="w-full"
+      ariaLabel="Choose a competition"
+      options={[
+        ...leagues
+          .filter((l) => l.has_fixtures !== false)
+          .map((l) => ({ value: l.code, label: `${l.flag} ${l.name}` })),
+        ...leagues
+          .filter((l) => l.has_fixtures === false)
+          .map((l) => ({
+            value: l.code,
+            label: `${l.flag} ${l.name}`,
+            hint: "no schedule",
+          })),
+      ]}
+    />
   );
 
   // No fixture list to offer, so the user names the pairing. Kept to leagues
@@ -121,32 +131,26 @@ export function FixturePicker({
         </div>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <label className="block">
-            <span className="block text-ds-xs font-medium uppercase tracking-wide text-ds-subtle mb-1.5">
-              2 · Home team
-            </span>
-            <select
-              className={selectCls}
-              value={home ?? ""}
-              onChange={(e) => onHome?.(e.target.value)}
-              disabled={teams.length === 0}
-            >
-              {teams.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
-          </label>
-          <label className="block">
-            <span className="block text-ds-xs font-medium uppercase tracking-wide text-ds-subtle mb-1.5">
-              3 · Away team
-            </span>
-            <select
-              className={selectCls}
-              value={away ?? ""}
-              onChange={(e) => onAway?.(e.target.value)}
-              disabled={teams.length === 0}
-            >
-              {teams.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
-          </label>
+          <Select
+            label="2 · Home team"
+            value={home ?? ""}
+            onChange={(v) => onHome?.(v)}
+            size="md"
+            className="w-full"
+            disabled={teams.length === 0}
+            placeholder="Choose a team"
+            options={teams.map((t) => ({ value: t, label: t }))}
+          />
+          <Select
+            label="3 · Away team"
+            value={away ?? ""}
+            onChange={(v) => onAway?.(v)}
+            size="md"
+            className="w-full"
+            disabled={teams.length === 0}
+            placeholder="Choose a team"
+            options={teams.map((t) => ({ value: t, label: t }))}
+          />
         </div>
 
         {!!home && home === away && (
@@ -162,22 +166,22 @@ export function FixturePicker({
       <div className="grid gap-3 sm:grid-cols-2">
         {competition}
 
-        <label className="block">
-          <span className="block text-ds-xs font-medium uppercase tracking-wide text-ds-subtle mb-1.5">
-            Team <span className="normal-case font-normal">(optional)</span>
-          </span>
-          <select
-            className={selectCls}
-            value={team}
-            onChange={(e) => onTeam(e.target.value)}
-            disabled={teams.length === 0}
-          >
-            <option value="">All teams in this league</option>
-            {teams.map((t) => (
-              <option key={t} value={t}>{t}</option>
-            ))}
-          </select>
-        </label>
+        {/* Same row as the competition control, so it has to match it. One
+            styled dropdown beside a native one reads as an unfinished page,
+            and on iOS the native one is replaced by the system picker
+            entirely. */}
+        <Select
+          label="Team (optional)"
+          value={team}
+          onChange={onTeam}
+          size="md"
+          className="w-full"
+          disabled={teams.length === 0}
+          options={[
+            { value: "", label: "All teams in this league" },
+            ...teams.map((t) => ({ value: t, label: t })),
+          ]}
+        />
       </div>
 
       <div className="mt-4 flex items-baseline justify-between gap-2">
