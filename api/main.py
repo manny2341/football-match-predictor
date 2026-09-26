@@ -227,6 +227,26 @@ def warm_pick_caches(reason: str, refresh_fixtures: bool = False) -> None:
 @app.on_event("startup")
 def _startup() -> None:
     ensure_schema()
+    # Say out loud whether tokens can be verified at all.
+    #
+    # SUPABASE_URL and SUPABASE_ANON_KEY used to have hardcoded fallbacks.
+    # Removing them was right — but they were never added to the deployment,
+    # and caller_identity() answers a missing config by returning None, which
+    # is indistinguishable from "this token is invalid". Every signed-in user
+    # silently became anonymous: /me answered 401, the account page showed
+    # "Your sign-in has expired", and the picks page could not confirm a
+    # paying member's plan. Nothing errored anywhere.
+    #
+    # A misconfiguration that logs out every customer must not be silent.
+    if SUPABASE_URL and SUPABASE_ANON_KEY:
+        print(f"[auth] token verification enabled ({SUPABASE_URL})")
+    else:
+        missing = ", ".join(n for n, v in (
+            ("SUPABASE_URL", SUPABASE_URL),
+            ("SUPABASE_ANON_KEY", SUPABASE_ANON_KEY)) if not v)
+        print(f"!! [auth] {missing} not set — NO token can be verified. "
+              f"Every signed-in user will be treated as anonymous: /me will "
+              f"401 and the app will report expired sign-ins.")
     # refresh_fixtures=True only here. /admin/refresh reaches this via
     # refresh.py, which has already called fetch_all_fixtures() itself.
     warm_pick_caches("startup", refresh_fixtures=True)
