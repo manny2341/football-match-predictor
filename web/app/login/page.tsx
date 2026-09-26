@@ -1,7 +1,7 @@
 "use client";
 
 import { Mail } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
@@ -24,7 +24,15 @@ import { getReferredBy } from "@/lib/referrals";
  */
 function nextPathFromUrl(): string {
   if (typeof window === "undefined") return "/account";
-  return new URLSearchParams(window.location.search).get("next") || "/account";
+  const requested = new URLSearchParams(window.location.search).get("next");
+  if (!requested || !requested.startsWith("/") || requested.startsWith("//")) return "/account";
+  try {
+    const destination = new URL(requested, window.location.origin);
+    if (destination.origin !== window.location.origin || destination.pathname === "/login") return "/account";
+    return `${destination.pathname}${destination.search}${destination.hash}`;
+  } catch {
+    return "/account";
+  }
 }
 
 export default function LoginPage() {
@@ -39,42 +47,42 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
-  // Already logged in? Bounce to /account (or the requested next path).
-  if (!sessionLoading && user) {
-    router.replace(nextPathFromUrl());
-    return null;
-  }
+  // Already logged in? Bounce to /account (or a validated internal next
+  // path). Navigation during render triggers React warnings and can loop when
+  // next points back to /login, so both cases are handled here.
+  useEffect(() => {
+    if (!sessionLoading && user) router.replace(nextPathFromUrl());
+  }, [sessionLoading, user, router]);
 
-  async function sendCode(e: FormEvent) {
-    e.preventDefault();
+  async function requestCode() {
     setBusy(true);
     setError(null);
     setInfo(null);
     try {
+      const normalizedEmail = email.trim().toLowerCase();
       const supabase = getSupabase();
       const referredBy = getReferredBy();
-      // NOTE on OTP vs magic-link: we deliberately omit `emailRedirectTo`
-      // so Supabase emails a 6-digit numeric code instead of a click-through
-      // link. Magic links break for PWA users: iOS/Android open the link in
-      // Safari/Chrome, not the installed PWA, so the session ends up in the
-      // wrong browser context. OTP code = user reads it and types it into
-      // whichever surface they opened login in. Works identically in PWA and
-      // browser. No cross-context redirect problem.
       const { error } = await supabase.auth.signInWithOtp({
-        email: email.trim().toLowerCase(),
+        email: normalizedEmail,
         options: {
           data: referredBy ? { referred_by: referredBy } : undefined,
           shouldCreateUser: true,
         },
       });
       if (error) throw error;
+      setEmail(normalizedEmail);
       setStep("code");
-      setInfo(`We sent a 6-digit code to ${email}. Enter it below to sign in.`);
+      setInfo(`We sent a 6-digit code to ${normalizedEmail}. Enter it below to sign in.`);
     } catch (e) {
       setError(friendlyAuthError(e));
     } finally {
       setBusy(false);
     }
+  }
+
+  async function sendCode(e: FormEvent) {
+    e.preventDefault();
+    await requestCode();
   }
 
   async function verifyCode(e: FormEvent) {
@@ -105,6 +113,10 @@ export default function LoginPage() {
     }
   }
 
+  if (!sessionLoading && user) {
+    return <div className="max-w-md mx-auto px-4 py-16 text-center text-ink-tertiary" role="status">Taking you to your account…</div>;
+  }
+
   return (
     <div className="max-w-md mx-auto px-4 py-16">
       <div className="card p-8 space-y-6">
@@ -132,13 +144,14 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoFocus
-                className="w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-2.5 text-body text-ink-primary placeholder-ink-tertiary focus:border-ng-green transition-colors"
+                autoComplete="email"
+                className="min-h-[44px] w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-2.5 text-body text-ink-primary placeholder-ink-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent/60 focus:border-ng-green transition-colors"
               />
             </label>
             <button
               type="submit"
               disabled={busy || !email.trim()}
-              className="w-full bg-gradient-brand text-white font-semibold py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all disabled:opacity-50"
+              className="min-h-[44px] w-full bg-gradient-brand text-white font-semibold py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all disabled:opacity-50"
             >
               {busy ? "Sending…" : "Email me a 6-digit code"}
             </button>
@@ -146,7 +159,7 @@ export default function LoginPage() {
         ) : (
           <form onSubmit={verifyCode} className="space-y-3">
             <div className="bg-surface-base border border-outline-subtle rounded-lg p-4 space-y-2">
-              <div className="text-4xl"><Mail size={16} strokeWidth={2} aria-hidden="true" /></div>
+              <Mail className="text-ds-accent" size={36} strokeWidth={1.75} aria-hidden="true" />
               <div className="text-ink-primary font-semibold">Code sent</div>
               <div className="text-ink-secondary text-body-sm leading-relaxed">
                 Open <span className="text-ink-primary font-semibold">{email}</span>, find the message from BankerAI, and copy the <span className="text-ds-accent font-semibold">6-digit code</span> into the field below.
@@ -168,15 +181,23 @@ export default function LoginPage() {
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                 autoFocus
-                className="w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-3 text-h2 font-display font-bold text-ink-primary placeholder-ink-tertiary focus:border-ng-green transition-colors text-center tracking-[0.5em] tabular-nums"
+                className="min-h-[52px] w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-3 text-h2 font-display font-bold text-ink-primary placeholder-ink-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent/60 focus:border-ng-green transition-colors text-center tracking-[0.5em] tabular-nums"
               />
             </label>
             <button
               type="submit"
               disabled={busy || code.length !== 6}
-              className="w-full bg-gradient-brand text-white font-semibold py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all disabled:opacity-50"
+              className="min-h-[44px] w-full bg-gradient-brand text-white font-semibold py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all disabled:opacity-50"
             >
               {busy ? "Verifying…" : "Verify & sign in"}
+            </button>
+            <button
+              type="button"
+              onClick={requestCode}
+              disabled={busy}
+              className="min-h-[44px] w-full text-ds-accent hover:text-ink-primary text-body-sm underline underline-offset-4 disabled:opacity-50"
+            >
+              Resend code
             </button>
             <button
               type="button"
@@ -187,7 +208,7 @@ export default function LoginPage() {
                 setInfo(null);
               }}
               disabled={busy}
-              className="w-full text-ink-tertiary hover:text-ink-primary text-body-sm underline underline-offset-4"
+              className="min-h-[44px] w-full text-ink-tertiary hover:text-ink-primary text-body-sm underline underline-offset-4"
             >
               ← Use a different email
             </button>
@@ -195,21 +216,21 @@ export default function LoginPage() {
         )}
 
         {info && (
-          <div className="text-info text-body-sm bg-info/10 border border-info/30 rounded-lg px-3 py-2">
+          <div className="text-info text-body-sm bg-info/10 border border-info/30 rounded-lg px-3 py-2" role="status">
             {info}
           </div>
         )}
         {error && (
-          <div className="text-danger text-body-sm bg-danger/10 border border-danger/30 rounded-lg px-3 py-2">
+          <div className="text-danger text-body-sm bg-danger/10 border border-danger/30 rounded-lg px-3 py-2" role="alert">
             {error}
           </div>
         )}
 
         <div className="pt-4 border-t border-outline-subtle text-caption text-ink-tertiary text-center leading-relaxed">
           By continuing you agree to our{" "}
-          <Link href="/terms" className="text-ink-secondary hover:text-ink-primary underline">Terms</Link>{" "}
+          <Link href="/terms" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-secondary hover:text-ink-primary underline">Terms</Link>{" "}
           and{" "}
-          <Link href="/privacy" className="text-ink-secondary hover:text-ink-primary underline">Privacy Policy</Link>. 18+ · For entertainment only.
+          <Link href="/privacy" className="inline-flex min-h-[44px] items-center text-ink-secondary hover:text-ink-primary underline">Privacy Policy</Link>. 18+ · For entertainment only.
         </div>
       </div>
     </div>
@@ -238,6 +259,10 @@ function friendlyAuthError(e: unknown): string {
   const msg = (anyE?.msg || "").toLowerCase();
   const status = anyE?.status;
 
+  if (cleaned.toLowerCase().includes("missing supabase env")) {
+    return "Sign-in is temporarily unavailable. Please try again later or contact support.";
+  }
+
   // Supabase's "Error sending confirmation email" (500 unexpected_failure) —
   // almost always means the SMTP provider (Resend) rejected the recipient
   // because our sender domain isn't verified yet.
@@ -251,7 +276,7 @@ function friendlyAuthError(e: unknown): string {
 
   // Empty, object-dump, or non-message → generic fallback
   if (!cleaned || cleaned === "{}" || cleaned === "[object Object]") {
-    return "Couldn't send the sign-in link — please try again, or contact us on WhatsApp for help.";
+    return "Couldn't send the sign-in code — please try again, or contact us on WhatsApp for help.";
   }
 
   const lower = cleaned.toLowerCase();
@@ -270,8 +295,8 @@ function friendlyAuthError(e: unknown): string {
   ) {
     return "Connection dropped mid-request. Check your internet and try again in a few seconds.";
   }
-  if (lower.includes("otp expired") || lower.includes("token expired")) {
-    return "That sign-in link has expired. Request a fresh one.";
+  if ((lower.includes("otp") || lower.includes("token") || lower.includes("code")) && lower.includes("expired")) {
+    return "That sign-in code has expired. Request a fresh one.";
   }
 
   return cleaned;

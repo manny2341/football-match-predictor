@@ -2,7 +2,7 @@
 
 // `Home` is not imported: this file already exports a component named Home.
 // Lucide's house glyph is aliased instead.
-import { Activity, Banknote, BarChart3, BookOpen, Bot, Brain, Check, CheckCircle2, ClipboardList, Goal, Hand, History, House as HouseIcon, Lock, MessageCircle, Rocket, Scale, Search, Settings, Star, Stethoscope, Target, Ticket, TrendingUp, Trophy, Undo2, Wallet, X, type LucideIcon } from "lucide-react";
+import { Activity, Banknote, BarChart3, BookOpen, Bot, Brain, Check, CheckCircle2, ClipboardList, Goal, Hand, History, House as HouseIcon, Lock, MessageCircle, Rocket, Scale, Search, Settings, Star, Stethoscope, Target, Ticket, TrendingUp, Trophy, Undo2, Wallet, type LucideIcon } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
 import { api, type Pick } from "@/lib/api";
 import { AnimatedCount } from "@/components/AnimatedCount";
@@ -48,8 +48,8 @@ const PLAN_UI: Record<string, { tagline: string; cta: string; highlights: string
     highlights: [
       "10 picks daily",
       "All markets — BTTS, O/U, correct score",
-      "WhatsApp VIP group",
-      "Ad-free dashboard",
+      "Unlimited match predictor",
+      "Accumulator builder",
     ],
   },
   gold: {
@@ -57,9 +57,9 @@ const PLAN_UI: Record<string, { tagline: string; cta: string; highlights: string
     cta: "Choose Gold",
     highlights: [
       "25 picks daily",
-      "Accumulator builder + booking codes",
-      "Odds-movement alerts",
-      "Telegram VIP access",
+      "Accumulator builder up to 10 legs",
+      "WhatsApp-ready slip copy",
+      "Correlation-adjusted hit chance",
     ],
   },
   diamond: {
@@ -69,7 +69,7 @@ const PLAN_UI: Record<string, { tagline: string; cta: string; highlights: string
       "40 picks daily",
       "Top 5 daily performance report",
       "Dream Payout Builder (₦50k → ₦1M)",
-      "Monthly 1-on-1 strategy call",
+      "Everything in Gold",
     ],
   },
 };
@@ -554,7 +554,7 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
               {
                 step: "01", icon: Brain, title: "AI analyses",
                 metric: `${TRAINING_MATCHES.toLocaleString()} matches`, metricHint: `across ${SUPPORTED_LEAGUES} leagues`,
-                body: "Every fixture scored against team form, expected goals, injuries, H2H history, home/away splits, market movement — 100+ signals per match.",
+                body: "Every fixture is scored from team strength, recent results, attack and defence ratings, scoring patterns, and available market context.",
               },
               {
                 step: "02", icon: Target, title: "Prices it",
@@ -564,7 +564,7 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
               {
                 step: "03", icon: Trophy, title: "Shows only the best",
                 metricDynamic: true,
-                body: "You get the top picks with a confidence score and a plain-English reason for each — never a black box, never a maybe.",
+                body: "You get the qualifying picks with a confidence score, fair odds, and a plain-English reason for each.",
               },
             ].map((s, i) => (
               <div key={s.step} className="relative rounded-ds-lg border border-ds-border bg-ds-raised p-5">
@@ -611,9 +611,9 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
             What our AI actually reads
           </h2>
           <p className="text-body-sm text-ink-secondary mt-2 max-w-2xl leading-relaxed">
-            Every prediction is grounded in the same signals a professional trader uses.
-            When they line up, we surface a pick. When they don't, we stay quiet — no picks
-            made up to fill a weekly slot.
+            Every prediction is grounded in documented match and market features.
+            When the evidence clears the model&apos;s thresholds, we surface a pick. When it
+            doesn&apos;t, we stay quiet rather than inventing one to fill a quota.
           </p>
 
           <div className="mt-8 grid gap-4 md:grid-cols-2">
@@ -622,51 +622,49 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
               header="What the model sees"
               features={[
                 { icon: Activity, label: "Team form", hint: "5-match rolling window" },
-                { icon: Goal, label: "Expected Goals (xG)", hint: "attack + defence proxies" },
-                { icon: Stethoscope, label: "Injuries + suspensions", hint: "starter-weighted" },
-                { icon: History, label: "Head-to-head history", hint: "last 10 encounters" },
+                { icon: Goal, label: "Goal expectation proxy", hint: "attack + defence ratings" },
+                { icon: Stethoscope, label: "Shots on target", hint: "recent attacking pressure" },
+                { icon: History, label: "Form direction", hint: "recent results and streaks" },
               ]}
             />
             <FeatureGroup
               tone="info"
               header="How it decides"
               features={[
-                { icon: HouseIcon, label: "Home & away splits", hint: "per-team, per-season" },
-                { icon: TrendingUp, label: "Bookmaker movement", hint: "opening → closing line" },
-                { icon: Scale, label: "De-vigged fair odds", hint: "value gap in %" },
+                { icon: HouseIcon, label: "Home advantage", hint: "venue-adjusted rating" },
+                { icon: TrendingUp, label: "Market-implied strength", hint: "only when odds are available" },
+                { icon: Scale, label: "Model fair odds", hint: "probability expressed as a price" },
                 { icon: Lock, label: "Published before kickoff", hint: "graded from the stored slate" },
               ]}
             />
           </div>
 
           <div className="mt-6 text-center text-caption text-ink-tertiary">
-            + 12 more signals in the ensemble ·
+            Additional form, schedule and market features ·
             <Link href="/about" className="text-info underline underline-offset-2 ml-1 font-semibold">Read the methodology →</Link>
           </div>
         </section>
       </Reveal>
 
-      {/* Comparison — Others vs BankerAI. Desktop table, mobile row cards
-          so nothing squeezes. Winning column gets a green 'BANKERAI' seal
+      {/* Verification standards beside BankerAI's implementation. Desktop
+          table, mobile row cards so nothing squeezes. The BankerAI column gets a green seal
           at the top so the choice reads as pre-committed. */}
       <Reveal>
         <section className="py-14 md:py-20 border-t border-outline-subtle">
           <SectionAnchor label="Why BankerAI" tone="gold" />
-          <h2 className="font-display text-ds-xl font-bold text-ds-fg mt-2">
-            What sets us apart
-          </h2>
+          <h2 className="font-display text-ds-xl font-bold text-ds-fg mt-2">What you can verify</h2>
           <p className="text-body-sm text-ink-secondary mt-2 max-w-xl">
-            Every column below is either verifiable on <Link href="/track-record" className="text-ds-accent underline underline-offset-2">/track-record</Link> or falsifiable in a court of law.
+            These are the standards we publish against. Check the live evidence on the <Link href="/track-record" className="text-ds-accent underline underline-offset-2">Track Record</Link>.
           </p>
 
           {(() => {
             const rows = [
-              { label: "Track record",         them: "Hidden or edited",       us: "Every result public" },
-              { label: "Pick source",          them: "Random tips",             us: "AI-driven analysis" },
-              { label: "History",              them: "None shown",              us: "Public + hash-verified" },
-              { label: "Explanations",         them: "None or 'trust me'",      us: "Plain English every time" },
-              { label: "Bookmaker odds check", them: "Never",                   us: "Every pick priced" },
-              { label: "Losses shown",         them: "Rarely",                  us: "Publicly counted" },
+              { label: "Track record",         them: "Wins and losses stay visible", us: "Every settled result public" },
+              { label: "Publication time",     them: "Recorded before kickoff",     us: "Timestamped before kickoff" },
+              { label: "History",              them: "Reconstructable record",      us: "Public + hash-verified" },
+              { label: "Explanations",         them: "Reason attached to each pick", us: "Plain English every time" },
+              { label: "Fair price",           them: "Probability shown as odds",   us: "Included on every pick" },
+              { label: "Voids and losses",     them: "Reported separately",         us: "Publicly counted" },
             ];
             return (
               <>
@@ -693,7 +691,7 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
                   <div className="rounded-ds-lg border border-ds-border bg-ds-raised overflow-hidden">
                   <div className="grid grid-cols-[1.4fr_1fr_1fr] text-caption uppercase tracking-widest font-bold border-b border-outline-subtle">
                     <div className="p-4 text-ink-tertiary"></div>
-                    <div className="p-4 text-center text-ink-tertiary">Typical tipsters</div>
+                    <div className="p-4 text-center text-ink-tertiary">Published standard</div>
                     <div className="p-4 text-center bg-ng-green/15 text-ds-accent border-l border-ng-green/30">
                       <span className="sr-only">BankerAI</span>
                     </div>
@@ -707,7 +705,7 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
                     >
                       <div className="p-4 text-ink-primary font-semibold">{row.label}</div>
                       <div className="p-4 text-center text-ink-tertiary">
-                        <span className="mr-1.5 text-danger/70" aria-hidden="true"><X size={16} strokeWidth={2} aria-hidden="true" /></span>{row.them}
+                        {row.them}
                       </div>
                       <div className="p-4 text-center bg-ng-green/5 text-ds-accent font-semibold border-l border-ng-green/20">
                         <span className="mr-1.5" aria-hidden="true"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>{row.us}
@@ -726,9 +724,8 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
                       </div>
                       <div className="grid grid-cols-2 divide-x divide-outline-subtle/60">
                         <div className="p-3 text-body-sm text-ink-tertiary">
-                          <div className="text-[10px] uppercase tracking-widest text-ink-tertiary font-semibold mb-1">Tipsters</div>
+                          <div className="text-[10px] uppercase tracking-widest text-ink-tertiary font-semibold mb-1">Standard</div>
                           <div className="flex items-start gap-1.5">
-                            <span className="text-danger/70 mt-0.5" aria-hidden="true"><X size={16} strokeWidth={2} aria-hidden="true" /></span>
                             <span>{row.them}</span>
                           </div>
                         </div>
@@ -815,9 +812,9 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
           <h2 className="font-display text-ds-xl font-bold text-ds-fg mb-5">How it works</h2>
           <div className="grid md:grid-cols-3 gap-4">
             {[
-              { t: "Data goes in", d: `${TRAINING_MATCHES.toLocaleString()} matches across ${SUPPORTED_LEAGUES} leagues (top flights + European second and third tiers). Elo, attack/defence, form, streaks, xG proxy, and market odds — updated every matchday.` },
-              { t: "AI ranks picks", d: "XGBoost + LightGBM ensemble scores every fixture on confidence AND edge vs bookmakers. Only the top 10 make the weekly drop." },
-              { t: "You get the code", d: "Picks land on WhatsApp/Telegram Friday evening — confidence, expected score, and a plain-English reason for each. Code ready." },
+              { t: "Data goes in", d: `${TRAINING_MATCHES.toLocaleString()} matches across ${SUPPORTED_LEAGUES} leagues. Ratings, attack and defence, recent form, streaks, shots and available odds are rebuilt from pre-match data.` },
+              { t: "AI ranks picks", d: "The ensemble scores upcoming fixtures, filters out selections below the evidence thresholds, then applies the viewing limit for your plan." },
+              { t: "You read the slate", d: "Qualifying picks appear on BankerAI with confidence, fair odds and a plain-English reason. Each one is stored before kickoff and graded afterward." },
             ].map((c, i) => (
               <div key={c.t} className="card card-interactive p-6">
                 <div className="text-3xl mb-3">{["1⃣", "2⃣", "3⃣"][i]}</div>
@@ -858,7 +855,7 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
             <p className="text-ink-secondary text-body-sm mt-2">
               {signedIn
                 ? "You're on the free plan. Paid plans unlock more picks each day, every market, and the accumulator builder."
-                : "Free forever tier. Paid plans unlock more markets and live channels."}
+                : "Free forever tier. Paid plans unlock more daily picks, every market, and accumulator tools."}
             </p>
             {pricing.founding_open && (
               <p className="mt-3 inline-flex flex-wrap items-center justify-center gap-x-2 rounded-2xl border border-ds-accent/40 bg-ds-accent/10 px-4 py-2">
@@ -945,7 +942,7 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
 
                   {/* Price — the anchor of the card, so it gets the most weight */}
                   <div className="mt-5 flex items-baseline gap-1.5">
-                    {plan.discounted && (
+                    {pricing.available !== false && plan.discounted && (
                       <span className="text-body-sm text-ink-tertiary line-through decoration-ink-tertiary/60">
                         {formatNaira(plan.list_price)}
                       </span>
@@ -955,14 +952,14 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
                         t.featured ? "text-brand-gradient" : "text-ink-primary"
                       }`}
                     >
-                      {formatNaira(plan.price)}
+                      {pricing.available === false && plan.price > 0 ? "Price unavailable" : formatNaira(plan.price)}
                     </span>
                     <span className="text-caption text-ink-tertiary">
-                      {plan.price === 0 ? "forever" : "/month"}
+                      {plan.price === 0 ? "forever" : pricing.available === false ? "" : "/month"}
                     </span>
                   </div>
 
-                  {plan.discounted && (
+                  {pricing.available !== false && plan.discounted && (
                     <div className="mt-2 flex flex-col gap-1">
                       <span className="w-fit rounded-md border border-ds-accent/40 bg-ds-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ds-accent">
                         Founding −{plan.discount_pct}%
@@ -997,14 +994,14 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
                     /* Same reason as the tab bar: the #signup section is
                        conditional now, so the free card points at /login,
                        which is where creating an account actually happens. */
-                    href={t.key === "free" ? "/login" : `/subscribe/${t.key}`}
+                    href={t.key === "free" ? "/login" : pricing.available === false ? "/pricing" : `/subscribe/${t.key}`}
                     className={`motion-press mt-6 block w-full rounded-xl py-3 text-center text-body-sm font-semibold transition-all ${
                       t.featured
                         ? "bg-ds-accent text-ds-accent-fg hover:brightness-[1.08]"
                         : "border border-outline-strong text-ink-primary hover:border-ng-green/60 hover:bg-surface-hover"
                     }`}
                   >
-                    {ui.cta}
+                    {pricing.available === false && t.key !== "free" ? "See current price" : ui.cta}
                   </Link>
                 </div>
               );
@@ -1015,15 +1012,21 @@ export default function HomeClient({ seedPick, seedCount }: { seedPick?: Pick | 
               you pay for it. Owns no payment logic — it routes to
               /subscribe/[tier] with the method in the query string, and that
               page runs both checkouts exactly as before. */}
-          <PaymentMethodChooser
-            plans={TIER_CATALOG.filter((t) => t.key !== "free").map((t) => ({
-              key: t.key,
-              label: t.label,
-            }))}
-            defaultPlan={
-              (TIER_CATALOG.find((t) => t.featured) ?? TIER_CATALOG[1]).key
-            }
-          />
+          {pricing.available === false ? (
+            <p className="mt-10 rounded-2xl border border-ds-warn/40 bg-ds-warn/10 p-4 text-center text-body-sm text-ink-secondary" role="status">
+              Current paid-plan prices are temporarily unavailable. We will not guess a price that could differ from checkout.
+            </p>
+          ) : (
+            <PaymentMethodChooser
+              plans={TIER_CATALOG.filter((t) => t.key !== "free").map((t) => ({
+                key: t.key,
+                label: t.label,
+              }))}
+              defaultPlan={
+                (TIER_CATALOG.find((t) => t.featured) ?? TIER_CATALOG[1]).key
+              }
+            />
+          )}
         </section>
       </Reveal>
       )}

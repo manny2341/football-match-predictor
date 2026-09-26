@@ -54,9 +54,10 @@ export function AIInsightPanel({ reasons, personalTag }: Props) {
 
       {hasMore && (
         <button
+          type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="motion-press mt-2.5 text-caption font-semibold text-info hover:brightness-125 inline-flex items-center gap-1"
+          className="motion-press mt-2.5 min-h-11 text-caption font-semibold text-info hover:brightness-125 inline-flex items-center gap-1"
         >
           {open ? "Show less" : `Show ${rest.length} more reason${rest.length > 1 ? "s" : ""}`}
           <span aria-hidden="true" className={`transition-transform duration-ds ease-ds ${open ? "rotate-180" : ""}`}>▾</span>

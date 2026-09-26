@@ -3,9 +3,8 @@
  *
  * The target query is "arsenal vs chelsea prediction", so the URL is
  * /predictions/arsenal-vs-chelsea — no date, no league code. A dated URL
- * would split authority across every meeting, and the archive is the point:
- * one page per ordered pairing, accumulating links and history, showing the
- * next meeting before kickoff and the result afterwards.
+ * would split authority across every meeting. One URL per ordered pairing
+ * avoids duplicate preview pages when teams meet again.
  *
  * Ordered, not unordered: Arsenal at home to Chelsea is a different fixture
  * from Chelsea at home to Arsenal, and both are separately searched.

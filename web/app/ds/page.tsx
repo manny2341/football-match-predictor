@@ -6,7 +6,8 @@
  * Unlinked from all navigation — reachable only by typing /ds. Touches no
  * product screen and no product data, and is trivially removable.
  */
-import { ArrowRight, Check, Download, RefreshCw, TrendingDown, X } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, Check, Download, RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, CardDivider } from "@/components/ui/Card";
 import { Stat, StatRow, StatCell } from "@/components/ui/Stat";
@@ -14,6 +15,8 @@ import { Stat, StatRow, StatCell } from "@/components/ui/Stat";
 const NEUTRAL = ["50", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950"];
 
 export default function DesignSystem() {
+  const [lastDemo, setLastDemo] = useState("No demo action selected.");
+
   return (
     <div className="max-w-4xl mx-auto px-4 py-10 space-y-10 bg-ds-bg">
       <header>
@@ -35,9 +38,9 @@ export default function DesignSystem() {
               ["ds-sm", "text-ds-sm", "14 · dense data, secondary prose"],
               ["ds-xs", "text-ds-xs", "12 · labels, meta, table cells"],
             ].map(([name, cls, note]) => (
-              <div key={name} className="flex items-baseline justify-between gap-4">
+              <div key={name} className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
                 <span className={`${cls} text-ds-fg`}>Chelsea 2–1 Arsenal</span>
-                <span className="text-ds-xs text-ds-subtle shrink-0 tabular-nums">{note}</span>
+                <span className="text-ds-xs text-ds-subtle sm:shrink-0 tabular-nums">{note}</span>
               </div>
             ))}
           </div>
@@ -77,12 +80,13 @@ export default function DesignSystem() {
         <h2 className="text-ds-sm font-semibold text-ds-fg mb-3">Button</h2>
         <Card>
           <div className="flex flex-wrap items-center gap-3">
-            <Button variant="primary" icon={ArrowRight} iconPosition="right">Today&apos;s picks</Button>
-            <Button variant="secondary" icon={Download}>Handbook</Button>
-            <Button variant="ghost" icon={RefreshCw}>Refresh</Button>
-            <Button variant="danger" icon={X}>Cancel plan</Button>
+            <Button variant="primary" icon={ArrowRight} iconPosition="right" onClick={() => setLastDemo("Primary activated.")}>Primary</Button>
+            <Button variant="secondary" icon={Download} onClick={() => setLastDemo("Secondary activated.")}>Secondary</Button>
+            <Button variant="ghost" icon={RefreshCw} onClick={() => setLastDemo("Ghost activated.")}>Ghost</Button>
+            <Button variant="danger" icon={X} onClick={() => setLastDemo("Danger activated.")}>Danger</Button>
             <Button variant="secondary" disabled>Disabled</Button>
           </div>
+          <p role="status" className="mt-3 text-ds-xs text-ds-subtle">{lastDemo}</p>
           <CardDivider />
           <div className="flex flex-wrap items-center gap-3">
             <Button size="sm" variant="secondary">Small</Button>
@@ -92,26 +96,24 @@ export default function DesignSystem() {
         </Card>
       </section>
 
-      {/* Stat — the honesty rule */}
+      {/* Stat — neutral component anatomy, never invented performance. */}
       <section>
         <h2 className="text-ds-sm font-semibold text-ds-fg mb-3">Stat</h2>
         <p className="text-ds-xs text-ds-subtle mb-3">
-          A percentage cannot compile without its sample size. Real figures from the
-          30-day top-5 backtest.
+          Component examples use design-system quantities, not product-performance claims.
         </p>
         <StatRow>
           <StatCell>
-            <Stat label="Win rate" unit="%" value={57.1} sample={70} tone="neutral" size="lg" />
+            <Stat label="Base spacing" value={4} tone="neutral" size="lg" hint="pixels per token step" />
           </StatCell>
           <StatCell>
-            <Stat label="ROI / bet" unit="%" value={-3.8} sample={70} tone="loss" signed size="lg"
-                  hint="flat 1u, closing price" />
+            <Stat label="Minimum target" value={44} tone="neutral" size="lg" hint="pixels" />
           </StatCell>
           <StatCell>
-            <Stat label="Profit / loss" unit="u" value={-2.64} tone="loss" signed size="lg" />
+            <Stat label="Neutral steps" value={11} tone="neutral" size="lg" />
           </StatCell>
           <StatCell>
-            <Stat label="Avg odds" value={1.9} tone="neutral" size="lg" />
+            <Stat label="Button variants" value={4} tone="neutral" size="lg" />
           </StatCell>
         </StatRow>
       </section>
@@ -121,7 +123,7 @@ export default function DesignSystem() {
         <h2 className="text-ds-sm font-semibold text-ds-fg mb-3">Card</h2>
         <div className="space-y-3">
           <Card>
-            <CardHeader title="Comfortable — standalone panel" icon={TrendingDown} meta="updated 4m ago" />
+            <CardHeader title="Comfortable — standalone panel" meta="component preview" />
             <p className="text-ds-sm text-ds-muted">
               Borders separate, not shadow. Radius is 10px, not 20.
             </p>

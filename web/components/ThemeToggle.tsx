@@ -25,7 +25,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
 
   if (!mounted) {
     // Render an empty spacer to avoid layout shift + SSR mismatch.
-    return <span className={`inline-block w-9 h-9 ${className}`} aria-hidden />;
+    return <span className={`inline-block w-11 h-11 ${className}`} aria-hidden />;
   }
 
   const isLight = theme === "light";
@@ -35,7 +35,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
       aria-label={isLight ? "Switch to dark mode" : "Switch to light mode"}
       aria-pressed={isLight}
       title={isLight ? "Switch to dark mode" : "Switch to light mode"}
-      className={`w-9 h-9 grid place-items-center rounded-lg border border-outline-subtle bg-surface-raised text-ink-secondary hover:text-ink-primary hover:border-outline-strong transition-colors ${className}`}
+      className={`w-11 h-11 grid place-items-center rounded-lg border border-outline-subtle bg-surface-raised text-ink-secondary hover:text-ink-primary hover:border-outline-strong transition-colors ${className}`}
     >
       {isLight ? <SunIcon /> : <MoonIcon />}
     </button>

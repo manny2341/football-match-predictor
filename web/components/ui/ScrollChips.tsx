@@ -123,6 +123,7 @@ export function ScrollChips<T extends string = string>({
                 type="button"
                 role="radio"
                 aria-checked={active}
+                aria-label={o.note ? `${o.label} — ${o.note}` : o.label}
                 data-active={active}
                 tabIndex={active ? 0 : -1}
                 onClick={() => onChange(o.value)}

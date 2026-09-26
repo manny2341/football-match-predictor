@@ -546,8 +546,13 @@ export interface Leaderboard {
   per_league: {
     league: string; flag: string; name: string;
     correct: number; n: number; rate: number; avg_conf: number;
+    rated?: boolean; min_sample?: number;
   }[];
-  per_bucket: { label: string; n: number; correct: number; rate: number }[];
+  per_bucket: {
+    label: string; n: number; correct: number; rate: number;
+    rated?: boolean; min_sample?: number;
+  }[];
+  source?: "live" | "empty";
 }
 
 // ---- Endpoints -------------------------------------------------------------
@@ -956,71 +961,72 @@ export const api = {
                  return envelope;
                },
 
-  leaderboard: () =>
-                 tryApiThenStatic<Leaderboard>("/leaderboard", "/data/leaderboard.json"),
+  /** Public performance must come from the current settled ledger. An old
+   * bundled snapshot cannot be presented as live when the API is unavailable. */
+  leaderboard: async (): Promise<Leaderboard | null> => {
+                 try {
+                   const r = await fetch(`${API_BASE}/leaderboard`, {
+                     cache: "no-store",
+                     signal: AbortSignal.timeout(12_000),
+                   });
+                   if (!r.ok) throw new Error(String(r.status));
+                   return await r.json() as Leaderboard;
+                 } catch {
+                   return null;
+                 }
+               },
 
-  // Signup + feedback + events: no static fallback needed. In prototype mode
-  // we save to localStorage so the UX still feels responsive.
-  // signup/feedback/event previously gated on isApiUp(), a separate GET /
-  // fired before the real request. When that probe failed — a Railway cold
-  // start, a redeploy, one blip — the request was never attempted and the
-  // caller took the offline branch while the server was up.
-  //
-  // For signup that meant a real registration was written to localStorage and
-  // the visitor was handed a "PROTO-" referral code as though they had joined.
-  // The account did not exist anywhere. Attempting the request first is the
-  // whole fix; the localStorage branch remains only for a genuine failure.
+  // Signup and feedback are writes, so they never have an offline fallback.
+  // A browser-only record is not a registration and is not saved feedback;
+  // claiming otherwise loses the user's data while showing a success state.
   signup:      async (payload: {
                  name: string; email: string; whatsapp: string;
                  state?: string; favourite_team?: string;
                  tier_interest?: string; referral_source?: string;
                  referred_by?: string | null; invite_code?: string | null;
                }) => {
-                 if (!apiKnownDown()) {
+                 try {
                    const r = await fetch(`${API_BASE}/signup`, {
                      method: "POST",
                      headers: { "Content-Type": "application/json", ...(await authHeader()) },
                      body: JSON.stringify(payload),
                      cache: "no-store",
+                     signal: AbortSignal.timeout(20_000),
                    });
-                   if (r.ok) return r.json();
+                   if (!r.ok) throw new Error(`Registration was not accepted (${r.status}).`);
+                   return r.json();
+                 } catch (error) {
+                   if (error instanceof Error && error.message.startsWith("Registration was")) throw error;
+                   throw new Error("Registration could not be saved. Check your connection and try again.");
                  }
-                 // Prototype fallback — persist to localStorage so we can retrieve later.
-                 const bucket = "bankerai_prototype_signups";
-                 const list = JSON.parse(localStorage.getItem(bucket) || "[]");
-                 const code = "PROTO-" + Math.random().toString(36).slice(2, 6).toUpperCase();
-                 list.push({ ...payload, referral_code: code, ts: new Date().toISOString() });
-                 localStorage.setItem(bucket, JSON.stringify(list));
-                 return { referral_code: code, is_new: true, tier: payload.invite_code ? "gold" : "waitlist" };
                },
 
   feedback:    async (payload: { email?: string; page: string; rating?: number; comment?: string }) => {
-                 if (!apiKnownDown()) {
+                 try {
                    const r = await fetch(`${API_BASE}/feedback`, {
                      method: "POST",
                      headers: { "Content-Type": "application/json", ...(await authHeader()) },
                      body: JSON.stringify(payload),
                      cache: "no-store",
+                     signal: AbortSignal.timeout(15_000),
                    });
-                   if (r.ok) return r.json();
+                   if (!r.ok) throw new Error(`Feedback was not accepted (${r.status}).`);
+                   return r.json();
+                 } catch (error) {
+                   if (error instanceof Error && error.message.startsWith("Feedback was")) throw error;
+                   throw new Error("Feedback could not be saved. Check your connection and try again.");
                  }
-                 const bucket = "bankerai_prototype_feedback";
-                 const list = JSON.parse(localStorage.getItem(bucket) || "[]");
-                 list.push({ ...payload, ts: new Date().toISOString() });
-                 localStorage.setItem(bucket, JSON.stringify(list));
-                 return { ok: true };
                },
 
   event:       async (payload: { email?: string; event_type: string; event_data?: string }) => {
-                 if (!apiKnownDown()) {
-                   try {
-                     await fetch(`${API_BASE}/event`, {
-                       method: "POST",
-                       headers: { "Content-Type": "application/json" },
-                       body: JSON.stringify(payload),
-                     });
-                   } catch {}
-                 }
-                 return { ok: true };
+                 try {
+                   const r = await fetch(`${API_BASE}/event`, {
+                     method: "POST",
+                     headers: { "Content-Type": "application/json", ...(await authHeader()) },
+                     body: JSON.stringify(payload),
+                     signal: AbortSignal.timeout(8_000),
+                   });
+                   return { ok: r.ok };
+                 } catch { return { ok: false }; }
                },
 };

@@ -1,8 +1,6 @@
 import { useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { api } from "@/lib/api";
-
-const SIGNUP_FORMSPREE_URL = "https://formspree.io/f/xpqvanqa";
 
 export default function Signup() {
   const [form, setForm] = useState({
@@ -34,20 +32,6 @@ export default function Signup() {
     try {
       const res = await api.signup(payload);
 
-      // Fire signup to Formspree so it lands in your inbox even when the
-      // FastAPI backend isn't up. Silent on failure — tester already has code.
-      fetch(SIGNUP_FORMSPREE_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({
-          _subject: `🚀 NEW SIGNUP (mobile) · ${payload.name || "(no name)"} · ${payload.tier_interest || "no tier"}`,
-          ...payload,
-          referral_code: res.referral_code,
-          submitted_at: new Date().toISOString(),
-          platform: Platform.OS,
-        }),
-      }).catch(() => {});
-
       setResult({ code: res.referral_code });
     } catch (e) {
       setResult({ error: e instanceof Error ? e.message : "Signup failed." });
@@ -59,7 +43,7 @@ export default function Signup() {
       <Text style={s.checkmark}>✅</Text>
       <Text style={s.successHeader}>You're in!</Text>
       <Text style={s.body}>
-        Share your invite code — every 3 friends unlocks a free week of Silver.
+        Your registration is saved. Keep this referral code if you want to invite a friend.
       </Text>
       <View style={s.codeBox}>
         <Text style={s.code}>{result.code}</Text>
@@ -71,18 +55,18 @@ export default function Signup() {
     <ScrollView contentContainerStyle={s.container}>
       <Text style={s.h1}>Join the launch waitlist</Text>
       <Text style={s.tag}>
-        First 500 signups keep the Silver tier free for 3 months.
+        Register for launch updates and early access. No payment is required.
       </Text>
 
-      <Field placeholder="Full name *"        value={form.name}     onChangeText={upd("name")} />
-      <Field placeholder="Email *"            value={form.email}    onChangeText={upd("email")}    keyboardType="email-address" />
-      <Field placeholder="WhatsApp number *"  value={form.whatsapp} onChangeText={upd("whatsapp")} keyboardType="phone-pad" />
-      <Field placeholder="State (Lagos, …)"   value={form.state}    onChangeText={upd("state")} />
-      <Field placeholder="Favourite team"     value={form.team}     onChangeText={upd("team")} />
-      <Field placeholder="Invite code (optional)" value={form.invite} onChangeText={upd("invite")} />
+      <Field accessibilityLabel="Full name" placeholder="Full name *" maxLength={100} value={form.name} onChangeText={upd("name")} />
+      <Field accessibilityLabel="Email" placeholder="Email *" maxLength={254} value={form.email} onChangeText={upd("email")} keyboardType="email-address" />
+      <Field accessibilityLabel="WhatsApp number" placeholder="WhatsApp number *" maxLength={32} value={form.whatsapp} onChangeText={upd("whatsapp")} keyboardType="phone-pad" />
+      <Field accessibilityLabel="State" placeholder="State (Lagos, …)" maxLength={80} value={form.state} onChangeText={upd("state")} />
+      <Field accessibilityLabel="Favourite team" placeholder="Favourite team" maxLength={100} value={form.team} onChangeText={upd("team")} />
+      <Field accessibilityLabel="Invite code" placeholder="Invite code (optional)" maxLength={64} value={form.invite} onChangeText={upd("invite")} />
 
       <Pressable style={s.cta} onPress={submit} disabled={loading}>
-        <Text style={s.ctaText}>{loading ? "Sending…" : "Join the waitlist 💰"}</Text>
+        <Text style={s.ctaText}>{loading ? "Sending…" : "Join the waitlist"}</Text>
       </Pressable>
 
       {result.error && <Text style={s.error}>{result.error}</Text>}

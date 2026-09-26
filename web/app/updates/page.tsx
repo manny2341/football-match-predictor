@@ -1,21 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { MarkUpdatesSeen } from "./MarkUpdatesSeen";
+import { RetryUpdates } from "./RetryUpdates";
 
 /**
  * Product updates — what changed, in plain language.
  *
- * Separate from /notifications on purpose. That page is channel preferences:
- * which way we may contact you. This one is content: what we shipped. Putting
- * a feed inside a settings screen would have made both harder to find.
+ * Separate from /notifications on purpose. That page explains which contact
+ * channels actually exist. This one is content: what we shipped.
  *
  * Server-rendered from the API rather than a committed markdown file, so
  * publishing an update does not require a deploy. Coupling "tell users what
  * changed" to "ship code" guarantees the note goes out late or not at all.
  */
-export const revalidate = 300;
+// Render the shell per request so an API outage is not cached as the page for
+// five minutes. The successful announcements fetch below still has a 5-minute
+// data cache.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Product updates",
@@ -48,16 +51,48 @@ const CATEGORY: Record<string, { label: string; className: string }> = {
 async function getUpdates(): Promise<{ updates: Update[]; reachable: boolean }> {
   try {
     const r = await fetch(`${API_BASE}/announcements`, {
-      next: { revalidate: 300 },
+      // The API already owns the five-minute public cache. Avoid a second
+      // frontend cache so a failed request can be retried immediately.
+      cache: "no-store",
       signal: AbortSignal.timeout(6000),
     });
     if (!r.ok) throw new Error(String(r.status));
-    const d = await r.json();
-    return { updates: (d.updates ?? []) as Update[], reachable: true };
+    const data = await r.json();
+    return { updates: normaliseUpdates(data?.updates), reachable: true };
   } catch {
     // An unreachable API must not render as "we have never shipped anything".
     return { updates: [], reachable: false };
   }
+}
+
+function normaliseUpdates(value: unknown): Update[] {
+  if (!Array.isArray(value)) return [];
+  const updates: Update[] = [];
+  const seen = new Set<string>();
+  for (const raw of value.slice(0, 30)) {
+    if (!raw || typeof raw !== "object") continue;
+    const item = raw as Record<string, unknown>;
+    if (
+      typeof item.slug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.slug)
+      || typeof item.title !== "string" || !item.title.trim()
+      || typeof item.summary !== "string"
+      || typeof item.body !== "string"
+      || typeof item.category !== "string"
+      || typeof item.published_at !== "string"
+      || Number.isNaN(new Date(item.published_at).getTime())
+      || seen.has(item.slug)
+    ) continue;
+    seen.add(item.slug);
+    updates.push({
+      slug: item.slug,
+      title: item.title.trim().slice(0, 140),
+      summary: item.summary.trim().slice(0, 300),
+      body: item.body.slice(0, 8000),
+      category: item.category,
+      published_at: item.published_at,
+    });
+  }
+  return updates;
 }
 
 function formatDate(iso: string): string {
@@ -66,6 +101,37 @@ function formatDate(iso: string): string {
     ? ""
     : d.toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" });
 }
+
+const MARKDOWN_COMPONENTS: Components = {
+  // Update authors can use Markdown headings without creating a second H1 or
+  // breaking the page outline.
+  h1: ({ children }) => <h3 className="font-display text-ds-base font-bold">{children}</h3>,
+  h2: ({ children }) => <h3 className="font-display text-ds-base font-bold">{children}</h3>,
+  h3: ({ children }) => <h3 className="font-display text-ds-base font-bold">{children}</h3>,
+  h4: ({ children }) => <h4 className="font-display text-ds-sm font-bold">{children}</h4>,
+  a: ({ href = "", children }) => {
+    const allowed = href.startsWith("/") || href.startsWith("#")
+      || /^https?:\/\//i.test(href) || href.startsWith("mailto:");
+    const external = /^https?:\/\//i.test(href);
+    return (
+      <a
+        href={allowed ? href : "#"}
+        target={external ? "_blank" : undefined}
+        rel={external ? "noopener noreferrer" : undefined}
+      >
+        {children}
+      </a>
+    );
+  },
+  // Remote images in release notes would double as tracking pixels. Keep the
+  // author's useful alt text without loading an unreviewed asset.
+  img: ({ alt }) => <span className="text-ds-muted">[Image omitted{alt ? `: ${alt}` : ""}]</span>,
+  table: ({ children }) => (
+    <div className="overflow-x-auto rounded-ds-sm border border-ds-border">
+      <table className="min-w-full">{children}</table>
+    </div>
+  ),
+};
 
 export default async function UpdatesPage() {
   const { updates, reachable } = await getUpdates();
@@ -87,10 +153,13 @@ export default async function UpdatesPage() {
       </header>
 
       {!reachable && (
-        <p className="mt-8 rounded-2xl border border-ds-border bg-ds-raised p-5 text-ds-sm text-ds-muted">
-          Updates could not be loaded just now. This is a connection problem, not
-          an empty changelog — try again in a moment.
-        </p>
+        <div role="alert" className="mt-8 rounded-2xl border border-ds-border bg-ds-raised p-5">
+          <p className="text-ds-sm text-ds-muted">
+            Updates could not be loaded just now. This is a connection problem,
+            not an empty changelog.
+          </p>
+          <RetryUpdates />
+        </div>
       )}
 
       {reachable && updates.length === 0 && (
@@ -123,8 +192,11 @@ export default async function UpdatesPage() {
               <div className="mt-4 space-y-3 text-ds-sm leading-relaxed text-ds-fg/90
                               [&_a]:underline [&_a]:underline-offset-2
                               [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5
-                              [&_strong]:font-semibold [&_code]:text-ds-accent">
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>{u.body}</ReactMarkdown>
+                              [&_strong]:font-semibold [&_code]:text-ds-accent
+                              [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_pre]:rounded-ds-sm [&_pre]:bg-ds-base [&_pre]:p-3">
+                <ReactMarkdown remarkPlugins={[remarkGfm]} components={MARKDOWN_COMPONENTS}>
+                  {u.body}
+                </ReactMarkdown>
               </div>
             </article>
           );
@@ -132,9 +204,9 @@ export default async function UpdatesPage() {
       </div>
 
       <p className="mt-10 text-ds-xs text-ds-muted">
-        Want a nudge when something ships?{" "}
+        Looking for contact and notification options?{" "}
         <Link href="/notifications" className="underline underline-offset-2 hover:text-ds-fg">
-          Choose how we contact you
+          See channel availability
         </Link>
         .
       </p>

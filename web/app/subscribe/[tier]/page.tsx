@@ -31,11 +31,11 @@ export default function SubscribeTierPage() {
   const isPaidTier = tier && tier.key !== "free";
 
   useEffect(() => {
-    if (sessionLoading) return;
+    if (sessionLoading || !tier) return;
     if (!user) {
       router.replace(`/login?next=${encodeURIComponent(`/subscribe/${tierParam}`)}`);
     }
-  }, [sessionLoading, user, router, tierParam]);
+  }, [sessionLoading, user, router, tierParam, tier]);
 
   // ---------------------------------------------------------------------
   // Every hook this component owns lives ABOVE the early returns below.
@@ -54,6 +54,8 @@ export default function SubscribeTierPage() {
     amount_naira: number; list_price: number;
     grandfathered: boolean; founding_open: boolean;
   } | null>(null);
+  const [quoteState, setQuoteState] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [quoteRetry, setQuoteRetry] = useState(0);
 
   // Whether USDT can actually be paid for this tier on the configured chain.
   // CryptAPI enforces a per-chain minimum; below it the deposit address is
@@ -93,7 +95,7 @@ export default function SubscribeTierPage() {
       try {
         const base = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
         const r = await fetch(`${base}/subscribe/crypto/limits`);
-        if (!r.ok) return;
+        if (!r.ok) throw new Error(`USDT availability check failed (${r.status})`);
         const d = await r.json();
         const row = d?.tiers?.[tier.key];
         if (cancelled || !row) return;
@@ -116,7 +118,12 @@ export default function SubscribeTierPage() {
             `USDT on ${d.label || d.coin} has a ${d.minimum_usdt} USDT minimum — this plan is $${row.amount_usdt}.`,
           );
         }
-      } catch { /* leave the button as-is rather than hiding a working option */ }
+      } catch {
+        if (!cancelled) {
+          setUsdtPayable(false);
+          setUsdtReason("USDT availability could not be confirmed right now.");
+        }
+      }
     })();
     return () => { cancelled = true; };
   }, [tier?.key]);
@@ -124,6 +131,8 @@ export default function SubscribeTierPage() {
   useEffect(() => {
     if (!user?.email || !tier || tier.key === "free") return;
     let cancelled = false;
+    setQuote(null);
+    setQuoteState("loading");
     (async () => {
       try {
         const base = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
@@ -131,13 +140,18 @@ export default function SubscribeTierPage() {
           `${base}/pricing/quote?tier=${tier.key}&email=${encodeURIComponent(user.email!)}`,
           { headers: await authHeader() },
         );
-        if (!r.ok) return;
+        if (!r.ok) throw new Error(`Price check failed (${r.status})`);
         const d = await r.json();
-        if (!cancelled) setQuote(d);
-      } catch { /* the card falls back to the catalog price */ }
+        if (!cancelled) {
+          setQuote(d);
+          setQuoteState("ready");
+        }
+      } catch {
+        if (!cancelled) setQuoteState("error");
+      }
     })();
     return () => { cancelled = true; };
-  }, [user?.email, tier?.key]);
+  }, [user?.email, tier?.key, quoteRetry]);
 
 
   // The checkout is the choke point every purchase path funnels through, so
@@ -147,6 +161,28 @@ export default function SubscribeTierPage() {
   // sell digital goods. Taking payment through Paystack inside the installed
   // app is precisely the pattern Google enforces against. Prices can still be
   // shown; it is the transaction that has to happen on the web.
+  if (!tier) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-16 text-center">
+        <div className="card p-8">
+          <h1 className="font-display text-h1 font-bold text-ink-primary mb-2">Unknown tier</h1>
+          <p className="text-ink-secondary text-body-sm mb-6">
+            The tier <code className="font-mono text-ink-primary">{tierParam}</code> doesn&apos;t exist.
+          </p>
+          <Link href="/pricing" className="inline-flex min-h-[44px] items-center text-ds-accent hover:underline">← Compare plans</Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (sessionLoading || !user) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-16 text-center text-ink-tertiary" role="status">
+        Checking your account…
+      </div>
+    );
+  }
+
   if (installedApp && isPaidTier) {
     return (
       <div className="max-w-md mx-auto px-4 py-16">
@@ -173,32 +209,18 @@ export default function SubscribeTierPage() {
     );
   }
 
-  if (!tier) {
-    return (
-      <div className="max-w-md mx-auto px-4 py-16 text-center">
-        <div className="card p-8">
-          <h1 className="font-display text-h1 font-bold text-ink-primary mb-2">Unknown tier</h1>
-          <p className="text-ink-secondary text-body-sm mb-6">
-            The tier <code className="font-mono text-ink-primary">{tierParam}</code> doesn't exist.
-          </p>
-          <Link href="/" className="text-ds-accent hover:underline">← Back home</Link>
-        </div>
-      </div>
-    );
-  }
-
   if (!isPaidTier) {
     return (
       <div className="max-w-md mx-auto px-4 py-16 text-center">
         <div className="card p-8 space-y-3">
-          <div className="text-4xl"><PartyPopper size={16} strokeWidth={2} aria-hidden="true" /></div>
+          <PartyPopper className="mx-auto text-ds-accent" size={36} strokeWidth={1.75} aria-hidden="true" />
           <h1 className="font-display text-h1 font-bold text-ink-primary">Free tier is default</h1>
           <p className="text-ink-secondary text-body-sm">
             You already have access to the free tier — sign in and start using picks now.
           </p>
           <Link
             href="/picks"
-            className="inline-flex bg-gradient-brand text-white font-semibold px-5 py-2.5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
+            className="inline-flex min-h-[44px] items-center bg-gradient-brand text-white font-semibold px-5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
           >
             Go to picks →
           </Link>
@@ -218,6 +240,10 @@ export default function SubscribeTierPage() {
    */
   async function goToPaystack(recurring: boolean) {
     if (!user) return;
+    if (!quote) {
+      setError("We could not confirm the current Naira price. Retry the price check before continuing.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -249,6 +275,10 @@ export default function SubscribeTierPage() {
 
   async function goToUsdt() {
     if (!user) return;
+    if (!usdtPayable || usdtAmount == null || !usdtCoin) {
+      setError("We could not confirm a payable USDT amount and network. Try again later or use Naira.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -274,12 +304,6 @@ export default function SubscribeTierPage() {
     }
   }
 
-  if (sessionLoading || !user) {
-    return (
-      <div className="max-w-md mx-auto px-4 py-16 text-center text-ink-tertiary">Loading…</div>
-    );
-  }
-
   return (
     <div className="max-w-md mx-auto px-4 py-12">
       <div className="card p-8 space-y-6">
@@ -297,7 +321,11 @@ export default function SubscribeTierPage() {
               </div>
             )}
             <div className="font-display text-hero text-brand-gradient font-extrabold">
-              {quote ? `${formatNaira(quote.amount_naira)}/mo` : tier.price_display}
+              {quote
+                ? `${formatNaira(quote.amount_naira)}/mo`
+                : quoteState === "error"
+                  ? "Price unavailable"
+                  : "Checking current price…"}
             </div>
             {quote && quote.amount_naira < quote.list_price && (
               <div className="text-caption text-ds-accent font-semibold">
@@ -308,6 +336,14 @@ export default function SubscribeTierPage() {
             )}
           </div>
           <div className="text-ink-secondary text-body-sm">{tier.picks_per_day}</div>
+          {quoteState === "error" && (
+            <div className="mt-3 rounded-lg border border-ds-warn/40 bg-ds-warn/10 p-3 text-body-sm text-ink-secondary" role="alert">
+              We will not guess a price that could differ from checkout.
+              <button type="button" onClick={() => setQuoteRetry((n) => n + 1)} className="ml-1 inline-flex min-h-[44px] items-center font-semibold text-ds-accent underline underline-offset-2">
+                Retry price check
+              </button>
+            </div>
+          )}
         </div>
 
         <ul className="space-y-2 border-t border-outline-subtle pt-5">
@@ -336,8 +372,9 @@ export default function SubscribeTierPage() {
               than discovered on Paystack's page: someone with no card that
               works online should not have to start a checkout to find out. */}
           <button
+            type="button"
             onClick={() => goToPaystack(true)}
-            disabled={busy}
+            disabled={busy || !quote}
             className={
               preferred === "usdt"
                 ? "w-full bg-surface-base border border-outline-strong text-ink-primary font-semibold py-3 rounded-lg hover:border-ng-green transition-all disabled:opacity-50"
@@ -345,25 +382,28 @@ export default function SubscribeTierPage() {
             }
           >
             <span className="block">
-              {busy ? "Redirecting…" : `Subscribe monthly · ${quote ? formatNaira(quote.amount_naira) + "/mo" : tier.price_display}`}
+              {busy ? "Redirecting…" : quote ? `Subscribe monthly · ${formatNaira(quote.amount_naira)}/mo` : "Checking monthly price…"}
             </span>
             <span className="block text-caption font-normal opacity-90">
               Card only · renews automatically
             </span>
           </button>
           <button
+            type="button"
             onClick={() => goToPaystack(false)}
-            disabled={busy}
+            disabled={busy || !quote}
             className="w-full bg-surface-base border border-outline-strong text-ink-primary font-semibold py-3 rounded-lg hover:border-ng-green transition-all disabled:opacity-50"
           >
             <span className="block">
-              {busy ? "Redirecting…" : `Pay once · ${quote ? formatNaira(quote.amount_naira) : tier.price_display.replace("/mo", "")}`}
+              {busy ? "Redirecting…" : quote ? `Pay once · ${formatNaira(quote.amount_naira)}` : "Checking one-off price…"}
             </span>
             <span className="block text-caption font-normal text-ink-tertiary">
               Bank transfer, USSD or card · 32 days, no auto-renew
             </span>
           </button>
-          {usdtPayable === false ? (
+          {usdtPayable === null ? (
+            <p className="text-caption text-ink-tertiary text-center" role="status">Checking USDT availability…</p>
+          ) : usdtPayable === false ? (
             <p className="text-caption text-ink-tertiary text-center leading-snug">
               {usdtReason} Pay with Naira above, or choose a higher plan.
             </p>
@@ -378,7 +418,7 @@ export default function SubscribeTierPage() {
                     onClick={() => setUsdtCoin(c.coin)}
                     aria-pressed={usdtCoin === c.coin}
                     className={
-                      "flex-1 text-caption py-2 rounded-lg border transition-colors " +
+                      "flex-1 min-h-[44px] text-caption py-2 rounded-lg border transition-colors " +
                       (usdtCoin === c.coin
                         ? "border-ng-green text-ink-primary"
                         : "border-outline-strong text-ink-tertiary hover:text-ink-primary")
@@ -390,8 +430,9 @@ export default function SubscribeTierPage() {
               </div>
             )}
             <button
+              type="button"
               onClick={goToUsdt}
-              disabled={busy}
+              disabled={busy || usdtAmount == null || !usdtCoin}
               className={
                 preferred === "usdt"
                   ? "w-full bg-gradient-brand text-white font-semibold py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all disabled:opacity-50"
@@ -413,14 +454,14 @@ export default function SubscribeTierPage() {
           )}
           <Link
             href="/pricing"
-            className="block text-center text-ink-tertiary hover:text-ink-primary text-body-sm underline underline-offset-4"
+            className="flex min-h-[44px] items-center justify-center text-center text-ink-tertiary hover:text-ink-primary text-body-sm underline underline-offset-4"
           >
             ← Compare tiers
           </Link>
         </div>
 
         {error && (
-          <div className="text-danger text-body-sm bg-danger/10 border border-danger/30 rounded-lg px-3 py-2">
+          <div className="text-danger text-body-sm bg-danger/10 border border-danger/30 rounded-lg px-3 py-2" role="alert">
             {error}
           </div>
         )}
@@ -431,7 +472,7 @@ export default function SubscribeTierPage() {
               taking real payments since the gateway was approved. */}
           Payment powered by <b className="text-ink-secondary">Paystack</b>.
           Monthly subscriptions can be cancelled any time from{" "}
-          <Link href="/account" className="underline">your account</Link>. One-off
+          <Link href="/account" className="inline-flex min-h-[44px] items-center underline">your account</Link>. One-off
           payments simply expire — we email you before they do.
         </div>
       </div>

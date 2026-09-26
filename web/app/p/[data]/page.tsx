@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { decodePickToken } from "@/lib/shareLink";
+import { decodeVerifiedPickParam } from "@/lib/shareSignature";
+import { SITE_URL } from "@/lib/site";
 
 interface Props {
   params: Promise<{ data: string }>;
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { data } = await params;
-  const pick = decodePickToken(data);
+  const pick = await decodeVerifiedPickParam(data);
   // noindex on every share link, whatever it decodes to.
   //
   // The token is an arbitrary opaque string, so /p/* is an unbounded URL
@@ -25,15 +26,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!pick) return { title: "BankerAI", ...noindex };
   const conf = Math.round(pick.p * 100);
   const title = `${pick.h} vs ${pick.a} — ${pick.s || pick.m || "value pick"}`;
-  const description = `BankerAI model rates this pick at ${conf}% confidence · fair odds ${pick.o.toFixed(2)}${pick.b != null ? ` (book ${pick.b.toFixed(2)})` : ""}.`;
+  const description = `Verified BankerAI pick snapshot: ${conf}% model confidence · fair odds ${pick.o.toFixed(2)}${pick.b != null ? ` (book ${pick.b.toFixed(2)})` : ""}.`;
   const ogImageUrl = `/p/${data}/opengraph-image`;
   return {
-    title: `${title} · BankerAI`,
+    title,
     description,
     openGraph: {
       title,
       description,
-      url: `https://bankerai.ng/p/${data}`,
+      url: `${SITE_URL}/p/${data}`,
       siteName: "BankerAI",
       images: [{ url: ogImageUrl, width: 1200, height: 630 }],
       type: "website",
@@ -50,27 +51,33 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function SharedPickPage({ params }: Props) {
   const { data } = await params;
-  const pick = decodePickToken(data);
+  const pick = await decodeVerifiedPickParam(data);
   if (!pick) notFound();
 
   const conf = Math.round(pick.p * 100);
   const pickText = pick.s || pick.m || "Value pick";
   const dateStr = pick.d
-    ? new Date(pick.d).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
+    ? new Date(pick.d).toLocaleString("en-NG", {
+        dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos",
+      }) + " WAT"
     : null;
 
   return (
-    <main className="min-h-screen bg-surface-base text-ink-primary">
+    <div className="min-h-screen bg-surface-base text-ink-primary">
       <div className="max-w-2xl mx-auto px-5 py-12">
-        <Link href="/" className="text-caption text-ds-accent font-bold tracking-widest uppercase hover:brightness-125">
+        <Link href="/" className="inline-flex min-h-11 items-center text-caption text-ds-accent font-bold tracking-widest uppercase hover:brightness-125">
           ← BankerAI
         </Link>
 
         <div className="mt-6 card p-6 space-y-5">
           <div className="text-caption text-ink-tertiary uppercase tracking-widest">
-            <span>{pick.f}</span> <span>{pick.ln}</span>
+            {(pick.f || pick.ln) && <><span>{pick.f}</span> <span>{pick.ln}</span></>}
             {dateStr && <> <span>·</span> <span className="text-ds-accent font-semibold normal-case tracking-normal">{dateStr}</span></>}
           </div>
+
+          <p className="inline-flex w-fit items-center rounded-full border border-ng-green/40 bg-ng-green/10 px-3 py-1 text-caption font-bold text-ds-accent">
+            Verified share snapshot
+          </p>
 
           <h1 className="font-display text-3xl md:text-4xl font-extrabold leading-tight">
             {pick.h} <span className="text-ink-tertiary text-xl">vs</span> {pick.a}
@@ -107,16 +114,21 @@ export default async function SharedPickPage({ params }: Props) {
 
           <Link
             href="/picks"
-            className="block w-full text-center bg-gradient-brand text-white font-bold py-3 rounded-md hover:brightness-110 transition-all"
+            className="flex min-h-12 w-full items-center justify-center text-center bg-gradient-brand text-white font-bold px-4 py-3 rounded-md hover:brightness-110 transition-all"
           >
-            See all today's picks →
+            See today&apos;s published picks →
           </Link>
+
+          <p className="text-caption text-ink-tertiary text-center">
+            This signed snapshot matched the slate available to the sharer when the link was created.
+            Check the current picks page for later changes.
+          </p>
         </div>
 
         <p className="mt-6 text-body-sm text-ink-tertiary text-center">
           BankerAI is an informational model. Bet responsibly.
         </p>
       </div>
-    </main>
+    </div>
   );
 }

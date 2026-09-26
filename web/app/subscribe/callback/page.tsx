@@ -22,7 +22,7 @@ const PAID = ["silver", "gold", "diamond"];
  */
 export default function SubscribeCallbackPage() {
   return (
-    <Suspense fallback={<div className="max-w-md mx-auto px-4 py-16 text-center text-ink-tertiary">Loading…</div>}>
+    <Suspense fallback={<div className="max-w-md mx-auto px-4 py-16 text-center text-ink-tertiary" role="status">Loading payment confirmation…</div>}>
       <Inner />
     </Suspense>
   );
@@ -35,6 +35,7 @@ type State =
      and telling a paying customer their payment failed is the worse error. */
   | { kind: "unconfirmed" }
   | { kind: "pending" }
+  | { kind: "invalid"; msg: string }
   | { kind: "failed"; msg: string };
 
 function Inner() {
@@ -44,6 +45,7 @@ function Inner() {
 
   const reference = search.get("reference") || "";
   const tierHint  = search.get("tier") || "";
+  const retryHref = PAID.includes(tierHint) ? `/subscribe/${tierHint}` : "/pricing";
   const [state, setState] = useState<State>({ kind: "loading" });
 
   useEffect(() => {
@@ -53,7 +55,7 @@ function Inner() {
        and the session simply has not restored, which is not grounds for
        telling someone their money did not arrive. */
     if (!reference) {
-      setState({ kind: "failed", msg: "No payment reference in the link." });
+      setState({ kind: "invalid", msg: "No payment reference was included in this link." });
       return;
     }
     if (!user?.email) {
@@ -135,9 +137,9 @@ function Inner() {
     return (
       <div className="max-w-md mx-auto px-4 py-16 text-center">
         <div className="card p-8 space-y-4">
-          <div className="text-4xl animate-pulse"><Clock size={16} strokeWidth={2} aria-hidden="true" /></div>
+          <Clock className="mx-auto animate-pulse text-ds-accent" size={36} strokeWidth={1.75} aria-hidden="true" />
           <h1 className="font-display text-h2 font-bold text-ink-primary">Confirming payment…</h1>
-          <p className="text-ink-secondary text-body-sm">Talking to Paystack. This takes ~2 seconds.</p>
+          <p className="text-ink-secondary text-body-sm">Talking to Paystack. Confirmation can take up to 30 seconds on a slow connection.</p>
         </div>
       </div>
     );
@@ -148,7 +150,7 @@ function Inner() {
     return (
       <div className="max-w-md mx-auto px-4 py-12">
         <div className="card p-8 space-y-4 text-center">
-          <div className="text-5xl"><PartyPopper size={16} strokeWidth={2} aria-hidden="true" /></div>
+          <PartyPopper className="mx-auto text-ds-accent" size={44} strokeWidth={1.75} aria-hidden="true" />
           <h1 className="font-display text-h1 font-bold text-ink-primary">
             You're now {tier?.label || state.tier}
           </h1>
@@ -163,13 +165,13 @@ function Inner() {
           <div className="pt-4 flex flex-col gap-2">
             <Link
               href="/picks"
-              className="bg-gradient-brand text-white font-semibold px-5 py-2.5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
+              className="inline-flex min-h-[44px] items-center justify-center bg-gradient-brand text-white font-semibold px-5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
             >
               Go to your picks →
             </Link>
             <Link
               href="/account"
-              className="text-ink-tertiary hover:text-ink-primary text-body-sm underline underline-offset-4"
+              className="inline-flex min-h-[44px] items-center justify-center text-ink-tertiary hover:text-ink-primary text-body-sm underline underline-offset-4"
             >
               Manage subscription
             </Link>
@@ -186,7 +188,7 @@ function Inner() {
           <div className="text-5xl">⏳</div>
           <h1 className="font-display text-h1 font-bold text-ink-primary">Almost there</h1>
           <p className="text-ink-secondary text-body-sm">
-            Paystack is still processing this payment. Come back to <Link href="/account" className="text-ds-accent underline">your account</Link> in a minute — we'll upgrade you automatically once it settles.
+            Paystack is still processing this payment. Come back to <Link href="/account" className="inline-flex min-h-[44px] items-center text-ds-accent underline">your account</Link> in a minute — we&apos;ll upgrade you automatically once it settles.
           </p>
         </div>
       </div>
@@ -199,19 +201,19 @@ function Inner() {
     return (
       <div className="max-w-md mx-auto px-4 py-12">
         <div className="card p-8 space-y-4 text-center">
-          <div className="text-5xl"><Clock size={16} strokeWidth={2} aria-hidden="true" /></div>
+          <Clock className="mx-auto text-ds-accent" size={44} strokeWidth={1.75} aria-hidden="true" />
           <h1 className="font-display text-h1 font-bold text-ink-primary">
             We couldn&apos;t confirm this yet
           </h1>
           <p className="text-ink-secondary text-body-sm leading-relaxed">
-            Your connection dropped while we were checking. <b className="text-ink-primary">
-            If your card was charged, the payment went through</b> — it is confirmed by our
-            server, not by this page. Open your account in a minute and your plan will be there.
+            Your connection dropped while we were checking. Do not start a second payment.
+            Open your account in a minute to see whether the plan was activated; if it was not,
+            contact support with the Paystack reference so we can reconcile it safely.
           </p>
           <div className="pt-4 flex flex-col gap-2">
             <Link
               href="/account"
-              className="bg-gradient-brand text-white font-semibold px-5 py-2.5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
+              className="inline-flex min-h-[44px] items-center justify-center bg-gradient-brand text-white font-semibold px-5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
             >
               Check my account
             </Link>
@@ -219,7 +221,7 @@ function Inner() {
               href={whatsappLink(`Hi BankerAI — I paid but the confirmation page couldn't load. My email is ${user?.email || ""}.`)}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-ink-tertiary hover:text-ink-primary text-body-sm underline underline-offset-4"
+              className="inline-flex min-h-[44px] items-center justify-center text-ink-tertiary hover:text-ink-primary text-body-sm underline underline-offset-4"
             >
               Message us on WhatsApp
             </a>
@@ -229,22 +231,35 @@ function Inner() {
     );
   }
 
+  if (state.kind === "invalid") {
+    return (
+      <div className="max-w-md mx-auto px-4 py-12">
+        <div className="card p-8 space-y-4 text-center border-ds-warn/40">
+          <Frown className="mx-auto text-ds-warn" size={44} strokeWidth={1.75} aria-hidden="true" />
+          <h1 className="font-display text-h1 font-bold text-ink-primary">Payment reference missing</h1>
+          <p className="text-ink-secondary text-body-sm">{state.msg}</p>
+          <Link href="/pricing" className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-ds-accent px-5 font-semibold text-ds-accent-fg">Back to pricing</Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-md mx-auto px-4 py-12">
       <div className="card p-8 space-y-4 text-center border-danger/40">
-        <div className="text-5xl"><Frown size={16} strokeWidth={2} aria-hidden="true" /></div>
+        <Frown className="mx-auto text-danger" size={44} strokeWidth={1.75} aria-hidden="true" />
         <h1 className="font-display text-h1 font-bold text-ink-primary">Payment didn't go through</h1>
         <p className="text-ink-secondary text-body-sm">{state.msg}</p>
         <div className="pt-4 flex flex-col gap-2">
           <Link
-            href={tierHint ? `/subscribe/${tierHint}` : "/pricing"}
-            className="bg-gradient-brand text-white font-semibold px-5 py-2.5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
+            href={retryHref}
+            className="inline-flex min-h-[44px] items-center justify-center bg-gradient-brand text-white font-semibold px-5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
           >
             Try again
           </Link>
           <Link
             href="/pricing"
-            className="text-ink-tertiary hover:text-ink-primary text-body-sm underline underline-offset-4"
+            className="inline-flex min-h-[44px] items-center justify-center text-ink-tertiary hover:text-ink-primary text-body-sm underline underline-offset-4"
           >
             Back to pricing
           </Link>

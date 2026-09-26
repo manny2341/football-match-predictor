@@ -17,7 +17,7 @@ export function SupportBlock({ onLiveChat }: Props) {
         <div>
           <div className="text-ink-primary font-semibold text-body-sm">Contact support</div>
           <div className="text-ink-tertiary text-caption">
-            Naija-first. Reply usually within an hour on WhatsApp.
+            Use WhatsApp or email for account help, or send feedback here.
           </div>
         </div>
       </div>
@@ -54,7 +54,7 @@ export function SupportBlock({ onLiveChat }: Props) {
           className={`${BASE} bg-gold/10 border-gold/40 text-ds-warn hover:bg-gold/20 w-full`}
         >
           <span aria-hidden="true"><MessageSquare size={16} strokeWidth={2} aria-hidden="true" /></span>
-          <span>Live Chat</span>
+          <span>Feedback</span>
         </button>
       </div>
     </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { CalendarDays, ChevronRight, RefreshCw } from "lucide-react";
+import { useState } from "react";
 import type { Fixture, FixtureList, League } from "@/lib/api";
 import { LeagueChips } from "./LeagueChips";
 import { Card } from "@/components/ui/Card";
@@ -50,6 +51,7 @@ export function FixturePicker({
   away,
   onHome,
   onAway,
+  pageSize = 10,
 }: {
   leagues: League[];
   league: string;
@@ -68,7 +70,13 @@ export function FixturePicker({
   away?: string;
   onHome?: (v: string) => void;
   onAway?: (v: string) => void;
+  /** Number of fixtures revealed at a time. Keeps 90-day schedules scannable. */
+  pageSize?: number;
 }) {
+  const listKey = `${league}:${team}:${list?.updated ?? ""}:${list?.count ?? 0}`;
+  const [fixtureWindow, setFixtureWindow] = useState({ key: "", count: pageSize });
+  const visibleCount = fixtureWindow.key === listKey ? fixtureWindow.count : pageSize;
+  const visibleFixtures = list?.fixtures.slice(0, visibleCount) ?? [];
   const selectCls =
     "w-full min-h-[44px] rounded-ds-md border border-ds-border bg-ds-inset px-3 " +
     "text-ds-sm text-ds-fg focus:border-ds-accent transition-colors duration-ds";
@@ -212,8 +220,12 @@ export function FixturePicker({
             )}
           </p>
         ) : (
-          <ul className="divide-y divide-ds-border border border-ds-border rounded-ds-md overflow-hidden">
-            {list.fixtures.map((f) => {
+          <>
+          <ul
+            aria-label={`Upcoming fixtures${list.league_name ? ` for ${list.league_name}` : ""}`}
+            className="divide-y divide-ds-border border border-ds-border rounded-ds-md overflow-hidden"
+          >
+            {visibleFixtures.map((f) => {
               const k = kickoff(f.date);
               const isSel = selected?.date === f.date && selected?.home === f.home;
               // Three states, not two. A fixture can be fully grounded,
@@ -225,6 +237,7 @@ export function FixturePicker({
                 <li key={`${f.date}-${f.home}`}>
                   <button
                     type="button"
+                    data-fixture
                     onClick={() => onSelect(f)}
                     disabled={unpriceable}
                     aria-current={isSel ? "true" : undefined}
@@ -275,6 +288,24 @@ export function FixturePicker({
               );
             })}
           </ul>
+          {visibleFixtures.length < list.fixtures.length && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-ds-xs tabular-nums text-ds-subtle">
+                Showing {visibleFixtures.length} of {list.fixtures.length} fixtures
+              </span>
+              <button
+                type="button"
+                onClick={() => setFixtureWindow({
+                  key: listKey,
+                  count: Math.min(visibleCount + pageSize, list.fixtures.length),
+                })}
+                className="motion-press inline-flex min-h-11 items-center rounded-ds-md border border-ds-border-strong px-4 text-ds-sm font-medium text-ds-fg hover:bg-ds-hover transition-colors duration-ds"
+              >
+                Show {Math.min(pageSize, list.fixtures.length - visibleFixtures.length)} more
+              </button>
+            </div>
+          )}
+          </>
         )}
       </div>
     </Card>
@@ -318,7 +349,7 @@ export function SelectedFixtureBar({
         <button
           type="button"
           onClick={onChange}
-          className="shrink-0 min-h-[36px] px-3 rounded-ds-md border border-ds-border-strong text-ds-xs font-medium text-ds-fg hover:bg-ds-hover transition-colors duration-ds"
+          className="shrink-0 min-h-11 px-3 rounded-ds-md border border-ds-border-strong text-ds-xs font-medium text-ds-fg hover:bg-ds-hover transition-colors duration-ds"
         >
           Change
         </button>

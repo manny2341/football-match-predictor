@@ -1,7 +1,7 @@
 "use client";
 
 import { BookOpen, Brain, ClipboardList, Gem, Gift, Goal, MessageCircle,
-         Phone, Rocket, Satellite, Settings, Target, Ticket, TrendingUp, X,
+         Rocket, Satellite, Settings, Target, Ticket, TrendingUp, X,
          type LucideIcon, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -18,12 +18,14 @@ import { PrioritySupportCard } from "@/components/account/PrioritySupportCard";
 import { StatisticsDashboard } from "@/components/account/StatisticsDashboard";
 import { AccountDetails } from "@/components/account/AccountDetails";
 import { authHeader } from "@/lib/supabase";
+import { usePlanPrice } from "@/lib/usePricing";
 
 interface MeResponse {
   exists: boolean;
   tier: string;
   tier_label?: string;
   tier_expires_at: string | null;
+  auto_renews?: boolean;
   referral_code: string | null;
 }
 
@@ -38,36 +40,35 @@ const TIER_HERO: Record<DashboardTier, {
 }> = {
   waitlist: {
     emoji: "", displayLabel: "Free Account", premium: false,
-    benefits: ["3 free predictions per day", "Community WhatsApp channel", "Basic dashboard"],
+    benefits: ["3 daily picks", "5 predictor requests per day", "Public track record"],
     toolkitTitle: "Your toolkit",
   },
   free: {
     emoji: "", displayLabel: "Free Account", premium: false,
-    benefits: ["3 free predictions per day", "Community WhatsApp channel", "Basic dashboard"],
+    benefits: ["3 daily picks", "5 predictor requests per day", "Public track record"],
     toolkitTitle: "Your toolkit",
   },
   silver: {
     emoji: "", displayLabel: "Silver Membership", premium: false,
     benefits: [
-      "10 picks per day", "All 40+ markets", "Unlimited predictions",
-      "WhatsApp VIP group", "No ads",
+      "10 picks per day", "All prediction markets", "Unlimited predictor requests",
+      "Accumulator builder (up to 10 legs)", "AI Coach — 10 questions/day", "No ads",
     ],
     toolkitTitle: "Silver toolkit",
   },
   gold: {
     emoji: "", displayLabel: "Gold Membership", premium: false,
     benefits: [
-      "25 picks per day", "Booking codes", "Accumulator builder",
-      "Telegram VIP", "Odds alerts", "Priority WhatsApp",
+      "25 picks per day", "AI Coach — 30 questions/day", "Match audit — 20/day",
+      "Prediction history", "Correlation-adjusted hit chance",
     ],
     toolkitTitle: "Gold toolkit",
   },
   diamond: {
     emoji: "", displayLabel: "Diamond Membership", premium: true,
     benefits: [
-      "40 picks per day", "Dream Payout Builder", "Monthly 1-on-1 strategy call",
-      "Monthly review credit", "VIP AI Coach", "Priority support",
-      "Private WhatsApp access",
+      "40 picks per day", "Dream Payout Builder", "Top 5 daily report",
+      "AI Coach — 110 questions/day",
     ],
     toolkitTitle: "VIP Toolkit",
   },
@@ -79,7 +80,10 @@ export default function AccountPage() {
   const [signingOut, setSigningOut] = useState(false);
   const [myCode, setMyCode] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
   const [me, setMe] = useState<MeResponse | null>(null);
+  const [cancelState, setCancelState] = useState<"idle" | "working" | "done">("idle");
+  const [cancelError, setCancelError] = useState<string | null>(null);
   // "pending" → /me still in flight, "ok" → resolved, "error" → fetch failed.
   // Gating the dashboard on this prevents the Free/waitlist skeleton from
   // rendering under a paid user while their tier is still loading.
@@ -126,7 +130,11 @@ export default function AccountPage() {
       .then((r) => (r.status === 401 ? "auth" : r.ok ? r.json() : null))
       .then((d: MeResponse | "auth" | null) => {
         if (d === "auth") { setMeState("auth"); }
-        else if (d) { setMe(d); setMeState("ok"); }
+        else if (d) {
+          setMe(d);
+          if (d.referral_code) setMyCode(d.referral_code);
+          setMeState("ok");
+        }
         else { setMeState("error"); }
       })
       .catch((err) => {
@@ -144,7 +152,11 @@ export default function AccountPage() {
       .then((r) => (r.status === 401 ? "auth" : r.ok ? r.json() : null))
       .then((d) => {
         if (d === "auth") setMeState("auth");
-        else if (d) { setMe(d); setMeState("ok"); }
+        else if (d) {
+          setMe(d);
+          if (d.referral_code) setMyCode(d.referral_code);
+          setMeState("ok");
+        }
         else setMeState("error");
       })
       .catch(() => setMeState("error"));
@@ -160,9 +172,36 @@ export default function AccountPage() {
     }
   }
 
+  async function cancelRenewal() {
+    if (!user?.email || cancelState !== "idle") return;
+    const confirmed = window.confirm(
+      "Cancel future renewals? Your current access will remain active until the date shown on this page.",
+    );
+    if (!confirmed) return;
+    setCancelState("working");
+    setCancelError(null);
+    try {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
+      const response = await fetch(`${apiUrl.replace(/\/$/, "")}/subscribe/cancel`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(await authHeader()) },
+        body: JSON.stringify({ email: user.email }),
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(typeof body.detail === "string" ? body.detail : "Could not cancel renewal.");
+      }
+      setCancelState("done");
+      setMe((current) => current ? { ...current, auto_renews: false } : current);
+    } catch (error) {
+      setCancelState("idle");
+      setCancelError(error instanceof Error ? error.message : "Could not cancel renewal.");
+    }
+  }
+
   if (loading || !user) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-16 space-y-4">
+      <div className="max-w-4xl mx-auto px-4 py-16 space-y-4" role="status" aria-label="Loading account">
         <div className="h-8 w-56 bg-surface-hover/60 rounded-lg animate-pulse" />
         <div className="h-40 bg-surface-hover/60 rounded-3xl animate-pulse" />
         <div className="h-32 bg-surface-hover/60 rounded-3xl animate-pulse" />
@@ -175,7 +214,7 @@ export default function AccountPage() {
   // is in flight, which reads to them as "your plan reset to Free".
   if (meState === "pending") {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-16 space-y-4">
+      <div className="max-w-4xl mx-auto px-4 py-16 space-y-4" role="status" aria-label="Loading membership">
         <div className="h-8 w-64 bg-surface-hover/60 rounded-lg animate-pulse" />
         <div className="h-40 bg-surface-hover/60 rounded-3xl animate-pulse" />
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
@@ -200,13 +239,13 @@ export default function AccountPage() {
         <div className="flex items-center justify-center gap-2 flex-wrap">
           <Link
             href="/login?next=/account"
-            className="motion-press bg-ds-accent text-ds-accent-fg font-semibold px-5 py-2.5 rounded-xl hover:brightness-[1.08] transition-all"
+            className="motion-press min-h-11 inline-flex items-center bg-ds-accent text-ds-accent-fg font-semibold px-5 py-2.5 rounded-xl hover:brightness-[1.08] transition-all"
           >
             Sign in
           </Link>
           <button
             onClick={retryMe}
-            className="motion-press border border-outline-strong text-ink-primary font-semibold px-5 py-2.5 rounded-xl hover:bg-surface-hover transition-all"
+            className="motion-press min-h-11 border border-outline-strong text-ink-primary font-semibold px-5 py-2.5 rounded-xl hover:bg-surface-hover transition-all"
           >
             Try again
           </button>
@@ -229,7 +268,7 @@ export default function AccountPage() {
         <div className="flex items-center justify-center gap-2 flex-wrap">
           <button
             onClick={retryMe}
-            className="motion-press bg-gradient-brand text-white font-semibold px-5 py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 transition-all"
+            className="motion-press min-h-11 bg-gradient-brand text-white font-semibold px-5 py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 transition-all"
           >
             Retry
           </button>
@@ -237,7 +276,7 @@ export default function AccountPage() {
             href={whatsappLink(`Hi BankerAI — my account page won't load. My email is ${user.email}.`)}
             target="_blank"
             rel="noopener noreferrer"
-            className="motion-press border border-outline-strong text-ink-primary font-semibold px-5 py-2.5 rounded-xl hover:bg-surface-hover transition-all"
+            className="motion-press min-h-11 inline-flex items-center border border-outline-strong text-ink-primary font-semibold px-5 py-2.5 rounded-xl hover:bg-surface-hover transition-all"
           >
             WhatsApp support
           </a>
@@ -263,12 +302,12 @@ export default function AccountPage() {
   const isPaid = tierKey === "silver" || tierKey === "gold" || tierKey === "diamond";
   const isDiamond = tierKey === "diamond";
   const memberSince = created?.toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" }) ?? null;
-  const renewsOn = me?.tier_expires_at
+  const accessUntil = me?.tier_expires_at
     ? new Date(me.tier_expires_at).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" })
     : null;
   const firstName = (user.email?.split("@")[0] || "").split(/[._-]+/)[0].replace(/\b\w/g, (c) => c.toUpperCase());
 
-  const toolkit = buildToolkit(tierKey, user.email || "");
+  const toolkit = buildToolkit(tierKey);
 
   return (
     <div className={`relative max-w-4xl mx-auto px-4 py-8 sm:py-10 space-y-8 ${
@@ -309,13 +348,17 @@ export default function AccountPage() {
           )}
         </div>
         <p className="text-body-sm text-ink-secondary max-w-2xl leading-relaxed">
-          Welcome back{firstName ? `, ${firstName}` : ""}. Manage your exclusive tools, premium insights, and
-          {isPaid ? " VIP membership benefits" : " membership options"} from one place.
+          Welcome back{firstName ? `, ${firstName}` : ""}. Review your plan, daily allowances,
+          account activity and available tools in one place.
         </p>
-        {(memberSince || renewsOn) && (
+        {(memberSince || accessUntil) && (
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-ink-tertiary mt-1">
             {memberSince && (<span>Member since <span className="text-ink-secondary font-semibold">{memberSince}</span></span>)}
-            {renewsOn && (<span>Renews <span className="text-ink-secondary font-semibold">{renewsOn}</span></span>)}
+            {accessUntil && (
+              <span>{me?.auto_renews ? "Renews" : "Access until"}{" "}
+                <span className="text-ink-secondary font-semibold">{accessUntil}</span>
+              </span>
+            )}
           </div>
         )}
       </header>
@@ -331,12 +374,12 @@ export default function AccountPage() {
               New here? Start with the handbook
             </div>
             <p className="text-body-sm text-ink-secondary mt-0.5 leading-relaxed">
-              A 5-minute read on how BankerAI models a match, prices every market and only
-              flags a pick when the bookmaker&apos;s price is wrong.
+              A 5-minute read on how BankerAI models matches, estimates fair probabilities
+              and publishes accountable picks before kickoff.
             </p>
             <a
               href="/handbook"
-                            className="inline-flex items-center gap-1.5 mt-2.5 text-ds-warn font-semibold text-body-sm hover:text-ds-warn/80 transition-colors"
+              className="inline-flex min-h-11 items-center gap-1.5 mt-2.5 text-ds-warn font-semibold text-body-sm hover:text-ds-warn/80 transition-colors"
             >
               Read the handbook <span aria-hidden="true">→</span>
             </a>
@@ -345,7 +388,7 @@ export default function AccountPage() {
             type="button"
             onClick={dismissWelcome}
             aria-label="Dismiss handbook tip"
-            className="motion-press absolute top-3 right-3 w-8 h-8 grid place-items-center rounded-lg text-ink-tertiary hover:text-ink-primary hover:bg-surface-hover transition-all"
+            className="motion-press absolute top-2 right-2 w-11 h-11 grid place-items-center rounded-lg text-ink-tertiary hover:text-ink-primary hover:bg-surface-hover transition-all"
           >
             <X size={16} strokeWidth={2} aria-hidden="true" />
           </button>
@@ -357,16 +400,14 @@ export default function AccountPage() {
         tierLabel={hero.displayLabel.replace(/ (Account|Membership)$/, "")}
         emoji={hero.emoji}
         isActive={isPaid}
-        renewsOn={renewsOn}
-        billingCycle={isPaid ? "Monthly" : undefined}
+        accessUntil={accessUntil}
+        autoRenews={Boolean(me?.auto_renews)}
+        billingCycle={me?.auto_renews ? "Monthly" : isPaid ? "Current access" : undefined}
         benefits={hero.benefits}
         usageLabel={tierConfig ? `${tierConfig.picks_per_day}` : undefined}
         variant={(tierKey === "waitlist" ? "free" : tierKey) as TierVariant}
       />
 
-      {/* The membership card above lists "Community WhatsApp channel" as a
-          benefit. It said so in three places while the link existed nowhere,
-          so the promise had nothing behind it. This is the thing it promises. */}
       <a
         href={COMMUNITY_LINK}
         target="_blank"
@@ -379,7 +420,7 @@ export default function AccountPage() {
         <span className="flex-1 min-w-0">
           <span className="block font-semibold text-ink-primary text-body-sm">Join the community</span>
           <span className="block text-caption text-ink-tertiary">
-            Included with your plan — talk football with other members.
+            Open the public BankerAI group on WhatsApp.
           </span>
         </span>
         <span className="shrink-0 text-ds-accent" aria-hidden="true">→</span>
@@ -388,8 +429,8 @@ export default function AccountPage() {
       {/* Statistics dashboard */}
       <section className="space-y-3">
         <div>
-          <h2 className="font-display text-xl font-bold text-ink-primary">Your performance</h2>
-          <p className="text-caption text-ink-tertiary mt-0.5">Live numbers from the model + your usage.</p>
+          <h2 className="font-display text-xl font-bold text-ink-primary">Account overview</h2>
+          <p className="text-caption text-ink-tertiary mt-0.5">Your usage and the settled public record.</p>
         </div>
         <StatisticsDashboard
           email={user.email || ""}
@@ -398,14 +439,12 @@ export default function AccountPage() {
         />
       </section>
 
-      {/* VIP toolkit */}
+      {/* Plan toolkit */}
       <section className="space-y-3">
         <div>
           <h2 className="font-display text-xl font-bold text-ink-primary">{hero.toolkitTitle}</h2>
           <p className="text-caption text-ink-tertiary mt-0.5">
-            {isDiamond
-              ? "Your exclusive Diamond tools. Claim what's yours this month."
-              : "Everything your plan unlocks — tap to jump in."}
+            Tools currently available on your plan.
           </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -428,15 +467,24 @@ export default function AccountPage() {
       {isPaid && (
         <section className="space-y-3">
           <AccountActionButtons
-            onManageSub={() => window.open(whatsappLink(`Hi BankerAI — ${user.email}. I'd like to manage my subscription.`), "_blank")}
+            onChangePlan={() => router.push("/pricing")}
             onUpdatePayment={() => window.open(whatsappLink(`Hi BankerAI — ${user.email}. I need to update my payment method.`), "_blank")}
             onBillingHistory={() => window.open(whatsappLink(`Hi BankerAI — ${user.email}. Please send my billing history / invoices.`), "_blank")}
-            onPause={() => window.open(whatsappLink(`Hi BankerAI — ${user.email}. I'd like to pause my membership for a month.`), "_blank")}
-            onCancel={() => window.open(whatsappLink(`Hi BankerAI — ${user.email}. I'd like to cancel my membership.`), "_blank")}
+            onCancel={me?.auto_renews ? cancelRenewal : undefined}
+            cancelling={cancelState === "working"}
+            cancelled={cancelState === "done"}
           />
-          <p className="text-caption text-ink-tertiary text-center">
-            All account actions go through our support team so we can confirm and process instantly.
-          </p>
+          {cancelState === "done" && (
+            <p role="status" className="text-caption text-ds-accent text-center">
+              Future renewals are cancelled. Your current access remains active until {accessUntil ?? "the end of the paid period"}.
+            </p>
+          )}
+          {cancelError && <p role="alert" className="text-caption text-danger text-center">{cancelError}</p>}
+          {!me?.auto_renews && cancelState !== "done" && (
+            <p className="text-caption text-ink-tertiary text-center">
+              No recurring renewal is attached to this account.
+            </p>
+          )}
         </section>
       )}
 
@@ -456,7 +504,7 @@ export default function AccountPage() {
             <h3 className="font-display font-bold text-ink-primary">Your referral link</h3>
           </div>
           <p className="text-ink-secondary text-body-sm mb-3">
-            Every 3 friends who join with your invite code = 1 free week of Silver.
+            Share this link so friends can find BankerAI and your invite can be attributed.
           </p>
           <div className="flex flex-wrap items-center gap-2 mb-3">
             <code className="flex-1 min-w-0 bg-surface-base border border-outline-subtle rounded-lg px-3 py-2 text-caption text-ink-primary break-all font-mono">
@@ -464,20 +512,26 @@ export default function AccountPage() {
             </code>
             <button
               onClick={() => {
-                navigator.clipboard?.writeText(buildReferralLink(myCode)).then(() => {
+                setCopyError(null);
+                if (!navigator.clipboard) {
+                  setCopyError("Copy is not available in this browser. Select the link manually.");
+                  return;
+                }
+                navigator.clipboard.writeText(buildReferralLink(myCode)).then(() => {
                   setCopied(true); setTimeout(() => setCopied(false), 2000);
-                }).catch(() => {});
+                }).catch(() => setCopyError("Could not copy the link. Select it manually."));
               }}
-              className="motion-press bg-surface-hover border border-outline-subtle hover:border-outline-strong text-ink-primary text-body-sm font-semibold px-3 py-2 rounded-lg transition-colors"
+              className="motion-press min-h-11 bg-surface-hover border border-outline-subtle hover:border-outline-strong text-ink-primary text-body-sm font-semibold px-3 py-2 rounded-lg transition-colors"
             >
               {copied ? "Copied" : "Copy"}
             </button>
           </div>
+          {copyError && <p role="alert" className="text-caption text-danger mb-3">{copyError}</p>}
           <a
             href={buildWhatsAppShare(myCode)}
             target="_blank"
             rel="noopener noreferrer"
-            className="motion-press inline-flex items-center gap-2 bg-gradient-brand text-white font-semibold px-4 py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 transition-all text-body-sm"
+            className="motion-press inline-flex min-h-11 items-center gap-2 bg-gradient-brand text-white font-semibold px-4 py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 transition-all text-body-sm"
           >
             <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Share on WhatsApp
           </a>
@@ -490,8 +544,8 @@ export default function AccountPage() {
         { label: "Email",        value: user.email || "—" },
         { label: "Member ID",    value: user.id, mono: true },
         { label: "Plan",         value: hero.displayLabel },
-        { label: "Renewal date", value: renewsOn ?? "—" },
-        { label: "Payment method", value: isPaid ? "Paystack — via WhatsApp support" : "—" },
+        { label: me?.auto_renews ? "Renewal date" : "Access until", value: accessUntil ?? "—" },
+        { label: "Billing", value: isPaid ? (me?.auto_renews ? "Paystack recurring" : "No recurring renewal") : "—" },
         ...(referredBy ? [{ label: "Referred by", value: <span className="font-mono text-ds-accent">{referredBy}</span> }] : []),
         ...(lastSignIn ? [{ label: "Last sign-in", value: lastSignIn.toLocaleString("en-NG") }] : []),
       ]} />
@@ -501,7 +555,7 @@ export default function AccountPage() {
         <button
           onClick={signOut}
           disabled={signingOut}
-          className="motion-press bg-surface-raised border border-outline-strong text-ink-primary hover:border-danger hover:text-danger font-semibold px-6 py-2.5 rounded-xl transition-colors disabled:opacity-50 duration-200"
+          className="motion-press min-h-11 bg-surface-raised border border-outline-strong text-ink-primary hover:border-danger hover:text-danger font-semibold px-6 py-2.5 rounded-xl transition-colors disabled:opacity-50 duration-200"
         >
           {signingOut ? "Signing out…" : "Sign out"}
         </button>
@@ -524,46 +578,50 @@ interface ToolkitItem {
   premium?: boolean;
 }
 
-function buildToolkit(tier: DashboardTier, email: string): ToolkitItem[] {
+function buildToolkit(tier: DashboardTier): ToolkitItem[] {
   if (tier === "diamond") {
     return [
-      { icon: Rocket, title: "Dream Payout Builder", desc: "Build high-value betting strategies. ₦50k–₦1M targets — we back-solve the slip.", status: "available", action: "Launch", href: "/accumulator", premium: true },
-      { icon: Phone, title: "Monthly Strategy Call", desc: "Book your exclusive 30-min coaching session with the founder.", status: "available", action: "Book", href: whatsappLink(`Hi BankerAI — Diamond member ${email}. I'd like to book my monthly 1-on-1.`), premium: true },
-      { icon: Gift, title: "Monthly Review Credit", desc: "Model hit-rate below benchmark? Claim a credit toward next month's subscription.", status: "claim_now", action: "Claim", href: whatsappLink(`Hi BankerAI — Diamond member ${email}. I'd like to check my monthly review credit.`), premium: true },
-      { icon: Brain, title: "VIP AI Coach", desc: "Access your private AI coach with 110 questions per day.", status: "available", action: "Open", href: "/coach", premium: true },
-      { icon: Target, title: "40 picks today", desc: "All 40+ markets · booking codes · verified fixtures.", status: "available", action: "Launch", href: "/picks" },
-      { icon: ClipboardList, title: "Bet Tracker", desc: "Log real bets, track ROI, Kelly stake.", status: "available", action: "Open", href: "/tracker" },
+      { icon: Rocket, title: "Dream Payout Builder", desc: "Build a target-based accumulator with an automatically selected leg count.", status: "available", action: "Launch", href: "/accumulator", premium: true },
+      { icon: TrendingUp, title: "Top 5 daily report", desc: "Review the accountable daily Top 5 panel on the picks page.", status: "available", action: "Open", href: "/picks", premium: true },
+      { icon: Brain, title: "AI Coach", desc: "Ask up to 110 football-analysis questions per day.", status: "available", action: "Open", href: "/coach", premium: true },
+      { icon: Target, title: "40 daily picks", desc: "Open the full Diamond pick allowance and supported markets.", status: "available", action: "Launch", href: "/picks" },
+      { icon: Ticket, title: "Accumulator Builder", desc: "Build correlation-aware slips with up to 10 legs.", status: "available", action: "Launch", href: "/accumulator" },
+      { icon: ClipboardList, title: "Bet Tracker", desc: "Record your own bookmaker price, stake and result locally.", status: "available", action: "Open", href: "/tracker" },
     ];
   }
   if (tier === "gold") {
     return [
-      { icon: Ticket, title: "Accumulator Builder", desc: "Safe / Balanced / Go-big slips with booking codes.", status: "available", action: "Launch", href: "/accumulator" },
-      { icon: Target, title: "25 picks today", desc: "All markets · booking codes · odds alerts.", status: "available", action: "Launch", href: "/picks" },
-      { icon: Goal, title: "Match Predictor", desc: "Unlimited predictions across every market.", status: "available", action: "Open", href: "/predict" },
-      { icon: ClipboardList, title: "Bet Tracker", desc: "Log real bets, track ROI, Kelly stake.", status: "available", action: "Open", href: "/tracker" },
+      { icon: Ticket, title: "Accumulator Builder", desc: "Build correlation-aware slips with up to 10 legs.", status: "available", action: "Launch", href: "/accumulator" },
+      { icon: Target, title: "25 daily picks", desc: "Open the Gold pick allowance and supported markets.", status: "available", action: "Launch", href: "/picks" },
+      { icon: Goal, title: "Match Predictor", desc: "Use unlimited interactive predictor requests.", status: "available", action: "Open", href: "/predict" },
+      { icon: Brain, title: "AI Coach", desc: "Ask up to 30 football-analysis questions per day.", status: "available", action: "Open", href: "/coach" },
+      { icon: ClipboardList, title: "Match audit", desc: "Audit up to 20 bet-slip images per day from the picks page.", status: "available", action: "Open", href: "/picks" },
+      { icon: TrendingUp, title: "Prediction history", desc: "Review settled predictions in the public track record.", status: "available", action: "Review", href: "/track-record" },
     ];
   }
   if (tier === "silver") {
     return [
-      { icon: Target, title: "10 picks today", desc: "All markets unlocked · no ads.", status: "available", action: "Launch", href: "/picks" },
-      { icon: Goal, title: "Match Predictor", desc: "Unlimited predictions.", status: "available", action: "Open", href: "/predict" },
-      { icon: ClipboardList, title: "Bet Tracker", desc: "Log real bets, track ROI, Kelly stake.", status: "available", action: "Open", href: "/tracker" },
+      { icon: Target, title: "10 daily picks", desc: "Open the Silver pick allowance and all supported markets.", status: "available", action: "Launch", href: "/picks" },
+      { icon: Goal, title: "Match Predictor", desc: "Use unlimited interactive predictor requests.", status: "available", action: "Open", href: "/predict" },
+      { icon: Ticket, title: "Accumulator Builder", desc: "Build an accumulator with up to 10 legs.", status: "available", action: "Launch", href: "/accumulator" },
+      { icon: Brain, title: "AI Coach", desc: "Ask up to 10 football-analysis questions per day.", status: "available", action: "Open", href: "/coach" },
+      { icon: ClipboardList, title: "Bet Tracker", desc: "Record your own bookmaker price, stake and result locally.", status: "available", action: "Open", href: "/tracker" },
     ];
   }
   return [
-    { icon: Target, title: "Today's 3 free picks", desc: "Basic 1X2 predictions.", status: "available", action: "Launch", href: "/picks" },
+    { icon: Target, title: "3 daily picks", desc: "Review the current Free pick allowance.", status: "available", action: "Launch", href: "/picks" },
+    { icon: Goal, title: "Match Predictor", desc: "Use up to 5 interactive predictor requests per day.", status: "available", action: "Open", href: "/predict" },
     { icon: Settings, title: "Preferences", desc: "Set your favourite leagues and risk profile.", status: "available", action: "Open", href: "/settings" },
-    { icon: TrendingUp, title: "See paid tiers", desc: "10-40 picks/day · all markets · WhatsApp VIP.", status: "available", action: "Compare", href: "/pricing" },
+    { icon: TrendingUp, title: "See paid tiers", desc: "Compare current allowances, features and live prices.", status: "available", action: "Compare", href: "/pricing" },
   ];
 }
 
 /* ------------------------------------------------------------------ Upgrade */
 
 function UpgradeCTA({ currentTier }: { currentTier: DashboardTier }) {
-  const order: DashboardTier[] = ["waitlist", "free", "silver", "gold", "diamond"];
-  const currentIdx = order.indexOf(currentTier);
-  const next = currentIdx + 1 < order.length ? order[currentIdx + 1] : "diamond";
-  const meta = tierByKey(next === "waitlist" ? "silver" : next);
+  const next: Tier = currentTier === "silver" ? "gold" : currentTier === "gold" ? "diamond" : "silver";
+  const meta = tierByKey(next);
+  const currentPrice = usePlanPrice(next);
   if (!meta) return null;
   return (
     <div className="relative overflow-hidden rounded-3xl border-2 border-dashed border-gold/40 bg-gradient-glow p-5 text-center space-y-3">
@@ -572,13 +630,13 @@ function UpgradeCTA({ currentTier }: { currentTier: DashboardTier }) {
         Ready for {meta.label}?
       </div>
       <div className="text-ink-secondary text-body-sm max-w-md mx-auto">
-        Unlock {meta.picks_per_day} plus every VIP tool. Cancel anytime.
+        Unlock {meta.picks_per_day} and the features listed for {meta.label}.
       </div>
       <Link
         href={`/subscribe/${next}`}
-        className="motion-press inline-flex bg-gradient-brand text-white font-semibold px-5 py-3 rounded-xl shadow-glow-brand hover:brightness-110 transition-all"
+        className="motion-press inline-flex min-h-11 items-center bg-gradient-brand text-white font-semibold px-5 py-3 rounded-xl shadow-glow-brand hover:brightness-110 transition-all"
       >
-        Upgrade to {meta.label} · {meta.price_display}
+        Upgrade to {meta.label} · {currentPrice}
       </Link>
     </div>
   );

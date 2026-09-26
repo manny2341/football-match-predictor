@@ -105,6 +105,7 @@ export function ReasoningPanel({
         title="What this is based on"
         icon={Info}
         meta={loading ? "loading…" : `${rows.length} input${rows.length === 1 ? "" : "s"}`}
+        headingLevel="h2"
       />
       {loading ? (
         <div className="space-y-2" aria-hidden="true">

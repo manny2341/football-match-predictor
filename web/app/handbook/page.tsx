@@ -77,14 +77,14 @@ export default function HandbookPage() {
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search the handbook — try “acca”, “edge”, “injuries”"
           aria-label="Search the handbook"
-          className="w-full min-h-[44px] rounded-ds-md border border-ds-border bg-ds-inset pl-9 pr-9 text-ds-sm text-ds-fg placeholder:text-ds-subtle focus:border-ds-accent transition-colors duration-ds"
+          className="w-full min-h-[44px] rounded-ds-md border border-ds-border bg-ds-inset pl-9 pr-12 text-ds-sm text-ds-fg placeholder:text-ds-subtle focus:border-ds-accent transition-colors duration-ds"
         />
         {q && (
           <button
             type="button"
             onClick={() => setQ("")}
             aria-label="Clear search"
-            className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 grid place-items-center rounded-ds-sm text-ds-subtle hover:text-ds-fg hover:bg-ds-hover transition-colors duration-ds"
+            className="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 grid place-items-center rounded-ds-sm text-ds-subtle hover:text-ds-fg hover:bg-ds-hover transition-colors duration-ds"
           >
             <X size={15} strokeWidth={2} aria-hidden="true" />
           </button>
@@ -103,7 +103,7 @@ export default function HandbookPage() {
         <Card>
           <p className="text-ds-sm text-ds-muted">
             Nothing matches “{query}”. The handbook covers how predictions are made, what
-            the model uses, how to read confidence and returns, and what it can&apos;t do.
+            the model uses, how to read confidence and published performance, and what it can&apos;t do.
           </p>
         </Card>
       ) : (

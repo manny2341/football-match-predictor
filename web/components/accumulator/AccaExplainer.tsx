@@ -42,7 +42,7 @@ export function AccaExplainer() {
 
   return (
     <Card as="section">
-      <CardHeader title="Before you build one" icon={Info} />
+      <CardHeader title="Before you build one" icon={Info} headingLevel="h2" />
 
       <p className="text-ds-sm text-ds-fg leading-relaxed">
         An <b>accumulator</b> (or &ldquo;acca&rdquo;) combines several separate

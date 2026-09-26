@@ -102,7 +102,7 @@ export function PaymentMethodChooser({
           aria-labelledby="pay-plan-label"
           className="inline-flex flex-wrap justify-center gap-1.5 rounded-ds-full border border-outline-subtle bg-surface-raised/60 p-1"
         >
-          {plans.map((p) => {
+          {plans.map((p, index) => {
             const active = p.key === plan;
             return (
               <button
@@ -111,8 +111,23 @@ export function PaymentMethodChooser({
                 role="radio"
                 aria-checked={active}
                 onClick={() => setPlan(p.key)}
+                tabIndex={active ? 0 : -1}
+                onKeyDown={(event) => {
+                  const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
+                  if (!keys.includes(event.key)) return;
+                  event.preventDefault();
+                  const direction = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1;
+                  const nextIndex = event.key === "Home"
+                    ? 0
+                    : event.key === "End"
+                      ? plans.length - 1
+                      : (index + direction + plans.length) % plans.length;
+                  setPlan(plans[nextIndex].key);
+                  const radios = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>("[role='radio']");
+                  radios?.[nextIndex]?.focus();
+                }}
                 className={[
-                  "motion-press rounded-ds-full px-3.5 py-1.5 text-caption font-semibold transition-colors",
+                  "motion-press min-h-11 rounded-ds-full px-3.5 py-1.5 text-caption font-semibold transition-colors",
                   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent",
                   active
                     ? "bg-ds-accent text-ds-accent-fg"
@@ -185,7 +200,7 @@ export function PaymentMethodChooser({
                   aria-pressed={false}
                   className="motion-press block w-full rounded-xl border border-outline-strong py-3 text-center text-body-sm font-semibold text-ink-primary transition-all hover:border-ng-green/60 hover:bg-surface-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent"
                 >
-                  {m.cta}
+                  Choose {m.title.replace("Pay with ", "")}
                 </button>
               )}
             </div>

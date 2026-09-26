@@ -166,7 +166,7 @@ export function GuidePanel({ onClose }: { onClose: () => void }) {
             <button
               onClick={back}
               aria-label="Back"
-              className="motion-press shrink-0 -ml-1 mt-0.5 w-9 h-9 grid place-items-center rounded-ds-sm text-ds-muted hover:text-ds-fg hover:bg-ds-hover"
+              className="motion-press shrink-0 -ml-1 w-11 h-11 grid place-items-center rounded-ds-sm text-ds-muted hover:text-ds-fg hover:bg-ds-hover"
             >
               <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
             </button>
@@ -190,7 +190,7 @@ export function GuidePanel({ onClose }: { onClose: () => void }) {
           <button
             onClick={onClose}
             aria-label="Close guide"
-            className="motion-press shrink-0 -mr-1 w-9 h-9 grid place-items-center rounded-ds-sm text-ds-muted hover:text-ds-fg hover:bg-ds-hover"
+            className="motion-press shrink-0 -mr-1 w-11 h-11 grid place-items-center rounded-ds-sm text-ds-muted hover:text-ds-fg hover:bg-ds-hover"
           >
             <X size={18} strokeWidth={2} aria-hidden="true" />
           </button>

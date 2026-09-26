@@ -53,7 +53,7 @@ export function Footer() {
         <div className="grid gap-8 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           {/* Brand column */}
           <div className="space-y-4">
-            <Link href="/" className="inline-flex items-center gap-2.5">
+            <Link href="/" className="inline-flex min-h-[44px] items-center gap-2.5">
               <div className="w-10 h-10 rounded-xl bg-gradient-brand grid place-items-center text-white shadow-glow-brand">
                 <Goal size={20} strokeWidth={2.5} aria-hidden="true" />
               </div>
@@ -150,7 +150,7 @@ export function Footer() {
               href="https://www.football-data.co.uk/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-ds-accent underline underline-offset-2"
+              className="inline-flex min-h-[44px] items-center text-ds-accent underline underline-offset-2"
             >
               Football-Data.co.uk
             </a>
@@ -169,7 +169,7 @@ export function Footer() {
                 href="https://www.begambleaware.org/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-ds-accent underline underline-offset-2"
+                className="inline-flex min-h-[44px] items-center text-ds-accent underline underline-offset-2"
               >
                 BeGambleAware.org
               </a>
@@ -189,15 +189,15 @@ export function Footer() {
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-tertiary">
-            <Link href="/terms"   className="hover:text-ink-primary transition-colors">Terms</Link>
+            <Link href="/terms"   className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center hover:text-ink-primary transition-colors">Terms</Link>
             <span className="opacity-40" aria-hidden="true">·</span>
-            <Link href="/privacy" className="hover:text-ink-primary transition-colors">Privacy</Link>
+            <Link href="/privacy" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center hover:text-ink-primary transition-colors">Privacy</Link>
             <span className="opacity-40" aria-hidden="true">·</span>
             {/* A responsible-use page nobody can find does no good, so it sits
                 in the footer beside the other two rather than only on /legal. */}
-            <Link href="/responsible-use" className="hover:text-ink-primary transition-colors">Responsible use</Link>
+            <Link href="/responsible-use" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center hover:text-ink-primary transition-colors">Responsible use</Link>
             <span className="opacity-40" aria-hidden="true">·</span>
-            <Link href="/about"   className="hover:text-ink-primary transition-colors">Company info</Link>
+            <Link href="/about"   className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center hover:text-ink-primary transition-colors">Company info</Link>
           </div>
         </div>
       </div>
@@ -225,7 +225,7 @@ function FooterLink({ href, children }: { href: string; children: React.ReactNod
     <li>
       <Link
         href={href}
-        className="inline-block text-body-sm text-ink-secondary hover:text-ink-primary hover:translate-x-0.5 transition-all duration-200"
+        className="inline-flex min-h-[44px] min-w-[44px] items-center text-body-sm text-ink-secondary hover:text-ink-primary hover:translate-x-0.5 transition-all duration-200"
       >
         {children}
       </Link>
@@ -246,7 +246,7 @@ interface FooterActionProps {
 function FooterAction({
   icon: Icon, label, href, onClick, external }: FooterActionProps) {
   const cls =
-    "group inline-flex items-center gap-2 text-body-sm text-ink-secondary hover:text-ink-primary transition-colors duration-200 min-h-[36px]";
+    "group inline-flex min-h-11 items-center gap-2 text-body-sm text-ink-secondary hover:text-ink-primary transition-colors duration-200";
   const iconTile = (
     <span
       aria-hidden="true"

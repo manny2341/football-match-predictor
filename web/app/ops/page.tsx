@@ -68,19 +68,50 @@ interface Health {
   };
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+const nullableString = (value: unknown) => value == null || typeof value === "string";
+const finiteNumber = (value: unknown) => typeof value === "number" && Number.isFinite(value);
+
+function isHealth(value: unknown): value is Health {
+  if (!isRecord(value) || typeof value.generated_at !== "string"
+      || Number.isNaN(Date.parse(value.generated_at))
+      || !isRecord(value.picks) || !isRecord(value.sync)
+      || !Array.isArray(value.invalid_rows) || !Array.isArray(value.leagues)
+      || !Array.isArray(value.stale_leagues) || !Array.isArray(value.dormant_leagues)) return false;
+  const picks = value.picks;
+  const sync = value.sync;
+  return ["total", "graded", "pending", "invalid_missing_date"]
+    .every((key) => finiteNumber(picks[key]))
+    && [picks.latest_graded, picks.earliest_pending, picks.last_write].every(nullableString)
+    && finiteNumber(sync.grading_failures)
+    && [sync.last_success, sync.last_failure].every(nullableString)
+    && value.invalid_rows.every((row) => isRecord(row)
+      && finiteNumber(row.id)
+      && [row.league, row.home, row.away, row.pick_label].every((item) => typeof item === "string")
+      && [row.match_date, row.created_at].every(nullableString))
+    && value.leagues.every((league) => isRecord(league)
+      && [league.code, league.name, league.source].every((item) => typeof item === "string")
+      && [league.latest_fixture, league.latest_result, league.latest_graded].every(nullableString)
+      && (league.days_behind == null || finiteNumber(league.days_behind))
+      && [league.picks_total, league.picks_graded, league.picks_pending].every(finiteNumber)
+      && typeof league.stale === "boolean" && typeof league.dormant === "boolean")
+    && value.stale_leagues.every((item) => typeof item === "string")
+    && value.dormant_leagues.every((item) => typeof item === "string")
+    && (value.payments == null || (isRecord(value.payments)
+      && typeof value.payments.mode === "string"
+      && (value.payments.email_configured == null || typeof value.payments.email_configured === "boolean")
+      && Array.isArray(value.payments.warnings)
+      && value.payments.warnings.every((warning) => typeof warning === "string")));
+}
+
 export default function OpsPage() {
   const [token, setToken] = useState("");
   const [data, setData] = useState<Health | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-
-  // sessionStorage, not localStorage: the token should not outlive the tab.
-  useEffect(() => {
-    try {
-      const t = sessionStorage.getItem(TOKEN_KEY);
-      if (t) setToken(t);
-    } catch { /* private mode */ }
-  }, []);
 
   const load = useCallback(async (tok: string) => {
     if (!tok) return;
@@ -92,17 +123,34 @@ export default function OpsPage() {
       });
       if (r.status === 401) throw new Error("Invalid admin token.");
       if (!r.ok) throw new Error(`Upstream returned ${r.status}.`);
-      setData(await r.json() as Health);
+      const payload: unknown = await r.json();
+      if (!isHealth(payload)) throw new Error("Health response was malformed.");
+      setData(payload);
       try { sessionStorage.setItem(TOKEN_KEY, tok); } catch { /* ignore */ }
     } catch (e) {
       setData(null);
+      if (e instanceof Error && e.message === "Invalid admin token.") {
+        try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
+      }
       setError(e instanceof Error ? e.message : "Request failed.");
     } finally {
       setLoading(false);
     }
   }, []);
 
-  useEffect(() => { if (token) load(token); }, [token, load]);
+  // sessionStorage, not localStorage: the token should not outlive the tab.
+  // Restore once and load once. Tying this request to `token` submitted every
+  // partial value while an operator typed, leaking prefixes and burning the
+  // endpoint's rate limit before the complete token was entered.
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(TOKEN_KEY);
+      if (saved) {
+        setToken(saved);
+        void load(saved);
+      }
+    } catch { /* private mode */ }
+  }, [load]);
 
   const p = data?.picks;
 
@@ -115,7 +163,7 @@ export default function OpsPage() {
         </h1>
         <p className="mt-1 text-ds-sm text-ds-muted">
           Internal diagnostics. Not linked from the app and not indexed.
-          {data && <> Generated {new Date(data.generated_at).toLocaleString()}.</>}
+          {data && <> Generated {new Date(data.generated_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" })} WAT.</>}
         </p>
       </header>
 
@@ -134,6 +182,7 @@ export default function OpsPage() {
             onChange={(e) => setToken(e.target.value)}
             placeholder="ADMIN_TOKEN"
             autoComplete="off"
+            spellCheck={false}
             className="min-h-[44px] w-72 rounded-ds-md border border-ds-border bg-ds-inset px-3 text-ds-sm text-ds-fg"
           />
         </label>
@@ -142,7 +191,7 @@ export default function OpsPage() {
           disabled={loading || !token}
           className="inline-flex min-h-[44px] items-center gap-2 rounded-ds-md bg-ds-accent px-4 text-ds-sm font-semibold text-ds-accent-fg disabled:opacity-50"
         >
-          <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
+          <RefreshCw size={15} strokeWidth={2} aria-hidden="true" className={loading ? "animate-spin" : ""} />
           {loading ? "Loading…" : "Load"}
         </button>
       </form>
@@ -339,10 +388,11 @@ function Metric({ label, value, tone = "neutral" }: {
   label: string; value: number | string; tone?: "ok" | "bad" | "neutral";
 }) {
   const colour = tone === "bad" ? "text-ds-loss" : tone === "ok" ? "text-ds-win" : "text-ds-fg";
+  const shown = typeof value === "number" ? value.toLocaleString("en-NG") : value;
   return (
     <div className="rounded-ds-md border border-ds-border bg-ds-raised p-3">
       <div className="text-ds-xs uppercase tracking-wide text-ds-subtle">{label}</div>
-      <div className={`mt-1 text-ds-lg font-bold tabular-nums ${colour}`}>{value}</div>
+      <div className={`mt-1 text-ds-lg font-bold tabular-nums ${colour}`}>{shown}</div>
     </div>
   );
 }

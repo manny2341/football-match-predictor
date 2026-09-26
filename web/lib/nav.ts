@@ -46,15 +46,13 @@ export const ROUTES = {
                  desc: "Learn about BankerAI, our AI models and responsible-prediction principles." },
   settings:    { href: "/settings",     label: "Preferences",
                  desc: "Risk profile, favourite teams and league selection." },
-  // Content, not settings. /notifications is "how may we contact you";
-  // this is "what changed". They were nearly merged, which would have buried
-  // a changelog inside a preferences screen.
+  // Content, not settings. /notifications explains current channel
+  // availability; this is the record of what changed.
   updates:     { href: "/updates",      label: "What's new", short: "Updates",
                  desc: "New competitions, model changes and fixes — newest first.",
                  badge: "NEW" as NavBadge },
   notifications: { href: "/notifications", label: "Notifications",
-                   desc: "Receive match reminders, AI updates and account alerts.",
-                   badge: "NEW" as NavBadge },
+                   desc: "See available contact channels and notification status." },
   help:        { href: "/help",         label: "Help Centre",
                  desc: "FAQs, tutorials and customer support." },
   // The 16-page explainer deck. New users otherwise only meet it in the Help

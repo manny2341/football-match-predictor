@@ -49,7 +49,7 @@ export const TIERS: TierConfig[] = [
     picks_per_day: "3 picks/day",
     predicts_per_day: 5,
     features: [
-      "Community WhatsApp channel",
+      "3 daily picks",
       "Basic dashboard",
     ],
   },
@@ -61,8 +61,9 @@ export const TIERS: TierConfig[] = [
     picks_per_day: "10 picks/day",
     predicts_per_day: null,
     features: [
-      "WhatsApp VIP group",
-      "All markets",
+      "Accumulator builder (up to 10 legs)",
+      "All prediction markets",
+      "AI Coach — 10 questions/day",
       "No ads",
     ],
   },
@@ -74,10 +75,10 @@ export const TIERS: TierConfig[] = [
     picks_per_day: "25 picks/day",
     predicts_per_day: null,
     features: [
-      "Booking codes",
-      "Accumulator tips",
-      "Odds alerts",
-      "Telegram VIP",
+      "AI Coach — 30 questions/day",
+      "Match audit — 20/day",
+      "Prediction history",
+      "Correlation-adjusted hit chance",
     ],
     featured: true,
   },
@@ -96,8 +97,8 @@ export const TIERS: TierConfig[] = [
       // feature read as a duplicate. Emoji removed for the same reason the
       // nav icons were: it renders differently on every platform.
       "Dream Payout Builder (₦50k → ₦1M targets · auto leg count)",
-      "Monthly 1-on-1",
-      "Monthly review credit (below-benchmark months)",
+      "Top 5 daily report",
+      "AI Coach — 110 questions/day",
     ],
   },
 ];

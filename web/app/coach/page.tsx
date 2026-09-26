@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { CoachChat } from "@/components/CoachChat";
 import Link from "next/link";
+import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 
 export default function CoachPage() {
   return (
@@ -46,8 +47,8 @@ function CoachInner() {
               Ask the Coach
             </h1>
             <p className="text-body-sm text-ink-secondary mt-1.5 leading-relaxed max-w-lg">
-              Chat with a football pundit that reads real form and head-to-head data before
-              answering. Grounded in facts — never guesses.
+              Chat with a football pundit that can read available form and head-to-head data before
+              answering. When the data is missing, it should say so plainly.
             </p>
           </div>
         </div>
@@ -55,7 +56,7 @@ function CoachInner() {
         <div className="relative mt-4 pt-4 border-t border-outline-subtle/60 grid grid-cols-3 gap-3">
           <MiniStat label="Grounded" value="H2H + form" />
           <MiniStat label="Language" value="🇳🇬 Pidgin + EN" />
-          <MiniStat label="Response" value="< 8s median" />
+          <MiniStat label="Coverage" value={`${SUPPORTED_LEAGUES} leagues`} />
         </div>
       </header>
 
@@ -68,11 +69,9 @@ function CoachInner() {
           Supported leagues
         </div>
         <p className="text-body-sm text-ink-secondary leading-relaxed">
-          EPL · Championship · League One · League Two · National League · Bundesliga · 2. Bundesliga ·
-          Serie A · Serie B · La Liga · Segunda · Ligue 1 · Ligue 2 · Eredivisie · Primeira ·
-          Belgian Pro · Scottish Premiership + Championship · Turkish Süper Lig · MLS · Brasileirão ·
-          Liga MX · Argentine Primera · J1 · Allsvenskan · Eliteserien · Polish Ekstraklasa ·
-          Swiss Super · Austrian Bundesliga · Danish Superliga · Romanian SuperLiga · UCL / UEL / UECL qualifiers.
+          The Coach uses BankerAI&apos;s {SUPPORTED_LEAGUES} supported domestic leagues and the same
+          cross-league UEFA coverage as the Predictor. Answers depend on form and head-to-head rows
+          actually available for the clubs you ask about.
         </p>
         <div className="pt-2 border-t border-outline-subtle/60 flex items-center gap-3 text-caption text-ink-tertiary flex-wrap">
           <span>Not financial advice · 18+</span>

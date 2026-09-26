@@ -318,8 +318,8 @@ with st.form("waitlist"):
                   <div style='font-family:monospace;font-size:28px;color:{NG_GREEN_LIGHT};
                               letter-spacing:2px;padding:8px 0'>{code}</div>
                   <div class='card-desc' style='margin-bottom:12px'>
-                    Share this link with 3 friends — when they sign up, you'll get
-                    <b>1 week of Silver tier free at launch</b>.
+                    Share this link so friends can find BankerAI and your invite
+                    can be attributed.
                   </div>
                   <div style='display:flex;gap:8px;flex-wrap:wrap'>
                     <a href='{wa_share}' target='_blank' style='text-decoration:none'>

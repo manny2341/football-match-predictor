@@ -42,6 +42,7 @@ const MAX_OUTPUT_TOKENS = 320;
 /** Only the last few turns are sent. The Guide is not a long conversation and
  *  paying to re-read one would be the easiest way to lose money here. */
 const MAX_HISTORY = 4;
+const MAX_BODY_CHARS = 8_000;
 
 /**
  * Strip every performance figure out of the reference.
@@ -118,14 +119,18 @@ ${knowledge()}`;
 /** Salted hash of the caller's IP. The salt keeps the digest from being a
  *  reversible lookup of a small address space, and the raw value is never
  *  stored or logged anywhere. */
-function ipKey(req: Request): string {
+function ipKey(req: Request): string | null {
   const fwd = req.headers.get("x-forwarded-for") || "";
   const ip = fwd.split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
-  const salt = process.env.GUIDE_IP_SALT || process.env.CRON_SECRET || "bankerai";
+  const salt = process.env.GUIDE_IP_SALT || process.env.CRON_SECRET
+    || (process.env.NODE_ENV === "production" ? "" : "bankerai-dev-only");
+  if (!salt) return null;
   return createHash("sha256").update(`${salt}:${ip}`).digest("hex").slice(0, 32);
 }
 
-async function checkQuota(key: string): Promise<{ ok: boolean; used: number; limit: number }> {
+async function checkQuota(key: string): Promise<{
+  ok: boolean; used: number; limit: number; available: boolean;
+}> {
   try {
     const r = await fetch(`${API_BASE}/quota/guide`, {
       method: "POST",
@@ -133,17 +138,28 @@ async function checkQuota(key: string): Promise<{ ok: boolean; used: number; lim
       body: JSON.stringify({ key, increment: true }),
       signal: AbortSignal.timeout(4000),
     });
-    if (!r.ok) return { ok: true, used: 0, limit: 0 }; // Railway blip — don't lock people out
-    return (await r.json()) as { ok: boolean; used: number; limit: number };
+    if (!r.ok) return { ok: false, used: 0, limit: 0, available: false };
+    const value = (await r.json()) as { ok: boolean; used: number; limit: number };
+    return { ...value, available: true };
   } catch {
-    return { ok: true, used: 0, limit: 0 };
+    // This is a paid provider call. If metering is down, failing open creates
+    // an unbounded anonymous proxy and defeats the entire cost-control layer.
+    return { ok: false, used: 0, limit: 0, available: false };
   }
 }
 
 export async function POST(req: Request) {
   let body: { question?: string; history?: { role: string; text: string }[] };
   try {
-    body = await req.json();
+    const declared = Number(req.headers.get("content-length") || 0);
+    if (declared > MAX_BODY_CHARS) {
+      return Response.json({ error: "request_too_large" }, { status: 413 });
+    }
+    const raw = await req.text();
+    if (raw.length > MAX_BODY_CHARS) {
+      return Response.json({ error: "request_too_large" }, { status: 413 });
+    }
+    body = JSON.parse(raw) as { question?: string; history?: { role: string; text: string }[] };
   } catch {
     return Response.json({ error: "invalid_json" }, { status: 400 });
   }
@@ -151,7 +167,20 @@ export async function POST(req: Request) {
   const question = (body.question || "").trim().slice(0, MAX_QUESTION_CHARS);
   if (!question) return Response.json({ error: "no_question" }, { status: 400 });
 
-  const quota = await checkQuota(ipKey(req));
+  const key = ipKey(req);
+  if (!key) {
+    return Response.json(
+      { error: "unavailable", message: "The Guide is temporarily unavailable." },
+      { status: 503 },
+    );
+  }
+  const quota = await checkQuota(key);
+  if (!quota.available) {
+    return Response.json(
+      { error: "quota_unavailable", message: "The Guide is temporarily unavailable." },
+      { status: 503 },
+    );
+  }
   if (!quota.ok) {
     return Response.json(
       {

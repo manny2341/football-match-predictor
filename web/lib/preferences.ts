@@ -25,12 +25,37 @@ export const DEFAULT_PREFS: UserPreferences = {
 
 const STORAGE_KEY = "bankerai_preferences";
 
+const RISK_VALUES: RiskTolerance[] = ["safe", "balanced", "aggressive"];
+const MARKET_VALUES: Market[] = ["1x2", "btts", "over_under", "correct_score", "accumulators"];
+
+function strings(value: unknown, max = 100): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((item): item is string => typeof item === "string")
+    .map((item) => item.trim()).filter(Boolean))].slice(0, max);
+}
+
+function normalisePreferences(value: unknown): UserPreferences {
+  const raw = value && typeof value === "object" ? value as Partial<UserPreferences> : {};
+  const risk = RISK_VALUES.includes(raw.risk_tolerance as RiskTolerance)
+    ? raw.risk_tolerance as RiskTolerance
+    : DEFAULT_PREFS.risk_tolerance;
+  const marketsProvided = Array.isArray(raw.preferred_markets);
+  const markets = strings(raw.preferred_markets, MARKET_VALUES.length)
+    .filter((item): item is Market => MARKET_VALUES.includes(item as Market));
+  return {
+    risk_tolerance: risk,
+    favourite_leagues: strings(raw.favourite_leagues, 50),
+    favourite_teams: strings(raw.favourite_teams, 100),
+    preferred_markets: marketsProvided ? markets : [...DEFAULT_PREFS.preferred_markets],
+  };
+}
+
 export function loadPreferences(): UserPreferences {
   if (typeof window === "undefined") return DEFAULT_PREFS;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_PREFS;
-    return { ...DEFAULT_PREFS, ...JSON.parse(raw) };
+    return normalisePreferences(JSON.parse(raw));
   } catch {
     return DEFAULT_PREFS;
   }
@@ -38,14 +63,14 @@ export function loadPreferences(): UserPreferences {
 
 export function savePreferences(prefs: Partial<UserPreferences>): UserPreferences {
   if (typeof window === "undefined") return DEFAULT_PREFS;
-  const merged = { ...loadPreferences(), ...prefs };
+  const merged = normalisePreferences({ ...loadPreferences(), ...prefs });
   localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
   return merged;
 }
 
 export function hasPreferences(): boolean {
   if (typeof window === "undefined") return false;
-  return localStorage.getItem(STORAGE_KEY) !== null;
+  try { return localStorage.getItem(STORAGE_KEY) !== null; } catch { return false; }
 }
 
 // Risk-tolerance → allowed probability band. Odds bands are the inverse:

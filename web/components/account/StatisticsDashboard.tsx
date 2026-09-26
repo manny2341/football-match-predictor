@@ -2,21 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { computeMetrics, filterByWindow } from "@/lib/trackRecord";
+import { computeMetrics } from "@/lib/trackRecord";
 import { authHeader } from "@/lib/supabase";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
 
 interface Stats {
-  /** Settled picks behind the figures. 0 means unknown, not 0%. */
+  /** Settled, published picks behind the figures. */
   sample: number;
-  /** False when showing backtest figures because nothing has settled. */
-  isLive: boolean;
+  hits: number;
   predictsUsed: number;
   predictsLimit: number | null;
   accuracy: number;
-  monthlyROI: number;
-  winRate: number;
   avgConfidence: number;
   daysRemaining: number | null;
 }
@@ -75,55 +72,61 @@ function CircularStat({ label, value, progress, ring, accent, delay, hint }: Rin
 
 export function StatisticsDashboard({ email, tierExpiresAt, premium }: Props) {
   const [stats, setStats] = useState<Stats | null>(null);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
 
   useEffect(() => {
     async function load() {
+      setStatus("loading");
       try {
         const [meResp, picksResp] = await Promise.all([
           authHeader().then((h) => fetch(`${API_BASE}/me?email=${encodeURIComponent(email)}`, { cache: "no-store", headers: h })).then((r) => r.ok ? r.json() : null),
-          // Settled record first. This used to be the backtest unconditionally,
-          // labelled "Last 100 picks" — a simulation shown as the customer's
-          // own accuracy on their account page.
-          // Settled picks only — no backtest fallback. A customer's account
-          // page showing a simulation as their accuracy is the worst place
-          // for that confusion to live.
-          api.picksHistory({ n: 100 }).then((live) => ({
-            picks: live.picks.filter((p) => p.correct !== null),
-            isLive: true,
-          })),
+          // Published, settled rows only. Fair odds are model probabilities,
+          // not historical bookmaker quotes, so no ROI is derived here.
+          api.picksHistory({ n: 100 }).then((live) =>
+            live.picks.filter((p) => p.correct !== null),
+          ),
         ]);
-        const all = computeMetrics(picksResp.picks);
-        const recent30 = computeMetrics(filterByWindow(picksResp.picks, 30));
-        const avgConf = picksResp.picks.length
-          ? picksResp.picks.reduce((s, p) => s + p.pick_prob, 0) / picksResp.picks.length
+        const all = computeMetrics(picksResp);
+        const avgConf = picksResp.length
+          ? picksResp.reduce((s, p) => s + p.pick_prob, 0) / picksResp.length
           : 0;
         const daysRemaining = tierExpiresAt
           ? Math.max(0, Math.ceil((new Date(tierExpiresAt).getTime() - Date.now()) / 86_400_000))
           : null;
         setStats({
           sample: all.total,
-          isLive: picksResp.isLive,
+          hits: all.hits,
           predictsUsed: meResp?.predicts_today ?? 0,
           predictsLimit: meResp?.predicts_daily_limit ?? null,
           accuracy: all.hit_rate,
-          monthlyROI: recent30.roi_per_bet,
-          winRate: all.hit_rate,
           avgConfidence: avgConf,
           daysRemaining,
         });
+        setStatus("ready");
       } catch {
         setStats(null);
+        setStatus("error");
       }
     }
     if (email) load();
   }, [email, tierExpiresAt]);
 
-  if (!stats) {
+  if (status === "loading") {
     return (
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3" role="status" aria-label="Loading account overview">
         {[0, 1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="h-24 rounded-2xl border border-outline-subtle bg-surface-hover/40 animate-pulse" />
+          <div key={i} aria-hidden="true" className="h-24 rounded-2xl border border-outline-subtle bg-surface-hover/40 animate-pulse" />
         ))}
+      </div>
+    );
+  }
+
+  if (status === "error" || !stats) {
+    return (
+      <div role="alert" className="rounded-2xl border border-outline-subtle bg-surface-base/60 p-4 text-body-sm text-ink-secondary">
+        Account statistics are unavailable right now. Your plan and access are unchanged. View the{" "}
+        <a href="/track-record" className="font-semibold text-ds-accent underline underline-offset-2">public track record</a>
+        {" "}or try again later.
       </div>
     );
   }
@@ -148,31 +151,29 @@ export function StatisticsDashboard({ email, tierExpiresAt, premium }: Props) {
         hint={stats.predictsLimit ? "today" : "unlimited"}
       />
       <CircularStat
-        label="AI accuracy"
+        label="Published accuracy"
         value={stats.sample === 0 ? "—" : `${Math.round(stats.accuracy * 100)}%`}
         progress={stats.accuracy}
         ring={ringColor} accent={accent} delay={60}
         hint={stats.sample === 0
           ? "No settled picks yet"
-          : stats.isLive
-            ? `Last ${stats.sample} settled pick${stats.sample === 1 ? "" : "s"}`
-            : `Backtest · ${stats.sample} picks`}
+          : `Last ${stats.sample} settled pick${stats.sample === 1 ? "" : "s"}`}
       />
       <CircularStat
-        label="Monthly ROI"
-        value={`${stats.monthlyROI >= 0 ? "+" : ""}${(stats.monthlyROI * 100).toFixed(0)}%`}
-        progress={Math.min(1, Math.max(0, stats.monthlyROI + 0.5))}
-        ring={stats.monthlyROI >= 0 ? ringColor : "#ef4444"}
-        accent={stats.monthlyROI >= 0 ? accent : "text-danger"}
+        label="Settled picks"
+        value={String(stats.sample)}
+        progress={Math.min(1, stats.sample / 100)}
+        ring={ringColor}
+        accent={accent}
         delay={120}
-        hint="Last 30 days · 1u stake"
+        hint="Published before kickoff"
       />
       <CircularStat
-        label="Win rate"
-        value={`${Math.round(stats.winRate * 100)}%`}
-        progress={stats.winRate}
+        label="Correct picks"
+        value={String(stats.hits)}
+        progress={stats.sample ? stats.hits / stats.sample : 0}
         ring={ringColor} accent={accent} delay={180}
-        hint="All-time"
+        hint="From the settled sample"
       />
       <CircularStat
         label="AI confidence"
@@ -186,7 +187,7 @@ export function StatisticsDashboard({ email, tierExpiresAt, premium }: Props) {
         value={stats.daysRemaining != null ? String(stats.daysRemaining) : "∞"}
         progress={memberProgress}
         ring={ringColor} accent={accent} delay={300}
-        hint={tierExpiresAt ? "until renewal" : "no expiry"}
+        hint={tierExpiresAt ? "until access ends" : "no expiry"}
       />
     </div>
   );

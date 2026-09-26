@@ -27,12 +27,12 @@ import { fetchPricing, fetchUsdtPricing, formatNaira, planFrom, type PlanId } fr
 export const revalidate = 60;
 
 export const metadata = {
-  title: "Plans & pricing · BankerAI",
+  title: "Plans & pricing",
   // Deliberately free of specific amounts. This string is cached by search
   // engines and social previews for far longer than the founding window, and
   // a stale price in a snippet is the one people quote back at you.
   description:
-    "Free forever with 3 predictions a day. Founding-member pricing on Silver, Gold and Diamond while the first 500 spots last. No card required to start.",
+    "Free forever with 3 published picks a day. Founding-member pricing on Silver, Gold and Diamond while the first 500 spots last. No card required to start.",
 };
 
 /** Each paid tier includes everything below it. Saying so once per card is
@@ -55,6 +55,7 @@ export default async function PricingPage() {
   // than guessed.
   const usdt = await fetchUsdtPricing();
   const { founding_open: open, cap } = snap;
+  const pricingAvailable = snap.available !== false;
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-10 md:py-14">
@@ -67,7 +68,12 @@ export default async function PricingPage() {
         </p>
       </header>
 
-      {open ? (
+      {!pricingAvailable ? (
+        <div className="mt-6 rounded-2xl border border-ds-warn/40 bg-ds-warn/10 px-4 py-3" role="alert">
+          <p className="text-ds-sm font-semibold text-ds-fg">Current paid-plan prices are temporarily unavailable.</p>
+          <p className="mt-1 text-ds-xs text-ds-muted">We will not guess a price that could differ from checkout. Refresh shortly; the free plan remains available.</p>
+        </div>
+      ) : open ? (
         <div
           className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-ds-accent/40 bg-ds-accent/10 px-4 py-3"
           role="status"
@@ -134,17 +140,17 @@ export default async function PricingPage() {
                 {t.label}
               </h2>
 
-              <div className="mt-3 flex items-baseline gap-1.5">
-                {plan.discounted && (
+              <div className="mt-3 flex min-h-9 items-baseline gap-1.5">
+                {pricingAvailable && plan.discounted && (
                   <span className="text-ds-sm text-ds-muted line-through decoration-ds-muted/60">
                     {formatNaira(plan.list_price)}
                   </span>
                 )}
-                <span className="font-display text-[30px] leading-none font-extrabold tracking-tight text-ds-fg">
-                  {formatNaira(plan.price)}
+                <span className={`font-display leading-none font-extrabold tracking-tight text-ds-fg ${pricingAvailable || plan.price === 0 ? "text-[30px]" : "text-ds-base"}`}>
+                  {pricingAvailable || plan.price === 0 ? formatNaira(plan.price) : "Price unavailable"}
                 </span>
                 <span className="text-ds-xs text-ds-muted">
-                  {plan.price === 0 ? "forever" : "/month"}
+                  {plan.price === 0 ? "forever" : pricingAvailable ? "/month" : ""}
                 </span>
               </div>
 
@@ -154,7 +160,7 @@ export default async function PricingPage() {
                 </div>
               )}
 
-              {plan.discounted && (
+              {pricingAvailable && plan.discounted && (
                 <div className="mt-2 flex flex-col gap-1">
                   <span className="w-fit rounded-md border border-ds-accent/40 bg-ds-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ds-accent">
                     Founding −{plan.discount_pct}%
@@ -188,19 +194,25 @@ export default async function PricingPage() {
                 ))}
               </ul>
 
-              <Link
-                href={t.key === "free" ? "/login" : `/subscribe/${t.key}`}
-                className={[
-                  "motion-press mt-5 flex items-center justify-center gap-1.5",
-                  "min-h-[44px] rounded-ds-md px-4 text-ds-sm font-semibold transition-colors",
-                  t.featured
-                    ? "bg-ds-accent text-ds-accent-fg hover:brightness-[1.08]"
-                    : "border border-ds-border-strong text-ds-fg hover:border-ds-accent hover:bg-ds-hover",
-                ].join(" ")}
-              >
-                {t.key === "free" ? "Start free" : `Choose ${t.label}`}
-                <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
-              </Link>
+              {t.key !== "free" && !pricingAvailable ? (
+                <span className="mt-5 flex min-h-[44px] items-center justify-center rounded-ds-md border border-ds-border text-ds-sm font-semibold text-ds-muted" aria-disabled="true">
+                  Temporarily unavailable
+                </span>
+              ) : (
+                <Link
+                  href={t.key === "free" ? "/login" : `/subscribe/${t.key}`}
+                  className={[
+                    "motion-press mt-5 flex items-center justify-center gap-1.5",
+                    "min-h-[44px] rounded-ds-md px-4 text-ds-sm font-semibold transition-colors",
+                    t.featured
+                      ? "bg-ds-accent text-ds-accent-fg hover:brightness-[1.08]"
+                      : "border border-ds-border-strong text-ds-fg hover:border-ds-accent hover:bg-ds-hover",
+                  ].join(" ")}
+                >
+                  {t.key === "free" ? "Start free" : `Choose ${t.label}`}
+                  <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
+                </Link>
+              )}
             </section>
           );
         })}
@@ -226,7 +238,7 @@ export default async function PricingPage() {
       </section>
 
       <p className="mt-6 text-ds-xs text-ds-muted leading-relaxed max-w-2xl">
-        {open && (
+        {pricingAvailable && open && (
           <>
             Founding pricing ends once {cap.toLocaleString("en-NG")} members have
             subscribed. Your rate is locked at whatever you first pay and stays
@@ -234,10 +246,10 @@ export default async function PricingPage() {
             come back after the window closes, the standard rate applies.{" "}
           </>
         )}
-        Cancel any time — message us on WhatsApp and it stops at the end of the
+        Cancel any time from your account; access continues to the end of the
         current cycle. BankerAI is informational: we are not a bookmaker, we do not
         take bets and we do not hold your money. 18+.{" "}
-        <Link href="/track-record" className="underline underline-offset-2 hover:text-ds-fg">
+        <Link href="/track-record" className="inline-flex min-h-[44px] items-center underline underline-offset-2 hover:text-ds-fg">
           Read the track record
         </Link>{" "}
         before you decide.

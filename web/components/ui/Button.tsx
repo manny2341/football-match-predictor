@@ -12,9 +12,8 @@ import type { LucideIcon } from "lucide-react";
  * glow — both read as generated, and a glow on every CTA destroys the very
  * hierarchy a primary button exists to create.
  *
- * Sizes are floored at 44px for `md`/`lg` so touch targets pass WCAG 2.5.5
- * without each caller remembering to. `sm` is for dense toolbars only and is
- * documented as desktop-pointer use.
+ * Every size is floored at 44px so a compact visual treatment never creates
+ * an undersized touch target on a responsive page.
  */
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";
@@ -35,7 +34,7 @@ const VARIANT: Record<Variant, string> = {
 };
 
 const SIZE: Record<Size, string> = {
-  sm: "h-8 px-3 text-ds-xs gap-1.5 rounded-ds-sm",
+  sm: "min-h-[44px] px-3 text-ds-xs gap-1.5 rounded-ds-sm",
   md: "min-h-[44px] px-4 text-ds-sm gap-2 rounded-ds-md",
   lg: "min-h-[48px] px-5 text-ds-base gap-2 rounded-ds-md",
 };

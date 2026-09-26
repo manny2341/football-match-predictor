@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, CheckCircle2, Info, Lock, Search, Shield, XCircle } from "lucide-react";
+import { BookOpen, CheckCircle2, Info, Lock, Search, XCircle } from "lucide-react";
 
 import { useEffect, useMemo, useState } from "react";
 import { api, type Pick, type League } from "@/lib/api";
@@ -13,7 +13,7 @@ import {
 import { TrackRecordCharts } from "@/components/TrackRecordCharts";
 import { describePick } from "@/lib/pickLabel";
 import { Pagination, Select } from "@/components/ui";
-import { HitRateChart, ProfitLossChart, MonthlySummaryCards } from "@/components/charts/MonthlyCharts";
+import { HitRateChart } from "@/components/charts/MonthlyCharts";
 
 type DateRangeKey = "all" | "7" | "30" | "90" | "365";
 /** Rows per page. 25 fits a laptop screen without scrolling the header away. */
@@ -63,14 +63,6 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
   // page".
   useEffect(() => { setPage(1); }, [leagueFilter, dateRange, filter]);
   const [allLeagues, setAllLeagues] = useState<League[]>(seed?.leagues ?? []);
-  // Whether the numbers above come from picks we actually published, or from
-  // the backtest standing in while live history fills up. Surfaced to the user
-  // — claiming a backtest is a live record would be dishonest.
-  const [source, setSource] = useState<"live" | "backtest">(seed?.picks?.length ? "live" : "backtest");
-  // Switching between the live record and the backtest changes the row set
-  // too, so it resets the page for the same reason the filters do. Declared
-  // here rather than beside them because `source` is defined below those.
-  useEffect(() => { setPage(1); }, [source]);
   // Grading state as reported by the API. Null latestGraded means nothing has
   // been graded yet, which the empty state has to say out loud.
   const [grading, setGrading] = useState<{
@@ -101,8 +93,7 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
       // inflates it with matches that were never published. The banner and
       // empty state already explain a sparse record honestly.
       setScoredPicks(live.picks);
-      setSource("live");
-    }).catch(() => { setSource("live"); });
+    }).catch(() => {});
     // Deliberately anonymous — do NOT add `email` here. /picks is tier-gated,
     // so an identified request returns a different slate, and this call feeds
     // the commitment hash rendered below as "anyone can verify". A hash that
@@ -273,7 +264,7 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
                     excluded from the record rather than counted either way.{" "}
                   </>
                 )}
-                Results are graded automatically when our verified football data
+                Results are graded automatically when our football results data
                 provider publishes the final scores.
               </>
             ) : (
@@ -291,33 +282,10 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
       {/* Header */}
       <div>
         <h1 className="text-3xl font-bold"><span className="inline-flex items-center gap-2.5"><Search size={26} strokeWidth={2} aria-hidden="true" className="text-ink-tertiary" />Track record — nothing hidden</span></h1>
-        {/* The copy has to match the data actually on screen. Describing a
-            backtest as "every pick we've published" would be a false claim. */}
-        {source === "live" ? (
-          <p className="text-ds-muted mt-2 max-w-3xl">
-            Every pick we've published, with its actual outcome. Wins <b>and</b> losses.
-            Numbers refresh as new matches finish. Below you can verify tomorrow's
-            picks are committed to <b>before</b> kickoff.
-          </p>
-        ) : (
-          <>
-            <p className="text-ds-muted mt-2 max-w-3xl">
-              These are <b>real predictions on real matches</b>. Each fixture below was
-              scored by the model using only the data available before kickoff — no
-              knowledge of the result — and checked against the actual scoreline.
-              Below you can verify tomorrow's picks are committed to <b>before</b> kickoff.
-            </p>
-            <div className="mt-3 inline-flex items-start gap-2 rounded-xl border border-gold/40 bg-gold/10 px-3 py-2 text-body-sm text-ink-secondary">
-              <span aria-hidden="true"><Info size={16} strokeWidth={2} aria-hidden="true" /></span>
-              <span>
-                <b className="text-ink-primary">Scored after the fact, not published in advance.</b>{" "}
-                The model ran on these fixtures retrospectively, so they measure its
-                accuracy rather than a slate you could have followed. The picks we
-                publish before kickoff are being graded now and will replace these.
-              </span>
-            </div>
-          </>
-        )}
+        <p className="text-ds-muted mt-2 max-w-3xl">
+          Every settled pick we published before kickoff, with its actual outcome. Wins <b>and</b> losses.
+          Numbers refresh as new matches finish. Below you can recompute the current upcoming-slate fingerprint.
+        </p>
       </div>
 
       {/* ---------------------------------------------------------------
@@ -336,14 +304,14 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
       <section aria-labelledby="aggregate-heading" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="aggregate-heading" className="text-ds-lg font-semibold text-ds-fg">
-            Overall record{source === "backtest" ? " (backtest)" : ""}
+            Overall record
           </h2>
           <span className="text-ds-xs text-ds-subtle">
             All published predictions. Not filtered.
           </span>
         </div>
 
-        <StatRow cols={5}>
+        <StatRow cols={3}>
           <StatCell>
             <Stat label="Published" value={totalPublished} size="lg"
                   hint={`${totalGraded.toLocaleString()} graded`} />
@@ -356,17 +324,6 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
             <Stat label="Win rate" unit="%" value={allTime.hit_rate * 100}
                   sample={allTime.total} sampleLabel="of" size="lg" />
           </StatCell>
-          <StatCell>
-            <Stat label="ROI per bet" unit="%" value={allTime.roi_per_bet * 100}
-                  sample={allTime.total} sampleLabel="of" size="lg" signed
-                  tone={allTime.roi_per_bet < 0 ? "loss" : allTime.roi_per_bet > 0 ? "win" : "neutral"}
-                  hint="flat 1u stake" />
-          </StatCell>
-          <StatCell>
-            <Stat label="Profit / loss" unit="u" value={allTime.total_units} size="lg" signed
-                  sample={allTime.total} sampleLabel="from"
-                  tone={allTime.total_units < 0 ? "loss" : allTime.total_units > 0 ? "win" : "neutral"} />
-          </StatCell>
         </StatRow>
 
         <p className="text-ds-xs text-ds-subtle">
@@ -376,7 +333,7 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
       </section>
 
       {/* Filter bar — controls all downstream sections (except since-launch above
-          and Silver+ guarantee). Two dropdowns, sticky feel via card style. */}
+          record). Two dropdowns, sticky feel via card style. */}
       <section className="card p-4 flex flex-wrap items-center gap-3">
         <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold mr-1">
           Filter
@@ -385,7 +342,7 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
           label="Competition"
           value={leagueFilter}
           onChange={setLeagueFilter}
-          size="sm"
+          size="md"
           className="min-w-[13rem]"
           options={[
             // "Competitions", not "leagues". This list is every code that can
@@ -409,14 +366,15 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
           label="Range"
           value={dateRange}
           onChange={(v) => setDateRange(v as DateRangeKey)}
-          size="sm"
+          size="md"
           className="min-w-[10rem]"
           options={DATE_RANGE_OPTIONS.map((o) => ({ value: o.key, label: o.label }))}
         />
         {(leagueFilter !== "all" || dateRange !== "all") && (
           <button
+            type="button"
             onClick={() => { setLeagueFilter("all"); setDateRange("all"); }}
-            className="ml-auto text-caption text-ink-tertiary hover:text-ink-primary underline underline-offset-4"
+            className="ml-auto min-h-11 px-2 text-caption text-ink-tertiary hover:text-ink-primary underline underline-offset-4"
           >
             Clear filters
           </button>
@@ -424,7 +382,7 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
       </section>
 
       {/* Headline metric — scoped to filter selection */}
-      <section className="grid md:grid-cols-4 gap-4">
+      <section className="grid md:grid-cols-4 gap-4" aria-label="Filtered settled record">
         <BigMetric
           label={dateRange === "all" ? "Hit rate (filtered)" : `Hit rate (${DATE_RANGE_OPTIONS.find((o) => o.key === dateRange)?.label.toLowerCase()})`}
           value={`${(scoped.hit_rate * 100).toFixed(1)}%`}
@@ -432,11 +390,9 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
           highlight
         />
         <BigMetric
-          label="Total P&L"
-          value={`${scoped.total_units >= 0 ? "+" : ""}${scoped.total_units.toFixed(2)}u`}
-          sub={`ROI ${(scoped.roi_per_bet * 100).toFixed(1)}% per bet · 1u flat stake`}
-          highlight={scoped.total_units > 0}
-          negative={scoped.total_units < 0}
+          label="Wins / losses"
+          value={`${scoped.hits} / ${Math.max(0, scoped.total - scoped.hits)}`}
+          sub={`${scoped.total} settled picks in this filter`}
         />
         <BigMetric
           label="Current streak"
@@ -447,9 +403,9 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
           highlight={scoped.current_streak?.type === "W"}
         />
         <BigMetric
-          label="Average odds"
+          label="Average fair odds"
           value={scoped.avg_odds ? scoped.avg_odds.toFixed(2) : "—"}
-          sub={`Best streak: ${scoped.best_win_streak}W · worst: ${scoped.worst_loss_streak}L`}
+          sub="model price, not a bookmaker quote"
         />
       </section>
 
@@ -458,10 +414,10 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
       <details className="card p-5 group">
         <summary className="cursor-pointer flex items-center gap-2 font-semibold text-ink-primary marker:content-none">
           <span className="text-lg"><BookOpen size={16} strokeWidth={2} aria-hidden="true" /></span>
-          <span>What do "units", "ROI", and "hit rate" mean?</span>
+          <span>How should I read this record?</span>
           <span className="ml-auto text-ink-tertiary group-open:rotate-180 transition-transform">▾</span>
         </summary>
-        <div className="mt-4 pt-4 border-t border-outline-subtle grid md:grid-cols-3 gap-5 text-body-sm">
+        <div className="mt-4 pt-4 border-t border-outline-subtle grid md:grid-cols-2 gap-5 text-body-sm">
           <div>
             <div className="font-semibold text-ink-primary mb-1">Hit rate</div>
             <div className="text-ink-secondary leading-relaxed">
@@ -471,20 +427,11 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
             </div>
           </div>
           <div>
-            <div className="font-semibold text-ink-primary mb-1">Units (u)</div>
+            <div className="font-semibold text-ink-primary mb-1">Fair odds</div>
             <div className="text-ink-secondary leading-relaxed">
-              A unit is your standard stake — whatever amount you're comfortable
-              betting per pick (₦500, ₦1,000, ₦5,000, etc). "+3.20u" means the
-              model finished 3.20 stakes ahead. If your unit is ₦1,000, that's
-              ₦3,200 profit.
-            </div>
-          </div>
-          <div>
-            <div className="font-semibold text-ink-primary mb-1">ROI per bet</div>
-            <div className="text-ink-secondary leading-relaxed">
-              Return on investment averaged across every pick. ROI of +5% means
-              that on average, every 1u staked came back 1.05u. Even a small
-              positive ROI is strong long-term — most punters are negative.
+              Fair odds are 1 ÷ the model probability. They describe the model&apos;s
+              price, not a quote a bookmaker offered. We do not publish ROI or profit
+              from them because historical bookmaker-price coverage is incomplete.
             </div>
           </div>
         </div>
@@ -496,30 +443,16 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
         <TrackRecordCharts points={series} />
       </section>
 
-      {/* Monthly bar chart — reveals seasonality and consistency. */}
-      {/* Monthly performance — two charts, never one.
-          A percentage and a unit P&L were previously drawn as adjacent bars,
-          each scaled to its own maximum, so equal heights meant "79%" and
-          "-3.1u". Separate charts with their own axes remove the comparison
-          the eye was being invited to make and cannot support. */}
+      {/* Monthly hit rate from the published settled ledger. */}
       <section>
         <h2 className="text-xl font-semibold mb-1">Monthly performance</h2>
         <p className="text-caption text-ink-tertiary mb-4">
-          Hit rate and returns per calendar month, from graded picks only.
+          Hit rate per calendar month, from graded picks only.
           {firstGradedLabel && <> The live record starts {firstGradedLabel}, so months before
             that are absent rather than empty.</>}{" "}
           A rolling 12 months is shown; use the range filter above for older periods.
         </p>
-        <div className="grid gap-5 lg:grid-cols-2">
-          <div className="card p-5"><HitRateChart data={monthly} /></div>
-          <div className="card p-5"><ProfitLossChart data={monthly} /></div>
-        </div>
-        {monthly.length > 0 && (
-          <div className="mt-5">
-            <h3 className="text-body-sm font-semibold text-ink-primary mb-3">Month by month</h3>
-            <MonthlySummaryCards data={monthly} />
-          </div>
-        )}
+        <div className="card p-5"><HitRateChart data={monthly} /></div>
       </section>
 
       {/* Rolling windows */}
@@ -532,22 +465,9 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
         </div>
       </section>
 
-      {/* Guarantee */}
-      <section className="bg-ng-green/10 border border-ng-green/40 rounded-lg p-6">
-        <div className="flex items-center gap-2">
-          <span className="text-2xl"><Shield size={16} strokeWidth={2} aria-hidden="true" /></span>
-          <div className="font-bold text-ds-accent">Silver+ guarantee</div>
-        </div>
-        <p className="text-neutral-300 text-sm mt-2">
-          If our verified hit rate drops below <b>55%</b> in any calendar month,
-          all Silver, Gold and Diamond subscribers get the following week free —
-          no ticket, no questions. This page is the source of truth for that number.
-        </p>
-      </section>
-
       {/* Commitment hash */}
       <section>
-        <h2 className="text-xl font-semibold mb-1"><Lock size={16} strokeWidth={2} aria-hidden="true" /> Tomorrow&apos;s picks — published before kickoff</h2>
+        <h2 className="text-xl font-semibold mb-1"><Lock size={16} strokeWidth={2} aria-hidden="true" /> Upcoming picks — published before kickoff</h2>
         <p className="text-ds-muted text-sm mb-4 max-w-3xl">
           Picks are written to the record before the matches kick off, and this site serves
           that stored slate rather than re-ranking on each visit. So a pick you see here is
@@ -609,11 +529,13 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
       <section>
         <div className="flex flex-wrap items-center justify-between mb-3 gap-3">
           <h2 className="text-xl font-semibold">Every pick in the current filter</h2>
-          <div className="flex bg-surface-raised border border-outline-subtle rounded-lg overflow-hidden text-caption">
+          <div role="group" aria-label="Filter results" className="flex bg-surface-raised border border-outline-subtle rounded-lg overflow-hidden text-caption">
             {(["all", "wins", "losses"] as const).map((f) => (
               <button key={f}
+                type="button"
                 onClick={() => setFilter(f)}
-                className={`px-3 py-1.5 capitalize ${
+                aria-pressed={filter === f}
+                className={`min-h-11 min-w-11 px-3 capitalize ${
                   filter === f
                     ? "bg-ds-accent text-ds-accent-fg font-semibold"
                     : "text-ink-secondary hover:text-ink-primary"
@@ -634,7 +556,7 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
           <p className="mb-3 text-caption text-ink-tertiary leading-relaxed">
             Graded up to <b className="text-ink-secondary">{newestGradedDate}</b>.
             {totalPending > 0 && <> {totalPending} newer pick{totalPending === 1 ? "" : "s"} {totalPending === 1 ? "is" : "are"} still awaiting results.</>}
-            {" "}Outcomes come from the official results feed, which publishes a
+            {" "}Outcomes come from our results data feed, which publishes a
             few days after kickoff — nothing is held back, and nothing is graded
             by hand.
           </p>
@@ -651,19 +573,19 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
           <table className="w-full text-sm">
             <thead className="bg-surface-hover border-b border-outline-subtle">
               <tr className="text-left text-ink-tertiary text-caption uppercase tracking-widest">
-                <th className="p-3">Date</th>
-                <th className="p-3">Match</th>
-                <th className="p-3">Pick</th>
-                <th className="p-3">Confidence</th>
+                <th scope="col" className="p-3">Date</th>
+                <th scope="col" className="p-3">Match</th>
+                <th scope="col" className="p-3">Pick</th>
+                <th scope="col" className="p-3">Confidence</th>
                 {/* "Odds" implied a bookmaker price. For leagues whose feed
                     carries no market — Poland, Switzerland, Romania and the
                     other single-file sources — this column is the model's OWN
                     fair price, 1 / its probability. A reader would reasonably
                     assume they could get 2.35 on a pick showing 2.35; a real
                     bookmaker price carries margin and is always shorter. */}
-                <th className="p-3 text-right">Fair odds</th>
-                <th className="p-3">Actual</th>
-                <th className="p-3 text-center">Result</th>
+                <th scope="col" className="p-3 text-right">Fair odds</th>
+                <th scope="col" className="p-3">Actual</th>
+                <th scope="col" className="p-3 text-center">Result</th>
               </tr>
             </thead>
             <tbody>
@@ -749,7 +671,7 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
                   {totalGraded === 0
                     ? <>
                         No predictions have been graded yet. Results will appear
-                        automatically as official match data becomes available.
+                        automatically as match data becomes available.
                         {pendingCount > 0 && <> {pendingCount} {pendingCount === 1 ? "prediction is" : "predictions are"} already stored and waiting.</>}
                       </>
                     : leagueFilter !== "all" && !leagueOptions.find((l) => l.code === leagueFilter)?.hasScored
@@ -766,7 +688,7 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
           <span aria-hidden="true">*</span> Fair odds are the model&apos;s own price
           (1 ÷ its probability), not a bookmaker quote. Leagues whose results feed
           carries no market — currently all of them — have no bookmaker price to
-          compare against, so returns shown here are modelled, not achieved.
+          compare against. ROI and profit are therefore not published here.
         </p>
         {/* Objective 2 — say plainly how grading works, so a gap in recent
             results can't be read as losing picks being buried. */}
@@ -782,7 +704,7 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
             </li>
             <li className="flex gap-2">
               <span aria-hidden="true" className="text-ds-accent">&bull;</span>
-              <span>Win/loss grading happens <b className="text-ink-primary">only after</b> official match results become available from our data provider.</span>
+              <span>Win/loss grading happens <b className="text-ink-primary">only after</b> match results become available from our data provider.</span>
             </li>
             <li className="flex gap-2">
               <span aria-hidden="true" className="text-ds-accent">&bull;</span>
@@ -834,13 +756,9 @@ function WindowCard({ label, m }: { label: string; m: ReturnType<typeof computeM
         <div className="text-2xl font-bold">{hitPct}%</div>
         <div className="text-ds-subtle text-sm">{m.hits}/{m.total}</div>
       </div>
-      <div className="text-xs mt-2">
-        <span className={m.total_units >= 0 ? "text-ds-accent" : "text-ds-loss"}>
-          {m.total_units >= 0 ? "+" : ""}{m.total_units.toFixed(2)}u
-        </span>
-        <span className="text-ds-subtle"> · ROI {(m.roi_per_bet * 100).toFixed(1)}%</span>
+      <div className="text-xs text-ds-subtle mt-2">
+        {m.hits} wins · {Math.max(0, m.total - m.hits)} losses
       </div>
     </div>
   );
 }
-

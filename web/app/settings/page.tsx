@@ -7,7 +7,7 @@ import { useSession } from "@/lib/useSession";
 import Link from "next/link";
 import { api, type League } from "@/lib/api";
 import {
-  loadPreferences, savePreferences,
+  DEFAULT_PREFS, loadPreferences, savePreferences,
   RISK_BANDS, MARKET_LABELS,
   type UserPreferences, type RiskTolerance, type Market,
 } from "@/lib/preferences";
@@ -18,10 +18,18 @@ import { SectionHeader } from "@/components/more/primitives";
 import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 
 export default function SettingsPage() {
-  const [prefs, setPrefs] = useState<UserPreferences>(loadPreferences());
+  // Start from the same value on the server and first client render, then
+  // hydrate local preferences. Reading localStorage in the initializer caused
+  // a different first tree on returning visits.
+  const [prefs, setPrefs] = useState<UserPreferences>(DEFAULT_PREFS);
+  const [prefsReady, setPrefsReady] = useState(false);
   const [leagues, setLeagues] = useState<League[]>([]);
   const [teamsByLeague, setTeamsByLeague] = useState<Record<string, string[]>>({});
+  const [leagueState, setLeagueState] = useState<"loading" | "ready" | "error">("loading");
+  const [teamState, setTeamState] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [leagueRetry, setLeagueRetry] = useState(0);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const { user } = useSession();
   const router = useRouter();
   // Typed confirmation rather than a checkbox: this is irreversible, and Play
@@ -31,24 +39,56 @@ export default function SettingsPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [teamQuery, setTeamQuery] = useState("");
-
-  useEffect(() => { api.leagues().then(setLeagues).catch(() => {}); }, []);
+  const [copyError, setCopyError] = useState<string | null>(null);
+  const [myCode, setMyCode] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   useEffect(() => {
-    const codes = prefs.favourite_leagues.length > 0
-      ? prefs.favourite_leagues
-      : leagues.map((l) => l.code);
-    (async () => {
-      const map: Record<string, string[]> = {};
-      for (const code of codes) {
-        try {
-          const teams = await api.teams(code);
-          map[code] = teams;
-        } catch { /* ignore */ }
-      }
-      setTeamsByLeague(map);
-    })();
-  }, [leagues, prefs.favourite_leagues.join(",")]);
+    setPrefs(loadPreferences());
+    setMyCode(getMyReferralCode());
+    setPrefsReady(true);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLeagueState("loading");
+    api.leagues()
+      .then((items) => {
+        if (cancelled) return;
+        if (items.length === 0) {
+          setLeagueState("error");
+          return;
+        }
+        setLeagues(items);
+        setLeagueState("ready");
+      })
+      .catch(() => { if (!cancelled) setLeagueState("error"); });
+    return () => { cancelled = true; };
+  }, [leagueRetry]);
+
+  useEffect(() => {
+    const codes = prefs.favourite_leagues;
+    if (!codes.length) {
+      setTeamsByLeague({});
+      setTeamState("idle");
+      return;
+    }
+    let cancelled = false;
+    setTeamState("loading");
+    setTeamsByLeague({});
+    Promise.all(codes.map(async (code) => [code, await api.teams(code)] as const))
+      .then((entries) => {
+        if (cancelled) return;
+        setTeamsByLeague(Object.fromEntries(entries));
+        setTeamState("ready");
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setTeamsByLeague({});
+        setTeamState("error");
+      });
+    return () => { cancelled = true; };
+  }, [prefs.favourite_leagues]);
 
   function update<K extends keyof UserPreferences>(k: K, v: UserPreferences[K]) {
     setPrefs((p) => ({ ...p, [k]: v }));
@@ -61,19 +101,21 @@ export default function SettingsPage() {
   }
 
   function submit() {
-    savePreferences(prefs);
-    setSaved(true);
-    setDirty(false);
-    setTimeout(() => setSaved(false), 3000);
+    setSaveError(null);
+    try {
+      savePreferences(prefs);
+      setSaved(true);
+      setDirty(false);
+      setTimeout(() => setSaved(false), 3000);
+    } catch {
+      setSaveError("Your browser blocked local storage, so these preferences could not be saved.");
+    }
   }
 
   const allTeams = Object.entries(teamsByLeague)
     .flatMap(([lg, ts]) => ts.map((t) => ({ league: lg, name: t })))
     .filter((t) => !teamQuery || t.name.toLowerCase().includes(teamQuery.toLowerCase()))
     .sort((a, b) => a.name.localeCompare(b.name));
-
-  const myCode = typeof window !== "undefined" ? getMyReferralCode() : null;
-  const [copiedLink, setCopiedLink] = useState(false);
 
   const activeBand = RISK_BANDS[prefs.risk_tolerance];
 
@@ -125,8 +167,10 @@ export default function SettingsPage() {
             return (
               <button
                 key={r}
+                type="button"
+                aria-pressed={active}
                 onClick={() => update("risk_tolerance", r)}
-                className={`motion-press text-left border rounded-2xl p-4 transition-all duration-200 ${
+                className={`motion-press min-h-11 text-left border rounded-2xl p-4 transition-all duration-200 ${
                   active
                     ? "border-ng-green bg-ng-green/10 shadow-glow-brand"
                     : "border-outline-subtle bg-surface-base/60 backdrop-blur-sm hover:border-ng-green/40 hover:bg-surface-hover"
@@ -159,14 +203,27 @@ export default function SettingsPage() {
             Leave empty to see picks from all {SUPPORTED_LEAGUES} leagues.
           </p>
           <div className="flex flex-wrap gap-1.5">
+            {leagueState === "loading" && (
+              <span role="status" className="text-body-sm text-ink-tertiary py-2">Loading leagues…</span>
+            )}
+            {leagueState === "error" && (
+              <span role="alert" className="inline-flex flex-wrap items-center gap-2 text-body-sm text-danger py-1">
+                Leagues could not be loaded.
+                <button type="button" onClick={() => setLeagueRetry((n) => n + 1)} className="min-h-11 px-3 rounded-lg border border-danger/40 font-semibold">
+                  Try again
+                </button>
+              </span>
+            )}
             {leagues.map((l) => {
               const on = prefs.favourite_leagues.includes(l.code);
               return (
                 <button
                   key={l.code}
+                  type="button"
+                  aria-pressed={on}
                   onClick={() => update("favourite_leagues",
                                        toggle(prefs.favourite_leagues, l.code))}
-                  className={`motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-body-sm font-semibold transition-all duration-200 min-h-[36px] ${
+                  className={`motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-body-sm font-semibold transition-all duration-200 min-h-11 ${
                     on
                       ? "bg-ds-accent text-ds-accent-fg border-ng-green shadow-glow-brand"
                       : "bg-surface-base/60 border-outline-subtle text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary"
@@ -192,16 +249,19 @@ export default function SettingsPage() {
             We'll boost picks that feature your teams. Type to search across your favourite leagues.
           </p>
           <div className="relative">
+            <label htmlFor="team-search" className="sr-only">Search teams</label>
             <input
+              id="team-search"
               value={teamQuery}
               onChange={(e) => setTeamQuery(e.target.value)}
               placeholder="Search Man City, Barcelona, Arsenal…"
-              className="w-full bg-surface-base border border-outline-subtle rounded-xl px-4 py-2.5 text-body-sm text-ink-primary placeholder-ink-tertiary focus:border-ng-green focus:outline-none transition-colors"
+              className="w-full min-h-11 bg-surface-base border border-outline-subtle rounded-xl px-4 pr-14 py-2.5 text-body-sm text-ink-primary placeholder-ink-tertiary focus:border-ng-green focus:outline-none transition-colors"
             />
             {teamQuery && (
               <button
+                type="button"
                 onClick={() => setTeamQuery("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-tertiary hover:text-ink-primary"
+                className="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 grid place-items-center text-ink-tertiary hover:text-ink-primary"
                 aria-label="Clear search"
               >
                 <X size={16} strokeWidth={2} aria-hidden="true" />
@@ -213,9 +273,11 @@ export default function SettingsPage() {
               {prefs.favourite_teams.map((t) => (
                 <button
                   key={t}
+                  type="button"
+                  aria-label={`Remove ${t} from favourite teams`}
                   onClick={() => update("favourite_teams",
                                        prefs.favourite_teams.filter((x) => x !== t))}
-                  className="motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-ds-accent text-ds-accent-fg text-body-sm font-semibold hover:brightness-110 transition-all min-h-[36px]"
+                  className="motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-ds-accent text-ds-accent-fg text-body-sm font-semibold hover:brightness-110 transition-all min-h-11"
                 >
                   <span>{t}</span>
                   <span aria-hidden="true">×</span>
@@ -231,19 +293,28 @@ export default function SettingsPage() {
                 .map((t) => (
                   <button
                     key={`${t.league}-${t.name}`}
+                    type="button"
                     onClick={() => {
                       update("favourite_teams", [...prefs.favourite_teams, t.name]);
                       setTeamQuery("");
                     }}
-                    className="motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-outline-subtle bg-surface-base text-body-sm text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary transition-all min-h-[36px]"
+                    className="motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-outline-subtle bg-surface-base text-body-sm text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary transition-all min-h-11"
                   >
                     <span aria-hidden="true">+</span>
                     <span>{t.name}</span>
                   </button>
                 ))}
-              {allTeams.length === 0 && (
+              {teamState === "loading" && (
+                <span role="status" className="text-caption text-ink-tertiary py-2">Loading team rosters…</span>
+              )}
+              {teamState === "error" && (
+                <span role="alert" className="text-caption text-danger py-2">Team rosters could not be loaded. Change a league selection to retry.</span>
+              )}
+              {teamState !== "loading" && teamState !== "error" && allTeams.length === 0 && (
                 <span className="text-caption text-ink-tertiary py-2">
-                  No teams found — pick a favourite league first to load its roster.
+                  {prefs.favourite_leagues.length === 0
+                    ? "Pick a favourite league first to load its teams."
+                    : "No matching teams found."}
                 </span>
               )}
             </div>
@@ -267,9 +338,11 @@ export default function SettingsPage() {
               return (
                 <button
                   key={m}
+                  type="button"
+                  aria-pressed={on}
                   onClick={() => update("preferred_markets",
                                        toggle(prefs.preferred_markets, m))}
-                  className={`motion-press px-3 py-1.5 rounded-full border text-body-sm font-semibold transition-all duration-200 min-h-[36px] ${
+                  className={`motion-press px-3 py-1.5 rounded-full border text-body-sm font-semibold transition-all duration-200 min-h-11 ${
                     on
                       ? "bg-ds-accent text-ds-accent-fg border-ng-green shadow-glow-brand"
                       : "bg-surface-base/60 border-outline-subtle text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary"
@@ -291,29 +364,36 @@ export default function SettingsPage() {
             <h2 className="font-display font-bold text-ink-primary">Your referral link</h2>
           </div>
           <p className="text-body-sm text-ink-secondary mb-3">
-            Every 3 friends who join with your code = 1 free week of Silver.
+            Share this link so friends can find BankerAI and your invite can be attributed.
           </p>
           <div className="flex flex-wrap items-center gap-2 mb-3">
             <code className="flex-1 min-w-0 bg-surface-base border border-outline-subtle rounded-lg px-3 py-2 text-caption text-ink-primary break-all font-mono">
               {buildReferralLink(myCode)}
             </code>
             <button
+              type="button"
               onClick={() => {
-                navigator.clipboard?.writeText(buildReferralLink(myCode)).then(() => {
+                setCopyError(null);
+                if (!navigator.clipboard) {
+                  setCopyError("Copy is not available in this browser. Select the link manually.");
+                  return;
+                }
+                navigator.clipboard.writeText(buildReferralLink(myCode)).then(() => {
                   setCopiedLink(true);
                   setTimeout(() => setCopiedLink(false), 2000);
-                }).catch(() => {});
+                }).catch(() => setCopyError("Could not copy the link. Select it manually."));
               }}
-              className="motion-press bg-surface-hover border border-outline-subtle hover:border-outline-strong text-ink-primary text-body-sm font-semibold px-3 py-2 rounded-lg transition-colors"
+              className="motion-press min-h-11 bg-surface-hover border border-outline-subtle hover:border-outline-strong text-ink-primary text-body-sm font-semibold px-3 py-2 rounded-lg transition-colors"
             >
               {copiedLink ? "Copied" : "Copy"}
             </button>
           </div>
+          {copyError && <p role="alert" className="text-caption text-danger mb-3">{copyError}</p>}
           <a
             href={buildWhatsAppShare(myCode)}
             target="_blank"
             rel="noopener noreferrer"
-            className="motion-press inline-flex items-center gap-2 bg-gradient-brand text-white font-semibold px-4 py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 transition-all text-body-sm"
+            className="motion-press inline-flex min-h-11 items-center gap-2 bg-gradient-brand text-white font-semibold px-4 py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 transition-all text-body-sm"
           >
             <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Share on WhatsApp
           </a>
@@ -325,7 +405,7 @@ export default function SettingsPage() {
 
       {/* Sticky save bar — always in reach without scrolling to bottom */}
       <div className="fixed bottom-[calc(72px+env(safe-area-inset-bottom))] md:bottom-4 left-4 right-4 z-30 flex items-center justify-center pointer-events-none">
-        <div className={`pointer-events-auto flex items-center gap-2 rounded-2xl border backdrop-blur-xl px-3 py-2 shadow-2xl transition-all duration-200 ${
+        <div aria-live="polite" className={`pointer-events-auto flex flex-wrap items-center justify-center gap-2 rounded-2xl border backdrop-blur-xl px-3 py-2 shadow-2xl transition-all duration-200 ${
           saved
             ? "bg-ng-green/15 border-ng-green/40"
             : dirty
@@ -333,8 +413,9 @@ export default function SettingsPage() {
               : "bg-surface-raised/80 border-outline-subtle opacity-90"
         }`}>
           <button
+            type="button"
             onClick={submit}
-            disabled={!dirty && !saved}
+            disabled={!prefsReady || (!dirty && !saved)}
             className={`motion-press px-4 py-2.5 rounded-xl font-semibold text-body-sm transition-all min-h-[44px] ${
               saved
                 ? "bg-ng-green/15 text-ds-accent"
@@ -351,11 +432,11 @@ export default function SettingsPage() {
           >
             See picks →
           </Link>
+          {saveError && <span role="alert" className="basis-full text-center text-caption text-danger">{saveError}</span>}
         </div>
       </div>
       {/* Account deletion.
-          Google Play requires an in-app path for any app with accounts, and
-          the NDPR requires it regardless of platform. The copy names what is
+          The copy names what is
           kept and why: a "delete my account" that quietly retained payment
           records would be a promise we do not keep. */}
       {user?.email && (
@@ -363,16 +444,16 @@ export default function SettingsPage() {
           <h2 className="font-display text-h2 font-bold text-ink-primary">Delete my account</h2>
           <p className="mt-2 text-body-sm text-ink-secondary leading-relaxed">
             This removes your account, saved slips and preferences, and strips your
-            email from everything else we hold. Payment receipts are kept for seven
-            years because tax law requires it &mdash; de-identified, so they are no
-            longer linked to you. This cannot be undone.
+            email from everything else we hold. Payment receipts may be kept for up
+            to seven years under our accounting retention schedule &mdash;
+            de-identified, so they are no longer linked to you. This cannot be undone.
           </p>
           <label className="mt-4 block text-ds-sm text-ink-secondary">
             Type <b className="text-ink-primary">DELETE</b> to confirm
             <input
               value={confirmText}
               onChange={(e) => setConfirmText(e.target.value)}
-              className="mt-1 w-full rounded-ds-md border border-ds-border bg-ds-base px-3 py-2 text-ds-fg"
+              className="mt-1 min-h-11 w-full rounded-ds-md border border-ds-border bg-ds-base px-3 py-2 text-ds-fg"
               placeholder="DELETE"
               autoComplete="off"
             />
@@ -386,6 +467,20 @@ export default function SettingsPage() {
               setDeleteError(null);
               try {
                 await api.deleteAccount();
+                // Server deletion cannot erase data held only in this browser.
+                // Remove the account-specific local stores before signing out.
+                for (const key of [
+                  "bankerai_preferences",
+                  "bankerai_bets",
+                  "bankerai_bankroll",
+                  "bankerai_my_referral_code",
+                  "bankerai_referred_by",
+                  "bankerai_notif_prefs",
+                  "bankerai.fixtureDateFilter",
+                  "bankerai:handbook-dismissed",
+                ]) {
+                  try { localStorage.removeItem(key); } catch { /* storage may be blocked */ }
+                }
                 const { getSupabase } = await import("@/lib/supabase");
                 await getSupabase()?.auth.signOut();
                 router.replace("/?deleted=1");

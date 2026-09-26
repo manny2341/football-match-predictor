@@ -119,22 +119,40 @@ export interface ApiFixture {
 
 interface LeagueRow { code: string; name: string; flag?: string; has_fixtures?: boolean }
 
+export interface FixtureIndexResult {
+  fixtures: ApiFixture[];
+  reachable: boolean;
+  failedLeagues: string[];
+}
+
 /** Every upcoming fixture we have a schedule for, across all leagues. */
-export async function serverAllFixtures(): Promise<ApiFixture[]> {
+export async function serverAllFixturesWithStatus(): Promise<FixtureIndexResult> {
   const leagues = await get<LeagueRow[]>("/leagues", FIXTURE_TTL);
-  if (!leagues) return [];
+  if (!leagues) return { fixtures: [], reachable: false, failedLeagues: [] };
   const active = leagues.filter((l) => l.has_fixtures !== false);
   const lists = await Promise.all(
     active.map(async (l) => {
       const d = await get<{ fixtures?: ApiFixture[] }>(
         `/fixtures?league=${encodeURIComponent(l.code)}`, FIXTURE_TTL,
       );
-      return (d?.fixtures ?? []).map((f) => ({
-        ...f, league: l.code, league_name: l.name, flag: l.flag,
-      }));
+      if (!d) return { code: l.code, fixtures: null };
+      return {
+        code: l.code,
+        fixtures: (d.fixtures ?? []).map((f) => ({
+          ...f, league: l.code, league_name: l.name, flag: l.flag,
+        })),
+      };
     }),
   );
-  return lists.flat().filter((f) => f.date);
+  return {
+    fixtures: lists.flatMap((item) => item.fixtures ?? []).filter((f) => f.date),
+    reachable: true,
+    failedLeagues: lists.filter((item) => item.fixtures === null).map((item) => item.code),
+  };
+}
+
+export async function serverAllFixtures(): Promise<ApiFixture[]> {
+  return (await serverAllFixturesWithStatus()).fixtures;
 }
 
 export interface TeamForm {

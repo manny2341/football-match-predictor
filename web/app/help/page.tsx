@@ -5,11 +5,17 @@ import { BookOpen, Mail, MessageCircle, MessageSquare, Users } from "lucide-reac
 import Link from "next/link";
 import { whatsappLink, SUPPORT_EMAIL, WA_TEMPLATES, COMMUNITY_LINK } from "@/lib/whatsapp";
 import { SUPPORTED_LEAGUES, TRAINING_MATCHES } from "@/lib/trackRecord";
+import { FREE_PREDICTS_PER_DAY, tierByKey } from "@/lib/tiers";
+
+const free = tierByKey("free")!;
+const silver = tierByKey("silver")!;
+const gold = tierByKey("gold")!;
+const diamond = tierByKey("diamond")!;
 
 const FAQ = [
   {
     q: "How does BankerAI generate picks?",
-    a: `Every pick is scored by an XGBoost + Poisson model trained on ${TRAINING_MATCHES.toLocaleString()} historical matches across ${SUPPORTED_LEAGUES} leagues. We layer Dixon–Coles for the low-score correction, then publish the fair odds each probability implies so you can compare it to your bookmaker's price.`,
+    a: `Every pick is scored by the trained model pipeline using ${TRAINING_MATCHES.toLocaleString()} historical matches across ${SUPPORTED_LEAGUES} domestic leagues. Scoreline markets use Poisson estimates with a Dixon–Coles low-score correction. We publish the fair odds implied by each model probability so you can compare them with a real bookmaker quote.`,
   },
   {
     q: "How accurate is the model?",
@@ -17,7 +23,7 @@ const FAQ = [
   },
   {
     q: "What do the tiers cost?",
-    a: "Free tier (3 predictions/day, 1X2 only) is genuinely free. Silver unlocks unlimited predictions and 10 daily picks, Gold adds 30 Coach questions and the accumulator builder, and Diamond is the full experience. Current prices — including founding-member rates while the first 500 spots last — are on the pricing page.",
+    a: `Free includes ${free.picks_per_day} and ${FREE_PREDICTS_PER_DAY} predictor requests per day. Silver includes ${silver.picks_per_day}, all supported markets, unlimited predictor requests, the accumulator builder and 10 Coach questions per day. Gold includes ${gold.picks_per_day}, 30 Coach questions and 20 match audits per day. Diamond includes ${diamond.picks_per_day}, Dream Payout, the Top 5 daily report and 110 Coach questions per day. The pricing page shows the current server-supplied prices.`,
   },
   {
     q: "Can I bet through BankerAI?",
@@ -29,7 +35,7 @@ const FAQ = [
   },
   {
     q: "How do I cancel?",
-    a: "Message us on WhatsApp with your email and we'll cancel immediately — no ticket, no back-and-forth. Refunds honoured within the current billing cycle.",
+    a: "If your account has a recurring Paystack subscription, open Account and choose Cancel renewal. The server verifies your signed-in identity and keeps access active until the current paid period ends. One-off payments do not renew automatically. Contact support for payment disputes or refund questions.",
   },
 ];
 
@@ -103,7 +109,7 @@ export default function HelpPage() {
           }}
           className="motion-press flex items-center gap-2 p-3 rounded-xl bg-gold/10 border border-gold/40 text-ds-warn font-semibold hover:bg-gold/20 transition-all min-h-[48px]"
         >
-          <span><MessageSquare size={16} strokeWidth={2} aria-hidden="true" /></span> Live Chat
+          <span><MessageSquare size={16} strokeWidth={2} aria-hidden="true" /></span> Send feedback
         </button>
       </div>
 
@@ -113,7 +119,7 @@ export default function HelpPage() {
             key={i}
             className="group rounded-2xl border border-outline-subtle bg-surface-base/60 backdrop-blur-sm p-4 open:bg-surface-hover transition-colors"
           >
-            <summary className="cursor-pointer flex items-center gap-2 font-semibold text-ink-primary text-body-sm marker:content-none">
+            <summary className="cursor-pointer min-h-11 flex items-center gap-2 font-semibold text-ink-primary text-body-sm marker:content-none">
               <span className="flex-1">{item.q}</span>
               <span className="text-ink-tertiary group-open:rotate-180 transition-transform" aria-hidden="true">▾</span>
             </summary>
@@ -125,7 +131,7 @@ export default function HelpPage() {
       </div>
 
       <div className="text-center">
-        <Link href="/" className="text-caption text-ink-tertiary hover:text-ink-primary underline">← Back to home</Link>
+        <Link href="/" className="inline-flex min-h-11 items-center text-caption text-ink-tertiary hover:text-ink-primary underline">← Back to home</Link>
       </div>
     </div>
   );

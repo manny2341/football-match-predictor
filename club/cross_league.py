@@ -105,7 +105,6 @@ UEFA_TEAM_ALIASES: dict[str, str] = {
     # Turkish — from T1 (Fenerbahce/Besiktas already match)
     "Galatasaray":       "Galatasaray",
     # Portuguese — from P1 (Benfica already matches)
-    "Sporting Lisbon":   "Sp Lisbon",
     "SC Braga":          "Braga",
     "FC Porto":          "Porto",
     "Vitória de Guimarães": "Guimaraes",

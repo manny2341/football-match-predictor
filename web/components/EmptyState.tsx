@@ -14,6 +14,7 @@ export function EmptyState({
   subtitle,
   ctaHref,
   ctaLabel,
+  ctaOnClick,
   children,
 }: {
   kind?: "picks" | "bets" | "accumulator" | "injuries" | "predict" | "general";
@@ -21,6 +22,7 @@ export function EmptyState({
   subtitle?: string;
   ctaHref?: string;
   ctaLabel?: string;
+  ctaOnClick?: () => void;
   children?: ReactNode;
 }) {
   const Illo = ILLOS[kind];
@@ -30,17 +32,25 @@ export function EmptyState({
         <Illo />
       </div>
       <div className="max-w-md space-y-2">
-        <h3 className="font-display font-bold text-h2 text-ink-primary">{title}</h3>
+        <h2 className="font-display font-bold text-h2 text-ink-primary">{title}</h2>
         {subtitle && <p className="text-ink-secondary text-body-sm leading-relaxed">{subtitle}</p>}
       </div>
-      {ctaHref && ctaLabel && (
+      {ctaOnClick && ctaLabel ? (
+        <button
+          type="button"
+          onClick={ctaOnClick}
+          className="inline-flex min-h-11 items-center gap-1.5 bg-gradient-brand px-5 rounded-lg text-body-sm font-semibold text-white shadow-glow-brand hover:brightness-110 transition-all"
+        >
+          {ctaLabel} →
+        </button>
+      ) : ctaHref && ctaLabel ? (
         <Link
           href={ctaHref}
-          className="inline-flex items-center gap-1.5 bg-gradient-brand px-5 py-2.5 rounded-lg text-body-sm font-semibold text-white shadow-glow-brand hover:brightness-110 transition-all"
+          className="inline-flex min-h-11 items-center gap-1.5 bg-gradient-brand px-5 rounded-lg text-body-sm font-semibold text-white shadow-glow-brand hover:brightness-110 transition-all"
         >
           {ctaLabel} →
         </Link>
-      )}
+      ) : null}
       {children}
     </div>
   );

@@ -35,10 +35,16 @@ interface InjuryEntry {
 }
 
 interface ScorersFile { teams: Record<string, Player[]>; }
-interface InjuriesFile { teams: Record<string, InjuryEntry[]>; updated?: string; source?: string; }
+export interface InjuriesFile {
+  teams: Record<string, InjuryEntry[]>;
+  updated?: string;
+  source?: string;
+  stale?: boolean;
+  fallback?: boolean;
+}
 
 let scorersCache: Promise<ScorersFile | null> | null = null;
-let injuriesCache: Promise<InjuriesFile | null> | null = null;
+let injuriesCache: Promise<InjuriesFile> | null = null;
 
 async function loadScorers(): Promise<ScorersFile | null> {
   if (!scorersCache) {
@@ -49,7 +55,8 @@ async function loadScorers(): Promise<ScorersFile | null> {
   return scorersCache;
 }
 
-async function loadInjuries(): Promise<InjuriesFile | null> {
+async function loadInjuries(force = false): Promise<InjuriesFile> {
+  if (force) injuriesCache = null;
   if (!injuriesCache) {
     // Live first, bundled file second.
     //
@@ -68,13 +75,31 @@ async function loadInjuries(): Promise<InjuriesFile | null> {
       } catch { /* fall through to the bundled snapshot */ }
       try {
         const r = await fetch("/data/fpl-injuries.json", { cache: "force-cache" });
-        return r.ok ? ((await r.json()) as InjuriesFile) : null;
+        if (r.ok) {
+          const snapshot = (await r.json()) as InjuriesFile;
+          return { ...snapshot, stale: true, fallback: true };
+        }
       } catch {
-        return null;
+        // Throw below so the page can distinguish a failed feed from a real
+        // empty result and offer a retry.
       }
+      throw new Error("Player availability is unavailable");
     })();
   }
-  return injuriesCache;
+  const pending = injuriesCache!;
+  try {
+    return await pending;
+  } catch (error) {
+    // A failed first request must not poison the module cache forever. Retry
+    // should perform real network work rather than replaying the same rejection.
+    if (injuriesCache === pending) injuriesCache = null;
+    throw error;
+  }
+}
+
+/** Full availability envelope for the browse page, with freshness metadata. */
+export async function injuryFeed(force = false): Promise<InjuriesFile> {
+  return loadInjuries(force);
 }
 
 /** Return anytime-scorer probabilities for both teams in an EPL match. */
@@ -116,19 +141,25 @@ export async function goalscorerProbs(
 export async function teamInjuries(
   home: string, away: string,
 ): Promise<{ home: InjuryEntry[]; away: InjuryEntry[] }> {
-  const f = await loadInjuries();
   const empty: InjuryEntry[] = [];
-  if (!f) return { home: empty, away: empty };
-  return {
-    home: f.teams?.[home] || empty,
-    away: f.teams?.[away] || empty,
-  };
+  try {
+    const f = await loadInjuries();
+    return {
+      home: f.teams?.[home] || empty,
+      away: f.teams?.[away] || empty,
+    };
+  } catch {
+    return { home: empty, away: empty };
+  }
 }
 
 /** All injuries across the league (for the browse page). */
 export async function allInjuries(): Promise<Record<string, InjuryEntry[]>> {
-  const f = await loadInjuries();
-  return f?.teams || {};
+  try {
+    return (await loadInjuries()).teams || {};
+  } catch {
+    return {};
+  }
 }
 
 export type { InjuryEntry, Player };
@@ -138,6 +169,10 @@ export type { InjuryEntry, Player };
  *  The file used to store a player count in this field; it now holds a real
  *  UTC time, so consumers can show honest freshness instead of guessing. */
 export async function injuriesUpdatedAt(): Promise<string | null> {
-  const f = await loadInjuries();
-  return typeof f?.updated === "string" ? f.updated : null;
+  try {
+    const f = await loadInjuries();
+    return typeof f.updated === "string" ? f.updated : null;
+  } catch {
+    return null;
+  }
 }

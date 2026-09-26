@@ -38,7 +38,11 @@ const KEY_BANKROLL = "bankerai_bankroll";
 
 export function loadBets(): Bet[] {
   if (typeof window === "undefined") return [];
-  try { return JSON.parse(localStorage.getItem(KEY_BETS) || "[]"); }
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(KEY_BETS) || "[]");
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(isValidBet);
+  }
   catch { return []; }
 }
 
@@ -69,12 +73,14 @@ export function deleteBet(id: string): void {
 export function loadBankroll(): number {
   if (typeof window === "undefined") return 10_000;
   const raw = localStorage.getItem(KEY_BANKROLL);
-  return raw ? parseFloat(raw) : 10_000;
+  const parsed = raw ? parseFloat(raw) : 10_000;
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 10_000;
 }
 
 export function saveBankroll(amount: number): void {
   if (typeof window === "undefined") return;
-  localStorage.setItem(KEY_BANKROLL, String(Math.max(0, amount)));
+  if (!Number.isFinite(amount)) return;
+  localStorage.setItem(KEY_BANKROLL, String(Math.min(1_000_000_000_000, Math.max(0, amount))));
 }
 
 /* ---------- Stats ---------- */
@@ -136,7 +142,10 @@ export function computeStats(bets: Bet[]): Stats {
     else if (b.status === "loss") { curL++; worstL = Math.max(worstL, curL); curW = 0; }
     // pushes reset neither
   }
-  const last = chrono[chrono.length - 1];
+  // A push is neither a win nor a loss and must not turn a live win streak
+  // into a zero-length loss streak. Look back to the last decided bet.
+  const decisive = chrono.filter((b) => b.status === "win" || b.status === "loss");
+  const last = decisive[decisive.length - 1];
   const current_streak = last
     ? {
         type: (last.status === "win" ? "W" : "L") as "W" | "L",
@@ -158,7 +167,10 @@ export function computeStats(bets: Bet[]): Stats {
       staked,
       profit: pft,
       roi: staked ? pft / staked : 0,
-      win_rate: list.length ? list.filter((b) => b.status === "win").length / list.length : 0,
+      win_rate: (list.length - list.filter((b) => b.status === "push").length)
+        ? list.filter((b) => b.status === "win").length
+          / (list.length - list.filter((b) => b.status === "push").length)
+        : 0,
     };
   };
 
@@ -173,7 +185,7 @@ export function computeStats(bets: Bet[]): Stats {
     total_returned,
     profit,
     roi: total_staked ? profit / total_staked : 0,
-    win_rate: settled.length ? wins.length / settled.length : 0,
+    win_rate: (wins.length + losses.length) ? wins.length / (wins.length + losses.length) : 0,
     current_streak,
     best_win_streak: bestW,
     worst_loss_streak: worstL,
@@ -227,4 +239,21 @@ function cryptoUUID(): string {
   } catch {
     return Math.random().toString(36).slice(2) + Date.now().toString(36);
   }
+}
+
+function isValidBet(value: unknown): value is Bet {
+  if (!value || typeof value !== "object") return false;
+  const bet = value as Partial<Bet>;
+  return typeof bet.id === "string"
+    && typeof bet.date_placed === "string"
+    && typeof bet.selection === "string"
+    && bet.selection.trim().length > 0
+    && typeof bet.odds === "number"
+    && Number.isFinite(bet.odds)
+    && bet.odds > 1
+    && typeof bet.stake === "number"
+    && Number.isFinite(bet.stake)
+    && bet.stake > 0
+    && ["pending", "win", "loss", "push"].includes(String(bet.status))
+    && ["bankerai", "custom"].includes(String(bet.source));
 }

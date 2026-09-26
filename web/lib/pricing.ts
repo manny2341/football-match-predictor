@@ -37,6 +37,8 @@ export interface PricingSnapshot {
   cap: number;
   founding_open: boolean;
   plans: PricedPlan[];
+  /** Client-only availability marker. The API omits it, which means live. */
+  available?: boolean;
 }
 
 export const formatNaira = (n: number) =>
@@ -65,9 +67,9 @@ export async function fetchPricing(): Promise<PricingSnapshot> {
       signal: AbortSignal.timeout(4000),
     });
     if (!r.ok) throw new Error(String(r.status));
-    return (await r.json()) as PricingSnapshot;
+    return { ...(await r.json()) as PricingSnapshot, available: true };
   } catch {
-    return FALLBACK_SNAPSHOT;
+    return UNAVAILABLE_SNAPSHOT;
   }
 }
 
@@ -82,6 +84,13 @@ export const FALLBACK_SNAPSHOT: PricingSnapshot = {
     { id: "gold",    name: "Gold",    list_price: 7000,  founding_price: 3500,  picks_per_day: 25, price: 3500,  discounted: true,  discount_pct: 50 },
     { id: "diamond", name: "Diamond", list_price: 15000, founding_price: 10000, picks_per_day: 40, price: 10000, discounted: true,  discount_pct: 33 },
   ],
+};
+
+/** Shape-preserving placeholder for components that render before the live
+ * price arrives. Its numbers must never be shown as a current quote. */
+export const UNAVAILABLE_SNAPSHOT: PricingSnapshot = {
+  ...FALLBACK_SNAPSHOT,
+  available: false,
 };
 
 export function planFrom(snap: PricingSnapshot, id: PlanId): PricedPlan {

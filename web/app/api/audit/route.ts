@@ -1,4 +1,3 @@
-import { AlertTriangle, CheckCircle2, Siren } from "lucide-react";
 /**
  * Slip Danger Radar — AI narrator endpoint.
  *
@@ -20,16 +19,12 @@ import { anthropic } from "@ai-sdk/anthropic";
 import { z } from "zod";
 import type { SlipAudit } from "@/lib/slipAudit";
 import { checkAndIncrementQuota } from "@/lib/quota";
+import { serverAccessToken } from "@/lib/supabaseServer";
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app").trim().replace(/\/+$/, "");
 
-const TIER_DAILY_LIMIT: Record<string, number> = {
-  waitlist: 0,
-  free:     0,
-  silver:   5,
-  gold:     20,
-  diamond:  100,
-};
+const MAX_BODY_CHARS = 128_000;
+const MAX_LEGS = 30;
 
 const SYSTEM_PROMPT = `You are "The Coach" auditing a Nigerian punter's accumulator slip.
 
@@ -59,21 +54,18 @@ interface AuditRequestBody {
   userEmail?: string;
 }
 
-async function fetchTier(email: string): Promise<string | null> {
-  try {
-    const r = await fetch(`${API_BASE}/me?email=${encodeURIComponent(email)}`, { cache: "no-store" });
-    if (!r.ok) return null;
-    const data = await r.json();
-    return data.tier || "waitlist";
-  } catch {
-    return null;
-  }
-}
-
 export async function POST(req: Request) {
   let body: AuditRequestBody;
   try {
-    body = await req.json();
+    const declared = Number(req.headers.get("content-length") || 0);
+    if (declared > MAX_BODY_CHARS) {
+      return Response.json({ error: "request_too_large" }, { status: 413 });
+    }
+    const raw = await req.text();
+    if (raw.length > MAX_BODY_CHARS) {
+      return Response.json({ error: "request_too_large" }, { status: 413 });
+    }
+    body = JSON.parse(raw) as AuditRequestBody;
   } catch {
     return Response.json({ error: "invalid_json" }, { status: 400 });
   }
@@ -82,21 +74,44 @@ export async function POST(req: Request) {
   if (!audit || !audit.legs || audit.legs.length === 0) {
     return Response.json({ error: "empty_audit" }, { status: 400 });
   }
+  if (!Array.isArray(audit.legs) || audit.legs.length > MAX_LEGS) {
+    return Response.json({ error: "too_many_legs", limit: MAX_LEGS }, { status: 413 });
+  }
+  if (userEmail && userEmail.length > 254) {
+    return Response.json({ error: "invalid_email" }, { status: 400 });
+  }
 
   // Tier gating + per-user daily quota — see /lib/quota.ts. Counter lives
   // in Railway's analytics_events table so it survives cold starts.
-  if (userEmail) {
-    const quota = await checkAndIncrementQuota(userEmail, "audit_call");
-    if (!quota.ok) {
-      const msg = quota.tier === "waitlist" || quota.tier === "free"
-        ? "Slip Audit is a Silver+ perk. Upgrade to unlock 5–100 audits per day."
-        : `Daily audit quota reached (${quota.used}/${quota.limit} for ${quota.tier}). Resets 00:00 UTC.`;
-      return Response.json(
-        { error: "tier_required", message: msg, tier: quota.tier,
-          used: quota.used, limit: quota.limit },
-        { status: 402 },
-      );
-    }
+  const accessToken = await serverAccessToken();
+  if (!userEmail || !accessToken) {
+    return Response.json(
+      { error: "login_required", message: "Sign in to use the AI slip audit." },
+      { status: 401 },
+    );
+  }
+  const quota = await checkAndIncrementQuota(userEmail, "audit_call", accessToken);
+  if (quota.error) {
+    const authFailure = quota.error === "login_required" || quota.error === "identity_mismatch";
+    return Response.json(
+      {
+        error: authFailure ? "login_required" : "quota_unavailable",
+        message: authFailure
+          ? "Your session could not be verified. Sign in again."
+          : "The slip audit could not verify your allowance. Try again shortly.",
+      },
+      { status: authFailure ? 401 : 503 },
+    );
+  }
+  if (!quota.ok) {
+    const msg = quota.tier === "waitlist" || quota.tier === "free"
+      ? "Slip Audit is a Silver+ perk. Upgrade to unlock 5–100 audits per day."
+      : `Daily audit quota reached (${quota.used}/${quota.limit} for ${quota.tier}). Resets 00:00 UTC.`;
+    return Response.json(
+      { error: "tier_required", message: msg, tier: quota.tier,
+        used: quota.used, limit: quota.limit },
+      { status: 402 },
+    );
   }
 
   // Craft a compact user message that ships the audit data to the model.
@@ -175,7 +190,7 @@ export async function POST(req: Request) {
     onError: (error) => {
       const msg = error instanceof Error ? error.message : String(error);
       console.error("[audit] response error:", msg);
-      return msg;
+      return "The AI slip explanation is temporarily unavailable. Please try again.";
     },
   });
 }

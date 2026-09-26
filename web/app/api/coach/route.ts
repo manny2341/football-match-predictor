@@ -1,4 +1,3 @@
-import { AlertTriangle, CheckCircle2, Flame } from "lucide-react";
 /**
  * "Ask the Coach" — AI assistant endpoint.
  *
@@ -21,18 +20,12 @@ import { streamText, tool, convertToModelMessages, stepCountIs, type UIMessage }
 import { anthropic } from "@ai-sdk/anthropic";
 import { z } from "zod";
 import { checkAndIncrementQuota } from "@/lib/quota";
+import { serverAccessToken } from "@/lib/supabaseServer";
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app").trim().replace(/\/+$/, "");
 
-/** Per-tier daily message caps. Enforced client-side via the /me counter
- *  today; a proper server-side rate limiter is v2. */
-const TIER_DAILY_LIMIT: Record<string, number> = {
-  waitlist: 0,
-  free:     0,
-  silver:   10,
-  gold:     30,
-  diamond:  110,
-};
+const MAX_BODY_CHARS = 64_000;
+const MAX_MESSAGES = 30;
 
 const SYSTEM_PROMPT = `You are "The Coach" — BankerAI's football pundit for Nigerian punters.
 
@@ -94,7 +87,12 @@ Americas + Asia + Nordics:
 - JPN = J1 League
 - SWE = Allsvenskan
 - NOR = Eliteserien
+- FIN = Veikkausliiga
+- RUS = Russian Premier League
+- ROU = SuperLiga Romaniei
 Cross-league / UEFA (predictions available for a subset of fixtures where both teams are in the tracked leagues above):
+- UCL = UEFA Champions League
+- UEL = UEFA Europa League
 - UCLQ = UEFA Champions League Qualifying
 - UELQ = UEFA Europa League Qualifying
 - UECL = UEFA Europa Conference League
@@ -115,23 +113,18 @@ interface CoachRequestBody {
   };
 }
 
-async function fetchTierInfo(email: string): Promise<{ tier: string; predictsToday: number } | null> {
-  try {
-    const r = await fetch(`${API_BASE}/me?email=${encodeURIComponent(email)}`, {
-      cache: "no-store",
-    });
-    if (!r.ok) return null;
-    const data = await r.json();
-    return { tier: data.tier || "waitlist", predictsToday: data.predicts_today || 0 };
-  } catch {
-    return null;
-  }
-}
-
 export async function POST(req: Request) {
   let body: CoachRequestBody;
   try {
-    body = await req.json();
+    const declared = Number(req.headers.get("content-length") || 0);
+    if (declared > MAX_BODY_CHARS) {
+      return Response.json({ error: "request_too_large" }, { status: 413 });
+    }
+    const raw = await req.text();
+    if (raw.length > MAX_BODY_CHARS) {
+      return Response.json({ error: "request_too_large" }, { status: 413 });
+    }
+    body = JSON.parse(raw) as CoachRequestBody;
   } catch {
     return Response.json({ error: "invalid_json" }, { status: 400 });
   }
@@ -140,27 +133,56 @@ export async function POST(req: Request) {
   if (!messages || !Array.isArray(messages) || messages.length === 0) {
     return Response.json({ error: "no_messages" }, { status: 400 });
   }
+  if (messages.length > MAX_MESSAGES) {
+    return Response.json({ error: "too_many_messages", limit: MAX_MESSAGES }, { status: 413 });
+  }
+  if (messages.some((message) => {
+    const role = (message as { role?: unknown } | null)?.role;
+    return role !== "user" && role !== "assistant";
+  })) {
+    return Response.json({ error: "invalid_message_role" }, { status: 400 });
+  }
+  if (userEmail && userEmail.length > 254) {
+    return Response.json({ error: "invalid_email" }, { status: 400 });
+  }
 
   // Tier gating + per-user daily quota. Enforced server-side via Railway's
   // analytics_events counter so users can't bypass by lying about their
   // tier or spamming requests. Free/waitlist get quota=0 → 402 immediately.
-  if (userEmail) {
-    const quota = await checkAndIncrementQuota(userEmail, "coach_call");
-    if (!quota.ok) {
-      const tierUpgradeCopy = quota.tier === "waitlist" || quota.tier === "free"
-        ? "The Coach is a Silver+ perk. Upgrade to unlock 10–110 questions per day."
-        : `Daily quota reached (${quota.used}/${quota.limit} for ${quota.tier}). Quota resets at 00:00 UTC.`;
-      return Response.json(
-        {
-          error: "tier_required",
-          message: tierUpgradeCopy,
-          tier: quota.tier,
-          used: quota.used,
-          limit: quota.limit,
-        },
-        { status: 402 },
-      );
-    }
+  const accessToken = await serverAccessToken();
+  if (!userEmail || !accessToken) {
+    return Response.json(
+      { error: "login_required", message: "Sign in to use the Coach." },
+      { status: 401 },
+    );
+  }
+  const quota = await checkAndIncrementQuota(userEmail, "coach_call", accessToken);
+  if (quota.error) {
+    const authFailure = quota.error === "login_required" || quota.error === "identity_mismatch";
+    return Response.json(
+      {
+        error: authFailure ? "login_required" : "quota_unavailable",
+        message: authFailure
+          ? "Your session could not be verified. Sign in again."
+          : "The Coach could not verify your allowance. Try again shortly.",
+      },
+      { status: authFailure ? 401 : 503 },
+    );
+  }
+  if (!quota.ok) {
+    const tierUpgradeCopy = quota.tier === "waitlist" || quota.tier === "free"
+      ? "The Coach is a Silver+ perk. Upgrade to unlock 10–110 questions per day."
+      : `Daily quota reached (${quota.used}/${quota.limit} for ${quota.tier}). Quota resets at 00:00 UTC.`;
+    return Response.json(
+      {
+        error: "tier_required",
+        message: tierUpgradeCopy,
+        tier: quota.tier,
+        used: quota.used,
+        limit: quota.limit,
+      },
+      { status: 402 },
+    );
   }
 
   // Compose a context preamble if the modal was opened from a specific match.
@@ -224,7 +246,7 @@ export async function POST(req: Request) {
             + `&team=${encodeURIComponent(team)}&last_n=${last_n}`
             + (before ? `&before=${encodeURIComponent(before)}` : "");
           const r = await fetch(url, { cache: "no-store" });
-          if (!r.ok) return { error: `team_form_${r.status}`, url };
+          if (!r.ok) return { error: `team_form_${r.status}` };
           return await r.json();
         },
       }),
@@ -245,7 +267,7 @@ export async function POST(req: Request) {
             + (league ? `league=${encodeURIComponent(league)}&` : "")
             + `home=${encodeURIComponent(home)}&away=${encodeURIComponent(away)}&last_n=${last_n}`;
           const r = await fetch(url, { cache: "no-store" });
-          if (!r.ok) return { error: `h2h_${r.status}`, url };
+          if (!r.ok) return { error: `h2h_${r.status}` };
           return await r.json();
         },
       }),
@@ -253,12 +275,10 @@ export async function POST(req: Request) {
   });
 
   return result.toUIMessageStreamResponse({
-    // Bubble the real error text to the client while we're stabilising.
-    // Swap for a static message once we're confident it's reliable.
     onError: (error) => {
       const msg = error instanceof Error ? error.message : String(error);
       console.error("[coach] toUIMessageStreamResponse error:", msg);
-      return msg;
+      return "The Coach is temporarily unavailable. Please try again.";
     },
   });
 }

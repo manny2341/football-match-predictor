@@ -38,10 +38,8 @@ const ROUTES: { path: string; priority: number; changeFreq: MetadataRoute.Sitema
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date();
   const stat = ROUTES.map((r) => ({
     url: `${BASE}${r.path}`,
-    lastModified: now,
     changeFrequency: r.changeFreq,
     priority: r.priority,
   }));
@@ -50,7 +48,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // makes them discoverable — without it they are unreachable pages nobody
   // has linked to. De-duplicated because a pairing can appear more than once
   // in the schedule and the slug is deliberately date-free: one URL per
-  // ordered pairing, accumulating history, rather than one per meeting.
+  // ordered pairing, rather than one duplicate URL per scheduled meeting.
   let fixtures: MetadataRoute.Sitemap = [];
   try {
     const seen = new Set<string>();
@@ -60,7 +58,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       seen.add(slug);
       fixtures.push({
         url: `${BASE}/predictions/${slug}`,
-        lastModified: now,
         changeFrequency: "daily" as const,
         priority: 0.7,
       });

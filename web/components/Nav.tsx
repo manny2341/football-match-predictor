@@ -61,7 +61,7 @@ export function Nav() {
   return (
     <nav className="sticky top-0 z-40 bg-surface-base/80 backdrop-blur-xl border-b border-outline-subtle">
       <div className="max-w-6xl mx-auto flex items-center justify-between px-4 py-3">
-        <Link href="/" className="flex items-center gap-2 group">
+        <Link href="/" className="flex min-h-[44px] items-center gap-2 group">
           <span className="w-8 h-8 rounded-lg bg-gradient-brand grid place-items-center text-white text-sm font-bold shadow-glow-brand group-hover:scale-105 transition-transform">
             B
           </span>
@@ -78,7 +78,7 @@ export function Nav() {
               <Link
                 key={l.href}
                 href={l.href}
-                className={`px-3 py-1.5 rounded-lg transition-colors ${
+                className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-3 py-1.5 rounded-lg transition-colors ${
                   active
                     ? "text-ink-primary bg-surface-raised"
                     : "text-ink-secondary hover:text-ink-primary hover:bg-surface-hover"
@@ -94,7 +94,8 @@ export function Nav() {
             <button
               onClick={() => setMoreOpen((o) => !o)}
               aria-expanded={moreOpen}
-              className={`flex items-center gap-1 px-3 py-1.5 rounded-lg transition-colors ${
+              aria-controls="desktop-more-navigation"
+              className={`flex min-h-11 items-center gap-1 px-3 py-1.5 rounded-lg transition-colors ${
                 moreOpen || moreActive
                   ? "text-ink-primary bg-surface-raised"
                   : "text-ink-secondary hover:text-ink-primary hover:bg-surface-hover"
@@ -106,10 +107,10 @@ export function Nav() {
               </svg>
             </button>
             {moreOpen && (
-              <div className="absolute right-0 mt-2 w-48 bg-surface-raised border border-outline-strong rounded-lg shadow-card-hover py-1 z-50">
+              <div id="desktop-more-navigation" className="absolute right-0 mt-2 w-48 bg-surface-raised border border-outline-strong rounded-lg shadow-card-hover py-1 z-50">
                 {MORE_LINKS.map((l) => {
                   const active = path === l.href;
-                  const cls = `block px-4 py-2 text-body-sm transition-colors ${
+                  const cls = `flex min-h-11 items-center px-4 py-2 text-body-sm transition-colors ${
                     active
                       ? "text-ink-primary bg-surface-hover"
                       : "text-ink-secondary hover:text-ink-primary hover:bg-surface-hover"
@@ -141,7 +142,7 @@ export function Nav() {
           {hasUnreadUpdates && (
             <Link
               href="/updates"
-              className="relative rounded-lg border border-ds-border px-3 py-1.5 text-caption font-semibold text-ds-fg hover:border-ds-accent transition-colors"
+              className="relative inline-flex min-h-11 items-center rounded-lg border border-ds-border px-3 py-1.5 text-caption font-semibold text-ds-fg hover:border-ds-accent transition-colors"
             >
               What&apos;s new
               <span
@@ -154,7 +155,7 @@ export function Nav() {
           {showUpgrade && (
             <Link
               href="/pricing"
-              className="rounded-lg bg-ds-accent px-3 py-1.5 text-caption font-bold text-ds-accent-fg hover:brightness-[1.08] transition-[filter] duration-ds whitespace-nowrap"
+              className="inline-flex min-h-11 items-center rounded-lg bg-ds-accent px-3 py-1.5 text-caption font-bold text-ds-accent-fg hover:brightness-[1.08] transition-[filter] duration-ds whitespace-nowrap"
             >
               Upgrade
             </Link>
@@ -167,13 +168,13 @@ export function Nav() {
               CTA leaked, which is why it survived the earlier pass over the
               landing page hero. */}
           {loading ? (
-            <span className="w-9 h-9 rounded-lg bg-ds-raised animate-pulse" aria-hidden />
+            <span className="w-11 h-11 rounded-lg bg-ds-raised animate-pulse" aria-hidden />
           ) : user ? (
             <Link
               href="/account"
               aria-label="Account"
               title={user.email || "Account"}
-              className="w-9 h-9 grid place-items-center rounded-lg bg-ds-accent text-ds-accent-fg font-display font-bold text-body-sm hover:brightness-[1.08] transition-[filter] duration-ds"
+              className="w-11 h-11 grid place-items-center rounded-lg bg-ds-accent text-ds-accent-fg font-display font-bold text-body-sm hover:brightness-[1.08] transition-[filter] duration-ds"
             >
               {initial}
             </Link>
@@ -185,7 +186,7 @@ export function Nav() {
                   device almost every visitor arrives on. */}
               <Link
                 href="/login"
-                className="hidden lg:inline-flex items-center gap-1.5 border border-outline-strong text-ink-primary px-3 py-2 rounded-lg text-body-sm font-semibold hover:bg-surface-hover transition-colors"
+                className="hidden min-h-11 lg:inline-flex items-center gap-1.5 border border-outline-strong text-ink-primary px-3 py-2 rounded-lg text-body-sm font-semibold hover:bg-surface-hover transition-colors"
               >
                 Log in
               </Link>
@@ -201,7 +202,7 @@ export function Nav() {
                    and this is the right one to keep. Both point at /login,
                    which is titled "Log in or sign up", so a returning user
                    tapping "Start free" still lands where they need to. */
-                className="inline-flex items-center gap-1.5 bg-ds-accent text-ds-accent-fg px-4 py-2 rounded-lg text-body-sm font-semibold shadow-ds-glow hover:brightness-[1.08] transition-[filter] duration-ds"
+                className="inline-flex min-h-11 items-center gap-1.5 bg-ds-accent text-ds-accent-fg px-4 py-2 rounded-lg text-body-sm font-semibold shadow-ds-glow hover:brightness-[1.08] transition-[filter] duration-ds"
               >
                 Start free
               </Link>

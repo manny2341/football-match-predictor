@@ -334,9 +334,9 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
     ?? (tier === "loading" ? "Loading…" : labelForTier(tier));
   const isPaid = tier === "silver" || tier === "gold" || tier === "diamond";
   const nextTierUp = tier === "waitlist" || tier === "free"
-    ? { key: "silver",  label: "Silver",  picks: limitForTier("silver") ?? 10, price: formatMonthly(planFrom(pricing, "silver").price) }
+    ? { key: "silver",  label: "Silver",  picks: limitForTier("silver") ?? 10, price: pricing.available === false ? "See current price" : formatMonthly(planFrom(pricing, "silver").price) }
     : tier === "silver"
-    ? { key: "gold",    label: "Gold",    picks: limitForTier("gold") ?? 25, price: formatMonthly(planFrom(pricing, "gold").price) }
+    ? { key: "gold",    label: "Gold",    picks: limitForTier("gold") ?? 25, price: pricing.available === false ? "See current price" : formatMonthly(planFrom(pricing, "gold").price) }
     : null;
 
   const freshness = formatFreshness(fetchedAt);
@@ -370,7 +370,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
       </header>
 
       {/* Tier + Live Coverage cards */}
-      <div className="grid gap-3 md:grid-cols-2 [&>*]:min-w-0">
+      <div className="grid items-start gap-3 md:grid-cols-2 [&>*]:min-w-0">
         <div className="rounded-2xl border border-outline-subtle bg-surface-raised/70 backdrop-blur-sm p-4 flex items-center gap-3 min-w-0">
           <div className={`shrink-0 w-11 h-11 rounded-xl grid place-items-center font-bold text-lg transition-colors ${
             !tierResolved
@@ -409,7 +409,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
           {tierResolved && nextTierUp && (
             <Link
               href={`/subscribe/${nextTierUp.key}`}
-              className="motion-press shrink-0 text-caption bg-gradient-brand text-white font-semibold px-3 py-2 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
+              className="motion-press shrink-0 inline-flex min-h-11 items-center text-caption bg-gradient-brand text-white font-semibold px-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
             >
               Upgrade →
             </Link>
@@ -417,23 +417,19 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
           {tierResolved && !nextTierUp && isPaid && (
             <Link
               href="/account"
-              className="motion-press shrink-0 text-caption border border-outline-subtle hover:border-ng-green/40 text-ink-primary font-semibold px-3 py-2 rounded-lg transition-all"
+              className="motion-press shrink-0 inline-flex min-h-11 items-center text-caption border border-outline-subtle hover:border-ng-green/40 text-ink-primary font-semibold px-3 rounded-lg transition-all"
             >
               Manage →
             </Link>
           )}
         </div>
-        <LiveCoverageCard />
-      </div>
-
-      {/* Diamond perk: how the daily Top 5 has actually performed. Gated on the
-          resolved tier, never on the loading state, so it can't flash in for a
-          free user or flash out for a Diamond one mid-restore. */}
-      {tierResolved && tier === "diamond" && <Top5DailyPanel />}
+        <div className="md:col-start-2 md:row-start-1 md:row-span-3">
+          <LiveCoverageCard />
+        </div>
 
       {/* Prompts — only if user needs them */}
       {!user && (
-        <div className="rounded-2xl border border-info/30 bg-info/8 p-4 flex flex-wrap items-center gap-3">
+        <div className="md:col-start-1 rounded-2xl border border-info/30 bg-info/8 p-4 flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-0">
             <div className="font-semibold text-ink-primary text-body-sm"><Lock size={16} strokeWidth={2} aria-hidden="true" /> Log in to sync across devices</div>
             <div className="text-ink-tertiary text-caption mt-0.5">
@@ -442,40 +438,33 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
           </div>
           <Link
             href="/login?next=/picks"
-            className="motion-press shrink-0 border border-outline-strong text-ink-primary px-3.5 py-2 rounded-lg text-caption font-semibold hover:bg-surface-hover transition-all"
+            className="motion-press shrink-0 inline-flex min-h-11 items-center border border-outline-strong text-ink-primary px-3.5 rounded-lg text-caption font-semibold hover:bg-surface-hover transition-all"
           >
             Log in →
           </Link>
         </div>
       )}
 
-      {!hasPrefs && <PreferencesCard />}
+        {!hasPrefs && (
+          <div className="md:col-start-1">
+            <PreferencesCard />
+          </div>
+        )}
+      </div>
+
+      {/* Diamond perk: how the daily Top 5 has actually performed. Gated on the
+          resolved tier, never on the loading state, so it can't flash in for a
+          free user or flash out for a Diamond one mid-restore. */}
+      {tierResolved && tier === "diamond" && <Top5DailyPanel />}
 
       {/* Stats bar — shows real numbers so users see the model working */}
       <StatsBar />
 
-      {/* Segmented control — animated pill switch */}
+      {/* Feed heading and date window. */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative inline-flex p-1 rounded-2xl bg-surface-raised/80 border border-outline-subtle backdrop-blur-sm shadow-sm">
-          {([
-            { key: "upcoming", label: "Upcoming Picks" },
-            // "Recent Results" served api.picks({mode:"backtest"}) — model
-            // output re-scored on past fixtures, not published picks. Settled
-            // results live on /track-record, which reads picks_history.
-          ] as const).map((m) => (
-            <button
-              key={m.key}
-              onClick={() => setMode(m.key)}
-              className={`relative z-10 px-4 py-2 rounded-xl text-body-sm font-semibold min-h-[40px] transition-all duration-200 ${
-                mode === m.key
-                  ? "bg-gradient-brand text-white shadow-glow-brand"
-                  : "text-ink-secondary hover:text-ink-primary"
-              }`}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
+        <h2 className="inline-flex min-h-11 items-center rounded-xl bg-gradient-brand px-4 text-body-sm font-semibold text-white shadow-glow-brand">
+          Upcoming picks
+        </h2>
         {mode === "upcoming" && (
           <FixtureDateFilter
             value={dateFilter}
@@ -562,7 +551,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
           {picks.length < 10 && rawPicks.length > picks.length && filtersActive && (
             <button
               onClick={clearFilters}
-              className="text-caption text-ds-accent hover:underline font-semibold"
+              className="inline-flex min-h-11 items-center text-caption text-ds-accent hover:underline font-semibold"
             >
               Clear filters to see all →
             </button>
@@ -643,8 +632,8 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
             kind="picks"
             title="No picks match these filters"
             subtitle="Try clearing a chip above or widening your risk band."
-            ctaHref="#"
             ctaLabel="Clear all filters"
+            ctaOnClick={clearFilters}
           />
         ) : (
           <>
@@ -684,7 +673,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
               </div>
               <div className="text-ink-secondary text-body-sm max-w-md mx-auto">
                 You've hit your {tierLimit}-pick daily limit on {envelope?.tier_label || "Free"}.
-                Upgrade to {nextTierUp.label} for {nextTierUp.picks} picks/day plus all markets and the WhatsApp VIP group.
+                Upgrade to {nextTierUp.label} for {nextTierUp.picks} picks/day plus all markets and accumulator tools.
               </div>
               <Link
                 href={`/subscribe/${nextTierUp.key}`}
@@ -700,18 +689,22 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
         </div>
       )}
 
-      {/* Count slider — quietly at the bottom, most users won't touch it */}
+      {/* Paid plans can request any feed size up to their actual server cap. */}
+      {tierResolved && tierLimit > 3 && (
       <div className="flex items-center justify-center gap-2 text-caption text-ink-tertiary pt-2">
         <label className="inline-flex items-center gap-2">
-          Show
+          Picks requested
           <input
-            type="range" min={3} max={20} value={n}
+            type="range" min={3} max={tierLimit} value={Math.min(n, tierLimit)}
             onChange={(e) => setN(+e.target.value)}
-            className="w-32 accent-ng-green"
+            aria-label="Number of picks requested"
+            aria-valuetext={`${Math.min(n, tierLimit)} picks`}
+            className="min-h-11 w-32 accent-ng-green"
           />
-          <span className="tabular-nums font-semibold text-ink-secondary">{n} picks</span>
+          <span className="tabular-nums font-semibold text-ink-secondary">{Math.min(n, tierLimit)} picks</span>
         </label>
       </div>
+      )}
     </div>
   );
 }

@@ -50,17 +50,20 @@ export function CardHeader({
   meta,
   icon: Icon,
   action,
+  headingLevel = "h3",
 }: {
   title: string;
   meta?: ReactNode;
   icon?: LucideIcon;
   action?: ReactNode;
+  headingLevel?: "h2" | "h3";
 }) {
+  const Heading = headingLevel;
   return (
     <div className="flex items-start justify-between gap-3 mb-3">
       <div className="flex items-center gap-2 min-w-0">
         {Icon && <Icon size={16} strokeWidth={2} className="shrink-0 text-ds-subtle" aria-hidden="true" />}
-        <h3 className="text-ds-sm font-semibold text-ds-fg truncate">{title}</h3>
+        <Heading className="text-ds-sm font-semibold text-ds-fg truncate">{title}</Heading>
       </div>
       {meta && <span className="text-ds-xs text-ds-subtle shrink-0 tabular-nums">{meta}</span>}
       {action}

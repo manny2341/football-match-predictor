@@ -9,8 +9,9 @@ interface Props {
   tierLabel: string;      // "Diamond"
   emoji: string;          // ""
   isActive: boolean;
-  renewsOn?: string | null;
-  billingCycle?: string;   // "Monthly"
+  accessUntil?: string | null;
+  autoRenews?: boolean;
+  billingCycle?: string;
   benefits: string[];
   usageLabel?: string;     // "25 / 25 Picks Today"
   usageValue?: number;     // 0..1 for progress bar
@@ -68,7 +69,7 @@ const TIER_STYLE: Record<TierVariant, {
  * Diamond = cyan aqua with a gold sunset, Free = classic BankerAI green.
  */
 export function MembershipCard({
-  tierLabel, emoji, isActive, renewsOn, billingCycle,
+  tierLabel, emoji, isActive, accessUntil, autoRenews, billingCycle,
   benefits, usageLabel, usageValue, variant = "free",
 }: Props) {
   const style = TIER_STYLE[variant];
@@ -150,12 +151,14 @@ export function MembershipCard({
         </div>
 
         {/* Renewal + usage strip */}
-        {(renewsOn || usageLabel) && (
+        {(accessUntil || usageLabel) && (
           <div className="mt-4 pt-4 border-t border-outline-subtle/70 grid gap-3 sm:grid-cols-2">
-            {renewsOn && (
+            {accessUntil && (
               <div>
-                <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold">Renewal date</div>
-                <div className="text-ink-primary font-semibold mt-0.5">{renewsOn}</div>
+                <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold">
+                  {autoRenews ? "Renewal date" : "Access until"}
+                </div>
+                <div className="text-ink-primary font-semibold mt-0.5">{accessUntil}</div>
               </div>
             )}
             {usageLabel && (

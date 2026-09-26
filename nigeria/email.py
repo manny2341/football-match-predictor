@@ -112,19 +112,19 @@ def send_welcome(*, to_email: str, name: str = "", referral_code: str | None = N
         ref_line_html = (
             f'<p style="margin:16px 0 0;color:#c8d5d0;">Your referral code: '
             f'<b style="color:#22c55e;font-family:ui-monospace,monospace;">{referral_code}</b>. '
-            f'Every 3 friends who join with your link = <b>1 free week of Silver</b>.<br>'
+            f'Share this link so your invitation can be attributed.<br>'
             f'<a href="{link}" style="color:#22c55e;">{link}</a></p>'
         )
         ref_line_text = (
             f"\nYour referral code: {referral_code}\n"
-            f"Every 3 friends who join with your link = 1 free week of Silver.\n"
+            f"Share this link so your invitation can be attributed.\n"
             f"{link}\n"
         )
     inner = f"""
 <h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">Welcome{f", {name}" if name else ""}. 🚀</h1>
 <p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
   You're on the BankerAI waitlist. As a Free-tier member you get <b style="color:#22c55e;">3 picks per day</b>
-  across our 24 tracked leagues + 1 prediction per day with the match predictor.
+  plus <b style="color:#22c55e;">5 predictor requests per day</b>.
 </p>
 <p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
   When you're ready for more picks, the accumulator builder, and the AI Coach, upgrade to

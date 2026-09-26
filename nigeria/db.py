@@ -2023,8 +2023,8 @@ def delete_user_account(email: str) -> dict:
     """Erase a user, keeping only what the law requires.
 
     Two published promises have to hold at once. The privacy policy grants
-    deletion under the NDPR, and it also states that paid subscriber records
-    and receipts are kept for seven years for tax. Hard-deleting a paying
+    deletion rights, and it also states that de-identified paid subscriber
+    records follow a seven-year accounting retention schedule. Hard-deleting a paying
     customer would break the second; keeping their row would break the first.
 
     So: personal data goes, financial records stay but stop being personal.
@@ -2065,7 +2065,7 @@ def delete_user_account(email: str) -> dict:
         out["analytics_events"] = out["feedback"] = out["referrals"] = "anonymised"
 
         if paid_history:
-            # Financial record: retained seven years, no longer personal.
+            # Financial record: retained under the accounting schedule, no longer personal.
             c.execute("UPDATE crypto_payments SET email = ? WHERE email = ?", (tomb, addr))
             c.execute(
                 "UPDATE users SET email = ?, name = '', whatsapp = '', state = '', "
@@ -2077,7 +2077,7 @@ def delete_user_account(email: str) -> dict:
                 "referral_code = ?, active = 0 WHERE email = ?",
                 (tomb, "X" + tomb[-7:].upper(), addr),
             )
-            out["users"] = "anonymised (7-year tax retention)"
+            out["users"] = "anonymised (accounting retention schedule)"
             out["crypto_payments"] = "anonymised"
         else:
             c.execute("DELETE FROM users WHERE email = ?", (addr,))

@@ -33,14 +33,39 @@ export function SlipAuditModal({ open, onClose, legs, totalOdds, stake, onDropLe
   const { user } = useSession();
   const [aiRequested, setAiRequested] = useState(false);
   const initialisedRef = useRef(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
 
   // Recompute the deterministic audit whenever legs change.
   const audit: SlipAudit = useMemo(() => auditSlip(legs), [legs]);
 
-  // Close on Escape, lock body scroll while open.
+  // A sheet that visually blocks the page must also behave as a modal for
+  // keyboard and screen-reader users: announce it, move focus inside, keep
+  // focus inside, and support Escape.
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      if (!focusable?.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     window.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -94,13 +119,17 @@ export function SlipAuditModal({ open, onClose, legs, totalOdds, stake, onDropLe
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="slip-audit-title"
         className="w-full max-w-2xl bg-surface-raised rounded-t-2xl sm:rounded-2xl border border-outline-strong shadow-card-hover max-h-[92vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 px-4 py-3 border-b border-outline-subtle">
           <div>
-            <div className="text-caption text-danger font-bold tracking-widest uppercase"><Siren size={16} strokeWidth={2} aria-hidden="true" /> SLIP DANGER RADAR</div>
+            <h2 id="slip-audit-title" className="text-caption text-danger font-bold tracking-widest uppercase"><Siren size={16} strokeWidth={2} aria-hidden="true" /> SLIP DANGER RADAR</h2>
             <div className={`font-display font-bold text-h2 mt-1 flex items-center gap-2`}>
               <span className={`text-caption border px-2 py-0.5 rounded-full font-bold ${verdictColor.badge}`}>
                 {verdictColor.icon} {verdictColor.label}
@@ -109,8 +138,10 @@ export function SlipAuditModal({ open, onClose, legs, totalOdds, stake, onDropLe
             </div>
           </div>
           <button
+            ref={closeRef}
+            type="button"
             onClick={onClose}
-            className="text-ink-tertiary hover:text-ink-primary text-2xl leading-none px-2 py-1 shrink-0"
+            className="inline-grid h-11 w-11 shrink-0 place-items-center rounded-lg text-ink-tertiary hover:bg-surface-hover hover:text-ink-primary text-2xl leading-none"
             aria-label="Close"
           >
             ×
@@ -185,11 +216,12 @@ export function SlipAuditModal({ open, onClose, legs, totalOdds, stake, onDropLe
               </div>
               {onDropLegs && (
                 <button
+                  type="button"
                   onClick={() => {
                     onDropLegs(audit.drop_suggestions!.indices);
                     onClose();
                   }}
-                  className="bg-gradient-brand text-white font-semibold px-4 py-2 rounded-md text-body-sm shadow-glow-brand hover:brightness-110 transition-all"
+                  className="min-h-11 bg-gradient-brand text-white font-semibold px-4 rounded-md text-body-sm shadow-glow-brand hover:brightness-110 transition-all"
                 >
                   Apply drop
                 </button>
@@ -203,8 +235,9 @@ export function SlipAuditModal({ open, onClose, legs, totalOdds, stake, onDropLe
               <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold"><Bot size={16} strokeWidth={2} aria-hidden="true" /> The Coach explains</div>
               {!aiRequested && !aiBusy && (
                 <button
+                  type="button"
                   onClick={requestAi}
-                  className="text-caption bg-gradient-brand text-white font-semibold px-3 py-1 rounded-md hover:brightness-110 transition-all"
+                  className="min-h-11 text-caption bg-gradient-brand text-white font-semibold px-3 rounded-md hover:brightness-110 transition-all"
                 >
                   Get AI take
                 </button>
@@ -242,7 +275,7 @@ export function SlipAuditModal({ open, onClose, legs, totalOdds, stake, onDropLe
                 </div>
                 <Link
                   href="/pricing"
-                  className="inline-block bg-gradient-premium text-surface-base font-bold px-3 py-1 rounded-md text-caption hover:brightness-110"
+                  className="inline-flex min-h-11 items-center bg-gradient-premium text-surface-base font-bold px-3 rounded-md text-caption hover:brightness-110"
                 >
                   See plans
                 </Link>
@@ -278,7 +311,7 @@ function AskCoachWhyLink({ audit, onNavigate }: { audit: LegAudit; onNavigate: (
     <Link
       href={`/coach?${params.toString()}`}
       onClick={onNavigate}
-      className="mt-2 inline-flex items-center gap-1 text-caption text-ds-accent hover:text-ds-accent font-semibold hover:underline"
+      className="mt-2 inline-flex min-h-11 items-center gap-1 text-caption text-ds-accent hover:text-ds-accent font-semibold hover:underline"
     >
       <Bot size={16} strokeWidth={2} aria-hidden="true" /> Ask Coach why? →
     </Link>

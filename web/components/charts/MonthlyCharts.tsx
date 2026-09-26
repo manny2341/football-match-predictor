@@ -84,9 +84,7 @@ function tooltipFor(d: MonthlyPoint) {
     d.label,
     `${d.total} picks · ${d.hits}W / ${d.losses}L`,
     `Hit rate ${(d.hit_rate * 100).toFixed(1)}%`,
-    `P&L ${d.profit_units >= 0 ? "+" : ""}${d.profit_units.toFixed(2)}u`,
-    `ROI ${d.roi >= 0 ? "+" : ""}${(d.roi * 100).toFixed(1)}%`,
-    `Avg odds ${d.avg_odds.toFixed(2)}`,
+    `Average fair odds ${d.avg_odds.toFixed(2)}`,
   ].join("\n");
 }
 

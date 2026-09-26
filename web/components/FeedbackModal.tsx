@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { getReferredBy } from "@/lib/referrals";
 import { WA_TEMPLATES, whatsappLink } from "@/lib/whatsapp";
 import { WhatsAppPreview } from "./WhatsAppPreview";
+import { Select } from "./ui/Select";
 
 const STORAGE_KEY = "bankerai_feedback_given";
 const DISMISS_KEY = "bankerai_feedback_dismissed_until";
@@ -74,8 +75,12 @@ export function FeedbackModal() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const given = localStorage.getItem(STORAGE_KEY) === "1";
-    const dismissedUntil = Number(localStorage.getItem(DISMISS_KEY) || 0);
+    let given = false;
+    let dismissedUntil = 0;
+    try {
+      given = localStorage.getItem(STORAGE_KEY) === "1";
+      dismissedUntil = Number(localStorage.getItem(DISMISS_KEY) || 0);
+    } catch { /* storage blocked — keep the manual feedback trigger usable */ }
     const dismissedActive = Date.now() < dismissedUntil;
     setFabVisible(!given && !dismissedActive);
 
@@ -97,7 +102,7 @@ export function FeedbackModal() {
   }, [open]);
 
   function dismiss24h() {
-    localStorage.setItem(DISMISS_KEY, String(Date.now() + 24 * 3600 * 1000));
+    try { localStorage.setItem(DISMISS_KEY, String(Date.now() + 24 * 3600 * 1000)); } catch { /* non-fatal */ }
     setFabVisible(false);
     setOpen(false);
   }
@@ -118,11 +123,11 @@ export function FeedbackModal() {
       referrer_page: path,
     };
 
-    // Fire-and-forget both channels in parallel. Formspree emails you the
-    // submission; api.feedback tries the backend and falls back to localStorage.
-    // We only care that at least one succeeds — allSettled never rejects.
+    // Send through both configured channels in parallel. We only show success
+    // when at least one remote service confirms the write; localStorage is not
+    // a feedback inbox and must never manufacture a success state.
     try {
-      await Promise.allSettled([
+      const [formResult, apiResult] = await Promise.allSettled([
         fetch(FORMSPREE_URL, {
           method: "POST",
           headers: {
@@ -152,7 +157,10 @@ export function FeedbackModal() {
           comment: JSON.stringify(structured),
         }),
       ]);
-      localStorage.setItem(STORAGE_KEY, "1");
+      const formSaved = formResult.status === "fulfilled" && formResult.value.ok;
+      const apiSaved = apiResult.status === "fulfilled" && apiResult.value?.ok === true;
+      if (!formSaved && !apiSaved) throw new Error("Feedback could not be saved. Check your connection and try again.");
+      try { localStorage.setItem(STORAGE_KEY, "1"); } catch { /* submission still succeeded */ }
       setDone(true);
       setTimeout(() => {
         setOpen(false);
@@ -173,7 +181,7 @@ export function FeedbackModal() {
           href={whatsappLink(WA_TEMPLATES.general)}
           target="_blank"
           rel="noopener noreferrer"
-          className="motion-press fixed z-30 right-4 bottom-[86px] md:bottom-6 flex items-center gap-2 bg-ds-accent text-ds-accent-fg text-caption font-bold px-3 py-2 rounded-full shadow-lg hover:brightness-110 transition-all animate-slide-up group"
+          className="motion-press fixed z-30 right-4 bottom-[86px] md:bottom-6 flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 bg-ds-accent text-ds-accent-fg text-caption font-bold px-3 py-2 rounded-full shadow-lg hover:brightness-110 transition-all animate-slide-up group"
           aria-label="WhatsApp support"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -188,8 +196,14 @@ export function FeedbackModal() {
         <div
           className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm grid place-items-end md:place-items-center overflow-y-auto animate-fade-in"
           onClick={() => !submitting && setOpen(false)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && !submitting) setOpen(false);
+          }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="feedback-title"
             className="w-full md:max-w-lg bg-surface-raised border border-outline-subtle rounded-t-2xl md:rounded-2xl p-6 space-y-4 animate-slide-up my-0 md:my-8"
             onClick={(e) => e.stopPropagation()}
             style={{ maxHeight: "92vh", overflowY: "auto" }}
@@ -197,7 +211,7 @@ export function FeedbackModal() {
             {done ? (
               <div className="text-center py-6 space-y-3">
                 <div className="text-5xl"><HeartHandshake size={16} strokeWidth={2} aria-hidden="true" /></div>
-                <div className="font-display text-h2 font-bold text-ink-primary">Feedback saved</div>
+                <h2 id="feedback-title" className="font-display text-h2 font-bold text-ink-primary">Feedback saved</h2>
                 <div className="text-ink-secondary text-body-sm">
                   You just shaped the product. Thank you.
                 </div>
@@ -208,15 +222,17 @@ export function FeedbackModal() {
                   <div>
                     <div className="text-caption text-ds-accent font-bold tracking-widest uppercase"><MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> SHARE YOUR FEEDBACK</div>
                     <h2 className="font-display text-h2 font-bold text-ink-primary mt-1">
-                      Help us make BankerAI better
+                      <span id="feedback-title">Help us make BankerAI better</span>
                     </h2>
                     <p className="text-ink-secondary text-body-sm mt-1">
                       6 quick questions. Honest &gt; polite. Takes ~90 seconds.
                     </p>
                   </div>
                   <button
+                    type="button"
+                    autoFocus
                     onClick={() => setOpen(false)}
-                    className="text-ink-tertiary hover:text-ink-primary text-2xl leading-none -mt-1"
+                    className="min-h-11 min-w-11 grid place-items-center rounded-lg text-ink-tertiary hover:text-ink-primary hover:bg-surface-hover text-2xl leading-none -mt-1"
                     aria-label="Close"
                     disabled={submitting}
                   >
@@ -224,19 +240,17 @@ export function FeedbackModal() {
                   </button>
                 </div>
 
-                <FieldWrapper label="1. Which page did you spend the most time on?">
-                  <select
-                    value={answers.most_time_page}
-                    onChange={(e) => setAnswers({ ...answers, most_time_page: e.target.value })}
-                    className="w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-2.5 text-body-sm text-ink-primary focus:border-ng-green transition-colors"
-                  >
-                    <option value="">— pick one —</option>
-                    {PAGE_OPTIONS.map((p) => <option key={p} value={p}>{p}</option>)}
-                  </select>
-                </FieldWrapper>
+                <Select
+                  label="1. Which page did you spend the most time on?"
+                  value={answers.most_time_page}
+                  onChange={(value) => setAnswers({ ...answers, most_time_page: value })}
+                  placeholder="Pick one"
+                  options={PAGE_OPTIONS.map((page) => ({ value: page, label: page }))}
+                />
 
-                <FieldWrapper label="2. What was the ONE thing that confused you?">
+                <FieldWrapper label="2. What was the ONE thing that confused you?" htmlFor="feedback-confused">
                   <textarea
+                    id="feedback-confused"
                     value={answers.confused_by}
                     onChange={(e) => setAnswers({ ...answers, confused_by: e.target.value })}
                     placeholder="e.g. I couldn't tell if the odds were fair or the bookmaker's..."
@@ -245,16 +259,19 @@ export function FeedbackModal() {
                   />
                 </FieldWrapper>
 
-                <FieldWrapper label="3. Would you recommend this to a friend? (1 = never, 10 = definitely)">
-                  <div className="grid grid-cols-10 gap-1">
+                <fieldset className="space-y-1.5">
+                  <legend className="block text-ink-secondary text-caption font-medium">3. Would you recommend this to a friend? (1 = never, 10 = definitely)</legend>
+                  <div role="radiogroup" aria-label="Recommendation score" className="grid grid-cols-5 sm:grid-cols-10 gap-1">
                     {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => {
                       const selected = answers.recommend_score === n;
                       return (
                         <button
                           key={n}
                           type="button"
+                          role="radio"
+                          aria-checked={selected}
                           onClick={() => setAnswers({ ...answers, recommend_score: n })}
-                          className={`h-10 rounded-md text-body-sm font-semibold transition-all ${
+                          className={`min-h-11 rounded-md text-body-sm font-semibold transition-all ${
                             selected
                               ? "bg-gradient-brand text-white shadow-glow-brand"
                               : "bg-surface-base border border-outline-subtle text-ink-secondary hover:border-ng-green"
@@ -265,16 +282,17 @@ export function FeedbackModal() {
                       );
                     })}
                   </div>
-                </FieldWrapper>
+                </fieldset>
 
-                <FieldWrapper label="4. Which leagues should we add next? (pick any)">
+                <fieldset className="space-y-1.5">
+                  <legend className="block text-ink-secondary text-caption font-medium">4. Which leagues should we add next? (pick any)</legend>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                     {LEAGUE_OPTIONS.map((l) => {
                       const checked = answers.wanted_leagues.includes(l.key);
                       return (
                         <label
                           key={l.key}
-                          className={`flex items-center gap-2 px-3 py-2 rounded-lg border cursor-pointer text-body-sm transition-all ${
+                          className={`flex min-h-11 items-center gap-2 px-3 py-2 rounded-lg border cursor-pointer text-body-sm transition-all ${
                             checked
                               ? "bg-ng-green/10 border-ng-green/60 text-ink-primary"
                               : "bg-surface-base border-outline-subtle text-ink-secondary hover:border-outline-strong"
@@ -297,16 +315,18 @@ export function FeedbackModal() {
                     })}
                   </div>
                   <input
+                    aria-label="Other leagues"
                     type="text"
                     value={answers.wanted_leagues_other}
                     onChange={(e) => setAnswers({ ...answers, wanted_leagues_other: e.target.value })}
                     placeholder="Other leagues (comma-separated)…"
-                    className="w-full mt-2 bg-surface-base border border-outline-subtle rounded-lg px-3 py-2.5 text-body-sm text-ink-primary placeholder-ink-tertiary focus:border-ng-green transition-colors"
+                    className="w-full min-h-11 mt-2 bg-surface-base border border-outline-subtle rounded-lg px-3 py-2.5 text-body-sm text-ink-primary placeholder-ink-tertiary focus:border-ng-green transition-colors"
                   />
-                </FieldWrapper>
+                </fieldset>
 
-                <FieldWrapper label="5. What's missing that would push it from 7 → 10?">
+                <FieldWrapper label="5. What's missing that would push it from 7 → 10?" htmlFor="feedback-missing">
                   <textarea
+                    id="feedback-missing"
                     value={answers.missing_to_10}
                     onChange={(e) => setAnswers({ ...answers, missing_to_10: e.target.value })}
                     placeholder="e.g. Push notifications when picks drop, more African leagues..."
@@ -315,8 +335,9 @@ export function FeedbackModal() {
                   />
                 </FieldWrapper>
 
-                <FieldWrapper label="6. Any bugs or broken things? (optional)">
+                <FieldWrapper label="6. Any bugs or broken things? (optional)" htmlFor="feedback-bugs">
                   <textarea
+                    id="feedback-bugs"
                     value={answers.bugs}
                     onChange={(e) => setAnswers({ ...answers, bugs: e.target.value })}
                     placeholder="Describe what happened, or paste a screenshot link"
@@ -325,18 +346,19 @@ export function FeedbackModal() {
                   />
                 </FieldWrapper>
 
-                <FieldWrapper label="Your email (optional — so I can follow up if I need clarification)">
+                <FieldWrapper label="Your email (optional — so I can follow up if I need clarification)" htmlFor="feedback-email">
                   <input
+                    id="feedback-email"
                     type="email"
                     value={answers.email}
                     onChange={(e) => setAnswers({ ...answers, email: e.target.value })}
                     placeholder="you@example.com"
-                    className="w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-2.5 text-body-sm text-ink-primary placeholder-ink-tertiary focus:border-ng-green transition-colors"
+                    className="w-full min-h-11 bg-surface-base border border-outline-subtle rounded-lg px-3 py-2.5 text-body-sm text-ink-primary placeholder-ink-tertiary focus:border-ng-green transition-colors"
                   />
                 </FieldWrapper>
 
                 {error && (
-                  <div className="text-danger text-body-sm bg-danger/10 border border-danger/30 rounded-lg px-3 py-2">
+                  <div role="alert" className="text-danger text-body-sm bg-danger/10 border border-danger/30 rounded-lg px-3 py-2">
                     {error}
                   </div>
                 )}
@@ -346,7 +368,7 @@ export function FeedbackModal() {
                     type="button"
                     onClick={dismiss24h}
                     disabled={submitting}
-                    className="text-ink-tertiary hover:text-ink-secondary text-body-sm underline"
+                    className="min-h-11 text-ink-tertiary hover:text-ink-secondary text-body-sm underline"
                   >
                     Not now — remind me tomorrow
                   </button>
@@ -354,7 +376,7 @@ export function FeedbackModal() {
                     type="button"
                     onClick={submit}
                     disabled={submitting}
-                    className="bg-gradient-brand text-white font-semibold px-5 py-2.5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all disabled:opacity-60"
+                    className="min-h-11 bg-gradient-brand text-white font-semibold px-5 py-2.5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all disabled:opacity-60"
                   >
                     {submitting ? "Sending…" : "Send feedback"}
                   </button>
@@ -373,10 +395,10 @@ export function FeedbackModal() {
   );
 }
 
-function FieldWrapper({ label, children }: { label: string; children: React.ReactNode }) {
+function FieldWrapper({ label, htmlFor, children }: { label: string; htmlFor: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <label className="block text-ink-secondary text-caption font-medium">{label}</label>
+      <label htmlFor={htmlFor} className="block text-ink-secondary text-caption font-medium">{label}</label>
       {children}
     </div>
   );

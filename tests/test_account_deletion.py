@@ -1,11 +1,7 @@
-"""Account deletion.
+"""Account deletion preserves privacy, identity, and retry guarantees."""
+import json
+import urllib.request
 
-Google Play requires an in-app deletion path for any app with accounts, and
-the NDPR requires it regardless of platform. Two published promises have to
-hold at once: the privacy policy grants deletion, and it also states that paid
-subscriber records are kept seven years for tax. Hard-deleting a paying
-customer breaks the second; keeping their row breaks the first.
-"""
 import pytest
 
 from nigeria.db import get_conn
@@ -18,25 +14,49 @@ def _signed_in(client, m, sign_in, email, ip):
     return h
 
 
-def test_free_account_is_deleted_outright(api):
+def _enable_auth_deletion(monkeypatch, email: str):
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "service-test-key")
+    monkeypatch.setenv("SUPABASE_URL", "https://supabase.test")
+
+    class Response:
+        def __init__(self, payload: dict):
+            self._payload = json.dumps(payload).encode()
+
+        def read(self):
+            return self._payload
+
+    def urlopen(request, timeout=15):
+        if request.get_method() == "DELETE":
+            return Response({})
+        return Response({"users": [{"id": "user-1", "email": email}]})
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+
+
+def test_free_account_is_deleted_outright(api, monkeypatch):
     client, m, sign_in = api
-    h = _signed_in(client, m, sign_in, "gone@example.com", "197.210.20.1")
+    email = "gone@example.com"
+    h = _signed_in(client, m, sign_in, email, "197.210.20.1")
+    _enable_auth_deletion(monkeypatch, email)
     r = client.request("DELETE", "/account", headers=h)
-    assert r.status_code == 200 and r.json()["users"] == "deleted"
+    assert r.status_code == 200
+    assert r.json()["users"] == "deleted"
+    assert r.json()["auth_identity"] == "deleted"
     with get_conn() as c:
         assert c.execute("SELECT count(*) FROM users WHERE email=?",
                          ("gone@example.com",)).fetchone()[0] == 0
 
 
-def test_paying_account_is_anonymised_not_erased(api):
-    """The receipt survives for tax; the person does not."""
+def test_paying_account_is_anonymised_not_erased(api, monkeypatch):
+    """The accounting record survives; the person does not."""
     client, m, sign_in = api
     from nigeria.db import update_user_tier
     h = _signed_in(client, m, sign_in, "payer@example.com", "197.210.20.2")
+    _enable_auth_deletion(monkeypatch, "payer@example.com")
     update_user_tier(email="payer@example.com", tier="gold",
                      paystack_customer_code="CUS_9")
     r = client.request("DELETE", "/account", headers=h).json()
-    assert "7-year" in r["users"]
+    assert "accounting retention" in r["users"]
     with get_conn() as c:
         row = c.execute("SELECT email, name, active, paystack_customer_code "
                         "FROM users WHERE paystack_customer_code='CUS_9'").fetchone()
@@ -46,9 +66,10 @@ def test_paying_account_is_anonymised_not_erased(api):
     assert row["paystack_customer_code"] == "CUS_9"
 
 
-def test_nothing_left_behind_still_names_the_user(api):
+def test_nothing_left_behind_still_names_the_user(api, monkeypatch):
     client, m, sign_in = api
     h = _signed_in(client, m, sign_in, "trace@example.com", "197.210.20.3")
+    _enable_auth_deletion(monkeypatch, "trace@example.com")
     client.post("/predict", json={"league": "E0", "home": "Arsenal",
                                   "away": "Chelsea"}, headers=h)
     client.request("DELETE", "/account", headers=h)
@@ -60,11 +81,12 @@ def test_nothing_left_behind_still_names_the_user(api):
             assert n == 0, f"{table}.{col} still names the deleted user"
 
 
-def test_analytics_rows_survive_de_identified(api):
+def test_analytics_rows_survive_de_identified(api, monkeypatch):
     """Deleting them would rewrite the conversion funnel. They stay as rows,
     counted, with the identity removed."""
     client, m, sign_in = api
     h = _signed_in(client, m, sign_in, "funnel@example.com", "197.210.20.4")
+    _enable_auth_deletion(monkeypatch, "funnel@example.com")
     client.post("/predict", json={"league": "E0", "home": "Arsenal",
                                   "away": "Chelsea"}, headers=h)
     with get_conn() as c:
@@ -85,10 +107,46 @@ def test_deletion_requires_a_verified_token(api):
     assert client.request("DELETE", "/account").status_code == 401
 
 
-def test_response_states_whether_the_login_was_removed(api):
-    """Without SUPABASE_SERVICE_ROLE_KEY the app data goes but the auth
-    identity survives. Saying so beats reporting a deletion we did not do."""
+def test_response_confirms_the_login_was_removed(api, monkeypatch):
     client, m, sign_in = api
     h = _signed_in(client, m, sign_in, "auth@example.com", "197.210.20.5")
+    _enable_auth_deletion(monkeypatch, "auth@example.com")
     r = client.request("DELETE", "/account", headers=h).json()
-    assert "auth_identity" in r
+    assert r["auth_identity"] == "deleted"
+
+
+def test_missing_service_role_fails_before_mutating_data(api, monkeypatch):
+    client, m, sign_in = api
+    email = "safe@example.com"
+    h = _signed_in(client, m, sign_in, email, "197.210.20.6")
+    monkeypatch.delenv("SUPABASE_SERVICE_ROLE_KEY", raising=False)
+
+    response = client.request("DELETE", "/account", headers=h)
+
+    assert response.status_code == 503
+    with get_conn() as c:
+        assert c.execute(
+            "SELECT count(*) FROM users WHERE email=?", (email,)
+        ).fetchone()[0] == 1
+
+
+def test_provider_failure_is_retryable_after_app_data_is_removed(api, monkeypatch):
+    client, m, sign_in = api
+    email = "retry@example.com"
+    h = _signed_in(client, m, sign_in, email, "197.210.20.7")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "service-test-key")
+    monkeypatch.setenv("SUPABASE_URL", "https://supabase.test")
+    monkeypatch.setattr(
+        urllib.request,
+        "urlopen",
+        lambda request, timeout=15: (_ for _ in ()).throw(OSError("offline")),
+    )
+
+    first = client.request("DELETE", "/account", headers=h)
+    assert first.status_code == 502
+
+    _enable_auth_deletion(monkeypatch, email)
+    second = client.request("DELETE", "/account", headers=h)
+    assert second.status_code == 200
+    assert second.json()["users"] == "already removed"
+    assert second.json()["auth_identity"] == "deleted"

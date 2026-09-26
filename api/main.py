@@ -24,6 +24,7 @@ from __future__ import annotations
 import json
 import json as _json
 import hashlib
+import hmac
 import os
 import sys
 import time
@@ -38,7 +39,7 @@ import pandas as pd
 # Make repo root importable so `club.*` and `nigeria.*` work.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, Field
 
@@ -49,7 +50,7 @@ from club.multi_market_picks import rank_multi_market
 from nigeria.config import BRAND_NAME, TIERS, ANONYMOUS_PREDICTS_PER_DAY
 from nigeria.db import (
     ensure_schema, log_event, save_feedback, redeem_invite,
-    hit_rate, all_picks,
+    all_picks,
     get_user_by_email, upsert_waitlist_user, update_user_tier,
     count_events_today,
 )
@@ -64,7 +65,7 @@ from nigeria.cryptapi import (
     create_payment_address as crypto_create_address,
     qr_code_url as crypto_qr_url,
     new_nonce as crypto_new_nonce,
-    TIER_PRICES_USDT, CRYPTAPI_COIN,
+    TIER_PRICES_USDT,
 )
 from nigeria.db import (
     create_crypto_payment, get_crypto_payment, update_crypto_payment,
@@ -73,7 +74,6 @@ from nigeria.email import (
     send_welcome as email_welcome,
     send_payment_confirmed as email_payment_confirmed,
     send_renewal_reminder as email_renewal_reminder,
-    is_configured as email_configured,
 )
 from nigeria.h2h import team_form, head_to_head
 
@@ -401,7 +401,8 @@ def fixtures(request: Request, league: str, team: str | None = None,
         try:
             fx = fetch_uefa_qualifier_fixtures(code, days_ahead=days)
         except Exception as e:
-            raise HTTPException(502, detail=f"could not reach the fixture feed: {e}")
+            print(f"! [fixtures] upstream feed failed: {type(e).__name__}")
+            raise HTTPException(502, detail="could not reach the fixture feed")
         if team:
             fx = [f for f in fx if team in (f["home"], f["away"])]
         fx = sorted(fx, key=lambda f: f["date"])[:limit]
@@ -474,7 +475,8 @@ def fixtures(request: Request, league: str, team: str | None = None,
     try:
         df = pd.read_csv(path)
     except Exception as e:
-        raise HTTPException(500, detail=f"could not read fixtures: {e}")
+        print(f"! [fixtures] local feed read failed: {type(e).__name__}")
+        raise HTTPException(500, detail="could not read fixtures")
     if df.empty or "Date" not in df.columns:
         return {"league": code, "updated": updated, "count": 0, "fixtures": []}
 
@@ -637,12 +639,17 @@ def injuries(request: Request) -> dict:
             stale = dict(_INJURY_CACHE[1])
             stale["stale"] = True
             return stale
-        raise HTTPException(503, detail=f"injury feed unavailable: {e}")
+        print(f"injury feed unavailable: {type(e).__name__}", file=sys.stderr)
+        raise HTTPException(
+            503,
+            detail={"error": "injury_feed_unavailable",
+                    "message": "Player availability is temporarily unavailable."},
+        )
 
 
 @app.get("/teams")
 def teams(league: str = DEFAULT_LEAGUE) -> list[str]:
-    from club.cross_league import UEFA_COMPS, calibrated_team_elo, _load_league_registry
+    from club.cross_league import UEFA_COMPS
 
     if league in UEFA_COMPS:
         # Teams actually in THIS competition's current fixtures, not every
@@ -678,11 +685,11 @@ def tiers() -> dict:
 # Prediction
 # ---------------------------------------------------------------------------
 class PredictRequest(BaseModel):
-    league: str = Field(..., examples=["E0"])
-    home: str
-    away: str
+    league: str = Field(..., min_length=1, max_length=16, examples=["E0"])
+    home: str = Field(..., min_length=1, max_length=100)
+    away: str = Field(..., min_length=1, max_length=100)
     use_draw_boost: bool = False
-    email: str | None = None
+    email: EmailStr | None = None
 
 
 # Free tier gets 3 predicts/day + 1X2 only. Silver+ gets unlimited + full markets.
@@ -716,7 +723,15 @@ def _anon_key(request: Request) -> str:
     """
     fwd = request.headers.get("x-forwarded-for") or ""
     ip = fwd.split(",")[0].strip() or request.headers.get("x-real-ip") or "unknown"
-    salt = os.getenv("GUIDE_IP_SALT") or os.getenv("CRON_SECRET") or "bankerai"
+    salt = os.getenv("GUIDE_IP_SALT") or os.getenv("CRON_SECRET")
+    if not salt:
+        # A hard-coded production salt turns the digest into a reversible
+        # lookup table over the small IPv4 space. Local SQLite development can
+        # use a deterministic throwaway value; a deployed Postgres service
+        # must provide an environment-specific secret.
+        if os.getenv("DATABASE_URL"):
+            raise HTTPException(503, detail="anonymous allowance is temporarily unavailable")
+        salt = "bankerai-local-only"
     return "ip:" + hashlib.sha256(f"{salt}:{ip}".encode()).hexdigest()[:32]
 
 
@@ -1336,10 +1351,8 @@ def picks(
 #
 # Verified answers are cached briefly, keyed on the token, so a page issuing
 # several calls costs one round trip rather than one per call.
-SUPABASE_URL = os.environ.get(
-    "SUPABASE_URL", "https://eucceqoescbypggkrbce.supabase.co").rstrip("/")
-SUPABASE_ANON_KEY = os.environ.get(
-    "SUPABASE_ANON_KEY", "sb_publishable_qC8o5vrUoBjv6UjjSpYe6A_61Z_-zCA")
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
+SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY", "")
 
 _AUTH_CACHE: dict[str, tuple[float, str]] = {}
 _AUTH_TTL_SEC = 300
@@ -1347,6 +1360,8 @@ _AUTH_TTL_SEC = 300
 
 def verified_email(authorization: str | None) -> str | None:
     """Email proven by a Supabase access token, or None."""
+    if not SUPABASE_URL or not SUPABASE_ANON_KEY:
+        return None
     if not authorization:
         return None
     parts = authorization.split(None, 1)
@@ -1704,59 +1719,15 @@ def h2h_endpoint(home: str, away: str, league: str | None = None,
 def leaderboard() -> dict:
     """Per-league hit-rate leaderboard.
 
-    Sources picks from BOTH:
-      1. picks_history — real live picks we published and later graded.
-         Empty pre-launch, fills up as we publish + refresh.
-      2. Leak-free backtest — the same source the Track Record page uses.
-         Runs the current model against the last 60 days of real fixtures
-         (which are still in processed.parquet with real FTHG scores).
-         Gives us honest per-league numbers for in-season leagues NOW
-         (MLS, Brasileirão, Liga MX, Argentine Primera, Nordic, Serie A
-         and Bundesliga tails, etc.) even before we've begun publishing
-         live picks daily.
-
-    Merged so as picks_history grows, live picks take precedence and
-    backtest numbers get pushed down but never disappear.
+    Only settled picks from the immutable published ledger are eligible.
+    Backtests are useful model-development evidence, but mixing them into a
+    public ranking would make the denominator impossible for a reader to
+    reproduce from /track-record.
     """
     # Whole-table by nature — the leaderboard aggregates every settled pick —
     # but the filter belongs in SQL rather than discarding half the rows here.
     live_rows = all_picks(graded_only=True)
 
-    # Pull backtest results — same recipe as /picks?mode=backtest but
-    # widened to 60 days + up to 30 picks/league so under-served leagues
-    # accumulate a real sample.
-    from club.multi_market_picks import _pool_backtest, rank_multi_market
-    try:
-        backtest_pool = _pool_backtest(n_per_league=30, max_age_days=60)
-    except Exception:
-        backtest_pool = []
-
-    # Rank against the same market pipeline the picks page uses so the
-    # 'backtest hit rate' matches what a user sees on Recent Results.
-    backtest_rows: list[dict] = []
-    if backtest_pool:
-        try:
-            picks = rank_multi_market(n=300, mode="backtest")
-            for r in picks:
-                if r.get("correct") is None:
-                    continue
-                backtest_rows.append({
-                    "league": r.get("league"),
-                    "pick_prob": float(r.get("pick_prob") or 0),
-                    "correct": bool(r.get("correct")),
-                })
-        except Exception:
-            pass
-
-    # Live published picks only. The backtest used to fill the per-league
-    # distribution for leagues we hadn't published in yet, which meant the
-    # leaderboard reported 331 picks at 57% while the real settled record was
-    # 60 at 68% — and it listed leagues (Swiss, Romania, Ekstraklasa) that have
-    # no fixture feed and therefore cannot have a published pick at all.
-    #
-    # The backtest computation above is left in place: `backtest_rows` is no
-    # longer merged, but removing the block outright would also remove the
-    # only thing keeping the import path warm for /picks?mode=backtest.
     all_rows = list(live_rows)
 
     if not all_rows:
@@ -1800,13 +1771,18 @@ def leaderboard() -> dict:
     buckets_def = [(0.0, 0.5, "<50%"), (0.5, 0.6, "50–60%"),
                    (0.6, 0.7, "60–70%"), (0.7, 0.8, "70–80%"),
                    (0.8, 1.01, "≥80%")]
+    MIN_BUCKET_SAMPLE = 10
     per_bucket = []
     for lo, hi, label in buckets_def:
         sub = [r for r in all_rows if lo <= float(r.get("pick_prob") or 0) < hi]
         if not sub:
             continue
         n = len(sub); c = sum(1 for r in sub if r.get("correct"))
-        per_bucket.append({"label": label, "n": n, "correct": c, "rate": c / n})
+        per_bucket.append({
+            "label": label, "n": n, "correct": c, "rate": c / n,
+            "rated": n >= MIN_BUCKET_SAMPLE,
+            "min_sample": MIN_BUCKET_SAMPLE,
+        })
 
     return {
         "total": total,
@@ -1814,13 +1790,7 @@ def leaderboard() -> dict:
         "rate": correct / total,
         "per_league": per_league,
         "per_bucket": per_bucket,
-        # Callers can show a badge when the numbers include backtest
-        # results, so users know they're not looking only at graded
-        # publications yet.
-        "source": "live"  # backtest is no longer merged
-        if True else "live+backtest" if backtest_rows and live_rows
-                  else "live" if live_rows
-                  else "backtest",
+        "source": "live",
     }
 
 
@@ -1828,15 +1798,15 @@ def leaderboard() -> dict:
 # Signup + feedback + analytics
 # ---------------------------------------------------------------------------
 class SignupRequest(BaseModel):
-    name: str
+    name: str = Field(..., min_length=1, max_length=100)
     email: EmailStr
-    whatsapp: str
-    state: str = ""
-    favourite_team: str = ""
-    tier_interest: str = ""
-    referral_source: str = ""
-    referred_by: str | None = None
-    invite_code: str | None = None
+    whatsapp: str = Field(..., min_length=5, max_length=32)
+    state: str = Field("", max_length=80)
+    favourite_team: str = Field("", max_length=100)
+    tier_interest: str = Field("", max_length=64)
+    referral_source: str = Field("", max_length=64)
+    referred_by: str | None = Field(default=None, max_length=64)
+    invite_code: str | None = Field(default=None, max_length=64)
 
 
 # ---------------------------------------------------------------------------
@@ -1846,7 +1816,7 @@ class SignupRequest(BaseModel):
 # ---------------------------------------------------------------------------
 class QuotaRequest(BaseModel):
     email: EmailStr
-    event_type: str = Field(..., description="e.g. 'coach_call', 'audit_call', 'transcribe_call'")
+    event_type: Literal["coach_call", "audit_call", "transcribe_call"]
     increment: bool = Field(True, description="If true, log the event AFTER the quota check passes")
 
 
@@ -1867,7 +1837,7 @@ class GuideQuotaRequest(BaseModel):
     visitors are the whole point of the Guide, so there is no tier to gate on;
     a flat daily allowance per key is what keeps the token bill bounded.
     """
-    key: str
+    key: str = Field(..., min_length=32, max_length=32, pattern=r"^[0-9a-f]{32}$")
     increment: bool = True
 
 
@@ -1894,26 +1864,42 @@ def quota_guide(request: Request, req: GuideQuotaRequest) -> dict:
 
 
 @app.post("/quota/check")
-def quota_check(req: QuotaRequest) -> dict:
+@limiter.limit("60/minute")
+def quota_check(
+    request: Request,
+    req: QuotaRequest,
+    authorization: str | None = Header(default=None),
+) -> dict:
     """Called by the Next.js LLM endpoints before invoking Claude. Returns
     { ok, used, limit, tier }. If ok=false, the caller returns HTTP 402 to
     the browser instead of calling the AI Gateway (saves tokens on abuse)."""
+    claimed = req.email.strip().lower()
+    who, verified = caller_identity(authorization, claimed)
+    if not verified or not who:
+        raise HTTPException(
+            status_code=401,
+            detail={"error": "login_required", "message": "Sign in to check an AI allowance."},
+        )
+    if who != claimed:
+        raise HTTPException(status_code=403, detail="quota email does not match the signed-in account")
+
     tier = "waitlist"
-    u = get_user_by_email(req.email.strip().lower())
+    u = get_user_by_email(who)
     if u and u.get("tier"):
         tier = u["tier"]
     tier_limits = LLM_QUOTAS.get(req.event_type, {})
     limit = tier_limits.get(tier, 0)
-    used = count_events_today(email=req.email, event_type=req.event_type)
+    used = count_events_today(email=who, event_type=req.event_type)
     ok = used < limit
     if ok and req.increment:
-        log_event(email=req.email, event_type=req.event_type,
+        log_event(email=who, event_type=req.event_type,
                   event_data=f'{{"tier":"{tier}","used_before":{used}}}')
     return {"ok": ok, "used": used, "limit": limit, "tier": tier}
 
 
 @app.post("/signup")
-def signup(req: SignupRequest) -> dict:
+@limiter.limit("10/hour")
+def signup(request: Request, req: SignupRequest) -> dict:
     tier = "waitlist"
     if req.invite_code:
         invite = redeem_invite(req.invite_code)
@@ -1934,33 +1920,47 @@ def signup(req: SignupRequest) -> dict:
         try:
             email_welcome(to_email=str(req.email), name=req.name or "", referral_code=code)
         except Exception as e:
-            print(f"[signup] welcome email failed: {e}")   # never break signup
+            print(f"[signup] welcome email failed: {type(e).__name__}")   # never break signup
     return {"referral_code": code, "is_new": is_new, "tier": tier}
 
 
 class FeedbackRequest(BaseModel):
-    email: str | None = None
-    page: str
-    rating: int | None = None
-    comment: str = ""
+    email: EmailStr | None = None
+    page: str = Field(..., min_length=1, max_length=200)
+    rating: int | None = Field(default=None, ge=1, le=10)
+    comment: str = Field("", max_length=8_000)
 
 
 @app.post("/feedback")
-def feedback(req: FeedbackRequest) -> dict:
+@limiter.limit("10/hour")
+def feedback(request: Request, req: FeedbackRequest) -> dict:
     save_feedback(email=req.email or "", page=req.page,
                   rating=req.rating, comment=req.comment)
     return {"ok": True}
 
 
 class EventRequest(BaseModel):
-    email: str | None = None
-    event_type: str
-    event_data: str = ""
+    email: EmailStr | None = None
+    # Browser-originated analytics are intentionally separate from internal
+    # billing/quota events. A caller cannot invent names such as
+    # "payment_confirmed" and corrupt operational metrics.
+    event_type: Literal["page_view", "cta_click"]
+    event_data: str = Field("", max_length=2_000)
 
 
 @app.post("/event")
-def event(req: EventRequest) -> dict:
-    log_event(email=req.email or "", event_type=req.event_type,
+@limiter.limit("60/minute")
+def event(
+    request: Request,
+    req: EventRequest,
+    authorization: str | None = Header(default=None),
+) -> dict:
+    who, verified = caller_identity(authorization, str(req.email) if req.email else None)
+    if req.email and not verified:
+        raise HTTPException(401, detail={"error": "login_required"})
+    if req.email and who != str(req.email).strip().lower():
+        raise HTTPException(403, detail="event email does not match the signed-in account")
+    log_event(email=who if verified and who else "", event_type=f"client_{req.event_type}",
               event_data=req.event_data)
     return {"ok": True}
 
@@ -1969,10 +1969,12 @@ def event(req: EventRequest) -> dict:
 # Admin — weekly picks refresh, triggered by Vercel Cron
 # ---------------------------------------------------------------------------
 @app.post("/admin/refresh")
+@limiter.limit("5/minute")
 def admin_refresh(
+    request: Request,
     x_admin_token: str = Header(default=""),
     only: Literal["upcoming", "backfill", "both"] = "both",
-    n: int = 20,
+    n: int = Query(20, ge=1, le=200),
 ) -> dict:
     """Regenerate upcoming picks + backfill actual scores.
 
@@ -1983,7 +1985,7 @@ def admin_refresh(
     expected = os.getenv("ADMIN_TOKEN", "").strip()
     if not expected:
         raise HTTPException(500, detail="ADMIN_TOKEN not configured on server")
-    if x_admin_token != expected:
+    if not hmac.compare_digest(x_admin_token, expected):
         raise HTTPException(401, detail="invalid admin token")
 
     from nigeria.refresh import (refresh_upcoming_picks, backfill_results,
@@ -2069,6 +2071,10 @@ def me(email: str, authorization: str | None = Header(default=None)) -> dict:
         "tier":              tier,
         "tier_label":        TIER_LABEL.get(tier, "Waitlist"),
         "tier_expires_at":   u.get("tier_expires_at") if u else None,
+        # Owner-only account metadata. The client uses this to avoid offering
+        # "cancel renewal" to one-off/crypto customers who have no recurring
+        # Paystack subscription to cancel.
+        "auto_renews":       bool(u and u.get("paystack_subscription_code")),
         "referral_code":     u.get("referral_code") if u else None,
         "predicts_today":    used_today,
         "predicts_daily_limit": None if is_paid else FREE_PREDICT_DAILY_LIMIT,
@@ -2094,26 +2100,38 @@ def announcements(limit: int = 30) -> dict:
     """
     global _UPDATES_CACHE
     now = time.time()
+    bounded_limit = max(1, min(limit, 50))
     if _UPDATES_CACHE and now - _UPDATES_CACHE[0] < _UPDATES_TTL_SEC:
-        rows = _UPDATES_CACHE[1]
+        all_rows = _UPDATES_CACHE[1]
     else:
         from nigeria.db import list_announcements
-        rows = list_announcements(limit=max(1, min(limit, 50)))
-        _UPDATES_CACHE = (now, rows)
+        # Cache the complete public window, then slice per request. Caching the
+        # caller's limit meant the nav's `limit=1` request could shrink the
+        # updates page to one item for every reader for five minutes.
+        all_rows = list_announcements(limit=50)
+        _UPDATES_CACHE = (now, all_rows)
+    rows = all_rows[:bounded_limit]
     return {"count": len(rows), "updates": rows}
 
 
 class AnnouncementRequest(BaseModel):
-    slug: str = Field(..., min_length=3, max_length=80)
+    slug: str = Field(
+        ...,
+        min_length=3,
+        max_length=80,
+        pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$",
+    )
     title: str = Field(..., min_length=3, max_length=140)
     summary: str = Field(..., min_length=3, max_length=300)
     body: str = Field(..., min_length=3, max_length=8000)
     category: Literal["update", "feature", "fix", "coverage"] = "update"
-    published_at: str | None = None
+    published_at: datetime | None = None
 
 
 @app.post("/admin/announcements")
+@limiter.limit("10/minute")
 def admin_publish_announcement(
+    request: Request,
     req: AnnouncementRequest,
     x_admin_token: str = Header(default=""),
 ) -> dict:
@@ -2126,14 +2144,21 @@ def admin_publish_announcement(
     expected = os.getenv("ADMIN_TOKEN", "").strip()
     if not expected:
         raise HTTPException(500, detail="ADMIN_TOKEN not configured")
-    if x_admin_token != expected:
+    if not hmac.compare_digest(x_admin_token, expected):
         raise HTTPException(401, detail="invalid admin token")
+
+    if req.published_at and req.published_at.utcoffset() is None:
+        raise HTTPException(422, detail="published_at must include a timezone")
+    published_at = (
+        req.published_at.astimezone(timezone.utc).isoformat()
+        if req.published_at else None
+    )
 
     from nigeria.db import upsert_announcement
     upsert_announcement(
         slug=req.slug.strip(), title=req.title.strip(),
         summary=req.summary.strip(), body=req.body.strip(),
-        category=req.category, published_at=req.published_at,
+        category=req.category, published_at=published_at,
     )
     global _UPDATES_CACHE
     _UPDATES_CACHE = None
@@ -2176,7 +2201,9 @@ def pricing() -> dict:
 
 
 @app.get("/pricing/quote")
+@limiter.limit("60/minute")
 def pricing_quote(
+    request: Request,
     tier: Literal["silver", "gold", "diamond"],
     email: str,
     authorization: str | None = Header(default=None),
@@ -2269,8 +2296,11 @@ def _require_payment_owner(authorization: str | None, claimed_email: str) -> str
 class SubscribeRequest(BaseModel):
     email: EmailStr
     tier: Literal["silver", "gold", "diamond"]
-    callback_url: str = Field(..., description="Full URL to send Paystack's post-payment redirect")
-    referred_by: str | None = None
+    callback_url: str = Field(
+        ..., min_length=10, max_length=500, pattern=r"^https?://",
+        description="Full URL to send Paystack's post-payment redirect",
+    )
+    referred_by: str | None = Field(default=None, max_length=64)
     # True  → Paystack subscription, auto-renews monthly, CARD ONLY.
     # False → one-off charge for the same amount; card, bank transfer and USSD
     #         are all offered. Defaults to the recurring behaviour so any
@@ -2279,7 +2309,9 @@ class SubscribeRequest(BaseModel):
 
 
 @app.post("/subscribe/checkout")
+@limiter.limit("10/minute")
 def subscribe_checkout(
+    request: Request,
     req: SubscribeRequest,
     authorization: str | None = Header(default=None),
 ) -> dict:
@@ -2316,7 +2348,8 @@ def subscribe_checkout(
         # alternative to this 503 is billing the founding rate for ever.
         raise HTTPException(503, detail=str(e))
     except Exception as e:
-        raise HTTPException(502, detail=f"Paystack init failed: {e}")
+        print(f"! [paystack] checkout initialization failed: {type(e).__name__}")
+        raise HTTPException(502, detail="Payment checkout could not be started. Please try again.")
 
     log_event(
         email=str(req.email),
@@ -2333,7 +2366,9 @@ def subscribe_checkout(
 
 
 @app.get("/subscribe/verify")
+@limiter.limit("30/minute")
 def subscribe_verify(
+    request: Request,
     reference: str,
     email: str,
     authorization: str | None = Header(default=None),
@@ -2347,7 +2382,8 @@ def subscribe_verify(
     try:
         data = verify_transaction(reference)
     except Exception as e:
-        raise HTTPException(502, detail=f"Paystack verify failed: {e}")
+        print(f"! [paystack] verification failed: {type(e).__name__}")
+        raise HTTPException(502, detail="Payment verification is temporarily unavailable.")
 
     status = data.get("status", "").lower()
     if status != "success":
@@ -2437,7 +2473,12 @@ async def subscribe_webhook(request: Request) -> dict:
     from datetime import datetime, timedelta, timezone
     import json
 
+    declared = int(request.headers.get("content-length") or 0)
+    if declared > 1_000_000:
+        raise HTTPException(413, detail="webhook body too large")
     body = await request.body()
+    if len(body) > 1_000_000:
+        raise HTTPException(413, detail="webhook body too large")
     signature = request.headers.get("x-paystack-signature", "")
     if not verify_webhook_signature(body, signature):
         raise HTTPException(401, detail="invalid webhook signature")
@@ -2605,18 +2646,27 @@ async def subscribe_webhook(request: Request) -> dict:
 # ---------------------------------------------------------------------------
 class OnSigninRequest(BaseModel):
     email: EmailStr
-    name: str | None = None
+    name: str | None = Field(default=None, max_length=100)
 
 
 @app.post("/auth/on_signin")
 @limiter.limit("30/minute")
-def auth_on_signin(request: Request, req: OnSigninRequest) -> dict:
+def auth_on_signin(
+    request: Request,
+    req: OnSigninRequest,
+    authorization: str | None = Header(default=None),
+) -> dict:
     """Idempotent — safe to call on every login. Only fires the welcome
     email when we're creating the user record for the first time (i.e.,
     they signed in via magic link without ever filling the waitlist form).
     Returns { is_new, referral_code } so the client can show a first-login
     onboarding hint if useful."""
     email = str(req.email).strip().lower()
+    owner, verified = caller_identity(authorization, email)
+    if not verified or not owner:
+        raise HTTPException(401, detail={"error": "login_required"})
+    if owner != email:
+        raise HTTPException(403, detail="signin email does not match the signed-in account")
     existing = get_user_by_email(email)
     if existing:
         return {"is_new": False, "referral_code": existing.get("referral_code")}
@@ -2627,7 +2677,7 @@ def auth_on_signin(request: Request, req: OnSigninRequest) -> dict:
     try:
         email_welcome(to_email=email, name=req.name or "", referral_code=code)
     except Exception as e:
-        print(f"[on_signin] welcome email failed: {e}")
+        print(f"[on_signin] welcome email failed: {type(e).__name__}")
     return {"is_new": True, "referral_code": code}
 
 
@@ -2693,7 +2743,8 @@ def crypto_checkout(
     try:
         addr = crypto_create_address(payment_id=payment_id, nonce=nonce, coin=coin)
     except Exception as e:
-        raise HTTPException(502, detail=f"CryptAPI create failed: {e}")
+        print(f"! [cryptapi] address creation failed: {type(e).__name__}")
+        raise HTTPException(502, detail="Crypto checkout could not be started. Please try again.")
 
     create_crypto_payment(
         payment_id=payment_id, email=str(req.email), tier=req.tier,
@@ -2722,6 +2773,7 @@ def crypto_checkout(
 
 
 @app.get("/subscribe/crypto/callback")
+@limiter.limit("120/minute")
 def crypto_callback(payment_id: str, nonce: str, request: Request) -> dict:
     """Webhook fired by CryptAPI when a payment arrives (pending 0-conf, then
     settled at 1-conf). We verify the nonce we stored at checkout time, credit
@@ -2732,7 +2784,7 @@ def crypto_callback(payment_id: str, nonce: str, request: Request) -> dict:
     p = get_crypto_payment(payment_id)
     if not p:
         raise HTTPException(404, detail="unknown payment_id")
-    if p["nonce"] != nonce:
+    if not hmac.compare_digest(str(p["nonce"]), nonce):
         raise HTTPException(401, detail="nonce mismatch")
 
     # CryptAPI puts transaction details as query params on the callback URL.
@@ -2784,19 +2836,25 @@ def crypto_callback(payment_id: str, nonce: str, request: Request) -> dict:
 
 
 @app.get("/subscribe/crypto/status/{payment_id}")
-def crypto_status(payment_id: str) -> dict:
+@limiter.limit("60/minute")
+def crypto_status(
+    request: Request,
+    payment_id: str,
+    authorization: str | None = Header(default=None),
+) -> dict:
     """Polled by the client on the payment page. Returns current status
     (pending / paid) + confirmations so the UI can show progress."""
     p = get_crypto_payment(payment_id)
     if not p:
         raise HTTPException(404, detail="unknown payment_id")
+    _require_payment_owner(authorization, str(p["email"]))
     # The network is returned because the payment page has to TELL the
     # customer which one to send on, and it was hardcoding "TRON (TRC-20)"
     # while displaying an 0x address. The chain is a property of this
     # payment, not of the deployment: it is whatever was chosen at checkout
     # and stored on the row, so an address issued before a chain change
     # still shows the network it was actually created for.
-    from nigeria.cryptapi import coin_label
+    from nigeria.cryptapi import coin_label, qr_code_url, transaction_explorer_url
     coin = p.get("coin") or ""
     return {
         "payment_id":      p["id"],
@@ -2809,11 +2867,16 @@ def crypto_status(payment_id: str) -> dict:
         "confirmations":   p["confirmations"] or 0,
         "coin":            coin,
         "coin_label":      coin_label(coin) if coin else "",
+        "qr_code_url":     qr_code_url(
+            p["deposit_address"], float(p["expected_amount"]), coin=coin,
+        ) if coin else None,
+        "explorer_url":    transaction_explorer_url(coin, p["txid"]),
     }
 
 
 @app.get("/subscribe/crypto/limits")
-def crypto_limits() -> dict:
+@limiter.limit("60/minute")
+def crypto_limits(request: Request) -> dict:
     """Which tiers can actually be paid in USDT, on which networks.
 
     Exists so the subscribe page can hide a button that cannot work, instead
@@ -2865,11 +2928,17 @@ class CancelSubRequest(BaseModel):
 
 
 @app.post("/subscribe/cancel")
-def subscribe_cancel(req: CancelSubRequest) -> dict:
+@limiter.limit("10/minute")
+def subscribe_cancel(
+    request: Request,
+    req: CancelSubRequest,
+    authorization: str | None = Header(default=None),
+) -> dict:
     """Cancel the user's active Paystack subscription. They keep access
     until `tier_expires_at` — no partial refunds since they've already paid
     for the current period."""
-    u = get_user_by_email(req.email.strip().lower())
+    owner = _require_payment_owner(authorization, str(req.email))
+    u = get_user_by_email(owner)
     if not u:
         raise HTTPException(404, detail="user not found")
     sub_code = u.get("paystack_subscription_code")
@@ -2883,10 +2952,23 @@ def subscribe_cancel(req: CancelSubRequest) -> dict:
         if not email_token:
             raise HTTPException(502, detail="paystack did not return email_token")
         disable_subscription(sub_code, email_token)
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(502, detail=f"paystack cancel failed: {e}")
+        # Provider exceptions can contain request details. Keep those on the
+        # server and return a stable, non-sensitive message to the customer.
+        print(f"[subscribe_cancel] Paystack cancellation failed: {type(e).__name__}")
+        raise HTTPException(502, detail="Paystack could not cancel the renewal right now. Please try again.")
 
-    log_event(email=req.email, event_type="subscription_cancelled",
+    # The provider accepted the cancellation. Clear the local recurring marker
+    # while preserving the paid tier and expiry; otherwise /me would keep
+    # presenting this account as auto-renewing after a successful cancellation.
+    update_user_tier(
+        email=owner,
+        tier=str(u.get("tier") or "free"),
+        clear_subscription_code=True,
+    )
+    log_event(email=owner, event_type="subscription_cancelled",
               event_data=f"sub_code={sub_code}")
     return {"ok": True, "message": "Cancellation submitted. You keep access until your renewal date."}
 
@@ -2895,7 +2977,11 @@ def subscribe_cancel(req: CancelSubRequest) -> dict:
 # Admin: sweep expired subscriptions (called from Vercel Cron)
 # ---------------------------------------------------------------------------
 @app.post("/admin/sweep_expired_subs")
-def admin_sweep_expired_subs(x_admin_token: str = Header(default="")) -> dict:
+@limiter.limit("5/minute")
+def admin_sweep_expired_subs(
+    request: Request,
+    x_admin_token: str = Header(default=""),
+) -> dict:
     """Downgrade any user whose `tier_expires_at` has passed. Idempotent —
     safe to run hourly. Wired into the same Vercel Cron token as /admin/refresh."""
     from datetime import datetime, timezone
@@ -2904,7 +2990,7 @@ def admin_sweep_expired_subs(x_admin_token: str = Header(default="")) -> dict:
     expected = os.getenv("ADMIN_TOKEN", "").strip()
     if not expected:
         raise HTTPException(500, detail="ADMIN_TOKEN not configured")
-    if x_admin_token != expected:
+    if not hmac.compare_digest(x_admin_token, expected):
         raise HTTPException(401, detail="invalid admin token")
 
     now_iso = datetime.now(timezone.utc).isoformat()
@@ -2935,7 +3021,8 @@ def admin_sweep_expired_subs(x_admin_token: str = Header(default="")) -> dict:
 
 
 @app.get("/admin/stats")
-def admin_stats(x_admin_token: str = Header(default="")) -> dict:
+@limiter.limit("30/minute")
+def admin_stats(request: Request, x_admin_token: str = Header(default="")) -> dict:
     """Who is actually on the list, by tier.
 
     The waitlist form mirrors each signup to Formspree, but that's a backup
@@ -2946,7 +3033,7 @@ def admin_stats(x_admin_token: str = Header(default="")) -> dict:
     expected = os.getenv("ADMIN_TOKEN", "").strip()
     if not expected:
         raise HTTPException(500, detail="ADMIN_TOKEN not configured")
-    if x_admin_token != expected:
+    if not hmac.compare_digest(x_admin_token, expected):
         raise HTTPException(401, detail="invalid admin token")
 
     from datetime import datetime, timezone
@@ -2983,7 +3070,7 @@ def admin_stats(x_admin_token: str = Header(default="")) -> dict:
 
 
 class EnsureUserRequest(BaseModel):
-    referred_by: str | None = None
+    referred_by: str | None = Field(default=None, max_length=64)
 
 
 @app.delete("/account")
@@ -2997,45 +3084,90 @@ def delete_account(request: Request,
     verified token only — never a supplied email — so this cannot be used to
     delete somebody else.
 
-    The Supabase auth identity is removed too where the service-role key is
-    configured. Without it the app data is gone but the login survives, so the
-    response says which of the two happened rather than reporting a clean
-    deletion it did not perform.
+    Complete deletion requires the Supabase service-role key. If that
+    configuration is missing, fail before mutating app data: a half-deleted
+    account that can still sign in is worse than a clear, retryable error.
+
+    App data is removed before the auth identity. If the provider call then
+    fails, the still-valid login can retry; a retry continues to the auth step
+    even when the app row is already gone.
     """
     email = verified_email(authorization)
     if not email:
         raise HTTPException(401, detail={"error": "login_required"})
 
-    from nigeria.db import delete_user_account
-    result = delete_user_account(email)
-    if not result.get("deleted"):
-        raise HTTPException(404, detail=result.get("reason", "no such account"))
-
-    result["auth_identity"] = "retained — SUPABASE_SERVICE_ROLE_KEY not configured"
     service_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
     supabase_url = os.getenv("SUPABASE_URL") or os.getenv("NEXT_PUBLIC_SUPABASE_URL")
-    if service_key and supabase_url:
-        try:
-            import urllib.request
-            # Look the user up by email, then delete by id.
-            q = urllib.request.Request(
-                f"{supabase_url.rstrip('/')}/auth/v1/admin/users?filter={email}",
-                headers={"apikey": service_key, "Authorization": f"Bearer {service_key}"})
-            users = (json.loads(urllib.request.urlopen(q, timeout=15).read()) or {}).get("users", [])
-            uid = next((u["id"] for u in users if u.get("email", "").lower() == email.lower()), None)
-            if uid:
-                d = urllib.request.Request(
-                    f"{supabase_url.rstrip('/')}/auth/v1/admin/users/{uid}",
-                    method="DELETE",
-                    headers={"apikey": service_key, "Authorization": f"Bearer {service_key}"})
-                urllib.request.urlopen(d, timeout=15)
-                result["auth_identity"] = "deleted"
-        except Exception as e:                      # never fail the whole deletion
-            result["auth_identity"] = f"retained — {type(e).__name__}"
+    if not service_key or not supabase_url:
+        raise HTTPException(
+            503,
+            detail={"error": "account_deletion_unavailable",
+                    "message": "Account deletion is temporarily unavailable. Please try again later."},
+        )
 
-    log_event(email=result["tombstone"], event_type="account_deleted",
-              event_data=json.dumps({"auth_identity": result["auth_identity"]}))
-    return result
+    # Prevent a bad environment value from turning the service-role request
+    # into a file/custom-scheme read. HTTPS is mandatory outside local
+    # Supabase development.
+    import urllib.parse
+    parsed_supabase = urllib.parse.urlparse(supabase_url)
+    local_host = parsed_supabase.hostname in {"localhost", "127.0.0.1"}
+    if parsed_supabase.scheme != "https" and not (
+        parsed_supabase.scheme == "http" and local_host
+    ):
+        raise HTTPException(
+            503,
+            detail={"error": "account_deletion_unavailable",
+                    "message": "Account deletion is temporarily unavailable. Please try again later."},
+        )
+
+    from nigeria.db import delete_user_account
+    result = delete_user_account(email)
+
+    try:
+        import urllib.request
+
+        query = urllib.parse.urlencode({"filter": email, "per_page": 1000})
+        lookup = urllib.request.Request(
+            f"{supabase_url.rstrip('/')}/auth/v1/admin/users?{query}",
+            headers={"apikey": service_key, "Authorization": f"Bearer {service_key}"},
+        )
+        payload = json.loads(urllib.request.urlopen(lookup, timeout=15).read()) or {}
+        users = payload.get("users", [])
+        uid = next(
+            (u.get("id") for u in users
+             if (u.get("email") or "").strip().lower() == email.lower()),
+            None,
+        )
+        if not uid:
+            raise RuntimeError("verified auth identity was not found")
+
+        delete_request = urllib.request.Request(
+            f"{supabase_url.rstrip('/')}/auth/v1/admin/users/{uid}",
+            method="DELETE",
+            headers={"apikey": service_key, "Authorization": f"Bearer {service_key}"},
+        )
+        urllib.request.urlopen(delete_request, timeout=15)
+    except Exception as exc:
+        # Do not expose provider details or credentials. The verified session
+        # remains usable, so a caller whose app row was already erased can retry.
+        print(f"account auth deletion failed: {type(exc).__name__}", file=sys.stderr)
+        raise HTTPException(
+            502,
+            detail={"error": "account_deletion_incomplete",
+                    "message": "Account deletion could not be completed. Please try again."},
+        ) from exc
+
+    tombstone = result.get("tombstone") or (
+        "deleted:" + hashlib.sha256(email.lower().encode()).hexdigest()[:16]
+    )
+    log_event(email=tombstone, event_type="account_deleted",
+              event_data=json.dumps({"auth_identity": "deleted"}))
+    return {
+        **result,
+        "deleted": True,
+        "users": result.get("users", "already removed"),
+        "auth_identity": "deleted",
+    }
 
 
 @app.post("/auth/ensure_user")
@@ -3083,7 +3215,9 @@ def auth_ensure_user(request: Request, req: EnsureUserRequest,
 
 
 @app.post("/admin/test_email")
+@limiter.limit("5/hour")
 def admin_test_email(
+    request: Request,
     to: str,
     kind: Literal["payment", "welcome"] = "payment",
     x_admin_token: str = Header(default=""),
@@ -3102,7 +3236,7 @@ def admin_test_email(
     expected = os.getenv("ADMIN_TOKEN", "").strip()
     if not expected:
         raise HTTPException(500, detail="ADMIN_TOKEN not configured")
-    if x_admin_token != expected:
+    if not hmac.compare_digest(x_admin_token, expected):
         raise HTTPException(401, detail="invalid admin token")
 
     from nigeria.email import (is_configured as email_configured,
@@ -3128,7 +3262,8 @@ def admin_test_email(
                 amount_display="₦1,500", expires_at="",
             )
     except Exception as e:
-        raise HTTPException(502, detail=f"send failed: {e}")
+        print(f"! [email] admin test send failed: {type(e).__name__}")
+        raise HTTPException(502, detail="email send failed")
 
     return {
         "ok": bool(ok), "sent_to": addr, "kind": kind,
@@ -3137,7 +3272,9 @@ def admin_test_email(
 
 
 @app.post("/admin/set_tier")
+@limiter.limit("10/minute")
 def admin_set_tier(
+    request: Request,
     email: str,
     tier: Literal["waitlist", "free", "silver", "gold", "diamond"],
     days: int | None = None,
@@ -3163,7 +3300,7 @@ def admin_set_tier(
     expected = os.getenv("ADMIN_TOKEN", "").strip()
     if not expected:
         raise HTTPException(500, detail="ADMIN_TOKEN not configured")
-    if x_admin_token != expected:
+    if not hmac.compare_digest(x_admin_token, expected):
         raise HTTPException(401, detail="invalid admin token")
 
     addr = (email or "").strip().lower()
@@ -3191,7 +3328,9 @@ def admin_set_tier(
 
 
 @app.post("/admin/grant_trial")
+@limiter.limit("5/minute")
 def admin_grant_trial(
+    request: Request,
     x_admin_token: str = Header(default=""),
     tier: Literal["silver", "gold", "diamond"] = "silver",
     days: int = 30,
@@ -3217,7 +3356,7 @@ def admin_grant_trial(
     expected = os.getenv("ADMIN_TOKEN", "").strip()
     if not expected:
         raise HTTPException(500, detail="ADMIN_TOKEN not configured")
-    if x_admin_token != expected:
+    if not hmac.compare_digest(x_admin_token, expected):
         raise HTTPException(401, detail="invalid admin token")
     if days < 1 or days > 365:
         raise HTTPException(400, detail="days must be 1..365")
@@ -3279,7 +3418,11 @@ def admin_grant_trial(
 
 
 @app.post("/admin/send_renewal_reminders")
-def admin_send_renewal_reminders(x_admin_token: str = Header(default="")) -> dict:
+@limiter.limit("5/minute")
+def admin_send_renewal_reminders(
+    request: Request,
+    x_admin_token: str = Header(default=""),
+) -> dict:
     """Email USDT-tier users whose expiry is 6-8 days away so they can top up
     before they lose access. Paystack users auto-renew, so we skip them.
 
@@ -3293,7 +3436,7 @@ def admin_send_renewal_reminders(x_admin_token: str = Header(default="")) -> dic
     expected = os.getenv("ADMIN_TOKEN", "").strip()
     if not expected:
         raise HTTPException(500, detail="ADMIN_TOKEN not configured")
-    if x_admin_token != expected:
+    if not hmac.compare_digest(x_admin_token, expected):
         raise HTTPException(401, detail="invalid admin token")
 
     now = datetime.now(timezone.utc)
@@ -3345,7 +3488,8 @@ def admin_send_renewal_reminders(x_admin_token: str = Header(default="")) -> dic
 # Maintenance dashboard — developer only
 # ---------------------------------------------------------------------------
 @app.get("/admin/pick-health")
-def admin_pick_health(x_admin_token: str = Header(default="")) -> dict:
+@limiter.limit("10/minute")
+def admin_pick_health(request: Request, x_admin_token: str = Header(default="")) -> dict:
     """Grading and feed health, for the hidden maintenance page.
 
     Exists because "recent picks are missing" was indistinguishable from
@@ -3359,7 +3503,7 @@ def admin_pick_health(x_admin_token: str = Header(default="")) -> dict:
     expected = os.getenv("ADMIN_TOKEN", "").strip()
     if not expected:
         raise HTTPException(500, detail="ADMIN_TOKEN not configured")
-    if x_admin_token != expected:
+    if not hmac.compare_digest(x_admin_token, expected):
         raise HTTPException(401, detail="invalid admin token")
 
     from datetime import datetime, timezone
@@ -3570,7 +3714,8 @@ def top5_daily(request: Request) -> dict:
     try:
         report = _json.loads(path.read_text())
     except Exception as e:
-        raise HTTPException(500, detail=f"could not read report: {e}")
+        print(f"! [top5] report read failed: {type(e).__name__}")
+        raise HTTPException(500, detail="could not read report")
     # This file is committed, and Railway resets the container filesystem on
     # every deploy — so a deploy silently reverts the report to whatever was in
     # git, undoing the nightly rebuild. Eight deploys in a day left the panel

@@ -57,22 +57,23 @@ TIERS = {
         "ngn": 0,
         "picks_per_day": 3,
         "predicts_per_day": 5,   # None = unlimited
-        "channels": ["WhatsApp public channel"],
+        "channels": ["Web dashboard"],
         "features": [
             "3 top picks daily",
             "Basic dashboard access",
-            "Community WhatsApp channel",
+            "Full public track record",
         ],
     },
     "Silver": {
         "ngn": 1_500,
         "picks_per_day": 10,
         "predicts_per_day": None,   # None = unlimited
-        "channels": ["WhatsApp VIP"],
+        "channels": ["Web dashboard"],
         "features": [
             "10 confidence-ranked picks daily",
-            "All markets (BTTS, O/U, correct score)",
-            "WhatsApp VIP group",
+            "All prediction markets (BTTS, O/U, correct score)",
+            "Accumulator builder (up to 10 legs)",
+            "AI Coach — 10 questions/day",
             "No ads on dashboard",
         ],
     },
@@ -80,19 +81,19 @@ TIERS = {
         "ngn": 3_500,
         "picks_per_day": 25,
         "predicts_per_day": None,   # None = unlimited
-        "channels": ["WhatsApp + Telegram VIP", "Odds alerts"],
+        "channels": ["Web dashboard"],
         "features": [
-            "25 picks + edge-vs-book highlights",
-            "Accumulator suggestions (2, 3, 5-leg)",
-            "Telegram VIP with booking codes",
-            "Odds-movement alerts",
+            "25 confidence-ranked picks daily",
+            "AI Coach — 30 questions/day",
+            "Match audit — 20/day",
+            "Prediction history and correlation-adjusted hit chance",
         ],
     },
     "Diamond": {
         "ngn": 10_000,
         "picks_per_day": 40,
         "predicts_per_day": None,   # None = unlimited
-        "channels": ["Everything above + monthly 1-on-1"],
+        "channels": ["Web dashboard"],
         # No outcome guarantee here, deliberately.
         #
         # This listed "Guaranteed refund if week hit-rate < 50%". That is a
@@ -114,9 +115,9 @@ TIERS = {
         # rather than promising what the football will do.
         "features": [
             "All Gold features",
-            "Monthly 1-on-1 strategy call",
             "Top 5 daily report — 30-day settled performance",
-            "Private WhatsApp direct line",
+            "Dream Payout builder — 5 to 50 legs",
+            "AI Coach — 110 questions/day",
         ],
     },
 }

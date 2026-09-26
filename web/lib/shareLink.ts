@@ -14,6 +14,20 @@ export interface SharePick {
   d?: string;  // ISO date
 }
 
+const TOKEN_MAX_LENGTH = 2048;
+
+function boundedString(value: unknown, max: number, required = false): string | null {
+  if (typeof value !== "string") return required ? null : "";
+  const trimmed = value.trim();
+  if ((required && !trimmed) || trimmed.length > max) return null;
+  return trimmed;
+}
+
+function boundedNumber(value: unknown, min: number, max: number): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max
+    ? value : null;
+}
+
 function toBase64Url(input: string): string {
   const b64 = typeof btoa === "function"
     ? btoa(unescape(encodeURIComponent(input)))
@@ -29,7 +43,7 @@ function fromBase64Url(input: string): string {
     : Buffer.from(b64, "base64").toString("utf8");
 }
 
-export function encodePickToToken(p: Pick): string {
+export function pickToSharePick(p: Pick): SharePick {
   const compact: SharePick = {
     h: p.home,
     a: p.away,
@@ -43,25 +57,45 @@ export function encodePickToToken(p: Pick): string {
     ...(p.book_odds != null ? { b: Number(p.book_odds.toFixed(2)) } : {}),
     ...(p.date ? { d: new Date(p.date).toISOString() } : {}),
   };
-  return toBase64Url(JSON.stringify(compact));
+  return compact;
+}
+
+export function encodePickToToken(p: Pick): string {
+  return toBase64Url(JSON.stringify(pickToSharePick(p)));
 }
 
 export function decodePickToken(token: string): SharePick | null {
   try {
+    if (!token || token.length > TOKEN_MAX_LENGTH || !/^[A-Za-z0-9_-]+$/.test(token)) return null;
     const raw = fromBase64Url(token);
-    const parsed = JSON.parse(raw) as SharePick;
-    if (!parsed.h || !parsed.a || typeof parsed.p !== "number") return null;
-    return parsed;
+    if (raw.length > TOKEN_MAX_LENGTH) return null;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const h = boundedString(parsed.h, 60, true);
+    const a = boundedString(parsed.a, 60, true);
+    const l = boundedString(parsed.l, 16);
+    const ln = boundedString(parsed.ln, 60);
+    const f = boundedString(parsed.f, 16);
+    const m = boundedString(parsed.m, 80);
+    const s = boundedString(parsed.s, 80);
+    const p = boundedNumber(parsed.p, 0.01, 0.9999);
+    const o = boundedNumber(parsed.o, 1.01, 1000);
+    const b = parsed.b == null ? undefined : boundedNumber(parsed.b, 1.01, 1000);
+    if (h == null || a == null || l == null || ln == null || f == null
+        || m == null || s == null || p == null || o == null || b === null) return null;
+    let d: string | undefined;
+    if (parsed.d != null) {
+      const value = boundedString(parsed.d, 40, true);
+      if (value == null || Number.isNaN(Date.parse(value))) return null;
+      d = new Date(value).toISOString();
+    }
+    return { h, a, l, ln, f, m, s, p, o, ...(b == null ? {} : { b }), ...(d ? { d } : {}) };
   } catch {
     return null;
   }
 }
 
-export function shareUrlFor(p: Pick, origin = "https://bankerai.ng"): string {
-  return `${origin}/p/${encodePickToToken(p)}`;
-}
-
-export function whatsappShareMessage(p: Pick, origin = "https://bankerai.ng"): string {
+export function whatsappShareMessage(p: Pick, verifiedUrl: string): string {
   const conf = Math.round(p.pick_prob * 100);
   const pickText = p.selection || (p.pick_team ? `${p.pick_team} to win` : p.market || "value pick");
   return [
@@ -70,6 +104,6 @@ export function whatsappShareMessage(p: Pick, origin = "https://bankerai.ng"): s
     `${p.market ? p.market + ": " : ""}${pickText}`,
     `${conf}% confidence · Fair odds ${p.fair_odds.toFixed(2)}${p.book_odds != null ? ` · Book ${p.book_odds.toFixed(2)}` : ""}`,
     ``,
-    `See the reasoning: ${shareUrlFor(p, origin)}`,
+    `See the verified snapshot: ${verifiedUrl}`,
   ].join("\n");
 }

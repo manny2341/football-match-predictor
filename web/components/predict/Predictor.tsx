@@ -96,13 +96,15 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
   }, [user?.email, pred]);
   useEffect(() => {
     if (!league) return;
+    let cancelled = false;
     // Don't try to load teams for placeholder leagues — no data exists yet.
     const meta = leagues.find((l) => l.code === league);
     if (meta?.coming_soon) {
       setTeams([]); setHome(""); setAway("");
-      return;
+      return () => { cancelled = true; };
     }
     api.teams(league).then((t) => {
+      if (cancelled) return;
       setTeams(t);
       setHome(t[0] || "");
       setAway(t[1] || "");
@@ -112,7 +114,10 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
       // still carried one — that is how La Liga ended up reporting "no
       // fixtures for Bayern Munich".
       setTeamFilter((prev) => (prev && t.includes(prev) ? prev : ""));
-    }).catch(() => { setTeams([]); setTeamFilter(""); });
+    }).catch(() => {
+      if (!cancelled) { setTeams([]); setTeamFilter(""); }
+    });
+    return () => { cancelled = true; };
   }, [league, leagues]);
 
   // Load real fixtures whenever the league or team filter changes. Clearing
@@ -120,13 +125,18 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
   // stay pinned while a different competition's list is on screen.
   useEffect(() => {
     if (!league) return;
+    let cancelled = false;
     const meta = leagues.find((l) => l.code === league);
-    if (meta?.coming_soon) { setFixtureList(null); return; }
+    if (meta?.coming_soon) {
+      setFixtureList(null);
+      return () => { cancelled = true; };
+    }
     setFixturesLoading(true);
     setFixture(null); setPred(null);
     api.fixtures({ league, team: teamFilter || undefined, days: FIXTURE_HORIZON_DAYS })
-      .then(setFixtureList)
-      .finally(() => setFixturesLoading(false));
+      .then((next) => { if (!cancelled) setFixtureList(next); })
+      .finally(() => { if (!cancelled) setFixturesLoading(false); });
+    return () => { cancelled = true; };
   }, [league, teamFilter, leagues]);
 
   const selectedMeta = leagues.find((l) => l.code === league);
@@ -156,6 +166,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
       setHomeForm(null); setAwayForm(null); setH2h(null); setElo(null);
       return;
     }
+    let cancelled = false;
     setReasonLoading(true);
     Promise.allSettled([
       api.teamForm(league, pairHome),
@@ -163,11 +174,13 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
       api.h2h(league, pairHome, pairAway),
       eloFor(league, pairHome, pairAway),
     ]).then(([hf, af, hh, el]) => {
+      if (cancelled) return;
       setHomeForm(hf.status === "fulfilled" ? hf.value : null);
       setAwayForm(af.status === "fulfilled" ? af.value : null);
       setH2h(hh.status === "fulfilled" ? hh.value : null);
       setElo(el.status === "fulfilled" ? el.value : null);
-    }).finally(() => setReasonLoading(false));
+    }).finally(() => { if (!cancelled) setReasonLoading(false); });
+    return () => { cancelled = true; };
   }, [pairHome, pairAway, league]);
 
   async function predict() {
@@ -308,6 +321,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           loading={fixturesLoading}
           onSelect={(f) => { setFixture(f); setPred(null); setError(null); }}
           selected={fixture}
+          pageSize={compact ? 6 : 10}
         />
       )}
 
@@ -358,7 +372,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           <b>{selectedMeta?.name}</b> isn&apos;t live yet — vote for it in the feedback form.
         </div>
       )}
-      {error && <div className="mt-4 text-red-400 text-sm">{error}</div>}
+      {error && <div role="alert" data-predict-error className="mt-4 text-red-400 text-sm">{error}</div>}
 
       {/* Pre-submit quota banner — free-tier only. Sets expectations before
           the user hits the paywall mid-flow. */}
@@ -382,7 +396,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
             </div>
             <Link
               href="/subscribe/silver"
-              className="text-caption bg-gradient-brand text-white px-3 py-1.5 rounded-lg font-semibold hover:brightness-110 transition-all"
+              className="inline-flex min-h-11 items-center text-caption bg-gradient-brand text-white px-3 rounded-lg font-semibold hover:brightness-110 transition-all"
             >
               Unlock unlimited
             </Link>
@@ -457,7 +471,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
               onClick={() => track("checkout_started", { from: "predict_paywall", tier: "silver" })}
               className="bg-gradient-brand text-white font-semibold px-5 py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
             >
-              Upgrade to Silver · {formatMonthly(planFrom(pricing, "silver").price)}
+              Upgrade to Silver · {pricing.available === false ? "See current price" : formatMonthly(planFrom(pricing, "silver").price)}
             </Link>
             <Link
               href="/pricing"
@@ -521,7 +535,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
               </div>
               <Link
                 href="/subscribe/silver"
-                className="text-caption bg-gradient-brand text-white px-3 py-1.5 rounded-lg font-semibold shadow-glow-brand hover:brightness-110 transition-all"
+                className="inline-flex min-h-11 items-center text-caption bg-gradient-brand text-white px-3 rounded-lg font-semibold shadow-glow-brand hover:brightness-110 transition-all"
               >
                 Unlock unlimited · Silver
               </Link>
@@ -549,7 +563,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
               a heading with nothing under it reads as a failed load. */}
           {pred.top_scores.length > 0 && (
           <section>
-            <h3 className="text-ds-sm font-semibold text-ds-fg mb-2">Most likely scorelines</h3>
+            <h2 className="text-ds-sm font-semibold text-ds-fg mb-2">Most likely scorelines</h2>
             <div className="grid grid-cols-5 gap-2">
               {pred.top_scores.map((sc) => (
                 <div key={`${sc.h}-${sc.a}`}
@@ -565,28 +579,29 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           {/* --- EPL-only: injuries + goalscorers ------------------------ */}
           {injuries && (injuries.home.length > 0 || injuries.away.length > 0) && (
             <section>
-              <h3 className="text-lg font-semibold mb-2"><Stethoscope size={16} strokeWidth={2} aria-hidden="true" /> Injury &amp; suspension watch</h3>
+              <h2 className="text-lg font-semibold mb-2"><Stethoscope size={16} strokeWidth={2} aria-hidden="true" /> Injury &amp; suspension watch</h2>
               <div className="grid md:grid-cols-2 gap-3">
                 <InjuryList title={pred.home} list={injuries.home} />
                 <InjuryList title={pred.away} list={injuries.away} />
               </div>
               <div className="text-ds-subtle text-xs mt-2">
-                Live from the FPL API · Not-100% availability adjusts model
-                confidence at kickoff automatically once we integrate it.
+                Availability context from the FPL API. It is not an input to
+                the prediction above.
               </div>
             </section>
           )}
 
           {scorers && (scorers.home.length > 0 || scorers.away.length > 0) && (
             <section>
-              <h3 className="text-lg font-semibold mb-2"><Goal size={16} strokeWidth={2} aria-hidden="true" /> Anytime goalscorer probability</h3>
+              <h2 className="text-lg font-semibold mb-2"><Goal size={16} strokeWidth={2} aria-hidden="true" /> Anytime goalscorer probability</h2>
               <div className="grid md:grid-cols-2 gap-3">
                 <ScorerList title={pred.home} list={scorers.home} />
                 <ScorerList title={pred.away} list={scorers.away} />
               </div>
               <div className="text-ds-subtle text-xs mt-2">
-                Poisson goalscorer model — per-90 rate × expected minutes ×
-                team-xG factor. Excludes injured/suspended players.
+                Poisson goalscorer estimate — per-90 rate × expected minutes ×
+                team goal-expectation factor. Excludes players marked unavailable
+                in the scorer dataset.
               </div>
             </section>
           )}
@@ -595,9 +610,9 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           {pred.markets_locked ? (
             <section className="card p-8 border-2 border-dashed border-ng-green/40 bg-gradient-glow text-center space-y-3 animate-slide-up">
               <div className="text-4xl"><Lock size={16} strokeWidth={2} aria-hidden="true" /></div>
-              <div className="font-display text-h2 font-bold text-ink-primary">
+              <h2 className="font-display text-h2 font-bold text-ink-primary">
                 40+ markets unlocked with Silver
-              </div>
+              </h2>
               <p className="text-ink-secondary text-body-sm max-w-md mx-auto">
                 Free tier shows the 1X2 (match result) probabilities above.
                 Upgrade to Silver for the full grid: BTTS, Over/Under 0.5–5.5,
@@ -606,9 +621,9 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
               </p>
               <Link
                 href="/subscribe/silver"
-                className="inline-flex bg-gradient-brand text-white font-semibold px-5 py-2.5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
+                className="inline-flex min-h-11 items-center bg-gradient-brand text-white font-semibold px-5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
               >
-                Unlock all markets · {formatMonthly(planFrom(pricing, "silver").price)}
+                Unlock all markets · {pricing.available === false ? "See current price" : formatMonthly(planFrom(pricing, "silver").price)}
               </Link>
             </section>
           ) : (
@@ -628,7 +643,7 @@ function MarketGrid({ pred }: { pred: Prediction }) {
 
   return (
     <div className="space-y-3">
-      <h3 className="text-lg font-semibold"><BarChart3 size={16} strokeWidth={2} aria-hidden="true" /> All markets · confidence &amp; fair odds</h3>
+      <h2 className="text-lg font-semibold"><BarChart3 size={16} strokeWidth={2} aria-hidden="true" /> All markets · confidence &amp; fair odds</h2>
 
       <MarketSection title="1X2 · Full time"
         options={[
@@ -849,7 +864,7 @@ function InjuryList({ title, list }: { title: string; list: InjuryEntry[] }) {
     return (
       <div className="card p-4">
         <div className="font-semibold mb-2">{title}</div>
-        <div className="text-ds-subtle text-sm">No news — full squad available.</div>
+        <div className="text-ds-subtle text-sm">No unavailable players in the current feed.</div>
       </div>
     );
   }

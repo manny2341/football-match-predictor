@@ -168,7 +168,7 @@ export function Select<T extends string = string>({
                   onClick={() => commit(i)}
                   onMouseEnter={() => setActive(i)}
                   className={[
-                    "flex w-full items-center justify-between gap-3 rounded-ds-sm px-3 py-2 text-left text-ds-sm",
+                    "flex min-h-11 w-full items-center justify-between gap-3 rounded-ds-sm px-3 py-2 text-left text-ds-sm",
                     o.disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer",
                     i === active && !o.disabled ? "bg-ds-hover" : "",
                     isSelected ? "font-semibold text-ds-fg" : "text-ds-muted",
@@ -227,7 +227,7 @@ export function FilterChips<T extends string = string>({
               aria-checked={on}
               onClick={() => onChange(o.value)}
               className={[
-                "min-h-[36px] rounded-ds-sm px-3 text-ds-xs font-semibold transition-colors duration-ds",
+                "min-h-11 rounded-ds-sm px-3 text-ds-xs font-semibold transition-colors duration-ds",
                 "focus:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent/60",
                 on ? CONTROL_SELECTED : "text-ds-muted hover:bg-ds-hover hover:text-ds-fg",
               ].join(" ")}

@@ -1,0 +1,118 @@
+"""Public write endpoints must bound input and preserve analytics identity."""
+
+
+def test_signup_rejects_oversized_fields_before_writing(api, monkeypatch):
+    client, module, _sign_in = api
+    called = False
+
+    def fail_if_called(**_kwargs):
+        nonlocal called
+        called = True
+        return "SHOULD-NOT-EXIST", True
+
+    monkeypatch.setattr(module, "save_signup", fail_if_called)
+    response = client.post(
+        "/signup",
+        json={
+            "name": "n" * 101,
+            "email": "person@example.com",
+            "whatsapp": "+2348012345678",
+        },
+    )
+    assert response.status_code == 422
+    assert called is False
+
+
+def test_feedback_validates_contact_rating_and_payload_size(api):
+    client, _module, _sign_in = api
+    response = client.post(
+        "/feedback",
+        json={
+            "email": "not-an-email",
+            "page": "/picks",
+            "rating": 11,
+            "comment": "x" * 8_001,
+        },
+    )
+    assert response.status_code == 422
+
+
+def test_event_rejects_operational_event_names(api):
+    client, _module, _sign_in = api
+    response = client.post(
+        "/event",
+        json={"event_type": "payment_confirmed", "event_data": "{}"},
+    )
+    assert response.status_code == 422
+
+
+def test_event_rejects_unverified_email_claim(api):
+    client, _module, _sign_in = api
+    response = client.post(
+        "/event",
+        json={
+            "email": "victim@example.com",
+            "event_type": "page_view",
+            "event_data": "{}",
+        },
+    )
+    assert response.status_code == 401
+
+
+def test_event_records_verified_identity_under_client_namespace(api, monkeypatch):
+    client, module, sign_in = api
+    captured = {}
+    sign_in("member@example.com")
+    monkeypatch.setattr(module, "log_event", lambda **values: captured.update(values))
+
+    response = client.post(
+        "/event",
+        headers={"Authorization": "Bearer test-token"},
+        json={
+            "email": "member@example.com",
+            "event_type": "cta_click",
+            "event_data": '{"target":"pricing"}',
+        },
+    )
+    assert response.status_code == 200
+    assert captured == {
+        "email": "member@example.com",
+        "event_type": "client_cta_click",
+        "event_data": '{"target":"pricing"}',
+    }
+
+
+def test_signin_bootstrap_rejects_an_unverified_email_claim(api):
+    client, _module, _sign_in = api
+    response = client.post(
+        "/auth/on_signin",
+        json={"email": "victim@example.com"},
+    )
+    assert response.status_code == 401
+
+
+def test_signin_bootstrap_rejects_a_different_verified_account(api):
+    client, _module, sign_in = api
+    sign_in("owner@example.com")
+    response = client.post(
+        "/auth/on_signin",
+        headers={"Authorization": "Bearer test-token"},
+        json={"email": "victim@example.com"},
+    )
+    assert response.status_code == 403
+
+
+def test_signin_bootstrap_creates_only_the_verified_account(api, monkeypatch):
+    client, module, sign_in = api
+    email = "new-member@example.com"
+    sign_in(email)
+    monkeypatch.setattr(module, "email_welcome", lambda **_kwargs: True)
+
+    response = client.post(
+        "/auth/on_signin",
+        headers={"Authorization": "Bearer test-token"},
+        json={"email": email, "name": "New Member"},
+    )
+    assert response.status_code == 200
+    assert response.json()["is_new"] is True
+    assert module.get_user_by_email(email)["email"] == email

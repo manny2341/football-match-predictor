@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SITE_URL } from "@/lib/site";
 import {
-  serverAllFixtures, serverTeamForm, serverH2H,
+  serverAllFixturesWithStatus, serverTeamForm, serverH2H,
   type ApiFixture, type TeamForm, type H2H,
 } from "@/lib/serverApi";
 import { fixtureSlug, parseFixtureSlug } from "@/lib/fixtureSlug";
@@ -20,13 +20,13 @@ import { fixtureSlug, parseFixtureSlug } from "@/lib/fixtureSlug";
  *
  * Rendered on demand rather than at build time. generateStaticParams returning
  * every fixture would fan out to ~1,500 API calls per deploy against a single
- * Railway container; instead the first request for a slug renders it and the
- * result is cached for an hour. The sitemap is what gets them discovered.
+ * Railway container. The underlying public schedule/form reads retain their
+ * one-hour server cache; the sitemap is what gets these pages discovered.
  *
  * Public data only. Nothing tier-gated appears here — a page served to
  * crawlers must not contain what subscribers pay for.
  */
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 export const dynamicParams = true;
 
 export async function generateStaticParams() {
@@ -35,20 +35,30 @@ export async function generateStaticParams() {
 
 interface Props { params: Promise<{ slug: string }> }
 
-async function resolveFixture(slug: string): Promise<ApiFixture | null> {
-  if (!parseFixtureSlug(slug)) return null;
-  const all = await serverAllFixtures();
-  const hits = all.filter((f) => fixtureSlug(f.home, f.away) === slug);
-  if (!hits.length) return null;
+interface FixtureResolution {
+  fixture: ApiFixture | null;
+  invalidSlug: boolean;
+  complete: boolean;
+}
+
+async function resolveFixture(slug: string): Promise<FixtureResolution> {
+  if (!parseFixtureSlug(slug)) {
+    return { fixture: null, invalidSlug: true, complete: true };
+  }
+  const result = await serverAllFixturesWithStatus();
+  const hits = result.fixtures.filter((f) => fixtureSlug(f.home, f.away) === slug);
+  const complete = result.reachable && result.failedLeagues.length === 0;
+  if (!hits.length) return { fixture: null, invalidSlug: false, complete };
   // Soonest meeting wins when a pairing recurs — the page is about the next
-  // one, and after kickoff it becomes the record of what we said.
+  // scheduled meeting represented by this stable pairing URL.
   hits.sort((a, b) => String(a.date).localeCompare(String(b.date)));
-  return hits[0];
+  return { fixture: hits[0], invalidSlug: false, complete };
 }
 
 function kickoff(date: string | null): string {
   if (!date) return "Date to be confirmed";
   const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return "Date to be confirmed";
   return d.toLocaleString("en-NG", {
     weekday: "long", day: "numeric", month: "long",
     hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos",
@@ -57,8 +67,14 @@ function kickoff(date: string | null): string {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const fx = await resolveFixture(slug);
-  if (!fx) return { title: "Fixture not found", robots: { index: false, follow: true } };
+  const resolution = await resolveFixture(slug);
+  const fx = resolution.fixture;
+  if (!fx) {
+    return {
+      title: resolution.complete ? "Fixture not found" : "Fixture temporarily unavailable",
+      robots: { index: false, follow: true },
+    };
+  }
 
   const title = `${fx.home} vs ${fx.away} Prediction`;
   const when = fx.date
@@ -89,11 +105,15 @@ function FormCard({ label, form }: { label: string; form: TeamForm | null }) {
     );
   }
   const { W, D, L } = form.record;
+  const formBadges = (form.form_string ?? "")
+    .split("")
+    .filter((result) => result === "W" || result === "D" || result === "L")
+    .slice(0, 5);
   return (
     <div className="card p-5 space-y-3">
       <h3 className="font-semibold text-ink-primary">{label}</h3>
       <div className="flex items-center gap-2">
-        {(form.form_string ?? "").split("").map((r, i) => (
+        {formBadges.map((r, i) => (
           <span
             key={i}
             className={`inline-flex items-center justify-center w-7 h-7 rounded text-caption font-bold ${
@@ -116,10 +136,29 @@ function FormCard({ label, form }: { label: string; form: TeamForm | null }) {
 
 export default async function FixturePage({ params }: Props) {
   const { slug } = await params;
-  const fx = await resolveFixture(slug);
-  if (!fx) notFound();
+  const resolution = await resolveFixture(slug);
+  const fx = resolution.fixture;
+  if (!fx && (resolution.invalidSlug || resolution.complete)) notFound();
+  if (!fx) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-10 space-y-6">
+        <h1 className="font-display text-h1 font-bold text-ink-primary">
+          Fixture temporarily unavailable
+        </h1>
+        <div role="alert" className="card p-6">
+          <p className="text-body-sm text-ink-secondary">
+            One or more schedule feeds did not respond, so BankerAI cannot
+            confirm whether this fixture is available. This is not a fixture-not-found result.
+          </p>
+        </div>
+        <Link href="/predictions" className="inline-flex min-h-11 items-center text-ink-tertiary hover:text-ink-primary underline underline-offset-4">
+          ← All upcoming fixtures
+        </Link>
+      </div>
+    );
+  }
 
-  const league = fx.league!;
+  const league = fx.league || "";
   const [homeForm, awayForm, h2h] = await Promise.all([
     serverTeamForm(league, fx.home),
     serverTeamForm(league, fx.away),
@@ -142,7 +181,7 @@ export default async function FixturePage({ params }: Props) {
   return (
     <div className="max-w-3xl mx-auto px-4 py-10 space-y-8">
       <script type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
       <header className="space-y-2">
         <div className="text-caption uppercase tracking-widest font-bold text-ink-tertiary">
@@ -154,7 +193,8 @@ export default async function FixturePage({ params }: Props) {
         <p className="text-ink-secondary">{kickoff(fx.date)}</p>
       </header>
 
-      <section className="grid gap-4 sm:grid-cols-2">
+      <section className="grid gap-4 sm:grid-cols-2" aria-labelledby="recent-form-heading">
+        <h2 id="recent-form-heading" className="sr-only">Recent form</h2>
         <FormCard label={`${fx.home} — recent form`} form={homeForm} />
         <FormCard label={`${fx.away} — recent form`} form={awayForm} />
       </section>
@@ -171,8 +211,8 @@ export default async function FixturePage({ params }: Props) {
           {!!h2h.meetings?.length && (
             <ul className="text-body-sm text-ink-secondary space-y-1">
               {h2h.meetings.slice(0, 5).map((m, i) => (
-                <li key={i} className="flex justify-between border-t border-outline-subtle pt-1">
-                  <span>{m.date} · {m.home} v {m.away}</span>
+                <li key={i} className="flex flex-col gap-1 border-t border-outline-subtle pt-2 sm:flex-row sm:justify-between">
+                  <span className="min-w-0 break-words">{m.date} · {m.home} v {m.away}</span>
                   <span className="tabular-nums font-semibold text-ink-primary">{m.score}</span>
                 </li>
               ))}
@@ -186,24 +226,32 @@ export default async function FixturePage({ params }: Props) {
           What does the model say?
         </h2>
         <p className="text-ink-secondary text-body-sm">
-          BankerAI prices every market on this fixture — 1X2, both teams to score,
-          totals, Asian handicap — and publishes each pick before kickoff so it can
-          be graded afterwards.
+          BankerAI estimates probabilities for the supported markets on a
+          predictable fixture. When a selection is published, it is recorded
+          before kickoff and graded after the result.
         </p>
+        {fx.predictable === false && (
+          <p className="text-ds-sm text-ds-warn">
+            This fixture is currently preview-only because the model cannot
+            price both teams from the available data.
+          </p>
+        )}
         <div className="flex flex-wrap gap-3 justify-center pt-1">
-          <Link href="/predict"
-            className="bg-gradient-brand text-white font-semibold px-5 py-2.5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all">
-            Run this prediction →
-          </Link>
+          {fx.predictable !== false && (
+            <Link href="/predict"
+              className="inline-flex min-h-11 items-center bg-gradient-brand text-white font-semibold px-5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all">
+              Open match predictor →
+            </Link>
+          )}
           <Link href="/track-record"
-            className="border border-outline-strong text-ink-primary font-semibold px-5 py-2.5 rounded-lg hover:border-ng-green transition-all">
+            className="inline-flex min-h-11 items-center border border-outline-strong text-ink-primary font-semibold px-5 rounded-lg hover:border-ng-green transition-all">
             See the track record
           </Link>
         </div>
       </section>
 
       <nav className="text-body-sm">
-        <Link href="/predictions" className="text-ink-tertiary hover:text-ink-primary underline underline-offset-4">
+        <Link href="/predictions" className="inline-flex min-h-11 items-center text-ink-tertiary hover:text-ink-primary underline underline-offset-4">
           ← All upcoming fixtures
         </Link>
       </nav>

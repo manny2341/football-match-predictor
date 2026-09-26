@@ -45,7 +45,7 @@ interface Props {
 
 export function FixtureDateFilter({ value, onChange, counts, className }: Props) {
   return (
-    <div className={`flex flex-wrap gap-2 ${className || ""}`}>
+    <div className={`flex flex-wrap gap-2 ${className || ""}`} role="group" aria-label="Fixture date">
       {OPTIONS.map((opt) => {
         const n = counts?.[opt.key];
         const disabled = n === 0;
@@ -55,8 +55,9 @@ export function FixtureDateFilter({ value, onChange, counts, className }: Props)
             key={opt.key}
             onClick={() => onChange(opt.key)}
             disabled={disabled}
+            aria-pressed={active}
             className={
-              "px-3 py-1.5 rounded-full text-caption font-semibold transition-colors " +
+              "inline-flex min-h-11 items-center px-3 rounded-full text-caption font-semibold transition-colors " +
               (active
                 ? "bg-ds-accent text-ds-accent-fg"
                 : disabled

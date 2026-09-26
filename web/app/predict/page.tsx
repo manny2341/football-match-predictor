@@ -9,7 +9,7 @@ import { Predictor } from "@/components/predict/Predictor";
  * carries on working rather than 404ing after the move.
  */
 export const metadata = {
-  title: "Match predictor · BankerAI",
+  title: "Match predictor",
   description: "Pick a scheduled fixture and see what the model makes of it.",
 };
 

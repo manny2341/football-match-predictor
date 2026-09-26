@@ -2,9 +2,10 @@ import { Ban, Check, CheckCircle2, Phone, User, X } from "lucide-react";
 import Link from "next/link";
 import { SUPPORT_EMAIL, SUPPORT_NUMBER_DISPLAY, whatsappLink } from "@/lib/whatsapp";
 import { WhatsAppPreview } from "@/components/WhatsAppPreview";
+import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 
 export const metadata = {
-  title: "About BankerAI",
+  title: "About",
   description:
     "AI-powered football prediction platform for Nigerian sports fans. Not a bookmaker, not a financial adviser — an informational service using machine-learning models on public match data.",
 };
@@ -20,7 +21,7 @@ export default function AboutPage() {
         <p className="text-ink-secondary mt-2 max-w-2xl leading-relaxed">
           BankerAI is an AI-powered football prediction subscription service
           built in Lagos, Nigeria. We help sports fans understand match
-          probabilities using machine-learning models trained on 10+ years of
+          probabilities using machine-learning models trained on historical
           public football data.
         </p>
       </div>
@@ -34,9 +35,7 @@ export default function AboutPage() {
             <span className="text-danger shrink-0"><X size={16} strokeWidth={2} aria-hidden="true" /></span>
             <span>
               <b>Not a bookmaker or betting operator.</b> We do not accept, hold,
-              place, or process bets. We do not hold an NLRC, SGP, LSLGA or any
-              other gambling licence — none is required because we don&apos;t
-              operate a betting service.
+              place, or process bets, and we do not hold customer stakes.
             </span>
           </li>
           <li className="flex gap-2">
@@ -68,30 +67,27 @@ export default function AboutPage() {
             <span className="text-ds-accent shrink-0"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
             <span>
               <b>An informational SaaS product.</b> We publish AI-generated
-              match probabilities across 24 football leagues (EPL, La Liga,
-              Serie A, Bundesliga, Ligue 1, Eredivisie, Primeira, Belgian Pro,
-              Scottish Premiership, Turkish Süper Lig, Championship,
-              Ekstraklasa, Swiss Super League, Austrian Bundesliga, Danish
-              Superliga, Russian Premier League, SuperLiga Romaniei, MLS,
-              Brasileirão, Liga MX, Argentine Primera, J1 League, Allsvenskan,
-              Eliteserien) plus UEFA qualifiers.
+              match probabilities across {SUPPORTED_LEAGUES} domestic leagues,
+              with selected international competitions supported separately.
             </span>
           </li>
           <li className="flex gap-2">
             <span className="text-ds-accent shrink-0"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
             <span>
               <b>Auditable.</b> Every historical pick is on our{" "}
-              <Link href="/track-record" className="text-ds-accent underline">
+              <Link href="/track-record" className="inline-flex min-h-11 items-center text-ds-accent underline">
                 Track Record
               </Link>{" "}
-              page with hit rate and ROI — we publish losses alongside wins.
+              page with every settled result and a reconstructable hit rate —
+              losses remain visible alongside wins.
             </span>
           </li>
           <li className="flex gap-2">
             <span className="text-ds-accent shrink-0"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>
             <span>
-              <b>Payment-processed by Paystack.</b> Subscriptions in Nigerian
-              Naira. Paystack is licenced by the CBN and enforces merchant KYC.
+              <b>External payment processing.</b> Nigerian Naira checkout is
+              handled by Paystack. Supported USDT networks are shown only when
+              the payment service reports them as available.
             </span>
           </li>
           <li className="flex gap-2">
@@ -131,14 +127,14 @@ export default function AboutPage() {
         <WhatsAppPreview
           variant="hero"
           heading="Chat with BankerAI"
-          subheading={`Fastest way to reach us · ${SUPPORT_NUMBER_DISPLAY}`}
+          subheading={`WhatsApp support · ${SUPPORT_NUMBER_DISPLAY}`}
         />
 
         <div className="text-body-sm text-ink-primary space-y-2 pt-2">
           <div>
             <span className="text-ink-tertiary text-caption uppercase tracking-widest">Support email</span>
             <div>
-              <a href={`mailto:${SUPPORT_EMAIL}`} className="text-ds-accent underline">
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="inline-flex min-h-11 items-center text-ds-accent underline">
                 {SUPPORT_EMAIL}
               </a>
             </div>
@@ -152,9 +148,9 @@ export default function AboutPage() {
 
       <div className="rounded-lg border border-outline-subtle bg-surface-base/60 px-4 py-3 text-caption text-ink-tertiary text-center leading-relaxed">
         By using BankerAI you agree to our{" "}
-        <Link href="/terms" className="text-ds-accent underline">Terms of Service</Link>{" "}
+        <Link href="/terms" className="inline-flex min-h-11 items-center text-ds-accent underline">Terms of Service</Link>{" "}
         and{" "}
-        <Link href="/privacy" className="text-ds-accent underline">Privacy Policy</Link>.
+        <Link href="/privacy" className="inline-flex min-h-11 items-center text-ds-accent underline">Privacy Policy</Link>.
         18+ · For entertainment and educational purposes only.
       </div>
     </div>

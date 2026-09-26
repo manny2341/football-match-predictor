@@ -86,6 +86,7 @@ export function PredictionDisplay({
         title="Model prediction"
         icon={Target}
         meta={pred.calibrated ? "calibrated" : undefined}
+        headingLevel="h2"
       />
 
       {/* Restate the fixture in full. The sticky bar can scroll under a

@@ -1,194 +1,120 @@
-# 🚀 Prototype Deployment Guide
+# BankerAI deployment runbook
 
-Send the app to real testers today. Three stacks, one API:
+This runbook covers the supported stack: FastAPI on Railway (or an equivalent
+container host), Next.js on Vercel, Expo/EAS for mobile, Postgres for durable
+state, and Supabase for identity.
 
-```
-┌───────────────┐          ┌────────────────┐
-│  Next.js web  │  fetch → │                │
-│    Vercel     │          │                │
-└───────────────┘          │   FastAPI      │
-                            │   Railway      │
-┌───────────────┐          │                │
-│  Expo mobile  │  fetch → │  (Python +     │
-│  Expo Go / EAS│          │   trained ML)  │
-└───────────────┘          └────────────────┘
-```
+Do not deploy from an unreviewed dirty tree. Record the commit SHA, environment,
+operator, migration/schema action, and rollback target for every production
+release.
 
-## Deploy in this order
-1. **API on Railway** first (both frontends need its URL)
-2. **Web on Vercel** (shareable URL your testers open in a browser)
-3. **Mobile on Expo Go** (QR-code, scanned by testers who install Expo Go)
-
----
-
-## 1️⃣ API — Railway ($0-5/mo)
-
-**Why Railway, not Vercel?**
-Our model needs `xgboost`, `lightgbm`, `scipy` — bundled they blow past
-Vercel's 50 MB Python-serverless limit. Railway's Nixpacks builder has no
-such limit and starts from ~$5/mo (free tier: 500h/month, enough for a
-prototype).
+## 1. Pre-deploy gates
 
 ```bash
-# 1. Install CLI + sign up
-brew install railway
-railway login
+python3 -m pytest -q
 
-# 2. From repo root
-cd ~/football-match-predictor
-railway init          # link a new project
-
-# 3. Deploy
-railway up            # builds + deploys using railway.json + Procfile
-
-# 4. Grab the public URL Railway printed, e.g.
-#    https://bankerai-api-production.up.railway.app
-```
-
-Set these environment variables in the Railway dashboard:
-- `ALLOWED_ORIGINS` = `https://your-vercel-domain.vercel.app,https://bankerai.ng`
-
-Health-check: open `https://your-api.up.railway.app/` — should return
-`{"ok":true,"brand":"BankerAI","leagues":8}`.
-
-### Alternatives that also work
-- **Render** — similar to Railway, $7/mo starter tier
-- **Fly.io** — free 3 shared-CPU VMs; a bit more setup
-- **Google Cloud Run** — cheapest at scale, longer setup
-
----
-
-## 2️⃣ Web — Vercel (free)
-
-```bash
-# 1. Install CLI + sign up
-npm i -g vercel
-vercel login
-
-# 2. From the web/ folder
 cd web
-npm install           # first time only
-npm run dev           # smoke test locally: http://localhost:3000
+npm ci
+npx tsc --noEmit
+npm run build
+npm audit
 
-# 3. Deploy
-vercel                # follow prompts — pick "New project"
+cd ../mobile
+npm ci
+npx tsc --noEmit
+npm audit
 ```
 
-In the Vercel dashboard:
-- **Environment variables** → add `NEXT_PUBLIC_API_URL` = your Railway URL
-- Redeploy from the dashboard so the env var picks up
+Also run the relevant `web/scripts/audit-*.mjs` flows against the candidate
+build. A production deployment is not evidence that payment callbacks, email,
+scheduled jobs, or account deletion work; verify each configured integration in
+its own sandbox or approved test account.
 
-### Custom domain
-Vercel dashboard → Project → Settings → Domains → add `bankerai.ng`.
-Cloudflare DNS: `CNAME bankerai.ng → cname.vercel-dns.com`.
+## 2. FastAPI and Postgres
 
-### Cloudflare geo-restriction (Africa-only)
-Cloudflare dashboard → Security → WAF → Firewall Rules:
+Deploy the repository root using `railway.json` and `Procfile`. The process must
+bind to the platform-provided `PORT`. Start with the values documented in the
+root [`.env.example`](.env.example), then supply real secrets through the host's
+secret manager.
 
-```
-Field: Country
-Operator: is not in
-Value: NG, GH, KE, ZA, EG, TZ, UG, CM, SN, CI, MA
-Action: Block  (or Managed Challenge)
-```
+Required for the core deployed service:
 
----
+- `DATABASE_URL`
+- `ALLOWED_ORIGINS`
+- `ADMIN_TOKEN`
+- `GUIDE_IP_SALT`
+- `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
 
-## 3️⃣ Mobile — Expo Go (free during prototype)
+Required only when the corresponding integration is enabled:
 
-Testers install **Expo Go** (App Store / Play Store), scan your QR code,
-and your app runs — no App Store review needed.
+- Paystack: `PAYSTACK_SECRET_KEY` and all active plan IDs
+- CryptAPI: enabled coin(s), a chain-matched wallet, and callback base
+- Brevo: API key, verified sender, support address, and owner-alert address
+
+The app currently performs idempotent schema checks at startup rather than using
+a versioned migration system. Back up Postgres before a schema-affecting release
+and verify the schema on a staging database first.
+
+After deploy, check `/` and `/docs`, then test one read-only endpoint. Do not use
+production customer identities or real payments as casual smoke-test data.
+
+## 3. Next.js on Vercel
+
+Set the project root to `web/` and use `npm run build`. Configure the variables
+listed in [`web/.env.example`](web/.env.example). In particular:
+
+- `NEXT_PUBLIC_API_URL` must be the HTTPS FastAPI origin.
+- `NEXT_PUBLIC_SITE_URL` must be the canonical public web origin.
+- Supabase URL and anon key must belong to the intended environment.
+- `CRON_SECRET`, `ADMIN_TOKEN`, and `BANKERAI_SHARE_SECRET` are server-only and
+  must be long, independent values.
+- The Guide needs `GUIDE_IP_SALT`; Coach/Guide/transcription need their
+  documented provider credentials.
+
+Register the Vercel cron routes from `web/vercel.json`. Confirm that cron
+requests authenticate and that the API rejects missing or incorrect tokens.
+
+## 4. Payment callbacks
+
+Configure provider callbacks to the deployed API. Before enabling checkout:
+
+1. Confirm every plan ID maps to the intended tier and server-owned amount.
+2. Confirm callback signatures/nonces reject tampering.
+3. Confirm duplicate callbacks are idempotent.
+4. Confirm a successful test payment grants only the purchased tier.
+5. Confirm cancellation and expiry downgrade the correct account.
+6. For crypto, confirm the receiving wallet shape matches the selected chain.
+
+Never change price, tier, or allowance constants merely to make a test pass.
+
+## 5. Expo/EAS
+
+Set `EXPO_PUBLIC_API_URL` from [`mobile/.env.example`](mobile/.env.example).
+Build with the repository's Expo SDK version; do not apply `npm audit --force`
+across Expo/React Native major versions without a dedicated SDK migration.
 
 ```bash
 cd mobile
-npm install
-```
-
-Point the app at your live API in `app.json` (already set to localhost by
-default):
-
-```json
-"extra": { "apiUrl": "https://your-api.up.railway.app" }
-```
-
-### Local dev — share on WiFi
-```bash
 npx expo start
-# scan the QR code with Expo Go — works over local WiFi
+# or, after EAS is configured:
+eas build --profile preview --platform android
+eas build --profile preview --platform ios
 ```
 
-### Publish for remote testers (recommended)
-```bash
-npm install -g eas-cli
-eas login
-eas update:configure   # creates EAS project
-eas update --branch preview
-```
+Verify on at least one physical Android and iOS device. Check offline/sample-data
+labelling, signup failure handling, deep links, safe areas, keyboard navigation,
+and authentication return paths.
 
-You'll get a URL like `https://u.expo.dev/update/<id>`. Share that with
-testers — they open it inside Expo Go and it fetches your latest build.
+## 6. Release verification and rollback
 
-### When you want app-store apps
-```bash
-eas build --profile preview --platform android  # → APK for direct sideload
-eas build --profile preview --platform ios      # → TestFlight
-```
+- Confirm headers, robots, sitemap, canonical URLs, and noindex internal pages.
+- Confirm public Track Record totals match settled published-ledger rows.
+- Exercise signed-out, free, each paid tier, expired, and cancelled states.
+- Verify one failure path for every external provider.
+- Watch API error rate, latency, provider callbacks, cron results, and database
+  growth after release.
 
----
-
-## 4️⃣ Testing checklist before sharing with users
-
-- [ ] Open Railway API URL — health check returns `ok:true`
-- [ ] Open Vercel URL — landing page renders, backtest section loads real picks
-- [ ] Fill signup form on web — check Railway logs for the `/signup` POST
-- [ ] Open Expo Go link on your phone — all 5 screens navigate
-- [ ] Test signup from Expo Go — same DB row appears
-- [ ] Verify geo-block by using a VPN to Europe — block page appears
-
----
-
-## 5️⃣ Share with testers
-
-**Email / WhatsApp template:**
-
-> Hey [Name] 👋
->
-> I'm testing BankerAI, an AI football-tips app I've been building for the Nigerian market.
->
-> **Web** (any device): https://your-project.vercel.app
-> **Mobile** (install Expo Go first): [share EAS update URL]
-> **Your Gold-tier code:** TEST-XXXXXX (unlocks premium features for you to try)
->
-> Would love a 👍 or 👎 with one sentence when you get a chance — no pressure to write more.
->
-> Thanks!
-
-Generate 10 more Gold codes any time:
-```bash
-python3 -m nigeria.seed_invites --n 10 --label "Twitter round 2"
-```
-
----
-
-## 6️⃣ See what testers did
-
-- `python3 -m streamlit run nigeria/prototype.py -- --server.port 8888`, then
-  open http://localhost:8888/?admin=1
-- Or query the SQLite DB directly:
-  ```bash
-  sqlite3 nigeria/bankerai.db "SELECT event_type, COUNT(*) FROM analytics_events GROUP BY event_type"
-  ```
-
----
-
-## Cost summary
-
-| Service | Free tier | Paid start |
-|---|---|---|
-| Railway (API) | 500 hr/mo | $5/mo |
-| Vercel (web)  | 100 GB bw/mo | $20/mo |
-| Cloudflare (geo/DNS) | forever | – |
-| Expo Go / EAS | 30 updates/mo | $19/mo |
-| Domain | – | ~$8/yr |
-
-**Prototype phase (first ~200 testers): $0 — everything fits inside free tiers.**
+If a regression affects identity, payment, entitlement, ledger integrity, or
+public performance claims, stop the rollout and restore the last known-good
+deployment. Preserve the affected rows and logs for diagnosis; do not delete
+ledger evidence during rollback.

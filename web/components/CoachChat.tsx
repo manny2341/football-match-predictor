@@ -11,7 +11,7 @@
  *      is preloaded so the model calls form + h2h tools right away.
  */
 import { Bot, Check, ChevronDown, Gem, MessageCircle } from "lucide-react";
-import { useState, useRef, useEffect, type FormEvent } from "react";
+import { useState, useRef, useEffect, useMemo, type FormEvent } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import ReactMarkdown from "react-markdown";
@@ -98,7 +98,7 @@ export function CoachChat({
   heightClass = "h-[500px]",
   initialMessage,
 }: CoachChatProps) {
-  const { user } = useSession();
+  const { user, loading: sessionLoading } = useSession();
   const [input, setInput] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -115,13 +115,13 @@ export function CoachChat({
 
   // v7 pattern: DefaultChatTransport takes a body callback so we can inject
   // the user email + match context on every send.
-  const transport = new DefaultChatTransport({
+  const transport = useMemo(() => new DefaultChatTransport({
     api: "/api/coach",
     body: () => ({
       userEmail: user?.email,
       matchContext,
     }),
-  });
+  }), [matchContext, user?.email]);
 
   const { messages, sendMessage, status, error } = useChat({
     transport,
@@ -270,6 +270,14 @@ export function CoachChat({
 
   // Gate the whole thing behind auth — the /api/coach route also checks,
   // but showing the chat to logged-out users is misleading.
+  if (sessionLoading) {
+    return (
+      <div className="card min-h-[280px] grid place-items-center" role="status" aria-label="Checking your account">
+        <div className="text-body-sm text-ink-tertiary">Checking your account…</div>
+      </div>
+    );
+  }
+
   if (!user) {
     return (
       <div className="card p-8 text-center space-y-3">
@@ -281,7 +289,7 @@ export function CoachChat({
         </p>
         <Link
           href="/login?next=/coach"
-          className="inline-block bg-gradient-brand text-white font-semibold px-5 py-2.5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
+          className="inline-flex min-h-11 items-center bg-gradient-brand text-white font-semibold px-5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
         >
           Log in
         </Link>
@@ -377,7 +385,7 @@ export function CoachChat({
         )}
 
         {error && !tierError && (
-          <div className="text-danger text-body-sm bg-danger/10 border border-danger/30 rounded-lg px-3 py-2">
+          <div role="alert" className="text-danger text-body-sm bg-danger/10 border border-danger/30 rounded-lg px-3 py-2">
             Couldn&apos;t get an answer: {error.message}
           </div>
         )}
@@ -390,7 +398,7 @@ export function CoachChat({
             </div>
             <Link
               href="/pricing"
-              className="inline-block bg-gradient-premium text-surface-base font-bold px-3 py-1.5 rounded-md text-caption hover:brightness-110"
+              className="inline-flex min-h-11 items-center bg-gradient-premium text-surface-base font-bold px-3 rounded-md text-caption hover:brightness-110"
             >
               See plans
             </Link>
@@ -404,8 +412,9 @@ export function CoachChat({
           {QUICK_FOLLOWUPS.map((p) => (
             <button
               key={p}
+              type="button"
               onClick={() => tapPrompt(p)}
-              className="text-caption bg-surface-base border border-outline-subtle hover:border-ng-green text-ink-secondary hover:text-ink-primary rounded-full px-2.5 py-1 transition-colors"
+              className="min-h-11 text-caption bg-surface-base border border-outline-subtle hover:border-ng-green text-ink-secondary hover:text-ink-primary rounded-full px-3 transition-colors"
             >
               {p}
             </button>
@@ -417,7 +426,7 @@ export function CoachChat({
       {(recording || transcribing || voiceError) && (
         <div className="px-3 sm:px-4 pt-2 text-caption">
           {recording && (
-            <div className="flex items-center gap-2 text-danger">
+            <div role="status" className="flex items-center gap-2 text-danger">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-danger opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-danger" />
@@ -426,10 +435,10 @@ export function CoachChat({
             </div>
           )}
           {transcribing && !recording && (
-            <div className="text-ink-tertiary">Transcribing your voice note…</div>
+            <div role="status" className="text-ink-tertiary">Transcribing your voice note…</div>
           )}
           {voiceError && !recording && !transcribing && (
-            <div className="text-danger">{voiceError}</div>
+            <div role="alert" className="text-danger">{voiceError}</div>
           )}
         </div>
       )}
@@ -451,6 +460,7 @@ export function CoachChat({
           {recording ? "■" : "🎙"}
         </button>
         <input
+          aria-label="Message the Coach"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           disabled={isBusy || recording}
@@ -501,8 +511,9 @@ function EmptyState({
           {starterPrompts.map((p) => (
             <button
               key={p}
+              type="button"
               onClick={() => onTap(p)}
-              className="text-body-sm bg-surface-base border border-outline-subtle hover:border-ng-green rounded-full px-3 py-1.5 text-ink-secondary hover:text-ink-primary transition-colors"
+              className="min-h-11 text-body-sm bg-surface-base border border-outline-subtle hover:border-ng-green rounded-full px-3 text-ink-secondary hover:text-ink-primary transition-colors"
             >
               {p}
             </button>
@@ -520,7 +531,7 @@ function EmptyState({
         <div className="font-display font-bold text-h2 text-ink-primary">Hey, I&apos;m The Coach</div>
         <div className="text-ink-secondary text-body-sm max-w-md mx-auto leading-relaxed">
           Ask me about team form, head-to-head history, or which pick to trust this weekend.
-          Every answer is grounded in real match data — no guesses.
+          The Coach checks available match data and should say plainly when it cannot find enough evidence.
         </div>
       </div>
 
@@ -534,8 +545,9 @@ function EmptyState({
               {cat.prompts.map((p) => (
                 <button
                   key={p}
+                  type="button"
                   onClick={() => onTap(p)}
-                  className="text-body-sm bg-surface-base border border-outline-subtle hover:border-ng-green hover:bg-surface-hover rounded-lg px-3 py-1.5 text-ink-secondary hover:text-ink-primary transition-colors text-left"
+                  className="min-h-11 text-body-sm bg-surface-base border border-outline-subtle hover:border-ng-green hover:bg-surface-hover rounded-lg px-3 text-ink-secondary hover:text-ink-primary transition-colors text-left"
                 >
                   {p}
                 </button>
@@ -623,8 +635,9 @@ function MessageBubble({
         {textLen > 0 && (
           <div className="flex gap-3 pl-1 pt-0.5">
             <button
+              type="button"
               onClick={onCopy}
-              className="text-caption text-ink-tertiary hover:text-ink-primary flex items-center gap-1 transition-colors"
+              className="min-h-11 px-1 text-caption text-ink-tertiary hover:text-ink-primary flex items-center gap-1 transition-colors"
               aria-label="Copy answer"
             >
               {copied ? "Copied" : "Copy"}
@@ -633,7 +646,7 @@ function MessageBubble({
               href={whatsappLink(` BankerAI Coach says:\n\n${shareText}\n\n— via bankerai.ng`)}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-caption text-ink-tertiary hover:text-ds-accent flex items-center gap-1 transition-colors"
+              className="min-h-11 px-1 text-caption text-ink-tertiary hover:text-ds-accent flex items-center gap-1 transition-colors"
             >
               <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Share
             </a>

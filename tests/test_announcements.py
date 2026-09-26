@@ -71,6 +71,9 @@ def test_the_payload_is_bounded(api, monkeypatch):
     assert _publish(client, title="x").status_code == 422           # too short
     assert _publish(client, body="y" * 9000).status_code == 422     # too long
     assert _publish(client, category="nonsense").status_code == 422  # not an enum
+    assert _publish(client, slug="Not a URL fragment").status_code == 422
+    assert _publish(client, published_at="not-a-date").status_code == 422
+    assert _publish(client, published_at="2026-09-26T10:00:00").status_code == 422
 
 
 def test_an_unknown_category_cannot_reach_the_database(api, monkeypatch):
@@ -80,3 +83,16 @@ def test_an_unknown_category_cannot_reach_the_database(api, monkeypatch):
     m._UPDATES_CACHE = None
     cats = {u["category"] for u in client.get("/announcements").json()["updates"]}
     assert cats <= {"update", "feature", "fix", "coverage"}
+
+
+def test_a_small_request_cannot_shrink_the_shared_cache(api, monkeypatch):
+    """The nav asks for one row, while the page asks for all rows. Cache the
+    full window rather than whichever limit happened to arrive first."""
+    client, m, _ = api
+    monkeypatch.setenv("ADMIN_TOKEN", "test-admin-token")
+    for index in range(3):
+        assert _publish(client, slug=f"update-{index}", title=f"Update {index}").status_code == 200
+    m._UPDATES_CACHE = None
+
+    assert client.get("/announcements?limit=1").json()["count"] == 1
+    assert client.get("/announcements?limit=30").json()["count"] == 3

@@ -11,9 +11,8 @@ import { SUPPORT_EMAIL, supportMailto } from "@/lib/site";
  * be able to ask. This page is that URL, and it is deliberately public: no
  * sign-in, no app, no support ticket.
  *
- * It also states what survives deletion. The privacy policy commits to
- * keeping paid receipts for seven years under tax law, so a page promising
- * unqualified erasure would contradict it.
+ * It also states what survives deletion, so the page does not promise
+ * unqualified erasure while de-identified accounting records are retained.
  */
 export const metadata: Metadata = {
   title: "Delete your account",
@@ -41,8 +40,9 @@ export default function DeleteAccountPage() {
           <p>
             Sign in, open{" "}
             <Link href="/settings">Settings</Link>, scroll to{" "}
-            <b>Delete my account</b>, type DELETE to confirm. It happens
-            immediately — there is no waiting period and no support ticket.
+            <b>Delete my account</b>, and type DELETE to confirm. The app tells
+            you when the deletion request has completed. If an error appears,
+            retry or contact support.
           </p>
         </section>
 
@@ -54,8 +54,7 @@ export default function DeleteAccountPage() {
               {SUPPORT_EMAIL}
             </a>{" "}
             from the address on the account, with the subject{" "}
-            <b>Account deletion request</b>. We action these within 30 days, as
-            the Nigeria Data Protection Regulation requires.
+            <b>Account deletion request</b>. We aim to respond within 30 days.
           </p>
         </section>
 
@@ -75,11 +74,11 @@ export default function DeleteAccountPage() {
         <section>
           <h2 id="what-is-kept">What is kept, and why</h2>
           <p>
-            If you ever paid for a subscription, the <b>receipt</b> is kept for
-            seven years because Nigerian tax law requires it. It is
+            If you ever paid for a subscription, the <b>receipt</b> may be kept
+            for up to seven years under our accounting retention schedule where
+            needed for tax, accounting, audit, or dispute obligations. It is
             de-identified first: your email is replaced with a one-way code, so
-            the record can still be reconciled in an audit but no longer names
-            you or links back to you.
+            the record can still be reconciled without naming you.
           </p>
           <p>
             Published predictions are not personal data and are unaffected —
@@ -91,7 +90,8 @@ export default function DeleteAccountPage() {
           <h2 id="more">More detail</h2>
           <p>
             Our <Link href="/privacy">Privacy Policy</Link> sets out everything
-            we collect and your full rights under the NDPR.
+            we collect and your data-protection rights under the Nigeria Data
+            Protection Act 2023.
           </p>
         </section>
       </div>

@@ -3,15 +3,15 @@
  *
  * Written against what the system ACTUALLY does, as established by the Phase 0
  * data audit — not transcribed from the marketing deck. Where the deck and the
- * code disagree, the code wins: the xG section says "proxy", the Elo section
- * says 12 leagues, and the coverage numbers are the measured ones. A handbook
+ * code disagree, the code wins: the xG section says "proxy" and coverage
+ * numbers come from shared product constants. A handbook
  * that overstates the machinery is worse than no handbook, because it is the
  * document people cite back at you.
  *
  * Plain data so the page can filter it — searching a PDF is impossible, which
  * is the whole reason this exists alongside the download.
  */
-import { SUPPORTED_LEAGUES, TRAINING_MATCHES } from "@/lib/trackRecord";
+import { SUPPORTED_LEAGUES, TRAINING_MATCHES, TRAINING_SPAN } from "@/lib/trackRecord";
 export interface HandbookSection {
   id: string;
   title: string;
@@ -30,7 +30,7 @@ export const HANDBOOK: HandbookSection[] = [
     keywords: ["overview", "intro", "what", "service", "bookmaker", "legal"],
     body: [
       "BankerAI is a subscription information service. We publish statistical estimates of how likely each outcome in a football match is, and we publish how those estimates performed afterwards.",
-      "We are not a bookmaker. We do not accept, hold or process bets, and we are not a licensed gambling operator. Nothing here is advice, a tip, or a guarantee — every number on the site is the output of a model, and models are wrong regularly.",
+      "We are not a bookmaker. We do not accept, hold or process bets. Nothing here is advice, a tip, or a guarantee — every number on the site is the output of a model, and models are wrong regularly.",
       "You place your own bets with your own bookmaker, and the outcome is yours.",
     ],
   },
@@ -38,9 +38,9 @@ export const HANDBOOK: HandbookSection[] = [
     id: "coverage",
     title: "What we cover",
     group: "Start here",
-    keywords: ["leagues", "coverage", "matches", "data", "history", "34"],
+    keywords: ["leagues", "coverage", "matches", "data", "history"],
     body: [
-      `The model is trained on ${TRAINING_MATCHES.toLocaleString()} completed matches across ${SUPPORTED_LEAGUES} leagues, with 12 to 16 seasons of history per league.`,
+      `The model is trained on ${TRAINING_MATCHES.toLocaleString()} completed matches from ${TRAINING_SPAN} across ${SUPPORTED_LEAGUES} leagues. The amount of history varies by league.`,
       "Coverage is not uniform. Some leagues carry richer source data than others, and a few are between seasons at any given time. If a league has no upcoming fixtures in the next 30 days, it will not appear in your picks — that is the season gate working, not a fault.",
     ],
   },
@@ -62,8 +62,8 @@ export const HANDBOOK: HandbookSection[] = [
     keywords: ["features", "elo", "form", "head to head", "h2h", "xg", "inputs"],
     body: [
       "Team strength as an Elo rating, updated after every match. Recent form over the last 5 and 10 games — points, goals scored, goals conceded. Head-to-head history between the two clubs. Home advantage, fitted per league rather than assumed. Rest days and fixture congestion. And the bookmaker's own price, where our feed carries one.",
-      "On expected goals, be precise about what we have: we compute an xG PROXY from shot counts, not true xG from a shot-quality model. In 21 leagues that proxy is shots-based and carries real information. In the other 13 the source data has no shot counts, so the proxy falls back to goals — meaning it adds nothing there. We would rather say that than imply a shot-quality model we do not have.",
-      `Elo ratings are published for 12 of the ${SUPPORTED_LEAGUES} leagues. Where a league is not covered, the reasoning panel says so instead of showing a number.`,
+      "On expected goals, be precise about what we have: where the source data includes shots, we compute an xG proxy from shot counts, not true xG from a shot-quality model. Where shot data is unavailable, that proxy falls back to goals and adds no independent shot-quality signal.",
+      "Elo ratings are shown only where the current ratings feed covers the league. Where it does not, the reasoning panel says so instead of inventing a number.",
     ],
   },
   {
@@ -94,7 +94,7 @@ export const HANDBOOK: HandbookSection[] = [
     keywords: ["accumulator", "acca", "parlay", "multi", "legs", "compounding", "risk"],
     body: [
       "An accumulator combines several predictions into one bet. The odds multiply, so the return grows quickly — but every leg has to be right, and one wrong leg loses the whole slip.",
-      "The compounding is harsher than it looks. Five legs at 85% each land together only 44% of the time. In our own 30-day backtest, individual picks won 57% of the time while all five of a day's picks landing together happened on 1 day in 10.",
+      "The compounding is harsher than it looks. If five independent legs each had an 85% chance, their combined chance would be about 44%. That example explains probability; it is not a BankerAI performance claim.",
       "Accumulators are the highest-variance way to use these predictions. Longer slips pay more precisely because they land less often.",
     ],
   },
@@ -104,9 +104,9 @@ export const HANDBOOK: HandbookSection[] = [
     group: "Using it",
     keywords: ["track record", "roi", "results", "performance", "hit rate", "honest"],
     body: [
-      "The Track Record page leads with the aggregate: every published prediction, the overall win rate, the overall return, and the profit or loss — with the sample size beside every percentage. It is not filtered, and a negative return is shown as negative.",
-      "A win rate on its own is the most flattering and least useful number we could show you. A high hit rate on short-odds favourites still loses money, so we always show the return next to the rate.",
-      "Per-league and per-market breakdowns are available below the aggregate. They are there for detail, never as a substitute for the headline number.",
+      "The Track Record page is calculated from published predictions that have been settled after the real result. Unsettled picks are excluded, losses remain visible, and the settled sample size appears beside the hit rate.",
+      "We do not publish ROI or profit figures because the historical record does not have complete bookmaker-price coverage. Fair odds are model probabilities expressed as odds; they are not proof that a quoted return was available to a customer.",
+      "Per-league and per-market settled breakdowns are available below the aggregate. They add detail without replacing the complete settled record.",
     ],
   },
   {
@@ -116,7 +116,7 @@ export const HANDBOOK: HandbookSection[] = [
     keywords: ["limits", "limitations", "cannot", "weaknesses", "honest", "injuries"],
     body: [
       "It cannot tell you what will happen. It estimates how often each outcome would occur across many repetitions of the same fixture.",
-      "It does not know about a manager sacked this morning, a squad rotation for a midweek cup tie, or a player ruled out an hour before kick-off. Injury data exists for Premier League clubs only, sourced from the Fantasy Premier League API — there is no injury feed for the other 33 leagues.",
+      "It does not know about a manager sacked this morning, a squad rotation for a midweek cup tie, or a player ruled out an hour before kick-off. Availability data exists for Premier League clubs only, sourced from the Fantasy Premier League API; there is no equivalent injury feed for the other supported leagues.",
       "It has no expected line-ups, no weather, no squad valuations and no live in-play adjustment. Where a screen has nothing real to show, it says so rather than filling the space.",
     ],
   },
@@ -128,7 +128,7 @@ export const HANDBOOK: HandbookSection[] = [
     body: [
       "18+ only. Gambling can be addictive and gambling losses are real losses.",
       "Only stake money you can afford to lose. Never chase a losing run by increasing stakes — the maths does not reward it, and it is the most common route from a hobby to a problem.",
-      "If betting has stopped feeling like entertainment, free and confidential support is available at BeGambleAware.org.",
+      "If betting has stopped feeling like entertainment, stop and seek help from a qualified local support service or health professional. The Responsible Use page explains practical next steps and the limits of what BankerAI can do.",
     ],
   },
 ];

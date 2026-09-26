@@ -4,16 +4,10 @@ import { SUPPORT_EMAIL, supportMailto } from "@/lib/site";
 
 const doc = LEGAL_DOCS.find((d) => d.slug === "privacy")!;
 
-/**
- * The wording below is unchanged from the published policy. This file gained a
- * document shell, section anchors and metadata; not a single sentence of the
- * policy itself was edited, because restyling a legal document is not licence
- * to reword one.
- */
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "How BankerAI collects, uses and protects your data under the Nigeria Data Protection Regulation (NDPR).",
+    "How BankerAI collects, uses and protects your data under the Nigeria Data Protection Act 2023.",
   alternates: { canonical: "/privacy" },
 };
 
@@ -23,7 +17,7 @@ export default function PrivacyPage() {
       <p>
         BankerAI is operated by 999 E.EMPIRE LIMITED (RC 7102897), the data
         controller for the purposes of this policy (&quot;we&quot;, &quot;our&quot;, &quot;us&quot;). We
-        comply with the Nigeria Data Protection Regulation (NDPR). This policy
+        comply with the Nigeria Data Protection Act 2023. This policy
         explains how we collect, use, store, and protect your personal
         information.
       </p>
@@ -47,6 +41,12 @@ export default function PrivacyPage() {
           give. Email is optional on the feedback form.
         </p>
         <p>
+          <strong>If you use an AI feature:</strong> the question, audio, or slip
+          image you choose to submit is sent to the relevant AI processor to
+          produce the requested answer, transcription, or audit. Do not include
+          information you do not want processed for that request.
+        </p>
+        <p>
           <strong>Automatically:</strong> anonymous page-view and performance data
           via <strong>Vercel Web Analytics</strong> and{" "}
           <strong>Vercel Speed Insights</strong>. These record the page, referrer,
@@ -63,14 +63,15 @@ export default function PrivacyPage() {
         </p>
         <p>
           We do <strong>not</strong> collect ID cards, BVN, bank account details,
-          precise geolocation, or the contents of your betting slips.
+          or precise geolocation. We do not store slip images after the requested
+          audit is completed.
         </p>
       </Section>
 
       <Section id="how-we-use-it" title="How we use your data">
         <p>
           To deliver the Service, send transactional emails, prevent fraud, and
-          run our referral programme.
+          attribute referrals.
         </p>
       </Section>
 
@@ -82,25 +83,28 @@ export default function PrivacyPage() {
           each transaction), <strong>Vercel</strong> and <strong>Railway</strong>
           (hosting), <strong>Supabase</strong> (authentication), <strong>Brevo</strong>
           (transactional email), <strong>Formspree</strong> (delivers your feedback
-          submissions to us by email), and <strong>Anthropic</strong> (generates AI
-          Coach and BankerAI Guide answers — your question text is sent, your
-          identity is not). We do not sell your data.
+          submissions to us by email), and <strong>Anthropic</strong> and{" "}
+          <strong>OpenAI</strong> (process the AI inputs described above; your
+          BankerAI account identity is not included in those requests). We do not
+          sell your data.
         </p>
       </Section>
 
-      <Section id="your-rights" title="Your rights under NDPR">
+      <Section id="your-rights" title="Your data-protection rights">
         <p>
           Access, correction, deletion, restriction, objection, portability,
           withdrawal of consent — all available. Email{" "}
-          <a href={supportMailto("NDPR request")}>{SUPPORT_EMAIL}</a>{" "}
-          with subject <strong>&quot;NDPR request&quot;</strong>.
+          <a href={supportMailto("Data protection request")}>{SUPPORT_EMAIL}</a>{" "}
+          with subject <strong>&quot;Data protection request&quot;</strong>.
         </p>
       </Section>
 
       <Section id="retention" title="Retention">
         <p>
-          Free accounts: retained while active plus 12 months of
-          inactivity. Paid subscriber records and receipts: 7 years (tax law).
+          Account data is retained while the account is active or until you
+          request deletion. De-identified payment records and receipts follow our
+          seven-year accounting retention schedule where needed for tax,
+          accounting, audit, or dispute obligations.
         </p>
       </Section>
 

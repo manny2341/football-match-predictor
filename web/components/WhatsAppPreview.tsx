@@ -51,8 +51,6 @@ export function WhatsAppPreview({
           className="rounded-full border-2 border-ng-green/40 group-hover:border-ng-green transition-colors"
           priority={variant === "hero"}
         />
-        {/* Small green dot to mimic WhatsApp's "online" indicator */}
-        <span className="absolute bottom-0 right-0 w-3 h-3 bg-ng-green rounded-full border-2 border-surface-base" />
       </div>
       <div className="flex-1 min-w-0">
         <div className={`font-semibold text-ink-primary ${variant === "hero" ? "text-body-lg" : "text-body-sm"}`}>

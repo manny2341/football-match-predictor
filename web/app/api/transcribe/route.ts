@@ -14,8 +14,13 @@
 import { transcribe } from "ai";
 import { gateway } from "@ai-sdk/gateway";
 import { checkAndIncrementQuota } from "@/lib/quota";
+import { serverAccessToken } from "@/lib/supabaseServer";
 
 export async function POST(req: Request) {
+  const declared = Number(req.headers.get("content-length") || 0);
+  if (declared > 16 * 1024 * 1024) {
+    return Response.json({ error: "audio_too_large", limit_mb: 15 }, { status: 413 });
+  }
   let form: FormData;
   try {
     form = await req.formData();
@@ -34,20 +39,40 @@ export async function POST(req: Request) {
   if (audio.size > 15 * 1024 * 1024) {
     return Response.json({ error: "audio_too_large", limit_mb: 15 }, { status: 413 });
   }
+  if (audio.type && !audio.type.toLowerCase().startsWith("audio/")) {
+    return Response.json({ error: "unsupported_audio_type" }, { status: 415 });
+  }
 
   // Tier gating + per-user daily quota — see /lib/quota.ts.
-  if (email) {
-    const quota = await checkAndIncrementQuota(email, "transcribe_call");
-    if (!quota.ok) {
-      const msg = quota.tier === "waitlist" || quota.tier === "free"
-        ? "Voice input is a Silver+ perk. Upgrade to unlock 10–200 voice notes per day."
-        : `Daily transcription quota reached (${quota.used}/${quota.limit} for ${quota.tier}). Resets 00:00 UTC.`;
-      return Response.json(
-        { error: "tier_required", message: msg, tier: quota.tier,
-          used: quota.used, limit: quota.limit },
-        { status: 402 },
-      );
-    }
+  const accessToken = await serverAccessToken();
+  if (!email || !accessToken) {
+    return Response.json(
+      { error: "login_required", message: "Sign in to use voice input." },
+      { status: 401 },
+    );
+  }
+  const quota = await checkAndIncrementQuota(email, "transcribe_call", accessToken);
+  if (quota.error) {
+    const authFailure = quota.error === "login_required" || quota.error === "identity_mismatch";
+    return Response.json(
+      {
+        error: authFailure ? "login_required" : "quota_unavailable",
+        message: authFailure
+          ? "Your session could not be verified. Sign in again."
+          : "Voice input could not verify your allowance. Try again shortly.",
+      },
+      { status: authFailure ? 401 : 503 },
+    );
+  }
+  if (!quota.ok) {
+    const msg = quota.tier === "waitlist" || quota.tier === "free"
+      ? "Voice input is a Silver+ perk. Upgrade to unlock 10–200 voice notes per day."
+      : `Daily transcription quota reached (${quota.used}/${quota.limit} for ${quota.tier}). Resets 00:00 UTC.`;
+    return Response.json(
+      { error: "tier_required", message: msg, tier: quota.tier,
+        used: quota.used, limit: quota.limit },
+      { status: 402 },
+    );
   }
 
   try {
@@ -60,6 +85,9 @@ export async function POST(req: Request) {
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.error("[transcribe] error:", msg);
-    return Response.json({ error: "transcribe_failed", message: msg }, { status: 500 });
+    return Response.json(
+      { error: "transcribe_failed", message: "Voice input is temporarily unavailable." },
+      { status: 503 },
+    );
   }
 }

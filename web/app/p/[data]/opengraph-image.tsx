@@ -1,8 +1,8 @@
 import { ImageResponse } from "next/og";
-import { decodePickToken } from "@/lib/shareLink";
+import { decodeVerifiedPickParam } from "@/lib/shareSignature";
 
 export const runtime = "edge";
-export const alt = "BankerAI pick";
+export const alt = "Verified BankerAI pick snapshot";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -12,7 +12,7 @@ interface Props {
 
 export default async function Image({ params }: Props) {
   const { data } = await params;
-  const pick = decodePickToken(data);
+  const pick = await decodeVerifiedPickParam(data);
 
   if (!pick) {
     return new ImageResponse(
@@ -34,6 +34,9 @@ export default async function Image({ params }: Props) {
 
   const conf = Math.round(pick.p * 100);
   const pickText = pick.s || pick.m || "Value pick";
+  const teamSize = Math.max(pick.h.length, pick.a.length) > 45 ? 40
+    : Math.max(pick.h.length, pick.a.length) > 26 ? 52 : 68;
+  const selectionSize = pickText.length > 55 ? 28 : pickText.length > 35 ? 36 : 46;
 
   return new ImageResponse(
     (
@@ -69,14 +72,14 @@ export default async function Image({ params }: Props) {
 
         {/* Match teams */}
         <div style={{ marginTop: 70, display: "flex", flexDirection: "column", gap: 12 }}>
-          <div style={{ fontSize: 24, color: "#94a3b8", textTransform: "uppercase", letterSpacing: 3, fontWeight: 700 }}>
-            The Pick
+          <div style={{ fontSize: 24, color: "#12b981", textTransform: "uppercase", letterSpacing: 3, fontWeight: 700 }}>
+            Verified share snapshot
           </div>
-          <div style={{ fontSize: 68, fontWeight: 900, lineHeight: 1.05, letterSpacing: -1.5 }}>
+          <div style={{ fontSize: teamSize, fontWeight: 900, lineHeight: 1.05, letterSpacing: -1.5 }}>
             {pick.h}
           </div>
           <div style={{ fontSize: 28, color: "#94a3b8", fontWeight: 600 }}>vs</div>
-          <div style={{ fontSize: 68, fontWeight: 900, lineHeight: 1.05, letterSpacing: -1.5 }}>
+          <div style={{ fontSize: teamSize, fontWeight: 900, lineHeight: 1.05, letterSpacing: -1.5 }}>
             {pick.a}
           </div>
         </div>
@@ -97,7 +100,7 @@ export default async function Image({ params }: Props) {
             )}
             <div
               style={{
-                fontSize: 46, fontWeight: 900, color: "#12b981",
+                fontSize: selectionSize, fontWeight: 900, color: "#12b981",
                 padding: "12px 22px",
                 background: "rgba(18, 185, 129, 0.15)",
                 border: "2px solid rgba(18, 185, 129, 0.4)",
@@ -107,7 +110,7 @@ export default async function Image({ params }: Props) {
             >
               {pickText}
             </div>
-            <div style={{ fontSize: 28, color: "#cbd5e1", marginTop: 6 }}>
+            <div style={{ display: "flex", fontSize: 28, color: "#cbd5e1", marginTop: 6 }}>
               Fair odds {pick.o.toFixed(2)}{pick.b != null ? ` · Book ${pick.b.toFixed(2)}` : ""}
             </div>
           </div>
@@ -115,7 +118,7 @@ export default async function Image({ params }: Props) {
             <div style={{ fontSize: 22, color: "#94a3b8", textTransform: "uppercase", letterSpacing: 2, fontWeight: 700 }}>
               Confidence
             </div>
-            <div style={{ fontSize: 140, fontWeight: 900, color: "#facc15", lineHeight: 1, letterSpacing: -4 }}>
+            <div style={{ display: "flex", fontSize: 140, fontWeight: 900, color: "#facc15", lineHeight: 1, letterSpacing: -4 }}>
               {conf}%
             </div>
             <div style={{ fontSize: 22, color: "#94a3b8", marginTop: 4 }}>bankerai.ng</div>

@@ -91,12 +91,12 @@ export function LiveCoverageCard() {
                 Coverage
               </span>
             </div>
-            <h3 className="font-display text-lg font-extrabold text-ink-primary leading-tight mt-1">
+            <h2 className="font-display text-lg font-extrabold text-ink-primary leading-tight mt-1">
               <span className="tabular-nums text-ds-accent">{data.live_count}</span>
               <span className="text-ink-tertiary font-normal"> / </span>
               <span className="tabular-nums">{data.total_count}</span>
               <span className="text-body-sm text-ink-secondary font-semibold ml-1.5">leagues available</span>
-            </h3>
+            </h2>
             <p className="text-caption text-ink-secondary mt-0.5">
               Only real, verified fixtures — never synthetic pairings.
             </p>
@@ -137,7 +137,8 @@ export function LiveCoverageCard() {
             {live.length > 8 && (
               <button
                 onClick={() => setExpanded((v) => !v)}
-                className="motion-press inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-ng-green/40 bg-ng-green/10 text-body-sm text-ds-accent font-semibold hover:bg-ng-green/20 transition-all"
+                aria-expanded={expanded}
+                className="motion-press inline-flex min-h-11 items-center gap-1 px-3 rounded-full border border-ng-green/40 bg-ng-green/10 text-body-sm text-ds-accent font-semibold hover:bg-ng-green/20 transition-all"
               >
                 {expanded ? "Collapse ↑" : `View all ${live.length} →`}
               </button>
@@ -154,8 +155,8 @@ export function LiveCoverageCard() {
             ⓘ
           </span>
           <div className="text-caption text-ink-secondary leading-relaxed">
-            European leagues are in pre-season — fixtures appear automatically the moment they publish.
-            We only ever display <b className="text-ink-primary">verified real fixtures</b>, never synthetic hypotheticals.
+            Competitions without a published schedule stay out of the feed until fixtures arrive.
+            We display <b className="text-ink-primary">scheduled fixtures from the live feed</b>, never synthetic pairings.
           </div>
         </div>
       </div>

@@ -34,25 +34,22 @@ export const LEGAL_DOCS: LegalDoc[] = [
     slug: "terms",
     title: "Terms of Service",
     summary: "What BankerAI is, what it is not, and the rules for using it.",
-    // Left exactly as published. This reads oddly — updated three weeks before
-    // it took effect — but the dates on a legal document are a statement of
-    // record, not a typo to be quietly corrected in a styling change.
     effective: "15 August 2026",
-    updated: "25 July 2026",
+    updated: "26 September 2026",
   },
   {
     slug: "privacy",
     title: "Privacy Policy",
-    summary: "What we collect, who processes it, and your rights under the NDPR.",
+    summary: "What we collect, who processes it, and your data-protection rights.",
     effective: "15 August 2026",
-    updated: "17 August 2026",
+    updated: "26 September 2026",
   },
   {
     slug: "responsible-use",
     title: "Responsible Use",
     summary: "Predictions are probabilities, not certainties. How to keep it that way.",
     effective: "20 August 2026",
-    updated: "20 August 2026",
+    updated: "26 September 2026",
   },
 ];
 
@@ -69,7 +66,7 @@ export function LegalDocument({
     <div className="max-w-3xl mx-auto px-4 py-10 md:py-14">
       <Link
         href="/legal"
-        className="text-ds-sm text-ds-subtle hover:text-ink-primary transition-colors"
+        className="inline-flex min-h-11 items-center text-ds-sm text-ds-subtle hover:text-ink-primary transition-colors"
       >
         ← All legal documents
       </Link>
@@ -93,7 +90,7 @@ export function LegalDocument({
             <li key={d.slug}>
               <Link
                 href={`/${d.slug}`}
-                className="text-ds-sm text-ds-accent underline underline-offset-4 hover:brightness-110"
+                className="inline-flex min-h-11 items-center text-ds-sm text-ds-accent underline underline-offset-4 hover:brightness-110"
               >
                 {d.title}
               </Link>

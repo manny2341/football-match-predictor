@@ -82,6 +82,19 @@ def coin_label(coin: str) -> str:
     return COIN_LABEL.get(coin, coin)
 
 
+def transaction_explorer_url(coin: str, txid: str | None) -> str | None:
+    """Chain-correct public transaction URL, or None for an unknown chain."""
+    if not txid:
+        return None
+    base = {
+        "trc20/usdt": "https://tronscan.org/#/transaction/",
+        "bep20/usdt": "https://bscscan.com/tx/",
+        "polygon/usdt": "https://polygonscan.com/tx/",
+        "erc20/usdt": "https://etherscan.io/tx/",
+    }.get((coin or "").strip().lower())
+    return f"{base}{txid}" if base else None
+
+
 def resolve_coin(requested: str | None) -> str:
     """The chain to collect on, or raise if it is not one we offer."""
     if not requested:

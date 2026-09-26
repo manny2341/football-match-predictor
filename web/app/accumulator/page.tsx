@@ -34,7 +34,7 @@ type TabKey = RiskTolerance | "mega";
 const TIER_META: { key: RiskTolerance; label: string; emoji: string; desc: string }[] = [
   { key: "aggressive", label: "Go big",   emoji: "", desc: "20-100x payouts. High risk, high reward." },
   { key: "balanced",   label: "Balanced", emoji: "", desc: "5-20x payouts. Solid picks, decent odds." },
-  { key: "safe",       label: "Safest",   emoji: "", desc: "1.5-4x payouts. Highest-probability legs only, minimal risk." },
+  { key: "safe",       label: "Safest",   emoji: "", desc: "1.5-4x payouts. Highest-probability legs in the narrowest odds band." },
 ];
 
 export default function AccumulatorPage() {
@@ -172,14 +172,14 @@ export default function AccumulatorPage() {
           <div className="shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-300 via-gold to-amber-500 grid place-items-center text-white text-2xl shadow-glow-gold"><Ticket size={16} strokeWidth={2} aria-hidden="true" /></div>
           <div className="flex-1 min-w-0">
             <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-gold/40 bg-gold/15 text-ds-warn text-[10px] font-bold uppercase tracking-widest mb-1.5">
-              Naija-first · 5 slips per tier
+              Naija-first · up to 5 slips per tier
             </div>
             <h1 className="font-display text-h1 font-extrabold text-ink-primary leading-tight">
               Accumulator Builder
             </h1>
             <p className="text-body-sm text-ink-secondary mt-1.5 leading-relaxed max-w-2xl">
               Three risk tiers — <b className="text-ink-primary">Go big</b>, <b className="text-ink-primary">Balanced</b>,
-              <b className="text-ink-primary"> Safest</b> — with 5 slip options each. Copy the code, share on WhatsApp,
+              <b className="text-ink-primary"> Safest</b> — with up to 5 slip options each. Copy the slip, share on WhatsApp,
               play with what you can afford to lose.
             </p>
           </div>
@@ -187,7 +187,7 @@ export default function AccumulatorPage() {
         {/* Highlight strip */}
         <div className="relative mt-4 pt-4 border-t border-outline-subtle/60 grid grid-cols-3 gap-3">
           <MiniStat label="Slip tiers" value="Safe · Balanced · Go big" />
-          <MiniStat label="Per tier" value="5 options" />
+          <MiniStat label="Per tier" value="Up to 5 options" />
           <MiniStat label="Diamond only" value="Dream Payout" />
         </div>
       </header>
@@ -286,7 +286,7 @@ export default function AccumulatorPage() {
           </h2>
           <p className="text-ink-secondary text-body-sm max-w-lg mx-auto leading-relaxed">
             {isAnonymous ? (
-              <>The accumulator builder is a paid feature. Sign in to your account, then upgrade to <b className="text-ink-primary">Silver</b> ({formatMonthly(planFrom(pricing, "silver").price)}) or higher to build up to 10-leg slips with correlation-adjusted odds, target-payout mode, and WhatsApp-ready copy.</>
+              <>The accumulator builder is a paid feature. Sign in to your account, then upgrade to <b className="text-ink-primary">Silver</b> ({pricing.available === false ? "see current price" : formatMonthly(planFrom(pricing, "silver").price)}) or higher to build up to 10-leg slips with correlation-adjusted odds, target-odds mode, and WhatsApp-ready copy.</>
             ) : (
               <>You're on the <b className="text-ink-primary">Free</b> tier. Upgrade to <b className="text-ink-primary">Silver</b> for the full slip builder, target-odds mode, anchor rotation, and copy-to-WhatsApp.</>
             )}
@@ -298,7 +298,7 @@ export default function AccumulatorPage() {
               </Link>
             ) : (
               <Link href="/subscribe/silver" className="bg-gradient-brand text-white font-semibold px-5 py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all">
-                Upgrade to Silver · {formatMonthly(planFrom(pricing, "silver").price)}
+                Upgrade to Silver · {pricing.available === false ? "See current price" : formatMonthly(planFrom(pricing, "silver").price)}
               </Link>
             )}
             <Link href="/pricing" className="border border-outline-strong text-ink-primary font-semibold px-5 py-3 rounded-lg hover:bg-surface-hover transition-colors">
@@ -318,7 +318,9 @@ export default function AccumulatorPage() {
             {LEG_OPTIONS.map((n) => (
               <button
                 key={n}
+                type="button"
                 onClick={() => setNumLegs(n)}
+                aria-pressed={numLegs === n}
                 className={`motion-press min-w-[64px] px-4 py-2 rounded-xl border text-body-sm font-semibold transition-all duration-200 min-h-[44px] ${
                   numLegs === n
                     ? "bg-gradient-brand text-white border-ng-green shadow-glow-brand"
@@ -339,8 +341,9 @@ export default function AccumulatorPage() {
                 <b className="text-info">Smart tradeoff:</b>{" "}
                 {smartHint.current}. Try{" "}
                 <button
+                  type="button"
                   onClick={() => setNumLegs(3)}
-                  className="text-info underline underline-offset-2 font-semibold"
+                  className="min-h-11 px-1 text-info underline underline-offset-2 font-semibold"
                 >
                   3 legs instead
                 </button>
@@ -359,7 +362,9 @@ export default function AccumulatorPage() {
             {[500, 1000, 2000, 5000, 10000].map((s) => (
               <button
                 key={s}
+                type="button"
                 onClick={() => setStake(s)}
+                aria-pressed={stake === s}
                 className={`motion-press min-w-[76px] px-3.5 py-2 rounded-xl border text-body-sm font-semibold transition-all duration-200 min-h-[44px] tabular-nums ${
                   stake === s
                     ? "bg-gradient-brand text-white border-ng-green shadow-glow-brand"
@@ -384,6 +389,7 @@ export default function AccumulatorPage() {
             <div className="relative flex-1 min-w-[160px] max-w-[220px]">
               <input
                 type="number"
+                aria-label="Target total odds"
                 placeholder="e.g. 10.0"
                 value={customOdds || ""}
                 onChange={(e) => setCustomOdds(parseFloat(e.target.value) || null)}
@@ -398,8 +404,9 @@ export default function AccumulatorPage() {
             </div>
             {customOdds && (
               <button
+                type="button"
                 onClick={() => setCustomOdds(null)}
-                className="text-caption text-ink-tertiary hover:text-ink-primary underline underline-offset-2"
+                className="min-h-11 px-2 text-caption text-ink-tertiary hover:text-ink-primary underline underline-offset-2"
               >
                 Clear
               </button>
@@ -437,9 +444,9 @@ export default function AccumulatorPage() {
               <>
                 Your pool only has <b className="text-ink-primary">{filteredPool.length} pick{filteredPool.length === 1 ? "" : "s"}</b> {dateFilter !== "all" ? <>matching <b className="text-ink-primary">{dateFilter}</b></> : "right now"} — not enough for a {numLegs}-leg slip.
                 {dateFilter !== "all" && pool.length > filteredPool.length ? (
-                  <> Switch to <b>All (14d)</b> to see all {pool.length} available picks.</>
+                  <> Switch to <b>All (1 month)</b> to see all {pool.length} available picks.</>
                 ) : (
-                  <> Try a smaller leg count, or wait for the next weekly refresh (Thursday).</>
+                  <> Try a smaller leg count, or wait for more fixtures.</>
                 )}
               </>
             ) : customOdds ? (
@@ -463,24 +470,27 @@ export default function AccumulatorPage() {
                 asking the reader to go and find the chip. */}
             {dateFilter !== "all" && pool.length > filteredPool.length && (
               <button
+                type="button"
                 onClick={() => setDateFilter("all")}
-                className="text-caption bg-gradient-brand text-white font-semibold px-3 py-1.5 rounded-md shadow-glow-brand hover:brightness-110"
+                className="min-h-11 text-caption bg-gradient-brand text-white font-semibold px-3 rounded-md shadow-glow-brand hover:brightness-110"
               >
                 Show all {pool.length} picks
               </button>
             )}
             {numLegs > 2 && (
               <button
+                type="button"
                 onClick={() => setNumLegs(Math.max(2, numLegs - 2))}
-                className="text-caption bg-gradient-brand text-white font-semibold px-3 py-1.5 rounded-md shadow-glow-brand hover:brightness-110"
+                className="min-h-11 text-caption bg-gradient-brand text-white font-semibold px-3 rounded-md shadow-glow-brand hover:brightness-110"
               >
                 Try {Math.max(2, numLegs - 2)} legs
               </button>
             )}
             {customOdds && (
               <button
+                type="button"
                 onClick={() => setCustomOdds(null)}
-                className="text-caption bg-surface-base border border-outline-strong text-ink-primary font-semibold px-3 py-1.5 rounded-md hover:border-ng-green"
+                className="min-h-11 text-caption bg-surface-base border border-outline-strong text-ink-primary font-semibold px-3 rounded-md hover:border-ng-green"
               >
                 Clear target odds
               </button>
@@ -500,9 +510,11 @@ export default function AccumulatorPage() {
             return (
               <button
                 key={t.key}
+                type="button"
                 onClick={() => setActiveTab(t.key)}
                 disabled={count === 0}
-                className={`px-4 py-2.5 rounded-lg text-body-sm font-semibold transition-all ${
+                aria-pressed={active}
+                className={`min-h-11 px-4 rounded-lg text-body-sm font-semibold transition-all ${
                   active
                     ? "bg-gradient-brand text-white shadow-glow-brand"
                     : count === 0
@@ -520,8 +532,10 @@ export default function AccumulatorPage() {
 
           {/* Mega tab — Diamond-only */}
           <button
+            type="button"
             onClick={() => setActiveTab("mega")}
-            className={`px-4 py-2.5 rounded-lg text-body-sm font-semibold transition-all border ${
+            aria-pressed={activeTab === "mega"}
+            className={`min-h-11 px-4 rounded-lg text-body-sm font-semibold transition-all border ${
               activeTab === "mega"
                 ? "bg-gradient-premium text-surface-base border-gold shadow-glow-gold"
                 : "bg-surface-base border-gold/40 text-ds-warn hover:border-gold"
@@ -714,8 +728,9 @@ export default function AccumulatorPage() {
 
             <div className="mt-4 flex flex-wrap gap-2">
               <button
+                type="button"
                 onClick={() => copyToClipboard(slip, `slip-${i}`)}
-                className="bg-gradient-brand hover:brightness-110 px-4 py-2 rounded-md text-body-sm font-semibold text-white transition-all"
+                className="min-h-11 bg-gradient-brand hover:brightness-110 px-4 rounded-md text-body-sm font-semibold text-white transition-all"
               >
                 {copied === `slip-${i}` ? "Copied" : "Copy for WhatsApp"}
               </button>
@@ -723,7 +738,7 @@ export default function AccumulatorPage() {
                 href={`https://wa.me/?text=${encodeURIComponent(formatSlipForShare(slip))}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-surface-base border border-outline-subtle hover:border-ng-green px-4 py-2 rounded-md text-body-sm font-semibold text-ink-primary transition-colors"
+                className="inline-flex min-h-11 items-center bg-surface-base border border-outline-subtle hover:border-ng-green px-4 rounded-md text-body-sm font-semibold text-ink-primary transition-colors"
               >
                 <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Share on WhatsApp
               </a>
@@ -945,7 +960,7 @@ function MegaSection({
             href="/subscribe/diamond"
             className="bg-gradient-premium text-surface-base font-bold px-5 py-3 rounded-lg shadow-glow-gold hover:brightness-110 transition-all"
           >
-            Upgrade to Diamond · {formatMonthly(planFrom(pricing, "diamond").price)}
+            Upgrade to Diamond · {pricing.available === false ? "See current price" : formatMonthly(planFrom(pricing, "diamond").price)}
           </Link>
           <Link
             href="/pricing"
@@ -954,7 +969,7 @@ function MegaSection({
             Compare all tiers
           </Link>
         </div>
-        <div className="text-caption text-ink-tertiary">Also included in Diamond: monthly 1-on-1 + monthly review credit on below-benchmark months.</div>
+        <div className="text-caption text-ink-tertiary">Also included in Diamond: the Top 5 daily report and up to 40 daily picks.</div>
       </div>
     );
   }
@@ -986,7 +1001,9 @@ function MegaSection({
               return (
                 <button
                   key={p}
+                  type="button"
                   onClick={() => setPayout(p)}
+                  aria-pressed={active}
                   className={`rounded-lg py-3 px-3 text-center transition-all border ${
                     active
                       ? "bg-gradient-premium text-surface-base border-gold shadow-glow-gold"
@@ -1011,6 +1028,7 @@ function MegaSection({
               <input
                 type="text"
                 inputMode="numeric"
+                aria-label="Custom payout target in naira"
                 placeholder="e.g. 250000"
                 value={customInput}
                 onChange={(e) => setCustomInput(e.target.value)}
@@ -1019,8 +1037,9 @@ function MegaSection({
               />
             </div>
             <button
+              type="button"
               onClick={applyCustomPayout}
-              className="text-body-sm font-semibold text-ds-warn hover:text-ds-warn/80 px-2 py-1"
+              className="min-h-11 text-body-sm font-semibold text-ds-warn hover:text-ds-warn/80 px-3"
             >
               Set
             </button>
@@ -1135,8 +1154,9 @@ function MegaSection({
 
           <div className="flex flex-wrap gap-2 pt-1">
             <button
+              type="button"
               onClick={() => copyMega(slip, idx)}
-              className="bg-gradient-premium text-surface-base font-bold px-4 py-2 rounded-md text-body-sm shadow-glow-gold hover:brightness-110 transition-all"
+              className="min-h-11 bg-gradient-premium text-surface-base font-bold px-4 rounded-md text-body-sm shadow-glow-gold hover:brightness-110 transition-all"
             >
               {copiedIdx === idx ? "Copied" : "Copy for WhatsApp"}
             </button>
@@ -1144,7 +1164,7 @@ function MegaSection({
               href={`https://wa.me/?text=${encodeURIComponent(formatMegaSlipForShare(slip, stake))}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="bg-surface-base border border-outline-strong hover:border-gold text-ink-primary px-4 py-2 rounded-md text-body-sm font-semibold transition-colors"
+              className="inline-flex min-h-11 items-center bg-surface-base border border-outline-strong hover:border-gold text-ink-primary px-4 rounded-md text-body-sm font-semibold transition-colors"
             >
               <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Share on WhatsApp
             </a>

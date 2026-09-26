@@ -4,23 +4,6 @@ import { SUPPORT_EMAIL, supportMailto } from "@/lib/site";
 
 const doc = LEGAL_DOCS.find((d) => d.slug === "responsible-use")!;
 
-/**
- * NEW CONTENT — needs your review before it is treated as published policy.
- *
- * Everything on /privacy and /terms is wording you already had. This page did
- * not exist, so the words below are drafted rather than approved. They are
- * deliberately factual and describe how the product actually behaves — the
- * probabilities, the settled-picks track record, the tier limits — because a
- * responsible-use page that overstates its own safeguards is worse than none.
- *
- * Two things are deliberately absent and need a decision from you:
- *   - No specific helpline is named. Nigeria has no single national gambling
- *     helpline equivalent to GamCare, and pointing people at a number that does
- *     not answer would be worse than pointing at nothing. Add one here if you
- *     have a service you have actually verified.
- *   - No claim about self-exclusion or deposit limits, because BankerAI holds
- *     no wagers and cannot enforce either. Saying otherwise would be false.
- */
 export const metadata: Metadata = {
   title: "Responsible Use",
   description:
@@ -88,10 +71,6 @@ export default function ResponsibleUsePage() {
             broken. Long runs of losses happen inside a model that is working
             exactly as intended.
           </li>
-          <li>
-            Take the daily limits as a pace, not an obstacle. They exist partly
-            so that a bad day has an end.
-          </li>
         </ul>
       </Section>
 
@@ -114,14 +93,15 @@ export default function ResponsibleUsePage() {
           BankerAI does not accept, place, hold or settle bets. We have no
           account with your bookmaker, no visibility of your stakes, and no
           ability to set a deposit limit or exclude you from anywhere. Any
-          self-exclusion or limit has to be set with the operator you bet with,
-          and every licensed operator is required to offer one — ask them.
+          self-exclusion or limit has to be set with the operator you bet with.
+          Use the controls that operator provides or contact its support team or
+          regulator for help.
         </p>
         <p>
-          You can close your BankerAI account at any time, and you can ask us to
-          delete your data under the <a href="/privacy#your-rights">Privacy
-          Policy</a>. Neither of those stops you betting elsewhere, and we would
-          not want you to believe it does.
+          You can close your BankerAI account from{" "}
+          <a href="/settings">Settings</a>, or request deletion under the{" "}
+          <a href="/privacy#your-rights">Privacy Policy</a>. Neither action stops
+          you betting elsewhere, and we would not want you to believe it does.
         </p>
       </Section>
 

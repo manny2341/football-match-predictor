@@ -26,10 +26,10 @@ export function deriveReasons(p: Pick): EnrichedReason[] {
 
   // 1. Confidence band — always first.
   const tier =
-    pct >= 80 ? { label: "top-tier", note: "very rarely misses in our historical results" }
-    : pct >= 65 ? { label: "strong",     note: "cleared our medium-risk filter" }
-    : pct >= 50 ? { label: "moderate",   note: "positive expected value but not a lock" }
-    :             { label: "long-shot",  note: "priced for value, not certainty" };
+    pct >= 80 ? { label: "high",      note: "a strong model signal, but still uncertain" }
+    : pct >= 65 ? { label: "medium",  note: "cleared the medium-confidence threshold" }
+    : pct >= 50 ? { label: "moderate", note: "above even probability, not a guarantee" }
+    :             { label: "low",      note: "the model rates this outcome below 50%" };
   out.push({
     icon: "🎯",
     text: `Model probability ${pct}% — ${tier.label} confidence. ${tier.note}.`,
@@ -63,7 +63,7 @@ export function deriveReasons(p: Pick): EnrichedReason[] {
     } else if (market.includes("double chance") || market.includes("1x") || market.includes("x2")) {
       out.push({
         icon: "🛡️",
-        text: `Covers two outcomes — 91%+ historical win-rate on this market when model prob is this high. Expected: ${scoreLine}.`,
+        text: `Double chance covers two of the three match results. Model expected score: ${scoreLine}.`,
       });
     } else if (market.includes("handicap")) {
       out.push({
@@ -96,12 +96,12 @@ export function deriveReasons(p: Pick): EnrichedReason[] {
       icon: "💰",
       text: isValue
         ? `Bookmaker prices this at ${p.book_odds.toFixed(2)} (implied ${(impliedBook * 100).toFixed(0)}%). Model rates it ${pct}% — a ${edgePct}% edge on paper.`
-        : `Bookmaker offers ${p.book_odds.toFixed(2)}. Model agrees the price is fair — no edge, still safe.`,
+        : `Bookmaker offers ${p.book_odds.toFixed(2)}. Its implied probability is ${(impliedBook * 100).toFixed(0)}%, which is not below the model's ${pct}% estimate.`,
     });
   } else {
     out.push({
       icon: "💰",
-      text: `Fair odds @ ${p.fair_odds.toFixed(2)}. Stake sizing: risk 1u to win ${(p.fair_odds - 1).toFixed(2)}u.`,
+      text: `Model-implied fair price: ${p.fair_odds.toFixed(2)} (1 ÷ displayed probability). This is not a bookmaker quote.`,
     });
   }
 
@@ -109,27 +109,27 @@ export function deriveReasons(p: Pick): EnrichedReason[] {
   if (market.includes("btts")) {
     out.push({
       icon: "🥅",
-      text: `Backtested edge on BTTS in ${p.league_name}: both leagues sitting above the 55% BTTS baseline this season.`,
+      text: `BTTS needs both teams to score; a clean sheet for either side loses the selection.`,
     });
   } else if (market.includes("over") && !market.includes("under")) {
     out.push({
       icon: "🔥",
-      text: `${p.home} + ${p.away} averaging above-league goals — over trends align.`,
+      text: `An over selection needs the total score to clear the stated goal line; the expected-total estimate above is the relevant model signal.`,
     });
   } else if (market.includes("double chance")) {
     out.push({
       icon: "🛡️",
-      text: `Two-way cover: model rules out the losing outcome — safest play in the "${selection}" market this weekend.`,
+      text: `Two-way cover reduces the selection to one losing match result, but does not remove that risk.`,
     });
   } else if (market.includes("handicap") || market.includes("asian")) {
     out.push({
       icon: "⚖️",
-      text: `Handicap picks are the model's highest-EV output — bigger price than straight 1X2 for the same true probability.`,
+      text: `The handicap changes the score used to settle this selection; the displayed line is part of the result.`,
     });
   } else if (market === "" || market.includes("1x2") || market.includes("match result")) {
     out.push({
       icon: "📊",
-      text: `Straight ${selection.toLowerCase()} pick — highest confidence on the model's 1X2 board this matchday.`,
+      text: `Straight ${selection.toLowerCase()} selection: only that one match result wins; a draw or the opposing result loses.`,
     });
   }
 

@@ -4,11 +4,6 @@ import { SUPPORT_EMAIL, supportMailto } from "@/lib/site";
 
 const doc = LEGAL_DOCS.find((d) => d.slug === "terms")!;
 
-/**
- * Wording unchanged from the published terms, clause numbering included. The
- * numbers are part of the document — people cite "clause 4" — so they stay in
- * the headings rather than being replaced by styling.
- */
 export const metadata: Metadata = {
   title: "Terms of Service",
   description:
@@ -20,8 +15,8 @@ export default function TermsPage() {
   return (
     <LegalDocument doc={doc}>
       <p>
-        Welcome to BankerAI (&quot;we&quot;, &quot;our&quot;, &quot;the Service&quot;). By using our website,
-        WhatsApp channel, Telegram channel, email list, or any of our services,
+        Welcome to BankerAI (&quot;we&quot;, &quot;our&quot;, &quot;the Service&quot;). By using our
+        website, WhatsApp channel, email list, or any of our services,
         you agree to these Terms of Service. If you do not agree, please stop
         using the Service.
       </p>
@@ -47,24 +42,18 @@ export default function TermsPage() {
 
       <Section id="paid-subscriptions" title="3. Paid subscriptions">
         <p>
-          Current prices are always displayed on the{" "}
-          <a href="/pricing">pricing page</a> and on the checkout screen before
-          you pay. Standard monthly rates are Silver ₦3,000, Gold ₦7,000 and
-          Diamond ₦15,000. USDT prices are set separately for international
-          subscribers, not converted from Naira: Silver $5, Gold $10 and
-          Diamond $15, payable on BNB Smart Chain (BEP-20) or Polygon. The
-          network you send on is chosen at checkout and shown on the payment
-          screen.
+          Current plan prices and available payment networks are displayed on
+          the <a href="/pricing">pricing page</a> and confirmed on the checkout
+          screen before you pay. Checkout is the authoritative price and
+          network record for that transaction.
         </p>
         <p>
-          <strong>Founding-member pricing.</strong> Until 500 paid subscriptions
-          have been taken in total, new subscribers pay a reduced founding rate
-          (currently Silver ₦1,500, Gold ₦3,500, Diamond ₦10,000). The rate you
-          first pay is recorded against your account and does not change while
-          you remain continuously subscribed to that plan. If your subscription
-          lapses or you cancel and later re-subscribe after the 500th paid
-          subscription, the standard rate applies. Cancelled subscriptions still
-          count toward the 500.
+          <strong>Founding-member pricing.</strong> Where the pricing page shows a
+          founding offer, the rate you first pay is recorded against your account
+          and remains available while you stay continuously subscribed to that
+          plan. If the subscription lapses or is cancelled and you later
+          re-subscribe after the offer has closed, the price available at that
+          time applies.
         </p>
         <p>
           Naira payments are processed by <strong>Paystack</strong> and
@@ -80,14 +69,16 @@ export default function TermsPage() {
         </p>
         <p>
           USDT payments are processed by <strong>CryptAPI</strong> and are one-off on
-          the same 32-day terms.
+          the same 32-day terms. The current USDT prices are $5 for Silver,
+          $10 for Gold, and $15 for Diamond. The checkout screen confirms the
+          exact amount and network before a payment address is created.
         </p>
         <p>
           Monthly subscriptions can be cancelled at any time from your account page.
           Cancellation takes effect at the end of the current paid period. One-off
           payments require no cancellation — access simply ends when the 32 days
-          expire. Subscription fees are non-refundable except where our published
-          guarantees apply.
+          expire. Contact support with any refund or payment dispute. Nothing in
+          these Terms limits rights that applicable law gives you.
         </p>
       </Section>
 

@@ -523,7 +523,6 @@ def _rank_top_picks_uncached(mode: str = "backtest",
     team_count: dict[str, int] = {}
     league_count: dict[str, int] = {}
     for p in scored:
-        team_use = max(team_count.get(p["home"], 0), team_count.get(p["away"], 0))
         # Only the picked team counts toward its per-team cap.
         picked = p["pick_team"]
         if team_count.get(picked, 0) >= MAX_PER_TEAM:

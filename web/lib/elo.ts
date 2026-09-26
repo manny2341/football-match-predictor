@@ -13,8 +13,14 @@ export interface EloPair {
 }
 
 const CACHE = new Map<string, Record<string, { elo: number }> | null>();
+const EXPORTED_LEAGUES = new Set([
+  "B1", "D1", "E0", "E1", "F1", "I1", "MLS", "N1", "P1", "SC0", "SP1", "T1",
+]);
 
 async function loadLeague(league: string) {
+  // Missing files are known at build time. Avoid a noisy 404 every time a
+  // reader selects one of the other covered leagues.
+  if (!EXPORTED_LEAGUES.has(league)) return null;
   if (CACHE.has(league)) return CACHE.get(league)!;
   try {
     const r = await fetch(`/data/ratings-${league}.json`, { cache: "force-cache" });

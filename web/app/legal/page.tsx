@@ -52,7 +52,7 @@ export default function LegalIndexPage() {
         Questions about any of these?{" "}
         <a
           href={supportMailto()}
-          className="text-ds-accent underline underline-offset-4"
+          className="inline-flex min-h-11 items-center text-ds-accent underline underline-offset-4"
         >
           {SUPPORT_EMAIL}
         </a>

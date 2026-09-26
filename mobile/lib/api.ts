@@ -4,13 +4,12 @@
  * Strategy:
  *   1. Try the live FastAPI (from expo config `extra.apiUrl`).
  *   2. On failure, fall back to bundled JSON under mobile/data/.
- *   3. Cache signup / feedback in AsyncStorage when the API is offline.
+ *   3. Never fabricate successful writes when the API is offline.
  *
  * This lets testers explore the whole app via Expo Go even before the
  * backend is deployed.
  */
 import Constants from "expo-constants";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 
 // Bundled fallback data (Metro bundler inlines JSON imports).
 import leagues from "@/data/leagues.json";
@@ -239,21 +238,22 @@ export const api = {
   leaderboard: () => apiOrFallback<Leaderboard>("/leaderboard", leaderboard as Leaderboard),
 
   signup:      async (payload: any) => {
-                 if (await isApiUp()) {
+                 const ctrl = new AbortController();
+                 const timeout = setTimeout(() => ctrl.abort(), 20_000);
+                 try {
                    const r = await fetch(`${API_BASE}/signup`, {
                      method: "POST",
                      headers: { "Content-Type": "application/json" },
                      body: JSON.stringify(payload),
+                     signal: ctrl.signal,
                    });
-                   if (r.ok) return r.json();
+                   if (!r.ok) throw new Error(`Registration was not accepted (${r.status}).`);
+                   return await r.json();
+                 } catch (error) {
+                   if (error instanceof Error && error.message.startsWith("Registration was")) throw error;
+                   throw new Error("Registration could not be saved. Check your connection and try again.");
+                 } finally {
+                   clearTimeout(timeout);
                  }
-                 // Prototype: persist to AsyncStorage.
-                 const bucket = "bankerai_prototype_signups";
-                 const raw = (await AsyncStorage.getItem(bucket)) || "[]";
-                 const list = JSON.parse(raw);
-                 const code = "PROTO-" + Math.random().toString(36).slice(2, 6).toUpperCase();
-                 list.push({ ...payload, referral_code: code, ts: new Date().toISOString() });
-                 await AsyncStorage.setItem(bucket, JSON.stringify(list));
-                 return { referral_code: code, is_new: true, tier: payload.invite_code ? "gold" : "waitlist" };
                },
 };

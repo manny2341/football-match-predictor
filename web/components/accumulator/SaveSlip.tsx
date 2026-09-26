@@ -77,7 +77,7 @@ export function SaveSlipButton({ email, legs, combinedOdds, combinedProb, stake,
         type="button"
         onClick={save}
         disabled={state !== "idle"}
-        className="inline-flex min-h-[40px] items-center gap-2 rounded-ds-md border border-ds-border-strong px-4 text-ds-sm font-semibold text-ds-fg transition-colors duration-ds hover:bg-ds-hover disabled:opacity-60"
+        className="inline-flex min-h-11 items-center gap-2 rounded-ds-md border border-ds-border-strong px-4 text-ds-sm font-semibold text-ds-fg transition-colors duration-ds hover:bg-ds-hover disabled:opacity-60"
       >
         {state === "saving" ? <Loader2 size={15} strokeWidth={2} aria-hidden="true" className="animate-spin" />
           : state === "saved" ? <Check size={15} strokeWidth={2.5} aria-hidden="true" className="text-ds-win" />
@@ -163,7 +163,8 @@ export function SavedSlipsRecord({ data }: { data: SlipsResponse | null }) {
                         type="button"
                         onClick={() => setExpanded(open ? null : s.id)}
                         aria-expanded={open}
-                        className="flex items-center gap-1.5 text-left hover:underline"
+                        aria-controls={`saved-slip-${s.id}`}
+                        className="flex min-h-11 items-center gap-1.5 text-left hover:underline"
                       >
                         <ChevronDown
                           size={14}
@@ -186,7 +187,7 @@ export function SavedSlipsRecord({ data }: { data: SlipsResponse | null }) {
                   {open && (
                     <tr className="border-t border-ds-border/60 bg-ds-inset">
                       <td colSpan={5} className="p-0">
-                        <ul className="divide-y divide-ds-border/60">
+                        <ul id={`saved-slip-${s.id}`} className="divide-y divide-ds-border/60">
                           {s.legs.map((l, i) => {
                             const d = describePick(l.pick_label, l.home, l.away);
                             const graded = l.correct === 0 || l.correct === 1;

@@ -8,16 +8,16 @@ export function PreferencesCard() {
       <div className="relative flex items-start gap-4">
         <div className="shrink-0 w-12 h-12 rounded-2xl bg-ng-green/15 border border-ng-green/40 grid place-items-center text-2xl shadow-glow-brand"><Target size={16} strokeWidth={2} aria-hidden="true" /></div>
         <div className="flex-1 min-w-0">
-          <h3 className="font-display font-bold text-ink-primary text-lg leading-tight">
+          <h2 className="font-display font-bold text-ink-primary text-lg leading-tight">
             Personalise Your AI Feed
-          </h3>
+          </h2>
           <p className="text-body-sm text-ink-secondary mt-1 leading-relaxed">
-            Choose your favourite leagues, risk profile and betting style to get sharper,
+            Choose your favourite leagues, risk profile and betting style to see
             more relevant recommendations every day.
           </p>
           <Link
             href="/settings"
-            className="motion-press mt-3 inline-flex items-center gap-1.5 bg-gradient-brand text-white font-semibold text-body-sm px-4 py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 transition-all duration-200"
+            className="motion-press mt-3 inline-flex min-h-11 items-center gap-1.5 bg-gradient-brand text-white font-semibold text-body-sm px-4 rounded-xl shadow-glow-brand hover:brightness-110 transition-all duration-200"
           >
             Personalise Now
             <span aria-hidden="true">→</span>

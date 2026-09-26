@@ -43,12 +43,16 @@ export async function GET(request: Request) {
   // welcome email + a users row. Idempotent — subsequent logins are no-ops.
   // Never block the redirect if this fails.
   const email = data?.user?.email;
-  if (email) {
+  const accessToken = data?.session?.access_token;
+  if (email && accessToken) {
     const apiBase = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
     if (apiBase) {
       fetch(`${apiBase}/auth/on_signin`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
         body: JSON.stringify({ email }),
       }).catch(() => { /* silent — auth already succeeded */ });
     }

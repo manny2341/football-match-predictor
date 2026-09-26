@@ -4,7 +4,6 @@ import { useSettledMetrics } from "@/lib/useSettledMetrics";
 
 interface Stats {
   winRate: number;      // 0..1
-  roi: number;          // 0..1 (can be negative)
   streak: number;
   streakType: "W" | "L" | null;
   recentAcc: number;    // last-7-day hit rate
@@ -12,6 +11,7 @@ interface Stats {
   /** How many settled picks these figures are computed from. A percentage
    *  without its denominator is the number that misleads. */
   sample: number;
+  hits: number;
   /** False when we're showing the backtest because nothing has settled yet. */
   isLive: boolean;
 }
@@ -61,7 +61,6 @@ export function StatsBar() {
   const data = useSettledMetrics(100);
   const stats: Stats | null = data && {
     winRate:     data.metrics.hit_rate,
-    roi:         data.metrics.roi_per_bet,
     streak:      data.metrics.current_streak?.length ?? 0,
     streakType:  data.metrics.current_streak?.type ?? null,
     // Derived from the SAME rows the headline uses, never a second fetch —
@@ -69,18 +68,16 @@ export function StatsBar() {
     recentAcc:   data.recent.hit_rate,
     recentTotal: data.recent.total,
     sample:      data.sample,
+    hits:        data.metrics.hits,
     isLive:      data.isLive,
   };
 
   const winPct = !stats ? "…" : stats.sample === 0 ? "—" : `${(stats.winRate * 100).toFixed(0)}%`;
-  const roiPct = !stats ? "…" : stats.sample === 0 ? "—"
-    : `${stats.roi >= 0 ? "+" : ""}${(stats.roi * 100).toFixed(0)}%`;
   const streakValue = stats?.streakType
     ? `${stats.streak}${stats.streakType}`
     : "—";
   const recentPct = !stats ? "…"
     : stats.recentTotal === 0 ? "—" : `${(stats.recentAcc * 100).toFixed(0)}%`;
-  const roiAccent: TileProps["accent"] = stats && stats.roi < 0 ? "danger" : "green";
   const streakAccent: TileProps["accent"] = stats?.streakType === "L" ? "danger" : "gold";
 
   // The denominator travels with the percentage AND names its source. This
@@ -101,7 +98,13 @@ export function StatsBar() {
     <div className="space-y-2">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
         <Tile label="Win rate" value={winPct} hint={sampleHint} accent="green" delay={0} />
-        <Tile label="ROI" value={roiPct} hint="1u flat stake" accent={roiAccent} delay={60} />
+        <Tile
+          label="Settled picks"
+          value={!stats ? "…" : String(stats.sample)}
+          hint={!stats ? "" : `${stats.hits} correct · published before kickoff`}
+          accent="cyan"
+          delay={60}
+        />
         <Tile
           label={stats?.streakType === "L" ? "Cold streak" : "Winning streak"}
           value={streakValue}

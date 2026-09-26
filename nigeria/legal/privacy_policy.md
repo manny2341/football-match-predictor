@@ -1,160 +1,76 @@
 # Privacy Policy
 
 **Effective date:** 15 August 2026
-**Last updated:** 15 August 2026
 
-This Privacy Policy explains how **BankerAI** ("we", "our", "us") collects,
-uses, stores, and protects your personal information. We are committed to
-complying with the **Nigeria Data Protection Regulation (NDPR)** and follow
-international best practice where possible.
+**Last updated:** 26 September 2026
 
-## 1. Who we are
+BankerAI is operated by **999 E.EMPIRE LIMITED (RC 7102897)**, the data
+controller for this policy ("we", "our", "us"). We comply with the Nigeria
+Data Protection Act 2023. This policy explains how we collect, use, store, and
+protect your personal information.
 
-BankerAI is operated from Lagos, Nigeria. For privacy matters you can reach
-us at **oitechdev@bankerai.ng** or via post at (address on request).
+## 1. What we collect
 
-Our Data Protection Contact is: **oitechdev@bankerai.ng**.
+- **To create an account:** your email address. We send a six-digit sign-in
+  code; there is no password. If you arrived through a referral link, we also
+  store the referring code.
+- **If you subscribe:** a payment reference and customer code from our payment
+  processor so we know which plan is active and when it renews. Card details
+  never reach our servers.
+- **If you contact us or send feedback:** the content you choose to send, the
+  page you were on, and any rating you give. Email is optional on the feedback
+  form.
+- **If you use an AI feature:** the question, audio, or slip image you submit
+  is sent to the relevant AI processor to produce the requested answer,
+  transcription, or audit. Do not include information you do not want
+  processed for that request.
+- **Automatically:** anonymous page-view and performance data through Vercel
+  Web Analytics and Vercel Speed Insights. For the free-text Guide limit, we
+  store a one-way hash of the IP address, not the raw address.
+- **In your browser only:** league, market, and risk preferences are stored in
+  local storage on your device and are not sent to us.
 
-## 2. What we collect
+We do not collect ID cards, BVN, bank account details, or precise geolocation.
+We do not store slip images after the requested audit is completed.
 
-### Data you give us directly
-- **Signup form:** name, email address, WhatsApp phone number, state,
-  favourite team, tier interest, referral source
-- **Account details:** password (hashed), tier
-- **Payments:** billing name and payment reference from Paystack or
-  Flutterwave. **We do not store your card number or CVV** — those live
-  with the payment processor
-- **Support messages:** anything you send to oitechdev@bankerai.ng, our WhatsApp
-  Business number, or a Telegram admin
+## 2. How we use your data
 
-### Data collected automatically
-- **Approximate country** (from your IP address, via ipapi.co) — used only to
-  enforce our regional availability
-- **Anonymous analytics:** pages visited, referrer, device type — via
-  Plausible/PostHog. We do not use ad tracking cookies
-- **Referral attribution:** if you click a `?ref=CODE` link and sign up we
-  record which code brought you in
+We use the minimum data needed to deliver the Service, send transactional
+emails, prevent fraud and abuse, and attribute referrals.
 
-### Data we do NOT collect
-- Your ID card, BVN, or National Identification Number
-- Bank account details (payment processor handles those)
-- Precise geolocation
-- Contents of your betting slips
+## 3. Who processes it
 
-## 3. Why we use your data
+We share data only with essential processors:
 
-We process personal data for the following lawful purposes:
+- **Paystack** for Naira payments;
+- **CryptAPI** for USDT payment forwarding. We never receive wallet keys;
+- **Vercel** and **Railway** for hosting and product analytics;
+- **Supabase** for passwordless authentication;
+- **Brevo** for transactional email;
+- **Formspree** for feedback delivery; and
+- **Anthropic** and **OpenAI** for user-requested AI features. The BankerAI
+  account identity is not included in those AI requests.
 
-| Purpose | Legal basis |
-|---|---|
-| Deliver the Service you signed up for | Contract |
-| Send transactional emails (welcome, receipts, resets) | Contract |
-| Send weekly picks emails / WhatsApp messages | Consent (you can opt out) |
-| Prevent fraud and abuse | Legitimate interest |
-| Comply with legal / tax obligations | Legal obligation |
-| Attribute referrals for reward programme | Consent |
-| Improve our model and product | Legitimate interest — anonymised only |
+We do not sell your personal data.
 
-## 4. Cookies & similar tech
+## 4. Your data-protection rights
 
-We use a minimum set of cookies:
-- **Essential** — session cookie, referral code cookie
-- **Analytics** — Plausible/PostHog anonymous ID (aggregate stats)
+You may request access, correction, deletion, restriction, objection,
+portability, or withdrawal of consent. Email **oitechdev@bankerai.ng** with the
+subject **"Data protection request"**.
 
-We do **not** use advertising cookies. No third-party ad networks track you on
-our site.
+## 5. Retention
 
-## 5. Who we share data with
+Account data is retained while the account is active or until you request
+deletion. De-identified payment records and receipts follow our seven-year
+accounting retention schedule where needed for tax, accounting, audit, or
+dispute obligations.
 
-We share personal data only with these categories of third parties:
+## 6. Children
 
-| Recipient | Purpose | Location |
-|---|---|---|
-| Paystack / Flutterwave | Payment processing | Nigeria |
-| Streamlit Cloud / Railway | Hosting | US / EU |
-| Cloudflare | CDN + geo firewall | Global |
-| Resend / Mailgun | Transactional email | US / EU |
-| Plausible / PostHog | Anonymous analytics | EU |
-| Bookmaker affiliates | Only if you click their link — see below | Nigeria |
+BankerAI is for people aged 18 and over. We do not knowingly collect personal
+data from minors.
 
-**Bookmaker affiliates.** If you click a partner link (Bet9ja, BetKing, etc.)
-your journey after that click is governed by the operator's own privacy
-policy. We only receive an anonymous confirmation that a signup happened.
+## Contact
 
-We do **not** sell your personal information to anyone, ever.
-
-## 6. How long we keep it
-
-- **Waitlist / Free-tier profiles:** retained while the account is active +
-  12 months of inactivity.
-- **Paid subscriber records:** retained during subscription and for 7 years
-  after (Nigerian tax law).
-- **Payment receipts:** 7 years.
-- **Support tickets:** 3 years.
-- **Analytics:** anonymised beyond 25 months.
-
-You can request earlier deletion at any time (see Section 8).
-
-## 7. How we protect your data
-
-- All traffic to the Service is encrypted (HTTPS / TLS 1.2+).
-- Passwords are hashed (bcrypt or Argon2 — never stored in plaintext).
-- The SQLite database is stored on hosting infrastructure with restricted
-  access and daily automated backups.
-- We follow the principle of least privilege internally — only staff who
-  need data for a specific task can access it.
-
-No system is 100% secure. In the unlikely event of a data breach affecting
-your personal information we will notify you and the NITDA within 72 hours
-of becoming aware.
-
-## 8. Your rights under NDPR
-
-You have the right to:
-- **Access** — request a copy of the personal data we hold about you
-- **Correct** — ask us to fix inaccurate or incomplete data
-- **Delete** — ask us to erase your data (subject to legal retention rules)
-- **Restrict** — ask us to stop processing your data in certain ways
-- **Object** — object to processing based on legitimate interest
-- **Portability** — receive your data in a portable format
-- **Withdraw consent** — for marketing or referral tracking, at any time
-- **Lodge a complaint** — with the Nigeria Data Protection Commission (NDPC)
-
-To exercise any of these rights email **oitechdev@bankerai.ng**. We respond
-within 30 days.
-
-## 9. Marketing communications
-
-By signing up you consent to receive:
-- transactional emails (receipts, resets, account notices)
-- weekly picks and product updates via email and/or WhatsApp
-
-You can unsubscribe from marketing at any time via the "unsubscribe" link at
-the bottom of every email, or by DMing "STOP" on WhatsApp / Telegram.
-
-## 10. Children
-
-The Service is strictly for users **18 years and older**. We do not knowingly
-collect personal data from minors. If we learn we have collected data from a
-minor we will delete it and terminate the account.
-
-## 11. International transfers
-
-Some of our processors (hosting, analytics, email) operate outside Nigeria.
-We only work with processors whose privacy protections meet or exceed the
-NDPR requirements.
-
-## 12. Changes to this policy
-
-We may update this Privacy Policy from time to time. Material changes will
-be communicated via email and posted here with an updated "Last updated"
-date at the top.
-
-## 13. Contact us
-
-For any question about how we handle your data:
-📧 **oitechdev@bankerai.ng**
-📱 Support WhatsApp: (published on the site)
-
-To exercise your NDPR rights, please use the subject line **"NDPR request"**
-so we can route your message correctly.
+For questions about personal data, email **oitechdev@bankerai.ng**.

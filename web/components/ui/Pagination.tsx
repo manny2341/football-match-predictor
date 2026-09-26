@@ -46,7 +46,7 @@ export function Pagination({
   const go = (p: number) => onChange(Math.min(totalPages, Math.max(1, p)));
 
   const arrow =
-    "grid h-10 w-10 place-items-center rounded-ds-md border border-ds-border text-ds-muted " +
+    "grid h-11 w-11 place-items-center rounded-ds-md border border-ds-border text-ds-muted " +
     "hover:border-ds-border-strong hover:text-ds-fg disabled:opacity-35 disabled:cursor-not-allowed " +
     "disabled:hover:border-ds-border disabled:hover:text-ds-muted transition-colors duration-ds " +
     "focus:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent/60";
@@ -85,7 +85,7 @@ export function Pagination({
               aria-label={`Page ${slot}`}
               aria-current={slot === page ? "page" : undefined}
               className={[
-                "grid h-10 min-w-[2.5rem] place-items-center rounded-ds-md px-2 text-ds-sm font-semibold tabular-nums",
+                "grid h-11 min-w-11 place-items-center rounded-ds-md px-2 text-ds-sm font-semibold tabular-nums",
                 "transition-colors duration-ds focus:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent/60",
                 slot === page
                   ? CONTROL_SELECTED

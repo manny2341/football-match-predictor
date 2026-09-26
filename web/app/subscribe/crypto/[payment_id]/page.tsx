@@ -22,6 +22,8 @@ import { AlertTriangle, Check, CheckCircle2, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { useSession } from "@/lib/useSession";
+import { authHeader } from "@/lib/supabase";
 
 interface CryptoStatus {
   payment_id: string;
@@ -31,6 +33,8 @@ interface CryptoStatus {
   expected_amount: number;
   coin?: string;
   coin_label?: string;
+  qr_code_url?: string | null;
+  explorer_url?: string | null;
   value_received: number;
   txid: string | null;
   confirmations: number;
@@ -39,6 +43,7 @@ interface CryptoStatus {
 export default function CryptoPaymentPage() {
   const params = useParams();
   const router = useRouter();
+  const { user, loading: sessionLoading } = useSession();
   const paymentId = String(params?.payment_id || "");
   const [status, setStatus] = useState<CryptoStatus | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
@@ -48,12 +53,30 @@ export default function CryptoPaymentPage() {
   const apiBase = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
 
   useEffect(() => {
-    if (!paymentId) return;
+    if (!sessionLoading && !user) {
+      router.replace(`/login?next=${encodeURIComponent(`/subscribe/crypto/${paymentId}`)}`);
+    }
+  }, [sessionLoading, user, router, paymentId]);
+
+  useEffect(() => {
+    if (!paymentId || sessionLoading || !user?.email) return;
     let stopped = false;
     async function poll() {
       try {
-        const r = await fetch(`${apiBase}/subscribe/crypto/status/${paymentId}`, { cache: "no-store" });
-        if (!r.ok) throw new Error(`Status ${r.status}`);
+        const r = await fetch(`${apiBase}/subscribe/crypto/status/${paymentId}`, {
+          cache: "no-store",
+          headers: await authHeader(),
+        });
+        if (!r.ok) {
+          const message = r.status === 404
+            ? "This payment link was not found."
+            : r.status === 401 || r.status === 403
+              ? "This payment belongs to a different account."
+              : `Payment status is unavailable (${r.status}).`;
+          if (!stopped) setError(message);
+          if ([401, 403, 404].includes(r.status)) return;
+          throw new Error(message);
+        }
         const s: CryptoStatus = await r.json();
         if (stopped) return;
         setStatus(s);
@@ -68,24 +91,22 @@ export default function CryptoPaymentPage() {
     }
     poll();
     return () => { stopped = true; };
-  }, [paymentId, apiBase, router]);
+  }, [paymentId, apiBase, router, sessionLoading, user?.email]);
 
   // Fetch QR once we know the deposit address. CryptAPI's /qrcode/ endpoint
   // returns JSON { qr_code: "<base64 png>" }, not a raw image — an <img src>
   // pointing at the endpoint fails to render. We fetch + decode + set a data:
   // URL that <img> can render directly.
   useEffect(() => {
-    const addr = status?.deposit_address;
-    const amt = status?.expected_amount;
-    if (!addr || !amt || qrDataUrl) return;
-    const url = `https://api.cryptapi.io/trc20/usdt/qrcode/?address=${encodeURIComponent(addr)}&value=${amt.toFixed(4)}&size=512`;
+    const url = status?.qr_code_url;
+    if (!url || qrDataUrl) return;
     fetch(url)
       .then((r) => r.json())
       .then((j) => {
         if (j?.qr_code) setQrDataUrl(`data:image/png;base64,${j.qr_code}`);
       })
       .catch(() => { /* leave QR blank; address text is still copyable */ });
-  }, [status?.deposit_address, status?.expected_amount, qrDataUrl]);
+  }, [status?.qr_code_url, qrDataUrl]);
 
   async function copyToClipboard(text: string, which: "addr" | "amount") {
     try {
@@ -95,9 +116,9 @@ export default function CryptoPaymentPage() {
     } catch { /* ignore */ }
   }
 
-  if (!status) {
+  if (sessionLoading || !user || !status) {
     return (
-      <div className="max-w-md mx-auto px-4 py-16 text-center text-ink-tertiary">
+      <div className="max-w-md mx-auto px-4 py-16 text-center text-ink-tertiary" role={error ? "alert" : "status"}>
         {error ? <span className="text-danger">{error}</span> : "Loading payment…"}
       </div>
     );
@@ -131,6 +152,32 @@ export default function CryptoPaymentPage() {
   const networkLabel = status.coin_label || "";
   const network = networkLabel.replace(/^USDT on /, "");
 
+  if (status.status === "expired") {
+    return (
+      <div className="max-w-md mx-auto px-4 py-12">
+        <div className="card p-8 space-y-4 text-center border-ds-warn/40">
+          <AlertTriangle className="mx-auto text-ds-warn" size={44} strokeWidth={1.75} aria-hidden="true" />
+          <h1 className="font-display text-h1 font-bold text-ink-primary">Payment link expired</h1>
+          <p className="text-ink-secondary text-body-sm">Do not send funds to this address. Start a new checkout to receive current payment instructions.</p>
+          <Link href="/pricing" className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-ds-accent px-5 font-semibold text-ds-accent-fg">Return to pricing</Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (!networkLabel || !status.qr_code_url) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-12">
+        <div className="card p-8 space-y-4 text-center border-danger/40" role="alert">
+          <AlertTriangle className="mx-auto text-danger" size={44} strokeWidth={1.75} aria-hidden="true" />
+          <h1 className="font-display text-h1 font-bold text-ink-primary">Payment instructions unavailable</h1>
+          <p className="text-ink-secondary text-body-sm">Do not send funds until the payment network can be confirmed. Return to your account or contact support.</p>
+          <Link href="/account" className="inline-flex min-h-[44px] items-center justify-center text-ds-accent underline">Back to account</Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-md mx-auto px-4 py-12">
       <div className="card p-8 space-y-6">
@@ -151,7 +198,7 @@ export default function CryptoPaymentPage() {
 
         <div className="flex justify-center">
           {qrDataUrl ? (
-            <img src={qrDataUrl} alt="USDT deposit QR" className="w-56 h-56 bg-white rounded-lg p-2" />
+            <img src={qrDataUrl} alt={`USDT deposit QR for ${network}`} className="w-56 h-56 bg-white rounded-lg p-2" />
           ) : (
             <div className="w-56 h-56 bg-surface-base border border-outline-subtle rounded-lg flex items-center justify-center text-ink-tertiary text-caption">
               Loading QR…
@@ -169,9 +216,10 @@ export default function CryptoPaymentPage() {
                 {address}
               </code>
               <button
+                type="button"
                 onClick={() => copyToClipboard(address, "addr")}
                 aria-label="Copy wallet address"
-                className="bg-surface-base border border-outline-subtle hover:border-ng-green text-ink-primary text-body-sm font-semibold px-3 py-2 rounded-md transition-colors shrink-0"
+                className="min-h-[44px] min-w-[44px] bg-surface-base border border-outline-subtle hover:border-ng-green text-ink-primary text-body-sm font-semibold px-3 py-2 rounded-md transition-colors shrink-0"
               >
                 {copied === "addr"
                   ? <Check size={16} strokeWidth={2.5} aria-hidden="true" />
@@ -190,9 +238,10 @@ export default function CryptoPaymentPage() {
               {status.expected_amount.toFixed(2)} USDT
             </code>
             <button
+              type="button"
               onClick={() => copyToClipboard(status.expected_amount.toFixed(2), "amount")}
               aria-label="Copy exact amount"
-              className="bg-surface-base border border-outline-subtle hover:border-ng-green text-ink-primary text-body-sm font-semibold px-3 py-2 rounded-md transition-colors shrink-0"
+              className="min-h-[44px] min-w-[44px] bg-surface-base border border-outline-subtle hover:border-ng-green text-ink-primary text-body-sm font-semibold px-3 py-2 rounded-md transition-colors shrink-0"
             >
               {copied === "amount"
                   ? <Check size={16} strokeWidth={2.5} aria-hidden="true" />
@@ -222,12 +271,12 @@ export default function CryptoPaymentPage() {
           </div>
         </div>
 
-        {status.txid && (
+        {status.txid && status.explorer_url && (
           <div className="text-caption text-ink-tertiary break-all">
             Tx: <a
-              href={`https://tronscan.org/#/transaction/${status.txid}`}
+              href={status.explorer_url}
               target="_blank" rel="noopener noreferrer"
-              className="text-ds-accent hover:underline"
+              className="inline-flex min-h-[44px] items-center text-ds-accent hover:underline"
             >{status.txid.slice(0, 12)}…</a>
           </div>
         )}
@@ -243,7 +292,7 @@ export default function CryptoPaymentPage() {
           Underpayment stays pending — you can top up with a second
           transaction.
           <div className="mt-3">
-            <Link href="/account" className="text-ds-accent hover:underline">← Back to account</Link>
+            <Link href="/account" className="inline-flex min-h-[44px] items-center text-ds-accent hover:underline">← Back to account</Link>
           </div>
         </div>
       </div>

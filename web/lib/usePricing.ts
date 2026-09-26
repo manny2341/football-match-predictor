@@ -10,7 +10,7 @@
  */
 import { useEffect, useState } from "react";
 import {
-  FALLBACK_SNAPSHOT, API_BASE, formatMonthly, planFrom,
+  UNAVAILABLE_SNAPSHOT, API_BASE, formatMonthly, planFrom,
   type PlanId, type PricingSnapshot,
 } from "@/lib/pricing";
 
@@ -28,7 +28,7 @@ async function loadPricing(): Promise<PricingSnapshot> {
         if (!r.ok) throw new Error(String(r.status));
         _cache = (await r.json()) as PricingSnapshot;
       } catch {
-        _cache = FALLBACK_SNAPSHOT;
+        _cache = UNAVAILABLE_SNAPSHOT;
       } finally {
         _inflight = null;
       }
@@ -39,14 +39,11 @@ async function loadPricing(): Promise<PricingSnapshot> {
 }
 
 /**
- * Returns the founding-window fallback on the first render rather than null,
- * so a button reads "Upgrade to Silver · ₦1,500/mo" immediately instead of
- * flashing an empty price and reflowing. While the window is open that
- * fallback is also the correct answer; once it closes the real snapshot
- * arrives a moment later and corrects it.
+ * Returns a shape-preserving unavailable state on first render. Consumers
+ * must not display its placeholder amounts until `available !== false`.
  */
 export function usePricing(): PricingSnapshot {
-  const [snap, setSnap] = useState<PricingSnapshot>(_cache ?? FALLBACK_SNAPSHOT);
+  const [snap, setSnap] = useState<PricingSnapshot>(_cache ?? UNAVAILABLE_SNAPSHOT);
   useEffect(() => {
     let cancelled = false;
     loadPricing().then((s) => { if (!cancelled) setSnap(s); });
@@ -57,5 +54,8 @@ export function usePricing(): PricingSnapshot {
 
 /** Monthly price for one plan, live. The common case in upsell copy. */
 export function usePlanPrice(id: PlanId): string {
-  return formatMonthly(planFrom(usePricing(), id).price);
+  const pricing = usePricing();
+  return pricing.available === false
+    ? "See current price"
+    : formatMonthly(planFrom(pricing, id).price);
 }

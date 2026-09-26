@@ -1,180 +1,133 @@
-# ⚽ BankerAI Football Prediction Platform
+# BankerAI
 
-Multi-league football prediction platform that serves **Home Win / Draw / Away
-Win** probabilities, extended markets, published picks, subscriptions, and
-track-record data through a FastAPI backend and web/mobile clients.
+BankerAI is an informational football-prediction platform. It publishes model
+probabilities and picks, lets a user explore fixtures and build an accumulator,
+and keeps a public record of picks that were published before kickoff and later
+settled. It is not a bookmaker and does not accept wagers or hold betting funds.
 
-The original EPL-only training demo remains in `src/`, `api.py`, and `app.py`.
-The supported production application is the multi-league stack under `api/`,
-`club/`, `web/`, and `mobile/`.
+The supported application is the multi-league stack in `api/`, `club/`, `web/`,
+`mobile/`, and `nigeria/`. The root `app.py`, `api.py`, `src/`, `data/`, and
+`models/` preserve the original EPL research demo; they are not the production
+application.
 
----
+## Architecture
 
-## Results
-
-Tested on the **2023–24 season** (379 unseen matches), trained on seasons up to
-2021–22, validated on 2022–23.
-
-| Model | Accuracy | Log Loss | F1 (macro) |
-|---|---|---|---|
-| Always-Home baseline | ~46% | ~1.01 | — |
-| Logistic Regression | 50.9% | 0.960 | 0.436 |
-| **XGBoost (selected)** | **57.8%** | **0.955** | **0.422** |
-| Calibrated XGBoost | 56.2% | 1.141 | 0.432 |
-| Bet365 closing odds | 59.6% | 0.911 | 0.440 |
-
-**Honest framing:** the bookmaker beats us by 1.8pp accuracy and 0.04 log loss —
-expected, given they have insider info and decades of pricing refinement. We're
-**~97% as good as the market** with a 22-feature model and zero proprietary data.
-
----
-
-## Current Architecture
-
-```
-football-data / ESPN / FPL ─► club/ ingest + feature pipelines
-             │
-             ▼
-           club/ models + Elo
-             │
-       ┌────────────────────┴────────────────────┐
-       ▼                                         ▼
-     api.main:app                              web/ and mobile/
-     FastAPI on Railway                         client applications
+```text
+football-data / ESPN / FPL -> club ingest, features, models and Elo
+                                      |
+                                      v
+                            FastAPI (`api.main:app`)
+                              /                 \
+                     Next.js web             Expo mobile
 ```
 
-## Project structure
+Postgres is used in deployed environments. Local development and tests use
+SQLite. Supabase proves user identity; FastAPI owns tiers, quotas, payments,
+subscription state, and private account data.
 
-```
-football-match-predictor/
-├── src/
-│   ├── build_features.py    # Load CSVs → engineer features → save parquet
-│   └── train.py             # Train LR + XGBoost, evaluate, save best
-├── data/                    # Raw CSVs from football-data.co.uk (10 seasons)
-├── models/                  # model.joblib + metrics.json
-├── api/main.py              # Supported FastAPI backend
-├── club/                    # Multi-league features, models, fixtures, picks
-├── web/                     # Next.js web client
-├── mobile/                  # Expo mobile client
-├── nigeria/                 # Accounts, payments, analytics, persistence
-├── api.py                   # Legacy EPL-only demo entrypoint
-├── app.py                   # Legacy Streamlit frontend
-├── requirements.txt
-└── README.md
-```
+Public performance pages use only settled rows from the published-picks ledger
+(`correct IS NOT NULL`). Backtests are model-development evidence and are not
+merged into public results. ROI and profit are not published because complete,
+historical bookmaker-price coverage is not available.
 
----
+## Local setup
 
-## Quick start
+Prerequisites: Python 3.11+, Node 20+, and npm.
 
 ```bash
 git clone https://github.com/manny2341/football-match-predictor.git
 cd football-match-predictor
+
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
+cp .env.example .env
 
-# 1. Build features (uses raw CSVs already in /data)
-python src/build_features.py
-
-# 2. Train and evaluate
-python src/train.py
-
-# 3a. Launch Streamlit dashboard
-streamlit run app.py
-# → http://localhost:8501
-
-# 3b. Or run the FastAPI service
-uvicorn api.main:app --reload --port 8080
-# → http://localhost:8000/docs
+# API: http://localhost:8080 (OpenAPI: /docs)
+uvicorn api.main:app --reload --host 0.0.0.0 --port 8080
 ```
 
-### API example
+In a second terminal:
 
 ```bash
-curl -X POST http://localhost:8000/predict \
-  -H "Content-Type: application/json" \
-  -d '{"home_team":"Arsenal","away_team":"Tottenham","days_rest_home":5,"days_rest_away":7}'
+cd web
+npm install
+cp .env.example .env.local
+npm run dev
+# http://localhost:3000
 ```
 
-```json
-{
-  "home_team": "Arsenal",
-  "away_team": "Tottenham",
-  "probabilities": {"home_win": 0.7055, "draw": 0.1355, "away_win": 0.1590},
-  "predicted_outcome": "Home Win",
-  "confidence": 0.7055,
-  "elo": {"home": 1770.0, "away": 1612.2, "diff": 157.8}
-}
+For Expo:
+
+```bash
+cd mobile
+npm install
+cp .env.example .env
+npm start
 ```
 
----
+On a physical phone, `localhost` is the phone itself. Set
+`EXPO_PUBLIC_API_URL` to an HTTPS deployment or to the development computer's
+LAN address.
 
-## How it works
+## API example
 
-### 1. Data
-- **Source:** [football-data.co.uk](https://www.football-data.co.uk/englandm.php) — 10 seasons of EPL CSVs
-- **3,776 matches** after dropping early-season rows with insufficient rolling history
-- **Class balance:** 45% home wins · 23% draws · 32% away wins
+`/predict` accepts canonical league and team names. Anonymous calls receive a
+small server-counted trial allowance; signed-in allowances are tied to verified
+Supabase identity.
 
-### 2. Features (22 total — all leak-free)
-Every feature is computed using **only data prior to the target match**. No bookmaker
-odds enter the model — they're held out as a baseline benchmark.
+```bash
+curl -X POST http://localhost:8080/predict \
+  -H 'Content-Type: application/json' \
+  -d '{"league":"E0","home":"Arsenal","away":"Tottenham"}'
+```
 
-| Group | Features |
-|---|---|
-| **Elo** | `home_elo`, `away_elo`, `elo_diff` (k=20, home advantage=65) |
-| **Form (last 5)** | gf, ga, ppg per team |
-| **Form (last 10)** | gf, ga, ppg per team |
-| **Rest** | days since previous match, rest differential |
-| **Differentials** | form_diff_pts5, form_diff_gf5, form_diff_ga5 |
-| **Head-to-head** | avg home-team points across last 5 meetings |
+Browse the current schema and response contracts at
+`http://localhost:8080/docs`; do not rely on legacy examples from the EPL demo.
 
-### 3. Models
-- **Logistic Regression** — interpretable baseline
-- **XGBoost** with early stopping (best at ~38 trees, max depth 4) ← selected
-- **Calibrated XGBoost** (isotonic on val) — overfit on small val set, rejected
+## Verification
 
-### 4. Splits & evaluation
-- **Train:** seasons 2014–15 to 2021–22 (3,018 matches)
-- **Val:** 2022–23 (379 matches) — early stopping + calibration fitting
-- **Test:** 2023–24 (379 matches) — never touched until final eval
-- **Primary metric:** log loss (probability quality > raw accuracy for triage)
-- **Calibration plots** included via the Streamlit dashboard
+```bash
+# Backend
+python3 -m pytest -q
 
-### 5. Anti-leakage rules
-- Strict chronological order before any rolling computation
-- All rolling stats `shift(1)` so the target match is never in the window
-- Time-based train/val/test split — no shuffling
-- Encoding fit on train only
+# Web
+cd web
+npx tsc --noEmit
+npm run build
+npm audit
 
----
+# Mobile
+cd ../mobile
+npx tsc --noEmit
+npm audit
+```
 
-## Honest limitations
+The page-specific Playwright stress scripts are in `web/scripts/audit-*.mjs`.
+They expect a running web app and, for some failure-state tests, the local mock
+API in `web/scripts/mock-updates-api.mjs`.
 
-- **Draws are hard.** Even our best model has 11% precision and 2% recall on draws —
-  a known issue across academic sports prediction (no model has solved it).
-- **No xG features yet.** Football-data.co.uk doesn't publish xG. A `soccerdata`
-  scrape from Understat would add 1–2pp.
-- **Promotion shock.** Newly promoted teams have no Elo / form history at season
-  start — model uses neutral priors. Real systems carry over Championship Elo.
-- **No injury / lineup data.** A model that knows "Salah is out" would beat this.
+## Configuration
 
----
+- Root [`.env.example`](.env.example) documents FastAPI, database, identity,
+  payment, crypto, and email settings.
+- [`web/.env.example`](web/.env.example) documents browser-safe and server-only
+  Next.js settings.
+- [`mobile/.env.example`](mobile/.env.example) documents the Expo API URL.
 
-## Extensions roadmap
+Never commit real credentials. `NEXT_PUBLIC_*` and `EXPO_PUBLIC_*` values are
+embedded into client bundles and therefore cannot contain secrets.
 
-- [ ] Add Understat xG via `soccerdata` (rolling xG-for/against)
-- [ ] Multi-output: also predict total goals (Poisson layered on top)
-- [ ] Bookmaker EV calculator: flag matches where model disagrees with market
-- [ ] Live in-game updating (re-predict after goals / red cards)
-- [ ] Player-level adjustments (Salah out → reduce Liverpool Elo by N)
-- [ ] Cross-league (extend to La Liga, Bundesliga, Serie A)
-- [ ] Optuna hyperparameter sweep (~100 trials)
+## Important operating rules
 
----
-
-## Tech stack
-
-`scikit-learn` · `xgboost` · `pandas` · `pyarrow` · `fastapi` · `streamlit` · `joblib`
+- Payment and entitlement decisions are made on the server from verified
+  provider data; client-supplied prices and tiers are not trusted.
+- Published-pick and payment ledgers are append-only audit evidence. Correct
+  records; do not delete history to improve metrics.
+- Fixture, injury, and payment-provider outages are shown as unavailable or
+  stale, never replaced with invented live data.
+- Changes to prices, tier allowances, or plan mappings require explicit product
+  approval and a full payment-path verification.
 
 ## License
 
