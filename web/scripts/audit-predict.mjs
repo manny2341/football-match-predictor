@@ -29,6 +29,11 @@ async function observe(page) {
   return { consoleErrors, pageErrors, failedRequests, badResponses };
 }
 
+async function chooseOption(page, combobox, optionName) {
+  await combobox.click();
+  await page.getByRole("option", { name: optionName }).click();
+}
+
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, colorScheme: "dark" });
 const page = await context.newPage();
 const events = await observe(page);
@@ -47,30 +52,36 @@ check(await laLiga.evaluate((radio) => document.activeElement === radio), "Leagu
 await laLiga.press("Enter");
 check((await laLiga.getAttribute("aria-checked")) === "true", "League rail exposes selected state", await laLiga.getAttribute("aria-checked"));
 
-const competition = page.getByLabel("All competitions");
-const schedulelessValue = await competition.locator("option").evaluateAll((options) =>
-  options.find((option) => option.textContent?.includes("Veikkausliiga"))?.value || "",
-);
-check(Boolean(schedulelessValue), "Predictor exposes covered competitions without a schedule", schedulelessValue);
-if (schedulelessValue) {
-  await competition.selectOption(schedulelessValue);
-  const home = page.getByLabel(/Home team/);
-  const away = page.getByLabel(/Away team/);
+const competition = page.getByRole("combobox", { name: "Competition" });
+await competition.click();
+// Schedule availability changes with the live feed, so exercise whichever
+// covered competition is currently marked unavailable instead of pinning the
+// audit to a league that may gain fixtures later.
+const schedulelessOption = page.getByRole("option").filter({ hasText: "no schedule" }).first();
+const schedulelessLabel = (await schedulelessOption.textContent().catch(() => ""))?.trim() || "";
+check(/no schedule/i.test(schedulelessLabel), "Predictor exposes covered competitions without a schedule", schedulelessLabel);
+if (schedulelessLabel) {
+  await schedulelessOption.click();
+  const home = page.getByRole("combobox", { name: /Home team/ });
+  const away = page.getByRole("combobox", { name: /Away team/ });
   await home.waitFor();
-  const homeValue = await home.inputValue();
-  await away.selectOption(homeValue);
-  check(await page.getByRole("button", { name: "Choose two teams" }).isDisabled(), "Same-team pairing is blocked", { home: homeValue, away: await away.inputValue() });
+  const homeValue = (await home.textContent())?.trim() || "";
+  await chooseOption(page, away, homeValue);
+  check(await page.getByRole("button", { name: "Choose two teams" }).isDisabled(), "Same-team pairing is blocked", { home: homeValue, away: (await away.textContent())?.trim() });
   check(await page.getByText("Pick two different teams.").isVisible(), "Same-team pairing explains the problem", await page.getByText("Pick two different teams.").textContent());
-  const alternate = await away.locator("option").evaluateAll((options, current) =>
-    options.find((option) => option.value !== current)?.value || "",
-  homeValue);
+  await away.click();
+  const optionNames = (await page.getByRole("option").allTextContents()).map((name) => name.trim());
+  const alternate = optionNames.find((name) => name !== homeValue) || "";
   if (alternate) {
-    await away.selectOption(alternate);
+    await page.getByRole("option", { name: alternate, exact: true }).click();
     check(!(await page.getByRole("button", { name: /^Predict / }).isDisabled()), "Valid manual pairing enables prediction", { home: homeValue, away: alternate });
   }
 }
 
-await competition.selectOption("E0");
+await competition.click();
+await page.getByRole("option")
+  .filter({ hasText: "Premier League", hasNotText: "Russian" })
+  .click();
 const fixtureList = page.getByRole("list", { name: "Upcoming fixtures for Premier League" });
 await fixtureList.waitFor();
 await page.waitForFunction(() => document.querySelectorAll('button[data-fixture]').length === 10);
@@ -78,6 +89,8 @@ const initialFixtureCount = await fixtureList.locator("button[data-fixture]").co
 check(initialFixtureCount === 10, "Full Predictor initially limits the fixture window to 10", initialFixtureCount);
 await page.getByRole("button", { name: "Show 10 more" }).click();
 check((await fixtureList.locator("button[data-fixture]").count()) === 20, "Fixture window progressively reveals more", await fixtureList.locator("button[data-fixture]").count());
+await page.getByRole("button", { name: "Show less" }).click();
+check((await fixtureList.locator("button[data-fixture]").count()) === 10, "Expanded fixture window collapses back to 10", await fixtureList.locator("button[data-fixture]").count());
 
 await fixtureList.locator("button[data-fixture]:not([disabled])").first().click();
 const predictButton = page.getByRole("button", { name: /^Predict .+ v .+$/ });
