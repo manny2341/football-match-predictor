@@ -13,25 +13,26 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { controlClass } from "@/components/ui/tokens";
+import { authHeader } from "@/lib/supabase";
+import { useSession } from "@/lib/useSession";
 
 /**
  * Owner-only monitoring dashboard.
  *
- * Not linked from anywhere, excluded in robots.ts, and useless without the
- * admin token, which is held only by the operator and never shipped to the
- * client bundle. It is a diagnostic surface, not a feature: the whole reason it
- * exists is that "recent picks are missing" and "recent picks were lost" looked
- * identical from the outside, and answering that took a manual DB session.
+ * Not linked from anywhere and excluded in robots.ts. It is a diagnostic
+ * surface, not a feature: the whole reason it exists is that "recent picks are
+ * missing" and "recent picks were lost" looked identical from the outside,
+ * and answering that took a manual DB session.
  *
  * Operational health comes from /admin/pick-health; audience and entitlement
- * totals come from /admin/stats. Both are protected by the server's admin
- * token, computed from source-of-truth tables and never cached here.
+ * totals come from /admin/stats. Both require a Supabase-verified account on
+ * the server-side admin allowlist, are computed from source-of-truth tables,
+ * and are never cached here.
  */
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
-const TOKEN_KEY = "bankerai_ops_token";
 
 interface LeagueHealth {
   code: string;
@@ -163,15 +164,16 @@ function isAdminStats(value: unknown): value is AdminStats {
 
 async function fetchAdminData<T>(
   path: string,
-  token: string,
+  headers: Record<string, string>,
   validate: (value: unknown) => value is T,
 ): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
-    headers: { "X-Admin-Token": token },
+    headers,
     cache: "no-store",
     signal: AbortSignal.timeout(30_000),
   });
-  if (response.status === 401) throw new AdminRequestError("Invalid admin token.", 401);
+  if (response.status === 401) throw new AdminRequestError("Your session expired. Sign in again.", 401);
+  if (response.status === 403) throw new AdminRequestError("This account is not linked to BankerAI Admin.", 403);
   if (!response.ok) throw new AdminRequestError(`Upstream returned ${response.status}.`, response.status);
   const payload: unknown = await response.json();
   if (!validate(payload)) throw new AdminRequestError(`${path} returned malformed data.`);
@@ -179,37 +181,44 @@ async function fetchAdminData<T>(
 }
 
 export default function OpsPage() {
-  const [token, setToken] = useState("");
+  const { user, loading: sessionLoading } = useSession();
+  const userId = user?.id;
   const [data, setData] = useState<Health | null>(null);
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [accessDenied, setAccessDenied] = useState(false);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [lastChecked, setLastChecked] = useState<Date | null>(null);
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
 
-  const load = useCallback(async (tok: string, background = false) => {
-    if (!tok) return;
+  const load = useCallback(async (background = false) => {
     if (background) setRefreshing(true);
     else setLoading(true);
     setError(null);
+    setAccessDenied(false);
     const started = performance.now();
     try {
+      const headers = await authHeader();
+      if (!headers.Authorization) {
+        throw new AdminRequestError("Your session expired. Sign in again.", 401);
+      }
       const [healthResult, statsResult] = await Promise.allSettled([
-        fetchAdminData("/admin/pick-health", tok, isHealth),
-        fetchAdminData("/admin/stats", tok, isAdminStats),
+        fetchAdminData("/admin/pick-health", headers, isHealth),
+        fetchAdminData("/admin/stats", headers, isAdminStats),
       ]);
       const results = [healthResult, statsResult];
-      const invalidToken = results.some((result) =>
+      const authorizationFailure = results.find((result) =>
         result.status === "rejected"
         && result.reason instanceof AdminRequestError
-        && result.reason.status === 401,
+        && (result.reason.status === 401 || result.reason.status === 403),
       );
-      if (invalidToken) {
+      if (authorizationFailure?.status === "rejected") {
         setData(null);
         setStats(null);
-        try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* private mode */ }
-        throw new AdminRequestError("Invalid admin token.", 401);
+        const reason = authorizationFailure.reason as AdminRequestError;
+        setAccessDenied(reason.status === 403);
+        throw reason;
       }
 
       if (healthResult.status === "fulfilled") setData(healthResult.value);
@@ -220,7 +229,6 @@ export default function OpsPage() {
 
       setLatencyMs(Math.round(performance.now() - started));
       setLastChecked(new Date());
-      try { sessionStorage.setItem(TOKEN_KEY, tok); } catch { /* ignore */ }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Request failed.");
     } finally {
@@ -229,28 +237,26 @@ export default function OpsPage() {
     }
   }, []);
 
-  // sessionStorage, not localStorage: the token should not outlive the tab.
-  // Restore once and load once. Tying this request to `token` submitted every
-  // partial value while an operator typed, leaking prefixes and burning the
-  // endpoint's rate limit before the complete token was entered.
   useEffect(() => {
-    try {
-      const saved = sessionStorage.getItem(TOKEN_KEY);
-      if (saved) {
-        setToken(saved);
-        void load(saved);
-      }
-    } catch { /* private mode */ }
-  }, [load]);
+    if (sessionLoading) return;
+    if (!userId) {
+      setData(null);
+      setStats(null);
+      setError(null);
+      setAccessDenied(false);
+      return;
+    }
+    void load();
+  }, [load, sessionLoading, userId]);
 
   const hasDashboardData = data !== null || stats !== null;
   useEffect(() => {
-    if (!token || !hasDashboardData) return;
+    if (!userId || !hasDashboardData) return;
     const id = window.setInterval(() => {
-      if (document.visibilityState === "visible") void load(token, true);
+      if (document.visibilityState === "visible") void load(true);
     }, 60_000);
     return () => window.clearInterval(id);
-  }, [hasDashboardData, load, token]);
+  }, [hasDashboardData, load, userId]);
 
   const p = data?.picks;
   const paidMembers = stats
@@ -318,34 +324,37 @@ export default function OpsPage() {
         )}
       </header>
 
-      <form
-        className="flex flex-wrap items-end gap-3 rounded-ds-lg border border-ds-border bg-ds-raised p-4"
-        onSubmit={(e) => { e.preventDefault(); void load(token); }}
-      >
-        <label className="block flex-1 min-w-[240px]">
-          <span className="block text-ds-xs font-medium uppercase tracking-wide text-ds-subtle mb-1.5">
-            Admin token
-          </span>
-          <input
-            id="ops-token"
-            type="password"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            placeholder="ADMIN_TOKEN"
-            autoComplete="off"
-            spellCheck={false}
-            className={controlClass("md", "w-full sm:w-80 bg-ds-inset")}
-          />
-        </label>
-        <Button
-          type="submit"
-          variant="primary"
-          disabled={loading || refreshing || !token}
-        >
-          <RefreshCw size={15} strokeWidth={2} aria-hidden="true" className={loading || refreshing ? "animate-spin" : ""} />
-          {loading ? "Connecting…" : refreshing ? "Refreshing…" : hasDashboardData ? "Refresh now" : "Open dashboard"}
-        </Button>
-      </form>
+      {sessionLoading ? (
+        <div className="rounded-ds-lg border border-ds-border bg-ds-raised p-4 text-ds-sm text-ds-muted" role="status">
+          Checking your BankerAI account…
+        </div>
+      ) : user ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-ds-lg border border-ds-border bg-ds-raised p-4">
+          <div>
+            <div className="text-ds-xs font-medium uppercase tracking-wide text-ds-subtle">Administrator account</div>
+            <div className="mt-1 text-ds-sm font-semibold text-ds-fg">{user.email}</div>
+          </div>
+          <Button
+            type="button"
+            variant="primary"
+            onClick={() => void load()}
+            disabled={loading || refreshing}
+          >
+            <RefreshCw size={15} strokeWidth={2} aria-hidden="true" className={loading || refreshing ? "animate-spin" : ""} />
+            {loading ? "Connecting…" : refreshing ? "Refreshing…" : hasDashboardData ? "Refresh now" : "Open dashboard"}
+          </Button>
+        </div>
+      ) : (
+        <section className="rounded-ds-lg border border-ds-border bg-ds-raised p-5" aria-labelledby="admin-sign-in">
+          <h2 id="admin-sign-in" className="text-ds-base font-semibold text-ds-fg">Sign in to BankerAI Admin</h2>
+          <p className="mt-1 max-w-2xl text-ds-sm leading-relaxed text-ds-muted">
+            Use your existing BankerAI account. The server verifies the signed-in email before returning any monitoring data.
+          </p>
+          <Link href="/login?next=/ops" className="mt-4 inline-flex min-h-[44px] items-center rounded-ds-md bg-ds-accent px-4 py-2 text-ds-sm font-semibold text-white hover:brightness-110">
+            Sign in with email
+          </Link>
+        </section>
+      )}
 
       {error && (
         <p role="alert" className="rounded-ds-md border border-ds-loss/40 bg-ds-loss/10 px-4 py-3 text-ds-sm text-ds-fg">
@@ -353,11 +362,15 @@ export default function OpsPage() {
         </p>
       )}
 
-      {!hasDashboardData && !loading && (
+      {user && !hasDashboardData && !loading && (
         <section className="rounded-ds-lg border border-ds-border bg-ds-raised p-5" aria-labelledby="admin-access">
-          <h2 id="admin-access" className="text-ds-base font-semibold text-ds-fg">Connect the monitor</h2>
+          <h2 id="admin-access" className="text-ds-base font-semibold text-ds-fg">
+            {accessDenied ? "Admin access is not linked" : "Connect the monitor"}
+          </h2>
           <p className="mt-1 max-w-2xl text-ds-sm leading-relaxed text-ds-muted">
-            Enter the server-configured admin token. It stays in this browser tab only and is never bundled into the public app.
+            {accessDenied
+              ? "This signed-in account is valid, but its verified email is not on the server-side admin allowlist."
+              : "BankerAI will open the dashboard after your signed-in account is verified."}
           </p>
         </section>
       )}
