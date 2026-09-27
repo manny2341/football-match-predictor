@@ -1,10 +1,24 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, RefreshCw, ShieldAlert } from "lucide-react";
+import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  Clock3,
+  CreditCard,
+  Database,
+  Radio,
+  RefreshCw,
+  ShieldCheck,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { controlClass } from "@/components/ui/tokens";
 
 /**
- * Maintenance dashboard — developer only.
+ * Owner-only monitoring dashboard.
  *
  * Not linked from anywhere, excluded in robots.ts, and useless without the
  * admin token, which is held only by the operator and never shipped to the
@@ -12,9 +26,9 @@ import { useCallback, useEffect, useState } from "react";
  * exists is that "recent picks are missing" and "recent picks were lost" looked
  * identical from the outside, and answering that took a manual DB session.
  *
- * Every number is read from /admin/pick-health, which computes from the picks
- * table and the results files that grading actually reads. Nothing is cached
- * and nothing is hardcoded.
+ * Operational health comes from /admin/pick-health; audience and entitlement
+ * totals come from /admin/stats. Both are protected by the server's admin
+ * token, computed from source-of-truth tables and never cached here.
  */
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
 const TOKEN_KEY = "bankerai_ops_token";
@@ -68,6 +82,32 @@ interface Health {
   };
 }
 
+interface AdminStats {
+  total: number;
+  by_tier: {
+    waitlist: number;
+    free: number;
+    silver: number;
+    gold: number;
+    diamond: number;
+  };
+  with_future_expiry: number;
+  founding: {
+    spots_used: number;
+    cap: number;
+    spots_left: number;
+    open: boolean;
+    warn_at: number;
+  };
+  as_of: string;
+}
+
+class AdminRequestError extends Error {
+  constructor(message: string, readonly status?: number) {
+    super(message);
+  }
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
@@ -107,34 +147,85 @@ function isHealth(value: unknown): value is Health {
       && value.payments.warnings.every((warning) => typeof warning === "string")));
 }
 
+function isAdminStats(value: unknown): value is AdminStats {
+  if (!isRecord(value) || !finiteNumber(value.total)
+      || !isRecord(value.by_tier) || !isRecord(value.founding)
+      || !finiteNumber(value.with_future_expiry)
+      || typeof value.as_of !== "string" || Number.isNaN(Date.parse(value.as_of))) return false;
+  const byTier = value.by_tier;
+  const founding = value.founding;
+  return ["waitlist", "free", "silver", "gold", "diamond"]
+    .every((tier) => finiteNumber(byTier[tier]))
+    && ["spots_used", "cap", "spots_left", "warn_at"]
+      .every((key) => finiteNumber(founding[key]))
+    && typeof founding.open === "boolean";
+}
+
+async function fetchAdminData<T>(
+  path: string,
+  token: string,
+  validate: (value: unknown) => value is T,
+): Promise<T> {
+  const response = await fetch(`${API_BASE}${path}`, {
+    headers: { "X-Admin-Token": token },
+    cache: "no-store",
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (response.status === 401) throw new AdminRequestError("Invalid admin token.", 401);
+  if (!response.ok) throw new AdminRequestError(`Upstream returned ${response.status}.`, response.status);
+  const payload: unknown = await response.json();
+  if (!validate(payload)) throw new AdminRequestError(`${path} returned malformed data.`);
+  return payload;
+}
+
 export default function OpsPage() {
   const [token, setToken] = useState("");
   const [data, setData] = useState<Health | null>(null);
+  const [stats, setStats] = useState<AdminStats | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastChecked, setLastChecked] = useState<Date | null>(null);
+  const [latencyMs, setLatencyMs] = useState<number | null>(null);
 
-  const load = useCallback(async (tok: string) => {
+  const load = useCallback(async (tok: string, background = false) => {
     if (!tok) return;
-    setLoading(true); setError(null);
+    if (background) setRefreshing(true);
+    else setLoading(true);
+    setError(null);
+    const started = performance.now();
     try {
-      const r = await fetch(`${API_BASE}/admin/pick-health`, {
-        headers: { "X-Admin-Token": tok },
-        cache: "no-store",
-      });
-      if (r.status === 401) throw new Error("Invalid admin token.");
-      if (!r.ok) throw new Error(`Upstream returned ${r.status}.`);
-      const payload: unknown = await r.json();
-      if (!isHealth(payload)) throw new Error("Health response was malformed.");
-      setData(payload);
+      const [healthResult, statsResult] = await Promise.allSettled([
+        fetchAdminData("/admin/pick-health", tok, isHealth),
+        fetchAdminData("/admin/stats", tok, isAdminStats),
+      ]);
+      const results = [healthResult, statsResult];
+      const invalidToken = results.some((result) =>
+        result.status === "rejected"
+        && result.reason instanceof AdminRequestError
+        && result.reason.status === 401,
+      );
+      if (invalidToken) {
+        setData(null);
+        setStats(null);
+        try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* private mode */ }
+        throw new AdminRequestError("Invalid admin token.", 401);
+      }
+
+      if (healthResult.status === "fulfilled") setData(healthResult.value);
+      if (statsResult.status === "fulfilled") setStats(statsResult.value);
+      const failed = results.filter((result) => result.status === "rejected").length;
+      if (failed === results.length) throw new AdminRequestError("BankerAI monitoring is temporarily unreachable.");
+      if (failed > 0) setError("Some monitoring data could not refresh. The last successful values remain visible.");
+
+      setLatencyMs(Math.round(performance.now() - started));
+      setLastChecked(new Date());
       try { sessionStorage.setItem(TOKEN_KEY, tok); } catch { /* ignore */ }
     } catch (e) {
-      setData(null);
-      if (e instanceof Error && e.message === "Invalid admin token.") {
-        try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
-      }
       setError(e instanceof Error ? e.message : "Request failed.");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
@@ -152,26 +243,86 @@ export default function OpsPage() {
     } catch { /* private mode */ }
   }, [load]);
 
+  const hasDashboardData = data !== null || stats !== null;
+  useEffect(() => {
+    if (!token || !hasDashboardData) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load(token, true);
+    }, 60_000);
+    return () => window.clearInterval(id);
+  }, [hasDashboardData, load, token]);
+
   const p = data?.picks;
+  const paidMembers = stats
+    ? stats.by_tier.silver + stats.by_tier.gold + stats.by_tier.diamond
+    : null;
+  const syncFailureActive = Boolean(
+    data?.sync.last_failure
+    && (!data.sync.last_success
+      || Date.parse(data.sync.last_failure) > Date.parse(data.sync.last_success)),
+  );
+  const alerts: { title: string; detail: string }[] = [];
+  for (const warning of data?.payments?.warnings ?? []) {
+    alerts.push({ title: "Payment configuration", detail: warning });
+  }
+  if ((p?.invalid_missing_date ?? 0) > 0) {
+    alerts.push({
+      title: "Ungradable prediction rows",
+      detail: `${p?.invalid_missing_date ?? 0} stored pick(s) have no match date and cannot be graded.`,
+    });
+  }
+  if ((data?.sync.grading_failures ?? 0) > 0) {
+    alerts.push({
+      title: "Grading failures",
+      detail: `${data?.sync.grading_failures ?? 0} grading failure event(s) require review.`,
+    });
+  }
+  if ((data?.stale_leagues.length ?? 0) > 0) {
+    alerts.push({
+      title: "Stale result feeds",
+      detail: `${data?.stale_leagues.join(", ")} have pending picks blocked by stale results.`,
+    });
+  }
+  if (syncFailureActive) {
+    alerts.push({
+      title: "Latest refresh failed",
+      detail: `The latest recorded refresh failure is newer than the latest successful refresh.`,
+    });
+  }
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
-      <header>
-        <h1 className="text-ds-xl font-bold text-ds-fg flex items-center gap-2">
-          <ShieldAlert size={22} strokeWidth={2} aria-hidden="true" className="text-ds-warn" />
-          Maintenance — pick &amp; feed health
-        </h1>
-        <p className="mt-1 text-ds-sm text-ds-muted">
-          Internal diagnostics. Not linked from the app and not indexed.
-          {data && <> Generated {new Date(data.generated_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" })} WAT.</>}
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-ds-border pb-5">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-ds-xl font-bold text-ds-fg flex items-center gap-2">
+              <ShieldCheck size={22} strokeWidth={2} aria-hidden="true" className="text-ds-accent" />
+              BankerAI Admin
+            </h1>
+            {hasDashboardData && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-ds-win/35 bg-ds-win/10 px-2.5 py-1 text-ds-xs font-semibold text-ds-win">
+                <span className="h-1.5 w-1.5 rounded-full bg-ds-win" aria-hidden="true" />
+                Monitor connected
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-ds-sm text-ds-muted">
+            Owner-only monitoring for customers, access, payments, predictions and data feeds.
+          </p>
+        </div>
+        {lastChecked && (
+          <div className="text-right text-ds-xs text-ds-subtle" role="status" aria-live="polite">
+            <div>Last checked {lastChecked.toLocaleTimeString("en-NG", { timeZone: "Africa/Lagos" })} WAT</div>
+            <div>Auto-refresh every 60 seconds · {latencyMs?.toLocaleString("en-NG") ?? "—"} ms</div>
+          </div>
+        )}
       </header>
 
       <form
-        className="flex flex-wrap items-end gap-3"
-        onSubmit={(e) => { e.preventDefault(); load(token); }}
+        className="flex flex-wrap items-end gap-3 rounded-ds-lg border border-ds-border bg-ds-raised p-4"
+        onSubmit={(e) => { e.preventDefault(); void load(token); }}
       >
-        <label className="block">
+        <label className="block flex-1 min-w-[240px]">
           <span className="block text-ds-xs font-medium uppercase tracking-wide text-ds-subtle mb-1.5">
             Admin token
           </span>
@@ -183,23 +334,109 @@ export default function OpsPage() {
             placeholder="ADMIN_TOKEN"
             autoComplete="off"
             spellCheck={false}
-            className="min-h-[44px] w-72 rounded-ds-md border border-ds-border bg-ds-inset px-3 text-ds-sm text-ds-fg"
+            className={controlClass("md", "w-full sm:w-80 bg-ds-inset")}
           />
         </label>
-        <button
+        <Button
           type="submit"
-          disabled={loading || !token}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-ds-md bg-ds-accent px-4 text-ds-sm font-semibold text-ds-accent-fg disabled:opacity-50"
+          variant="primary"
+          disabled={loading || refreshing || !token}
         >
-          <RefreshCw size={15} strokeWidth={2} aria-hidden="true" className={loading ? "animate-spin" : ""} />
-          {loading ? "Loading…" : "Load"}
-        </button>
+          <RefreshCw size={15} strokeWidth={2} aria-hidden="true" className={loading || refreshing ? "animate-spin" : ""} />
+          {loading ? "Connecting…" : refreshing ? "Refreshing…" : hasDashboardData ? "Refresh now" : "Open dashboard"}
+        </Button>
       </form>
 
       {error && (
         <p role="alert" className="rounded-ds-md border border-ds-loss/40 bg-ds-loss/10 px-4 py-3 text-ds-sm text-ds-fg">
           {error}
         </p>
+      )}
+
+      {!hasDashboardData && !loading && (
+        <section className="rounded-ds-lg border border-ds-border bg-ds-raised p-5" aria-labelledby="admin-access">
+          <h2 id="admin-access" className="text-ds-base font-semibold text-ds-fg">Connect the monitor</h2>
+          <p className="mt-1 max-w-2xl text-ds-sm leading-relaxed text-ds-muted">
+            Enter the server-configured admin token. It stays in this browser tab only and is never bundled into the public app.
+          </p>
+        </section>
+      )}
+
+      {hasDashboardData && (
+        <>
+          <section aria-labelledby="overview">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 id="overview" className="text-ds-base font-semibold text-ds-fg">Overview</h2>
+              <span className={`inline-flex items-center gap-1.5 text-ds-xs font-semibold ${
+                data == null ? "text-ds-warn" : alerts.length > 0 ? "text-ds-loss" : "text-ds-win"
+              }`}>
+                {data == null || alerts.length > 0
+                  ? <AlertTriangle size={14} strokeWidth={2} aria-hidden="true" />
+                  : <CheckCircle2 size={14} strokeWidth={2} aria-hidden="true" />}
+                {data == null ? "Partial monitoring data" : alerts.length > 0 ? `${alerts.length} issue${alerts.length === 1 ? "" : "s"} need attention` : "All monitored checks pass"}
+              </span>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Metric icon={Activity} label="Monitor state" value={data == null ? "Partial" : alerts.length > 0 ? "Attention" : "Operational"} tone={data == null || alerts.length > 0 ? "bad" : "ok"} />
+              <Metric icon={Clock3} label="API round trip" value={latencyMs == null ? "—" : `${latencyMs.toLocaleString("en-NG")} ms`} />
+              <Metric icon={Users} label="Accounts" value={stats?.total ?? "—"} />
+              <Metric icon={CreditCard} label="Paid members" value={paidMembers ?? "—"} />
+              <Metric icon={Database} label="Stored predictions" value={p?.total ?? "—"} />
+              <Metric icon={Radio} label="Pending grading" value={p?.pending ?? "—"} tone={(p?.pending ?? 0) > 0 ? "neutral" : "ok"} />
+              <Metric label="Stale feeds blocking picks" value={data?.stale_leagues.length ?? "—"} tone={(data?.stale_leagues.length ?? 0) > 0 ? "bad" : "ok"} />
+              <Metric label="Payment warnings" value={data?.payments?.warnings.length ?? "—"} tone={(data?.payments?.warnings.length ?? 0) > 0 ? "bad" : "ok"} />
+            </div>
+          </section>
+
+          {alerts.length > 0 ? (
+            <section aria-labelledby="attention">
+              <h2 id="attention" className="mb-3 flex items-center gap-2 text-ds-base font-semibold text-ds-fg">
+                <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" className="text-ds-loss" />
+                Attention needed
+              </h2>
+              <ul className="space-y-2">
+                {alerts.map((alert) => (
+                  <li key={`${alert.title}:${alert.detail}`} className="rounded-ds-md border border-ds-loss/35 bg-ds-loss/10 px-4 py-3">
+                    <div className="text-ds-sm font-semibold text-ds-fg">{alert.title}</div>
+                    <div className="mt-0.5 text-ds-xs leading-relaxed text-ds-muted">{alert.detail}</div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : data ? (
+            <section className="flex items-start gap-3 rounded-ds-lg border border-ds-win/35 bg-ds-win/10 p-4" aria-label="Operational status">
+              <CheckCircle2 size={18} strokeWidth={2} aria-hidden="true" className="mt-0.5 shrink-0 text-ds-win" />
+              <div>
+                <div className="text-ds-sm font-semibold text-ds-fg">No active operational alerts</div>
+                <p className="mt-0.5 text-ds-xs text-ds-muted">Payment configuration, grading integrity and blocking feed freshness checks currently pass.</p>
+              </div>
+            </section>
+          ) : null}
+
+          {stats && (
+            <section aria-labelledby="customers">
+              <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <h2 id="customers" className="text-ds-base font-semibold text-ds-fg">Customers &amp; access</h2>
+                  <p className="mt-0.5 text-ds-xs text-ds-subtle">Authoritative account tiers from BankerAI&apos;s user table.</p>
+                </div>
+                <span className="text-ds-xs tabular-nums text-ds-subtle">
+                  As of {new Date(stats.as_of).toLocaleString("en-NG", { timeZone: "Africa/Lagos" })} WAT
+                </span>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                <Metric label="Waitlist" value={stats.by_tier.waitlist} />
+                <Metric label="Free" value={stats.by_tier.free} />
+                <Metric label="Silver" value={stats.by_tier.silver} />
+                <Metric label="Gold" value={stats.by_tier.gold} />
+                <Metric label="Diamond" value={stats.by_tier.diamond} />
+                <Metric label="Future expiry set" value={stats.with_future_expiry} />
+                <Metric label="Founding spots used" value={`${stats.founding.spots_used.toLocaleString("en-NG")} / ${stats.founding.cap.toLocaleString("en-NG")}`} tone={stats.founding.spots_used >= stats.founding.warn_at ? "bad" : "neutral"} />
+                <Metric label="Founding spots left" value={stats.founding.spots_left} tone={stats.founding.open ? "ok" : "bad"} />
+              </div>
+            </section>
+          )}
+        </>
       )}
 
       {p && (
@@ -384,14 +621,20 @@ export default function OpsPage() {
   );
 }
 
-function Metric({ label, value, tone = "neutral" }: {
-  label: string; value: number | string; tone?: "ok" | "bad" | "neutral";
+function Metric({ label, value, tone = "neutral", icon: Icon }: {
+  label: string;
+  value: number | string;
+  tone?: "ok" | "bad" | "neutral";
+  icon?: LucideIcon;
 }) {
   const colour = tone === "bad" ? "text-ds-loss" : tone === "ok" ? "text-ds-win" : "text-ds-fg";
   const shown = typeof value === "number" ? value.toLocaleString("en-NG") : value;
   return (
     <div className="rounded-ds-md border border-ds-border bg-ds-raised p-3">
-      <div className="text-ds-xs uppercase tracking-wide text-ds-subtle">{label}</div>
+      <div className="flex items-center gap-1.5 text-ds-xs uppercase tracking-wide text-ds-subtle">
+        {Icon && <Icon size={13} strokeWidth={2} aria-hidden="true" />}
+        {label}
+      </div>
       <div className={`mt-1 text-ds-lg font-bold tabular-nums ${colour}`}>{shown}</div>
     </div>
   );

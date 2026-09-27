@@ -1,4 +1,4 @@
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig, devices } from "playwright/test";
 
 /**
  * Playwright config — golden-path smoke tests against a running dev server.

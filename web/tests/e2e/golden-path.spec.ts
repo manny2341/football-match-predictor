@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "playwright/test";
 
 /**
  * Golden-path smoke tests. Ships covers landing → picks → predict →
