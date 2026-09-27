@@ -250,6 +250,15 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
 
   const picks: PersonalizedPick[] = personalizePicks(filteredRaw ?? [], prefs, n);
   const filtersActive = minConfidence > 0 || riskTier !== null || activeMarkets.length > 0 || activeLeagues.length > 0;
+  const visibleConfidenceScores = picks
+    .map((pick) => Math.round(pick.pick_prob * 100))
+    .filter((score) => Number.isFinite(score));
+  const visibleConfidenceRange = visibleConfidenceScores.length > 0
+    ? {
+        min: Math.min(...visibleConfidenceScores),
+        max: Math.max(...visibleConfidenceScores),
+      }
+    : null;
 
   /**
    * The soonest date we actually have picks for, and how many land on it.
@@ -491,7 +500,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
           ))}
         </ChipRow>
 
-        <ChipRow label="Confidence" active={minConfidence > 0} onClear={() => setMinConfidence(0)}>
+        <ChipRow label="Minimum confidence" active={minConfidence > 0} onClear={() => setMinConfidence(0)}>
           {CONFIDENCE_CHIPS.map((c) => (
             <FilterChip key={c.key} active={minConfidence === c.key} onClick={() => setMinConfidence(c.key)}>
               {c.label}
@@ -534,13 +543,26 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
           quiet-week reality or a filter that's chopping too hard. */}
       {rawPicks != null && rawPicks.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-caption text-ink-tertiary">
-          <span>
-            Showing <b className="text-ink-primary tabular-nums">{picks.length}</b> of
-            <b className="text-ink-secondary tabular-nums"> {rawPicks.length}</b> in your pool
-            {filtersActive && (
-              <span> · <b className="text-ink-tertiary tabular-nums">{rawPicks.length - (filteredRaw?.length ?? 0)}</b> hidden by filters</span>
+          <div className="flex flex-wrap items-center gap-2" role="status" aria-live="polite">
+            <span>
+              Showing <b className="text-ink-primary tabular-nums">{picks.length}</b> of
+              <b className="text-ink-secondary tabular-nums"> {rawPicks.length}</b> in your pool
+              {filtersActive && (
+                <span> · <b className="text-ink-tertiary tabular-nums">{rawPicks.length - (filteredRaw?.length ?? 0)}</b> hidden by filters</span>
+              )}
+            </span>
+            {minConfidence > 0 && visibleConfidenceRange && (
+              <span className="rounded-full border border-ng-green/25 bg-ng-green/8 px-2.5 py-1 text-ink-secondary">
+                Minimum <b className="text-ds-accent tabular-nums">{minConfidence}%</b>
+                {" · "}scores shown{" "}
+                <b className="text-ink-primary tabular-nums">
+                  {visibleConfidenceRange.min === visibleConfidenceRange.max
+                    ? `${visibleConfidenceRange.min}%`
+                    : `${visibleConfidenceRange.min}–${visibleConfidenceRange.max}%`}
+                </b>
+              </span>
             )}
-          </span>
+          </div>
           {hiddenByPrefs > 0 && (
             <div className="mb-3 rounded-ds-md border border-ds-border bg-ds-raised px-3 py-2 text-caption text-ink-secondary">
               {hiddenByPrefs} more pick{hiddenByPrefs === 1 ? "" : "s"} today {hiddenByPrefs === 1 ? "was" : "were"} hidden by your
