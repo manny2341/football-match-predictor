@@ -51,3 +51,41 @@ def test_the_competition_option_carries_its_flag():
     """Forty-odd competitions — the flag is how people find one."""
     code = _code(PICKER)
     assert "${l.flag}" in code, "competition options render without a flag"
+
+
+# ---------------------------------------------------------------------------
+# Expanding the fixture list must be reversible
+# ---------------------------------------------------------------------------
+def test_expanding_the_fixture_list_can_be_undone():
+    """"Show more" was one-way.
+
+    The footer rendered only while `visibleFixtures.length <
+    list.fixtures.length`, so once every fixture was on screen the whole row
+    unmounted: the button was replaced by nothing, the "Showing X of Y"
+    count went with it, and the only way back to ten was changing
+    competition or reloading the page.
+    """
+    code = _code(PICKER)
+    assert "Show less" in code, (
+        "there is no way to collapse the fixture list back to one page"
+    )
+    assert "count: pageSize" in code, (
+        "the collapse control does not reset the window to one page"
+    )
+
+
+def test_the_footer_survives_full_expansion():
+    """The count must not vanish at the moment it is largest."""
+    code = _code(PICKER)
+    assert "list.fixtures.length > pageSize" in code, (
+        "the footer is still gated on there being more to show, so it "
+        "disappears once everything is visible"
+    )
+
+
+def test_collapse_is_offered_only_when_expanded():
+    """No dead control on a list that is already one page."""
+    code = _code(PICKER)
+    assert "visibleCount > pageSize" in code, (
+        "'Show less' is not gated on the list actually being expanded"
+    )

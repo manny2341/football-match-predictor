@@ -292,21 +292,41 @@ export function FixturePicker({
               );
             })}
           </ul>
-          {visibleFixtures.length < list.fixtures.length && (
+          {/* Shown whenever the list is longer than one page — not only while
+              more remain. Previously the whole row unmounted once everything
+              was visible, so expanding was one-way: the "Show more" button was
+              replaced by nothing, the count disappeared with it, and the only
+              route back to ten fixtures was changing competition or reloading
+              the page. Expanding a list has to be reversible by the control
+              that expanded it. */}
+          {list.fixtures.length > pageSize && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <span className="text-ds-xs tabular-nums text-ds-subtle">
                 Showing {visibleFixtures.length} of {list.fixtures.length} fixtures
               </span>
-              <button
-                type="button"
-                onClick={() => setFixtureWindow({
-                  key: listKey,
-                  count: Math.min(visibleCount + pageSize, list.fixtures.length),
-                })}
-                className="motion-press inline-flex min-h-11 items-center rounded-ds-md border border-ds-border-strong px-4 text-ds-sm font-medium text-ds-fg hover:bg-ds-hover transition-colors duration-ds"
-              >
-                Show {Math.min(pageSize, list.fixtures.length - visibleFixtures.length)} more
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {visibleCount > pageSize && (
+                  <button
+                    type="button"
+                    onClick={() => setFixtureWindow({ key: listKey, count: pageSize })}
+                    className="motion-press inline-flex min-h-11 items-center rounded-ds-md border border-ds-border-strong px-4 text-ds-sm font-medium text-ds-fg hover:bg-ds-hover transition-colors duration-ds"
+                  >
+                    Show less
+                  </button>
+                )}
+                {visibleFixtures.length < list.fixtures.length && (
+                  <button
+                    type="button"
+                    onClick={() => setFixtureWindow({
+                      key: listKey,
+                      count: Math.min(visibleCount + pageSize, list.fixtures.length),
+                    })}
+                    className="motion-press inline-flex min-h-11 items-center rounded-ds-md border border-ds-border-strong px-4 text-ds-sm font-medium text-ds-fg hover:bg-ds-hover transition-colors duration-ds"
+                  >
+                    Show {Math.min(pageSize, list.fixtures.length - visibleFixtures.length)} more
+                  </button>
+                )}
+              </div>
             </div>
           )}
           </>
