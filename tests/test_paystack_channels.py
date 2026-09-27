@@ -82,6 +82,39 @@ def test_channels_are_never_pinned(monkeypatch):
         assert "channels" not in _captured_body(monkeypatch, recurring=recurring)
 
 
+def test_checkout_persists_server_decided_intent(api, monkeypatch):
+    client, m, sign_in = api
+    sign_in("buyer@example.com")
+    monkeypatch.setattr(m, "paystack_configured", lambda: True)
+
+    def initialize(**kwargs):
+        return {
+            "authorization_url": "https://checkout.test/pay",
+            "reference": kwargs["reference"],
+            "access_code": "access-1",
+        }
+
+    monkeypatch.setattr(m, "initialize_transaction", initialize)
+    response = client.post(
+        "/subscribe/checkout",
+        headers={"Authorization": "Bearer token"},
+        json={
+            "email": "buyer@example.com",
+            "tier": "gold",
+            "callback_url": "https://bankerai.ng/subscribe/callback",
+            "recurring": False,
+        },
+    )
+
+    assert response.status_code == 200
+    from nigeria.db import get_payment_intent
+    intent = get_payment_intent(response.json()["reference"])
+    assert intent["email"] == "buyer@example.com"
+    assert intent["tier"] == "gold"
+    assert intent["amount_minor"] == 350000
+    assert intent["currency"] == "NGN"
+
+
 # --------------------------------------------------------------------------
 # What we do with Paystack's answer
 # --------------------------------------------------------------------------
@@ -104,7 +137,7 @@ def hook(api, monkeypatch):
 
 
 def _charge(reference: str, *, plan: dict | None, metadata: dict,
-            tier: str = "gold") -> dict:
+            tier: str = "gold", subscription_code: str | None = None) -> dict:
     """`tier` drives the AMOUNT, which the webhook now re-validates against the
     plan's list and founding prices. A silver grant carrying a gold amount is
     correctly refused, so the two have to agree here."""
@@ -112,19 +145,39 @@ def _charge(reference: str, *, plan: dict | None, metadata: dict,
     data = {
         "reference": reference,
         "amount": to_kobo(plan_def(tier)["founding_price"]),
+        "currency": "NGN",
         "status": "success",
+        "paid_at": "2026-09-27T12:00:00Z",
         "customer": {"email": "buyer@example.com", "customer_code": "CUS_1"},
         "metadata": metadata,
     }
+    if subscription_code:
+        data["subscription_code"] = subscription_code
     if plan is not None:
         data["plan"] = plan
     return {"event": "charge.success", "data": data}
+
+
+def _prepare_intent(reference: str, tier: str = "gold") -> None:
+    from nigeria.db import create_payment_intent, upsert_waitlist_user
+    from nigeria.pricing import plan_def, to_kobo
+
+    upsert_waitlist_user(email="buyer@example.com")
+    create_payment_intent(
+        reference=reference,
+        email="buyer@example.com",
+        tier=tier,
+        amount_minor=to_kobo(plan_def(tier)["founding_price"]),
+        currency="NGN",
+        recurring=False,
+    )
 
 
 def test_one_off_charge_grants_the_tier(hook):
     """The regression that would have cost real money: paid by transfer, no
     plan on the event, tier taken from the metadata we set at init."""
     client, m, _ = hook
+    _prepare_intent("ref_transfer")
     r = _webhook(hook, _charge("ref_transfer", plan=None,
                                metadata={"tier": "gold", "recurring": False}))
     assert r.status_code == 200
@@ -133,11 +186,12 @@ def test_one_off_charge_grants_the_tier(hook):
     assert u["tier_expires_at"] is not None
 
 
-def test_metadata_as_a_json_string_is_accepted(hook):
-    """Paystack echoes metadata back as a dict or as a JSON string."""
+def test_metadata_cannot_override_the_server_side_intent(hook):
+    """Provider metadata is descriptive only; the stored order decides."""
     client, m, _ = hook
+    _prepare_intent("ref_str", "silver")
     r = _webhook(hook, _charge("ref_str", plan=None, tier="silver",
-                               metadata=json.dumps({"tier": "silver"})))
+                               metadata=json.dumps({"tier": "diamond"})))
     assert r.status_code == 200
     assert m.get_user_by_email("buyer@example.com")["tier"] == "silver"
 
@@ -154,11 +208,18 @@ def test_metadata_tier_is_validated_not_trusted(hook):
 
 
 def test_subscription_charge_still_resolves_from_the_plan(hook):
-    """The card path must keep working off the plan code."""
+    """An automatic renewal is bound to the stored subscription and plan."""
     client, m, _ = hook
+    from nigeria.db import update_user_tier, upsert_waitlist_user
+    upsert_waitlist_user(email="buyer@example.com")
+    update_user_tier(
+        email="buyer@example.com",
+        tier="gold",
+        paystack_subscription_code="SUB_1",
+    )
     r = _webhook(hook, _charge("ref_card",
                                plan={"plan_code": TIER_PLAN_CODE["gold"]},
-                               metadata={}))
+                               metadata={}, subscription_code="SUB_1"))
     assert r.status_code == 200
     assert m.get_user_by_email("buyer@example.com")["tier"] == "gold"
 
@@ -185,11 +246,15 @@ def test_verify_grants_only_the_verified_paystack_customer(api, monkeypatch):
     client, m, sign_in = api
     sign_in("buyer@example.com")
     monkeypatch.setattr(m, "paystack_configured", lambda: True)
+    _prepare_intent("ref_1")
     monkeypatch.setattr(m, "verify_transaction", lambda reference: {
         "status": "success",
+        "reference": reference,
         "customer": {"email": "buyer@example.com", "customer_code": "CUS_1"},
         "metadata": {"tier": "gold"},
         "amount": 350000,
+        "currency": "NGN",
+        "paid_at": "2026-09-27T12:00:00Z",
     })
     r = client.get(
         "/subscribe/verify?reference=ref_1&email=buyer@example.com",
@@ -198,3 +263,69 @@ def test_verify_grants_only_the_verified_paystack_customer(api, monkeypatch):
     assert r.status_code == 200
     assert r.json()["tier"] == "gold"
     assert m.get_user_by_email("buyer@example.com")["tier"] == "gold"
+
+
+def test_same_reference_cannot_extend_access_twice(hook):
+    client, m, _ = hook
+    _prepare_intent("ref_replay")
+    payload = _charge(
+        "ref_replay", plan=None,
+        metadata={"tier": "diamond", "recurring": False},
+    )
+
+    first = _webhook(hook, payload)
+    first_expiry = m.get_user_by_email("buyer@example.com")["tier_expires_at"]
+    second = _webhook(hook, payload)
+    second_expiry = m.get_user_by_email("buyer@example.com")["tier_expires_at"]
+
+    assert first.json()["action"] == "tier_extended"
+    assert second.json()["action"] == "payment_replayed"
+    assert second_expiry == first_expiry
+    from nigeria.db import get_conn
+    with get_conn() as c:
+        assert c.execute(
+            "SELECT count(*) FROM payment_transactions WHERE provider_reference=?",
+            ("ref_replay",),
+        ).fetchone()[0] == 1
+
+
+def test_checkout_intent_rejects_changed_amount_or_currency(hook):
+    _prepare_intent("ref_tampered")
+    payload = _charge("ref_tampered", plan=None, metadata={"tier": "gold"})
+    payload["data"]["amount"] -= 100
+    payload["data"]["currency"] = "USD"
+
+    response = _webhook(hook, payload)
+
+    assert response.status_code == 200
+    assert response.json()["ignored"] in {
+        "currency did not match NGN",
+        "settled facts did not match checkout intent",
+    }
+    _, m, _ = hook
+    assert m.get_user_by_email("buyer@example.com")["tier"] == "free"
+
+
+def test_provider_cancellation_clears_the_local_recurring_marker(hook):
+    _, m, _ = hook
+    from nigeria.db import update_user_tier, upsert_waitlist_user
+    upsert_waitlist_user(email="buyer@example.com")
+    update_user_tier(
+        email="buyer@example.com",
+        tier="gold",
+        paystack_subscription_code="SUB_CANCEL",
+    )
+    payload = {
+        "event": "subscription.disable",
+        "data": {
+            "subscription_code": "SUB_CANCEL",
+            "customer": {"email": "buyer@example.com", "customer_code": "CUS_1"},
+        },
+    }
+
+    response = _webhook(hook, payload)
+
+    assert response.status_code == 200
+    user = m.get_user_by_email("buyer@example.com")
+    assert user["tier"] == "gold"
+    assert user["paystack_subscription_code"] is None

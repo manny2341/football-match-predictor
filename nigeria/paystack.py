@@ -256,6 +256,7 @@ def initialize_transaction(
     referred_by: str | None = None,
     recurring: bool = True,
     amount_naira: int | None = None,
+    reference: str | None = None,
 ) -> dict:
     """
     Create a Paystack transaction for the given tier.
@@ -318,6 +319,8 @@ def initialize_transaction(
             "initiated_at": int(time.time()),
         },
     }
+    if reference:
+        body["reference"] = reference
     if recurring:
         # Raises PlanNotConfigured if no plan bills this exact amount, which
         # the endpoint turns into a refusal rather than a cheaper charge.

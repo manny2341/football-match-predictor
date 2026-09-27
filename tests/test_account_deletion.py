@@ -150,3 +150,62 @@ def test_provider_failure_is_retryable_after_app_data_is_removed(api, monkeypatc
     assert second.status_code == 200
     assert second.json()["users"] == "already removed"
     assert second.json()["auth_identity"] == "deleted"
+
+
+def test_account_deletion_cancels_recurring_charge_first(api, monkeypatch):
+    client, m, sign_in = api
+    email = "subscriber@example.com"
+    h = _signed_in(client, m, sign_in, email, "197.210.20.8")
+    _enable_auth_deletion(monkeypatch, email)
+    from nigeria.db import update_user_tier
+    update_user_tier(
+        email=email,
+        tier="gold",
+        paystack_customer_code="CUS_DELETE",
+        paystack_subscription_code="SUB_DELETE",
+    )
+    calls = []
+    monkeypatch.setattr(
+        m, "fetch_subscription",
+        lambda code: {"status": "active", "email_token": "token-delete"},
+    )
+    monkeypatch.setattr(
+        m, "disable_subscription",
+        lambda code, token: calls.append((code, token)) or {"status": "cancelled"},
+    )
+
+    response = client.request("DELETE", "/account", headers=h)
+
+    assert response.status_code == 200
+    assert calls == [("SUB_DELETE", "token-delete")]
+
+
+def test_failed_subscription_cancellation_leaves_account_untouched(api, monkeypatch):
+    client, m, sign_in = api
+    email = "keep-until-cancelled@example.com"
+    h = _signed_in(client, m, sign_in, email, "197.210.20.9")
+    _enable_auth_deletion(monkeypatch, email)
+    from nigeria.db import update_user_tier
+    update_user_tier(
+        email=email,
+        tier="silver",
+        paystack_subscription_code="SUB_STILL_ACTIVE",
+    )
+    monkeypatch.setattr(
+        m, "fetch_subscription",
+        lambda code: {"status": "active", "email_token": "token-active"},
+    )
+    monkeypatch.setattr(
+        m, "disable_subscription",
+        lambda code, token: (_ for _ in ()).throw(OSError("provider offline")),
+    )
+
+    response = client.request("DELETE", "/account", headers=h)
+
+    assert response.status_code == 502
+    assert response.json()["detail"]["error"] == "subscription_cancellation_failed"
+    with get_conn() as c:
+        row = c.execute("SELECT tier, paystack_subscription_code FROM users WHERE email=?",
+                        (email,)).fetchone()
+    assert row["tier"] == "silver"
+    assert row["paystack_subscription_code"] == "SUB_STILL_ACTIVE"

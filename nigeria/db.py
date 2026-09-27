@@ -27,7 +27,7 @@ import hashlib
 import sqlite3
 import threading
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -69,6 +69,16 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE INDEX IF NOT EXISTS idx_users_referral_code ON users (referral_code);
 CREATE INDEX IF NOT EXISTS idx_users_referred_by ON users (referred_by);
 CREATE INDEX IF NOT EXISTS idx_users_tier ON users (tier);
+
+CREATE TABLE IF NOT EXISTS founding_price_locks (
+    email           TEXT NOT NULL,
+    tier            TEXT NOT NULL,
+    price_naira     INTEGER NOT NULL,
+    active          INTEGER NOT NULL DEFAULT 1,
+    created_at      TEXT NOT NULL,
+    updated_at      TEXT NOT NULL,
+    PRIMARY KEY (email, tier)
+);
 
 CREATE TABLE IF NOT EXISTS picks_history (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -229,6 +239,52 @@ CREATE TABLE IF NOT EXISTS analytics_events (
 CREATE INDEX IF NOT EXISTS idx_events_email ON analytics_events (user_email);
 CREATE INDEX IF NOT EXISTS idx_events_type ON analytics_events (event_type);
 
+CREATE TABLE IF NOT EXISTS payment_intents (
+    reference       TEXT PRIMARY KEY,
+    email           TEXT NOT NULL,
+    tier            TEXT NOT NULL,
+    amount_minor    INTEGER NOT NULL,
+    currency        TEXT NOT NULL,
+    recurring       INTEGER NOT NULL DEFAULT 1,
+    status          TEXT NOT NULL DEFAULT 'pending',
+    created_at      TEXT NOT NULL,
+    updated_at      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_payment_intents_email ON payment_intents (email);
+
+CREATE TABLE IF NOT EXISTS payment_transactions (
+    provider_reference     TEXT PRIMARY KEY,
+    intent_reference       TEXT,
+    email                  TEXT NOT NULL,
+    tier                   TEXT NOT NULL,
+    amount_minor           INTEGER NOT NULL,
+    currency               TEXT NOT NULL,
+    status                 TEXT NOT NULL,
+    paid_at                TEXT NOT NULL,
+    entitlement_expires_at TEXT,
+    customer_code          TEXT,
+    subscription_code      TEXT,
+    fulfilled_at           TEXT,
+    created_at             TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_payment_transactions_email ON payment_transactions (email);
+
+CREATE TABLE IF NOT EXISTS payment_events (
+    event_key          TEXT PRIMARY KEY,
+    provider           TEXT NOT NULL,
+    event_type         TEXT NOT NULL,
+    provider_reference TEXT,
+    user_email         TEXT,
+    payload_hash       TEXT NOT NULL,
+    status             TEXT NOT NULL DEFAULT 'received',
+    attempts           INTEGER NOT NULL DEFAULT 1,
+    first_received_at  TEXT NOT NULL,
+    last_received_at   TEXT NOT NULL,
+    processed_at       TEXT,
+    error              TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_payment_events_reference ON payment_events (provider_reference);
+
 CREATE TABLE IF NOT EXISTS crypto_payments (
     id                  TEXT PRIMARY KEY,
     email               TEXT NOT NULL,
@@ -241,6 +297,7 @@ CREATE TABLE IF NOT EXISTS crypto_payments (
     value_received      REAL,
     txid                TEXT,
     confirmations       INTEGER DEFAULT 0,
+    entitlement_expires_at TEXT,
     created_at          TEXT NOT NULL,
     updated_at          TEXT NOT NULL,
     UNIQUE(deposit_address)
@@ -273,6 +330,16 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE INDEX IF NOT EXISTS idx_users_referral_code ON users (referral_code);
 CREATE INDEX IF NOT EXISTS idx_users_referred_by ON users (referred_by);
 CREATE INDEX IF NOT EXISTS idx_users_tier ON users (tier);
+
+CREATE TABLE IF NOT EXISTS founding_price_locks (
+    email           TEXT NOT NULL,
+    tier            TEXT NOT NULL,
+    price_naira     INTEGER NOT NULL,
+    active          INTEGER NOT NULL DEFAULT 1,
+    created_at      TEXT NOT NULL,
+    updated_at      TEXT NOT NULL,
+    PRIMARY KEY (email, tier)
+);
 
 CREATE TABLE IF NOT EXISTS picks_history (
     id              SERIAL PRIMARY KEY,
@@ -433,6 +500,52 @@ CREATE TABLE IF NOT EXISTS analytics_events (
 CREATE INDEX IF NOT EXISTS idx_events_email ON analytics_events (user_email);
 CREATE INDEX IF NOT EXISTS idx_events_type ON analytics_events (event_type);
 
+CREATE TABLE IF NOT EXISTS payment_intents (
+    reference       TEXT PRIMARY KEY,
+    email           TEXT NOT NULL,
+    tier            TEXT NOT NULL,
+    amount_minor    BIGINT NOT NULL,
+    currency        TEXT NOT NULL,
+    recurring       INTEGER NOT NULL DEFAULT 1,
+    status          TEXT NOT NULL DEFAULT 'pending',
+    created_at      TEXT NOT NULL,
+    updated_at      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_payment_intents_email ON payment_intents (email);
+
+CREATE TABLE IF NOT EXISTS payment_transactions (
+    provider_reference     TEXT PRIMARY KEY,
+    intent_reference       TEXT,
+    email                  TEXT NOT NULL,
+    tier                   TEXT NOT NULL,
+    amount_minor           BIGINT NOT NULL,
+    currency               TEXT NOT NULL,
+    status                 TEXT NOT NULL,
+    paid_at                TEXT NOT NULL,
+    entitlement_expires_at TEXT,
+    customer_code          TEXT,
+    subscription_code      TEXT,
+    fulfilled_at           TEXT,
+    created_at             TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_payment_transactions_email ON payment_transactions (email);
+
+CREATE TABLE IF NOT EXISTS payment_events (
+    event_key          TEXT PRIMARY KEY,
+    provider           TEXT NOT NULL,
+    event_type         TEXT NOT NULL,
+    provider_reference TEXT,
+    user_email         TEXT,
+    payload_hash       TEXT NOT NULL,
+    status             TEXT NOT NULL DEFAULT 'received',
+    attempts           INTEGER NOT NULL DEFAULT 1,
+    first_received_at  TEXT NOT NULL,
+    last_received_at   TEXT NOT NULL,
+    processed_at       TEXT,
+    error              TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_payment_events_reference ON payment_events (provider_reference);
+
 CREATE TABLE IF NOT EXISTS crypto_payments (
     id                  TEXT PRIMARY KEY,
     email               TEXT NOT NULL,
@@ -445,6 +558,7 @@ CREATE TABLE IF NOT EXISTS crypto_payments (
     value_received      DOUBLE PRECISION,
     txid                TEXT,
     confirmations       INTEGER DEFAULT 0,
+    entitlement_expires_at TEXT,
     created_at          TEXT NOT NULL,
     updated_at          TEXT NOT NULL,
     UNIQUE(deposit_address)
@@ -687,6 +801,17 @@ def _run_migrations() -> None:
             if col not in _columns(c, "users"):
                 c.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
 
+        ts = now_iso()
+        c.execute(
+            "INSERT INTO founding_price_locks "
+            "(email,tier,price_naira,active,created_at,updated_at) "
+            "SELECT email,tier,locked_price_naira,1,?,? FROM users "
+            "WHERE founding_member = 1 AND locked_price_naira IS NOT NULL "
+            "AND tier IN ('silver','gold','diamond') "
+            "ON CONFLICT(email,tier) DO NOTHING",
+            (ts, ts),
+        )
+
         # picks_history gained outcome columns for non-goals markets.
         pick_migrations = [
             ("actual_cards", "INTEGER"),
@@ -708,6 +833,13 @@ def _run_migrations() -> None:
         for col, ddl in pick_migrations:
             if col not in _columns(c, "picks_history"):
                 c.execute(f"ALTER TABLE picks_history ADD COLUMN {col} {ddl}")
+
+        crypto_migrations = [
+            ("entitlement_expires_at", "TEXT"),
+        ]
+        for col, ddl in crypto_migrations:
+            if col not in _columns(c, "crypto_payments"):
+                c.execute(f"ALTER TABLE crypto_payments ADD COLUMN {col} {ddl}")
 
         # One-off re-grade: rows for markets the old grader could not decide.
         # Cards ("YU4.5") and half-time ("HT_ht_draw") labels had no branch in
@@ -1239,13 +1371,16 @@ def paid_subscriber_count(live: bool = False) -> int:
     return int((row["n"] if hasattr(row, "keys") else row[0]) or 0)
 
 
-def lock_founding_price(email: str, price_naira: int, founding: bool) -> bool:
-    """Record what a member first paid. First write wins.
+def lock_founding_price(email: str, tier: str, price_naira: int, founding: bool) -> bool:
+    """Record what a member first paid, bound to the purchased tier.
 
     Guarded by `locked_price_naira IS NULL` in SQL rather than read-then-write
     so two webhooks racing on the same payment cannot both claim to be the
-    first. A renewal must never move this value.
+    first. A renewal must never move this value. Non-founding payments still
+    consume one of the finite launch spots, but they do not create a discount.
     """
+    if tier not in {"silver", "gold", "diamond"}:
+        raise ValueError("founding price can only be locked to a paid tier")
     ensure_schema()
     with get_conn() as c:
         ph = "%s" if IS_POSTGRES else "?"
@@ -1254,6 +1389,14 @@ def lock_founding_price(email: str, price_naira: int, founding: bool) -> bool:
             f"WHERE email = {ph} AND locked_price_naira IS NULL",
             (int(price_naira), 1 if founding else 0, email.strip().lower()),
         )
+        if founding:
+            ts = now_iso()
+            c.execute(
+                "INSERT INTO founding_price_locks "
+                "(email,tier,price_naira,active,created_at,updated_at) "
+                "VALUES (?,?,?,1,?,?) ON CONFLICT(email,tier) DO NOTHING",
+                (email.strip().lower(), tier, int(price_naira), ts, ts),
+            )
         row = c.execute(
             f"SELECT locked_price_naira FROM users WHERE email = {ph}",
             (email.strip().lower(),),
@@ -1264,19 +1407,35 @@ def lock_founding_price(email: str, price_naira: int, founding: bool) -> bool:
     return val is not None
 
 
-def locked_price_for(email: str) -> int | None:
-    """The price this member is grandfathered at, or None if they never paid."""
+def locked_price_for(email: str, tier: str) -> int | None:
+    """The active founder price for this exact tier, if continuity remains."""
+    if tier not in {"silver", "gold", "diamond"}:
+        return None
     ensure_schema()
     with get_conn() as c:
         ph = "%s" if IS_POSTGRES else "?"
         row = c.execute(
-            f"SELECT locked_price_naira FROM users WHERE email = {ph}",
-            (email.strip().lower(),),
+            f"SELECT price_naira FROM founding_price_locks WHERE email = {ph} "
+            f"AND tier = {ph} AND active = 1",
+            (email.strip().lower(), tier),
         ).fetchone()
     if not row:
         return None
-    val = row["locked_price_naira"] if hasattr(row, "keys") else row[0]
+    val = row["price_naira"] if hasattr(row, "keys") else row[0]
     return int(val) if val is not None else None
+
+
+def deactivate_founding_price(email: str) -> None:
+    """End continuity pricing after paid access has actually lapsed.
+
+    The historical locked amount remains as the immutable used-spot marker.
+    """
+    ensure_schema()
+    with get_conn() as c:
+        c.execute(
+            "UPDATE founding_price_locks SET active = 0, updated_at = ? WHERE email = ?",
+            (now_iso(), email.strip().lower()),
+        )
 
 
 def backfill_founding_members() -> int:
@@ -1306,8 +1465,214 @@ def backfill_founding_members() -> int:
                 f"WHERE email = {ph} AND locked_price_naira IS NULL",
                 (price, r["email"]),
             )
+            ts = now_iso()
+            c.execute(
+                "INSERT INTO founding_price_locks "
+                "(email,tier,price_naira,active,created_at,updated_at) "
+                "VALUES (?,?,?,1,?,?) ON CONFLICT(email,tier) DO NOTHING",
+                (r["email"], r["tier"], price, ts, ts),
+            )
             filled += 1
     return filled
+
+
+# ---- Authoritative payment ledger -----------------------------------------
+def create_payment_intent(*, reference: str, email: str, tier: str,
+                          amount_minor: int, currency: str,
+                          recurring: bool) -> dict:
+    """Bind a provider reference to server-decided checkout facts."""
+    ensure_schema()
+    ref = reference.strip()
+    addr = email.strip().lower()
+    currency_norm = currency.strip().upper()
+    if not ref or not addr or tier not in {"silver", "gold", "diamond"}:
+        raise ValueError("invalid payment intent")
+    if amount_minor <= 0 or currency_norm != "NGN":
+        raise ValueError("invalid payment amount or currency")
+    ts = now_iso()
+    with get_conn() as c:
+        c.execute(
+            "INSERT INTO payment_intents "
+            "(reference,email,tier,amount_minor,currency,recurring,status,created_at,updated_at) "
+            "VALUES (?,?,?,?,?,?, 'pending',?,?)",
+            (ref, addr, tier, int(amount_minor), currency_norm,
+             1 if recurring else 0, ts, ts),
+        )
+    return get_payment_intent(ref) or {}
+
+
+def get_payment_intent(reference: str) -> dict | None:
+    ensure_schema()
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT * FROM payment_intents WHERE reference = ?",
+            (reference.strip(),),
+        ).fetchone()
+    return (row._d if IS_POSTGRES else dict(row)) if row else None
+
+
+def mark_payment_intent(reference: str, status: str) -> None:
+    ensure_schema()
+    with get_conn() as c:
+        c.execute(
+            "UPDATE payment_intents SET status = ?, updated_at = ? WHERE reference = ?",
+            (status, now_iso(), reference.strip()),
+        )
+
+
+def record_payment_event(*, event_key: str, provider: str, event_type: str,
+                         provider_reference: str | None, user_email: str | None,
+                         payload_hash: str) -> None:
+    """Record every signed provider delivery and count redeliveries."""
+    ensure_schema()
+    ts = now_iso()
+    with get_conn() as c:
+        c.execute(
+            "INSERT INTO payment_events "
+            "(event_key,provider,event_type,provider_reference,user_email,payload_hash,status,"
+            "attempts,first_received_at,last_received_at) "
+            "VALUES (?,?,?,?,?,?, 'received',1,?,?) "
+            "ON CONFLICT(event_key) DO UPDATE SET "
+            "attempts = payment_events.attempts + 1, "
+            "last_received_at = excluded.last_received_at",
+            (event_key, provider, event_type, provider_reference,
+             user_email, payload_hash, ts, ts),
+        )
+
+
+def finish_payment_event(event_key: str, *, error: str | None = None) -> None:
+    ensure_schema()
+    with get_conn() as c:
+        c.execute(
+            "UPDATE payment_events SET status = ?, processed_at = ?, error = ? "
+            "WHERE event_key = ?",
+            ("failed" if error else "processed", now_iso(),
+             (error or "")[:500] or None, event_key),
+        )
+
+
+def _payment_expiry(paid_at: str) -> tuple[str, str]:
+    """Return normalized paid time and its deterministic 32-day entitlement."""
+    raw = (paid_at or "").strip()
+    try:
+        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        parsed = parsed.astimezone(timezone.utc)
+    except (TypeError, ValueError):
+        parsed = datetime.now(timezone.utc)
+    return parsed.isoformat(), (parsed + timedelta(days=32)).isoformat()
+
+
+def fulfill_paystack_payment(*, reference: str, email: str, tier: str,
+                             amount_minor: int, currency: str, paid_at: str,
+                             customer_code: str | None,
+                             subscription_code: str | None,
+                             intent_reference: str | None,
+                             locked_price_naira: int,
+                             founding: bool) -> dict:
+    """Apply one settled Paystack reference exactly once, atomically.
+
+    Both browser verification and webhooks call this function. The unique
+    provider reference is the idempotency key, so whichever path wins grants
+    one fixed period and every replay returns that same period without moving
+    the expiry.
+    """
+    ensure_schema()
+    ref = reference.strip()
+    addr = email.strip().lower()
+    currency_norm = currency.strip().upper()
+    if not ref or not addr or tier not in {"silver", "gold", "diamond"}:
+        raise ValueError("invalid settled payment")
+    paid_iso, expires_at = _payment_expiry(paid_at)
+    created = now_iso()
+    with get_conn() as c:
+        existing = c.execute(
+            "SELECT * FROM payment_transactions WHERE provider_reference = ?",
+            (ref,),
+        ).fetchone()
+        if existing:
+            old = existing._d if IS_POSTGRES else dict(existing)
+            immutable = (old["email"], old["tier"], int(old["amount_minor"]), old["currency"])
+            supplied = (addr, tier, int(amount_minor), currency_norm)
+            if immutable != supplied:
+                raise ValueError("payment reference conflicts with recorded facts")
+            if old.get("fulfilled_at"):
+                return {
+                    "applied": False,
+                    "tier": old["tier"],
+                    "expires_at": old["entitlement_expires_at"],
+                }
+
+        c.execute(
+            "INSERT INTO payment_transactions "
+            "(provider_reference,intent_reference,email,tier,amount_minor,currency,status,"
+            "paid_at,customer_code,subscription_code,created_at) "
+            "VALUES (?,?,?,?,?,?, 'success',?,?,?,?) "
+            "ON CONFLICT(provider_reference) DO NOTHING",
+            (ref, intent_reference, addr, tier, int(amount_minor), currency_norm,
+             paid_iso, customer_code, subscription_code, created),
+        )
+        row = c.execute(
+            "SELECT * FROM payment_transactions WHERE provider_reference = ?",
+            (ref,),
+        ).fetchone()
+        facts = row._d if IS_POSTGRES else dict(row)
+        if facts.get("fulfilled_at"):
+            return {
+                "applied": False,
+                "tier": facts["tier"],
+                "expires_at": facts["entitlement_expires_at"],
+            }
+        immutable = (facts["email"], facts["tier"], int(facts["amount_minor"]), facts["currency"])
+        if immutable != (addr, tier, int(amount_minor), currency_norm):
+            raise ValueError("payment reference conflicts with recorded facts")
+
+        user = c.execute("SELECT email FROM users WHERE email = ?", (addr,)).fetchone()
+        if not user:
+            raise ValueError("payment account does not exist")
+        if subscription_code:
+            c.execute(
+                "UPDATE users SET tier = ?, tier_expires_at = ?, "
+                "paystack_customer_code = COALESCE(?, paystack_customer_code), "
+                "paystack_subscription_code = ?, paystack_last_reference = ? "
+                "WHERE email = ?",
+                (tier, expires_at, customer_code, subscription_code, ref, addr),
+            )
+        else:
+            c.execute(
+                "UPDATE users SET tier = ?, tier_expires_at = ?, "
+                "paystack_customer_code = COALESCE(?, paystack_customer_code), "
+                "paystack_subscription_code = NULL, paystack_last_reference = ? "
+                "WHERE email = ?",
+                (tier, expires_at, customer_code, ref, addr),
+            )
+        c.execute(
+            "UPDATE users SET locked_price_naira = ?, founding_member = ? "
+            "WHERE email = ? AND locked_price_naira IS NULL",
+            (int(locked_price_naira), 1 if founding else 0, addr),
+        )
+        if founding:
+            lock_ts = now_iso()
+            c.execute(
+                "INSERT INTO founding_price_locks "
+                "(email,tier,price_naira,active,created_at,updated_at) "
+                "VALUES (?,?,?,1,?,?) ON CONFLICT(email,tier) DO NOTHING",
+                (addr, tier, int(locked_price_naira), lock_ts, lock_ts),
+            )
+        fulfilled = now_iso()
+        c.execute(
+            "UPDATE payment_transactions SET entitlement_expires_at = ?, "
+            "fulfilled_at = ? WHERE provider_reference = ?",
+            (expires_at, fulfilled, ref),
+        )
+        if intent_reference:
+            c.execute(
+                "UPDATE payment_intents SET status = 'fulfilled', updated_at = ? "
+                "WHERE reference = ?",
+                (fulfilled, intent_reference),
+            )
+    return {"applied": True, "tier": tier, "expires_at": expires_at}
 
 
 def list_announcements(limit: int = 30) -> list[dict]:
@@ -1948,7 +2313,7 @@ def get_crypto_payment(payment_id: str) -> dict | None:
         row = c.execute(
             "SELECT id, email, tier, coin, deposit_address, expected_amount, "
             "       nonce, status, value_received, txid, confirmations, "
-            "       created_at, updated_at "
+            "       entitlement_expires_at, created_at, updated_at "
             "FROM crypto_payments WHERE id = ?",
             (payment_id,),
         ).fetchone()
@@ -1957,7 +2322,7 @@ def get_crypto_payment(payment_id: str) -> dict | None:
     return {k: row[k] for k in ("id", "email", "tier", "coin", "deposit_address",
                                 "expected_amount", "nonce", "status",
                                 "value_received", "txid", "confirmations",
-                                "created_at", "updated_at")}
+                                "entitlement_expires_at", "created_at", "updated_at")}
 
 
 def update_crypto_payment(*, payment_id: str, status: str | None = None,
@@ -1982,6 +2347,118 @@ def update_crypto_payment(*, payment_id: str, status: str | None = None,
     values.append(payment_id)
     with get_conn() as c:
         c.execute(f"UPDATE crypto_payments SET {', '.join(fields)} WHERE id = ?", values)
+
+
+def fulfill_crypto_payment(*, payment_id: str, value_received: float,
+                           txid: str | None, confirmations: int) -> dict:
+    """Record a CryptAPI callback and grant at most one entitlement.
+
+    The database transaction closes the read-then-write race that let two
+    simultaneous confirmed callbacks both see `pending` and both extend the
+    account. A blockchain transaction id can also settle only one checkout.
+    """
+    ensure_schema()
+    tx = (txid or "").strip()
+    received = float(value_received)
+    confs = max(0, int(confirmations))
+    ts = now_iso()
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT * FROM crypto_payments WHERE id = ?", (payment_id,)
+        ).fetchone()
+        if not row:
+            raise ValueError("unknown crypto payment")
+        payment = row._d if IS_POSTGRES else dict(row)
+
+        c.execute(
+            "UPDATE crypto_payments SET "
+            "value_received = CASE WHEN COALESCE(value_received, 0) > ? "
+            "THEN value_received ELSE ? END, "
+            "confirmations = CASE WHEN COALESCE(confirmations, 0) > ? "
+            "THEN confirmations ELSE ? END, "
+            "txid = COALESCE(txid, ?), updated_at = ? WHERE id = ?",
+            (received, received, confs, confs, tx or None, ts, payment_id),
+        )
+
+        if payment.get("status") == "paid":
+            return {
+                "applied": False,
+                "status": "paid",
+                "tier": payment["tier"],
+                "expires_at": payment.get("entitlement_expires_at"),
+            }
+        if received < float(payment["expected_amount"]) or confs < 1 or not tx:
+            return {"applied": False, "status": "pending", "tier": payment["tier"]}
+
+        provider_reference = f"crypto:{tx}"
+        existing = c.execute(
+            "SELECT intent_reference, entitlement_expires_at FROM payment_transactions "
+            "WHERE provider_reference = ?",
+            (provider_reference,),
+        ).fetchone()
+        if existing:
+            prior = existing._d if IS_POSTGRES else dict(existing)
+            if prior["intent_reference"] != payment_id:
+                raise ValueError("crypto transaction already settled another checkout")
+            return {
+                "applied": False,
+                "status": "paid",
+                "tier": payment["tier"],
+                "expires_at": prior["entitlement_expires_at"],
+            }
+
+        expires_at = (datetime.now(timezone.utc) + timedelta(days=32)).isoformat()
+        amount_minor = int(round(received * 1_000_000))
+        currency = f"USDT:{payment['coin']}".upper()
+        c.execute(
+            "INSERT INTO payment_transactions "
+            "(provider_reference,intent_reference,email,tier,amount_minor,currency,status,"
+            "paid_at,entitlement_expires_at,fulfilled_at,created_at) "
+            "VALUES (?,?,?,?,?,?, 'success',?,?,?,?)",
+            (provider_reference, payment_id, payment["email"], payment["tier"],
+             amount_minor, currency, ts, expires_at, ts, ts),
+        )
+        c.execute(
+            "UPDATE users SET tier = ?, tier_expires_at = ?, "
+            "paystack_last_reference = ? WHERE email = ?",
+            (payment["tier"], expires_at, provider_reference, payment["email"]),
+        )
+
+        # Crypto subscribers consume the same finite founding pool. If a spot
+        # remains when the payment settles, bind the Naira continuity price to
+        # this tier so changing payment rail later cannot change the promise.
+        count_row = c.execute(
+            "SELECT COUNT(*) AS n FROM users WHERE locked_price_naira IS NOT NULL"
+        ).fetchone()
+        count = int(count_row["n"] if hasattr(count_row, "keys") else count_row[0])
+        from nigeria.pricing import FOUNDING_CAP, plan_def
+        plan = plan_def(payment["tier"])
+        founding = count < FOUNDING_CAP
+        locked = plan["founding_price"] if founding else plan["list_price"]
+        c.execute(
+            "UPDATE users SET locked_price_naira = ?, founding_member = ? "
+            "WHERE email = ? AND locked_price_naira IS NULL",
+            (locked, 1 if founding else 0, payment["email"]),
+        )
+        if founding:
+            c.execute(
+                "INSERT INTO founding_price_locks "
+                "(email,tier,price_naira,active,created_at,updated_at) "
+                "VALUES (?,?,?,1,?,?) ON CONFLICT(email,tier) DO NOTHING",
+                (payment["email"], payment["tier"], locked, ts, ts),
+            )
+        c.execute(
+            "UPDATE crypto_payments SET status = 'paid', value_received = ?, "
+            "txid = ?, confirmations = ?, entitlement_expires_at = ?, updated_at = ? "
+            "WHERE id = ?",
+            (received, tx, confs, expires_at, ts, payment_id),
+        )
+    return {
+        "applied": True,
+        "status": "paid",
+        "tier": payment["tier"],
+        "expires_at": expires_at,
+    }
 
 
 def migrate_csv_signups() -> int:
@@ -2039,6 +2516,7 @@ def delete_user_account(email: str) -> dict:
     addr = (email or "").strip().lower()
     if not addr:
         raise ValueError("email required")
+    ensure_schema()
     tomb = "deleted:" + hashlib.sha256(addr.encode()).hexdigest()[:16]
 
     out: dict[str, str | int] = {"tombstone": tomb}
@@ -2051,6 +2529,10 @@ def delete_user_account(email: str) -> dict:
 
         paid_history = bool(r.get("paystack_customer_code")) or bool(
             c.execute("SELECT 1 FROM crypto_payments WHERE email = ? LIMIT 1", (addr,)).fetchone()
+        ) or bool(
+            c.execute(
+                "SELECT 1 FROM payment_transactions WHERE email = ? LIMIT 1", (addr,)
+            ).fetchone()
         )
 
         # User-generated content nobody has a reason to keep.
@@ -2062,11 +2544,26 @@ def delete_user_account(email: str) -> dict:
         c.execute("UPDATE analytics_events SET user_email = ? WHERE user_email = ?", (tomb, addr))
         c.execute("UPDATE feedback SET user_email = ? WHERE user_email = ?", (tomb, addr))
         c.execute("UPDATE referrals SET referred_email = ? WHERE referred_email = ?", (tomb, addr))
+        c.execute("UPDATE payment_events SET user_email = ? WHERE user_email = ?", (tomb, addr))
         out["analytics_events"] = out["feedback"] = out["referrals"] = "anonymised"
 
         if paid_history:
             # Financial record: retained under the accounting schedule, no longer personal.
             c.execute("UPDATE crypto_payments SET email = ? WHERE email = ?", (tomb, addr))
+            c.execute("UPDATE payment_transactions SET email = ? WHERE email = ?", (tomb, addr))
+            c.execute(
+                "UPDATE payment_intents SET email = ? WHERE email = ? AND status = 'fulfilled'",
+                (tomb, addr),
+            )
+            c.execute(
+                "DELETE FROM payment_intents WHERE email = ? AND status != 'fulfilled'",
+                (addr,),
+            )
+            c.execute(
+                "UPDATE founding_price_locks SET email = ?, active = 0, updated_at = ? "
+                "WHERE email = ?",
+                (tomb, now_iso(), addr),
+            )
             c.execute(
                 "UPDATE users SET email = ?, name = '', whatsapp = '', state = '', "
                 "favourite_team = '', favourite_leagues = '[]', favourite_teams = '[]', "
@@ -2074,12 +2571,15 @@ def delete_user_account(email: str) -> dict:
                 # cleared. Derived from the same one-way hash: still unique,
                 # no longer traceable to a person, and any invite already
                 # shared stops resolving to a live account.
-                "referral_code = ?, active = 0 WHERE email = ?",
+                "referral_code = ?, active = 0, "
+                "paystack_subscription_code = NULL WHERE email = ?",
                 (tomb, "X" + tomb[-7:].upper(), addr),
             )
             out["users"] = "anonymised (accounting retention schedule)"
             out["crypto_payments"] = "anonymised"
         else:
+            c.execute("DELETE FROM payment_intents WHERE email = ?", (addr,))
+            c.execute("DELETE FROM founding_price_locks WHERE email = ?", (addr,))
             c.execute("DELETE FROM users WHERE email = ?", (addr,))
             out["users"] = "deleted"
 

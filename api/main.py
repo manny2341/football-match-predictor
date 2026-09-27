@@ -26,6 +26,7 @@ import json as _json
 import hashlib
 import hmac
 import os
+import secrets
 import sys
 import time
 import threading
@@ -58,7 +59,8 @@ from nigeria.signups import save_signup
 from nigeria.paystack import (
     initialize_transaction, verify_transaction, verify_webhook_signature,
     fetch_subscription, disable_subscription,
-    is_configured as paystack_configured, TIER_PLAN_CODE, TIER_LABEL,
+    is_configured as paystack_configured, TIER_PLAN_CODE, TIER_PLAN_CODE_LIST,
+    TIER_LABEL,
 )
 from nigeria.cryptapi import (
     is_configured as cryptapi_configured,
@@ -68,7 +70,7 @@ from nigeria.cryptapi import (
     TIER_PRICES_USDT,
 )
 from nigeria.db import (
-    create_crypto_payment, get_crypto_payment, update_crypto_payment,
+    create_crypto_payment, get_crypto_payment, fulfill_crypto_payment,
 )
 from nigeria.email import (
     send_welcome as email_welcome,
@@ -2243,7 +2245,7 @@ def pricing_quote(
     from nigeria.db import locked_price_for, paid_subscriber_count
     from nigeria.pricing import plan_def, price_for_user
 
-    locked = locked_price_for(owner)
+    locked = locked_price_for(owner, tier)
     count = paid_subscriber_count()
     amount = price_for_user(tier, count, locked)
     plan = plan_def(tier)
@@ -2337,7 +2339,7 @@ def subscribe_checkout(
 ) -> dict:
     """Kick off a Paystack subscription. Returns the hosted checkout URL for
     the client to redirect the user to. Called from web/app/subscribe/[tier]."""
-    _require_payment_owner(authorization, str(req.email))
+    owner = _require_payment_owner(authorization, str(req.email))
     if not paystack_configured():
         raise HTTPException(500, detail="Paystack not configured on server")
 
@@ -2351,28 +2353,46 @@ def subscribe_checkout(
     from nigeria.pricing import price_for_user
     from nigeria.paystack import PlanNotConfigured
 
-    locked = locked_price_for(str(req.email))
+    locked = locked_price_for(owner, req.tier)
     amount_naira = price_for_user(req.tier, paid_subscriber_count(), locked)
+    reference = "bai-" + secrets.token_hex(16)
+
+    from nigeria.db import create_payment_intent, mark_payment_intent
+    create_payment_intent(
+        reference=reference,
+        email=owner,
+        tier=req.tier,
+        amount_minor=amount_naira * 100,
+        currency="NGN",
+        recurring=req.recurring,
+    )
 
     try:
         data = initialize_transaction(
-            email=str(req.email),
+            email=owner,
             tier=req.tier,
             callback_url=req.callback_url,
             referred_by=req.referred_by,
             recurring=req.recurring,
             amount_naira=amount_naira,
+            reference=reference,
         )
     except PlanNotConfigured as e:
+        mark_payment_intent(reference, "failed")
         # Founding pricing closed and nobody created the list-price plan. The
         # alternative to this 503 is billing the founding rate for ever.
         raise HTTPException(503, detail=str(e))
     except Exception as e:
+        mark_payment_intent(reference, "failed")
         print(f"! [paystack] checkout initialization failed: {type(e).__name__}")
         raise HTTPException(502, detail="Payment checkout could not be started. Please try again.")
 
+    if str(data.get("reference") or "") != reference:
+        mark_payment_intent(reference, "failed")
+        raise HTTPException(502, detail="Payment checkout returned an invalid reference.")
+
     log_event(
-        email=str(req.email),
+        email=owner,
         event_type="paystack_checkout_initiated",
         event_data=f'{{"tier":"{req.tier}","reference":"{data.get("reference","")}",'
                    f'"recurring":{str(req.recurring).lower()}}}',
@@ -2409,70 +2429,61 @@ def subscribe_verify(
     if status != "success":
         return {"paid": False, "status": status, "tier": None}
 
-    metadata = data.get("metadata") or {}
-    tier = metadata.get("tier") if isinstance(metadata, dict) else None
-    if not tier:
-        # Fall back to plan lookup if metadata is missing.
-        plan_code = (data.get("plan_object") or {}).get("plan_code") or data.get("plan")
-        tier = next(
-            (t for t, c in TIER_PLAN_CODE.items() if c and c == plan_code),
-            None,
-        )
-    if not tier:
-        return {"paid": True, "status": status, "tier": None}
+    from nigeria.db import get_payment_intent, fulfill_paystack_payment
+    from nigeria.pricing import plan_def, price_paid_at
 
-    # Flip the user to the new tier — WITH an expiry, exactly as the webhook
-    # does.
-    #
-    # This path omitted tier_expires_at. update_user_tier only writes the
-    # columns it is given, so the column stayed NULL and the account never
-    # expired: one payment bought permanent access, and sweep_expired_subs
-    # skips a NULL expiry so nothing ever corrected it. Three accounts reached
-    # that state — two Diamond, one Silver.
-    #
-    # This is the delayed-webhook fallback, so it runs precisely when the
-    # webhook has NOT yet been processed. The two paths have to agree on what
-    # a payment buys, or which one happens to win the race decides whether a
-    # customer pays again next month.
+    intent = get_payment_intent(reference)
+    if not intent:
+        # A browser-visible reference is not an order. Only a reference we
+        # created and bound to an account, tier, currency and amount can grant
+        # access. Automatic renewals are handled by the signed webhook path.
+        raise HTTPException(409, detail="payment reference was not created by this account")
+    if intent["email"] != verified_email_for_payment:
+        raise HTTPException(403, detail="payment belongs to a different account")
+
     customer = data.get("customer") or {}
     paystack_email = str(customer.get("email") or "").strip().lower()
-    if paystack_email and paystack_email != verified_email_for_payment:
+    if paystack_email != verified_email_for_payment:
         raise HTTPException(403, detail="payment belongs to a different account")
-    # Same amount check the webhook applies. This path grants a tier too, so
-    # skipping it here would leave a door open that the webhook closed.
-    from nigeria.pricing import is_acceptable_amount, plan_def
-    amount_naira = int((data.get("amount") or 0)) // 100
-    if not is_acceptable_amount(tier, amount_naira):
-        raise HTTPException(
-            402, detail=f"payment amount ₦{amount_naira} does not match the price of {tier}")
+    if str(data.get("reference") or "") != reference:
+        raise HTTPException(409, detail="provider reference did not match the checkout")
 
-    expires_at = (datetime.now(timezone.utc) + timedelta(days=32)).isoformat()
-    update_user_tier(
+    amount_minor = int(data.get("amount") or 0)
+    currency = str(data.get("currency") or "").upper()
+    if amount_minor != int(intent["amount_minor"]) or currency != intent["currency"]:
+        raise HTTPException(402, detail="settled amount or currency did not match the checkout")
+
+    tier = intent["tier"]
+    amount_naira = amount_minor // 100
+    locked = price_paid_at(tier, amount_naira)
+    subscription_code = (
+        data.get("subscription_code")
+        or (data.get("subscription") or {}).get("subscription_code")
+    )
+    result = fulfill_paystack_payment(
+        reference=reference,
         email=verified_email_for_payment,
         tier=tier,
-        tier_expires_at=expires_at,
-        paystack_customer_code=customer.get("customer_code"),
-        paystack_last_reference=reference,
+        amount_minor=amount_minor,
+        currency=currency,
+        paid_at=str(data.get("paid_at") or data.get("paidAt") or ""),
+        customer_code=customer.get("customer_code"),
+        subscription_code=subscription_code,
+        intent_reference=reference,
+        locked_price_naira=locked,
+        founding=locked < plan_def(tier)["list_price"],
     )
-    # Lock on first payment, exactly as the webhook does — whichever path wins
-    # the race. lock_founding_price is a no-op once set, so the loser is
-    # harmless, and a member upgraded only through this fallback still gets a
-    # locked rate and still consumes a founding spot.
-    try:
-        from nigeria.db import lock_founding_price
-        from nigeria.pricing import price_paid_at
-        locked = price_paid_at(tier, amount_naira)
-        lock_founding_price(
-            verified_email_for_payment, locked,
-            founding=locked < plan_def(tier)["list_price"],
-        )
-    except Exception as e:                          # noqa: BLE001 - never fatal
-        print(f"! [pricing] verify could not lock price for "
-              f"{verified_email_for_payment}: {e}")
     _bust_pricing_cache()
     from nigeria.db import paid_subscriber_count as _count
     _maybe_alert_founding(_count())
-    return {"paid": True, "status": status, "tier": tier, "amount": data.get("amount")}
+    return {
+        "paid": True,
+        "status": status,
+        "tier": tier,
+        "amount": amount_minor,
+        "expires_at": result["expires_at"],
+        "replayed": not result["applied"],
+    }
 
 
 @app.post("/subscribe/webhook")
@@ -2490,7 +2501,6 @@ async def subscribe_webhook(request: Request) -> dict:
                                  for a temporary card decline / network hiccup
       invoice.create           → new renewal invoice — log for observability
     """
-    from datetime import datetime, timedelta, timezone
     import json
 
     declared = int(request.headers.get("content-length") or 0)
@@ -2508,128 +2518,143 @@ async def subscribe_webhook(request: Request) -> dict:
     except Exception:
         raise HTTPException(400, detail="malformed json")
 
-    event_type = event.get("event", "")
+    event_type = str(event.get("event") or "")
     data = event.get("data") or {}
     customer = data.get("customer") or {}
-    email = (customer.get("email") or "").strip().lower()
+    email = str(customer.get("email") or "").strip().lower()
+    reference = str(data.get("reference") or "").strip()
+    sub_code = str(
+        data.get("subscription_code")
+        or (data.get("subscription") or {}).get("subscription_code")
+        or ""
+    ).strip()
     plan_object = data.get("plan_object") or data.get("plan") or {}
     plan_code = plan_object.get("plan_code") if isinstance(plan_object, dict) else plan_object
-    tier = next(
-        (t for t, c in TIER_PLAN_CODE.items() if c and c == plan_code),
+    plan_code = str(plan_code or "").strip()
+    tier_from_plan = next(
+        (t for t in ("silver", "gold", "diamond")
+         if plan_code and plan_code in {TIER_PLAN_CODE.get(t), TIER_PLAN_CODE_LIST.get(t)}),
         None,
     )
-    # A one-off charge (bank transfer / USSD / card without a plan) carries no
-    # plan object at all, so plan_code is None and the lookup above yields
-    # None. The old code then fell through `if ... and tier:` and did nothing:
-    # the customer would have paid and received no access, with the webhook
-    # reporting success. The tier is therefore taken from the metadata we set
-    # at initialisation, which is present on every transaction we create.
-    # Paystack returns metadata as either a dict or a JSON string.
-    if tier is None:
-        meta = data.get("metadata") or {}
-        if isinstance(meta, str):
-            try:
-                meta = json.loads(meta)
-            except Exception:
-                meta = {}
-        candidate = str((meta or {}).get("tier") or "").strip().lower()
-        # Validated against our own tier list rather than trusted: metadata is
-        # echoed back by Paystack but originates in a request body.
-        if candidate in ("silver", "gold", "diamond"):
-            tier = candidate
+
+    from nigeria.db import record_payment_event, finish_payment_event
+    payload_hash = hashlib.sha256(body).hexdigest()
+    event_identity = reference or sub_code or payload_hash[:32]
+    event_key = f"paystack:{event_type}:{event_identity}"
+    record_payment_event(
+        event_key=event_key,
+        provider="paystack",
+        event_type=event_type,
+        provider_reference=reference or None,
+        user_email=email or None,
+        payload_hash=payload_hash,
+    )
 
     log_event(
         email=email or "",
         event_type=f"paystack_webhook_{event_type}",
         event_data=json.dumps({
-            "reference": data.get("reference"),
+            "reference": reference,
             "plan": plan_code,
             "amount": data.get("amount"),
             "status": data.get("status"),
-            "sub_code": data.get("subscription_code") or (data.get("subscription") or {}).get("subscription_code"),
+            "sub_code": sub_code,
         })[:2000],
     )
 
-    # Grant / renew access. Set expiry 32 days out — buffer beyond Paystack's
-    # 30-day renewal cycle so a slightly-late renewal doesn't cause an outage.
-    if event_type == "charge.success" and email and tier:
-        # Re-validate the amount before granting anything.
-        #
-        # The charge is the only fact here we did not author: metadata is
-        # echoed back from our own request, but `amount` is what Paystack
-        # actually settled. If it is neither this plan's list price nor its
-        # founding price, something is wrong — a tampered init, a stale plan,
-        # a manual dashboard charge — and the right response is to log it and
-        # grant nothing rather than upgrade on an amount we never set.
-        #
-        # BOTH prices are accepted on purpose: a founding member's renewal
-        # legitimately arrives at the founding rate years after the cap shut.
-        from nigeria.pricing import is_acceptable_amount
-        amount_naira = int((data.get("amount") or 0)) // 100
-        if not is_acceptable_amount(tier, amount_naira):
+    if event_type == "charge.success":
+        from nigeria.db import get_payment_intent, fulfill_paystack_payment
+        from nigeria.pricing import plan_def, price_paid_at
+
+        intent = get_payment_intent(reference) if reference else None
+        amount_minor = int(data.get("amount") or 0)
+        currency = str(data.get("currency") or "").upper()
+        tier = intent["tier"] if intent else tier_from_plan
+
+        rejection = None
+        if not reference or not email or not tier:
+            rejection = "missing authoritative payment identity"
+        elif currency != "NGN":
+            rejection = "currency did not match NGN"
+        elif intent:
+            if (
+                intent["email"] != email
+                or int(intent["amount_minor"]) != amount_minor
+                or intent["currency"] != currency
+            ):
+                rejection = "settled facts did not match checkout intent"
+        else:
+            # No checkout intent is valid only for a Paystack-generated
+            # automatic renewal. Bind it to the subscription already stored
+            # on this account and to the configured provider plan.
+            user = get_user_by_email(email)
+            if not user or not sub_code or user.get("paystack_subscription_code") != sub_code:
+                rejection = "renewal did not match the active subscription"
+            elif user.get("tier") != tier:
+                rejection = "renewal tier did not match the active account tier"
+            else:
+                plan = plan_def(tier)
+                expected_naira = (
+                    plan["founding_price"]
+                    if plan_code == TIER_PLAN_CODE.get(tier)
+                    else plan["list_price"]
+                )
+                if amount_minor != expected_naira * 100:
+                    rejection = "renewal amount did not match the configured plan"
+
+        if rejection:
             log_event(
                 email=email,
-                event_type="paystack_amount_rejected",
-                event_data=json.dumps({
-                    "tier": tier, "amount_naira": amount_naira,
-                    "reference": data.get("reference"),
-                })[:2000],
+                event_type="paystack_payment_rejected",
+                event_data=json.dumps({"reference": reference, "reason": rejection})[:2000],
             )
-            return {"ok": True, "ignored": "amount did not match either price"}
+            finish_payment_event(event_key)
+            return {"ok": True, "ignored": rejection}
 
-        expires_at = (datetime.now(timezone.utc) + timedelta(days=32)).isoformat()
-        # subscription_code may live on the event root or nested under `subscription`
-        sub_code = (
-            data.get("subscription_code")
-            or (data.get("subscription") or {}).get("subscription_code")
-        )
-        update_user_tier(
-            email=email,
-            tier=tier,
-            tier_expires_at=expires_at,
-            paystack_customer_code=customer.get("customer_code"),
-            paystack_subscription_code=sub_code,
-            paystack_last_reference=data.get("reference"),
-            # No subscription on this charge means nothing will auto-renew it.
-            # Any code still on file is from a previous subscription and is now
-            # dead; leaving it there would exclude the user from the renewal
-            # reminders that are their only prompt to pay again.
-            clear_subscription_code=sub_code is None,
-        )
-        # Lock the founding rate on the FIRST payment only. lock_founding_price
-        # is a no-op once set, so a renewal cannot move it — which is what
-        # keeps a founding member at their rate after the cap closes.
+        amount_naira = amount_minor // 100
+        locked = price_paid_at(tier, amount_naira)
         try:
-            from nigeria.db import lock_founding_price
-            from nigeria.pricing import plan_def, price_paid_at
-            # The PLAN price, not the settled amount — Paystack's fee is
-            # inside the latter and must not become someone's locked rate.
-            locked = price_paid_at(tier, amount_naira)
-            lock_founding_price(
-                email, locked,
+            result = fulfill_paystack_payment(
+                reference=reference,
+                email=email,
+                tier=tier,
+                amount_minor=amount_minor,
+                currency=currency,
+                paid_at=str(data.get("paid_at") or data.get("paidAt") or ""),
+                customer_code=customer.get("customer_code"),
+                subscription_code=sub_code or None,
+                intent_reference=reference if intent else None,
+                locked_price_naira=locked,
                 founding=locked < plan_def(tier)["list_price"],
             )
-        except Exception as e:                      # noqa: BLE001 - never fatal
-            print(f"! [pricing] could not lock founding price for {email}: {e}")
+        except ValueError as exc:
+            finish_payment_event(event_key, error=str(exc))
+            return {"ok": True, "ignored": "payment facts conflicted with the ledger"}
+
+        finish_payment_event(event_key)
         _bust_pricing_cache()
         from nigeria.db import paid_subscriber_count as _count
         _maybe_alert_founding(_count())
-        # Payment-confirmed email — never break the webhook if SMTP is down.
-        try:
-            amount_kobo = int(data.get("amount") or 0)
-            amount_display = f"₦{amount_kobo // 100:,}" if amount_kobo else "₦—"
-            email_payment_confirmed(
-                to_email=email, tier=tier, method="paystack",
-                amount_display=amount_display, expires_at=expires_at,
-            )
-        except Exception as e:
-            print(f"[webhook] payment-confirmed email failed: {e}")
-        return {"ok": True, "action": "tier_extended", "tier": tier, "expires_at": expires_at}
+        if result["applied"]:
+            # Payment-confirmed email — never break the webhook if SMTP is down.
+            try:
+                amount_display = f"₦{amount_minor // 100:,}" if amount_minor else "₦—"
+                email_payment_confirmed(
+                    to_email=email, tier=tier, method="paystack",
+                    amount_display=amount_display, expires_at=result["expires_at"],
+                )
+            except Exception as e:
+                print(f"[webhook] payment-confirmed email failed: {e}")
+        return {
+            "ok": True,
+            "action": "tier_extended" if result["applied"] else "payment_replayed",
+            "tier": tier,
+            "expires_at": result["expires_at"],
+        }
 
     # Subscription created (fires alongside first charge.success). Just record
     # the subscription code so we can cancel it later — don't touch tier here.
     if event_type == "subscription.create" and email:
-        sub_code = data.get("subscription_code")
         if sub_code:
             # Keep the tier the account already has. This passed
             # `tier or "silver"`, so an event without tier metadata could write
@@ -2640,22 +2665,33 @@ async def subscribe_webhook(request: Request) -> dict:
             existing = (get_user_by_email(email) or {}).get("tier")
             update_user_tier(
                 email=email,
-                tier=tier or existing or "free",
+                tier=existing or "free",
                 paystack_customer_code=customer.get("customer_code"),
                 paystack_subscription_code=sub_code,
             )
+        finish_payment_event(event_key)
         return {"ok": True, "action": "subscription_recorded", "sub_code": sub_code}
 
     # Cancellation / final failure. Access persists until `tier_expires_at`;
     # the /admin/sweep_expired_subs cron does the actual downgrade later so
     # users keep what they've paid for.
     if event_type in ("subscription.not_renew", "subscription.disable"):
+        user = get_user_by_email(email) if email else None
+        if user and sub_code and user.get("paystack_subscription_code") == sub_code:
+            update_user_tier(
+                email=email,
+                tier=str(user.get("tier") or "free"),
+                clear_subscription_code=True,
+            )
+        finish_payment_event(event_key)
         return {"ok": True, "action": "cancellation_noted", "email": email}
 
     # Renewal payment failed. DO NOT revert — Paystack retries automatically.
     if event_type == "invoice.payment_failed":
+        finish_payment_event(event_key)
         return {"ok": True, "action": "failure_logged_for_retry", "email": email}
 
+    finish_payment_event(event_key)
     return {"ok": True, "action": "no_op", "event": event_type}
 
 
@@ -2800,7 +2836,6 @@ def crypto_callback(payment_id: str, nonce: str, request: Request) -> dict:
     the tier once value >= expected, and return an ack CryptAPI recognises.
 
     CryptAPI expects response body containing '*ok*' to stop retrying."""
-    from datetime import datetime, timedelta, timezone
     p = get_crypto_payment(payment_id)
     if not p:
         raise HTTPException(404, detail="unknown payment_id")
@@ -2819,21 +2854,41 @@ def crypto_callback(payment_id: str, nonce: str, request: Request) -> dict:
     except ValueError:
         confirmations = 0
 
-    update_crypto_payment(
-        payment_id=payment_id, value_received=value_received,
-        txid=txid, confirmations=confirmations,
+    from nigeria.db import record_payment_event, finish_payment_event
+    payload_hash = hashlib.sha256(
+        json.dumps(q, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    event_key = f"cryptapi:callback:{payment_id}:{payload_hash}"
+    record_payment_event(
+        event_key=event_key,
+        provider="cryptapi",
+        event_type="payment.callback",
+        provider_reference=txid,
+        user_email=p["email"],
+        payload_hash=payload_hash,
     )
-
-    # Grant the tier only once, only when the value covers what we asked for
-    # AND we have at least one confirmation. Underpayment stays 'pending' so
-    # the user can top up in a second transaction.
-    if value_received >= p["expected_amount"] and confirmations >= 1 and p["status"] != "paid":
-        update_crypto_payment(payment_id=payment_id, status="paid")
-        expires_at = (datetime.now(timezone.utc) + timedelta(days=32)).isoformat()
-        update_user_tier(
-            email=p["email"], tier=p["tier"], tier_expires_at=expires_at,
-            paystack_last_reference=f"crypto:{txid or payment_id}",
+    try:
+        result = fulfill_crypto_payment(
+            payment_id=payment_id,
+            value_received=value_received,
+            txid=txid,
+            confirmations=confirmations,
         )
+    except ValueError as exc:
+        finish_payment_event(event_key, error=str(exc))
+        log_event(
+            email=p["email"], event_type="crypto_payment_rejected",
+            event_data=json.dumps({"payment_id": payment_id, "reason": str(exc)})[:2000],
+        )
+        return {"status": "ok"}
+
+    finish_payment_event(event_key)
+
+    # Grant and notify once, only after the atomic ledger transition. An
+    # underpayment or zero-confirmation callback remains pending so the user
+    # can top up or wait for the next confirmation.
+    if result["applied"]:
+        expires_at = result["expires_at"]
         log_event(
             email=p["email"], event_type="crypto_payment_confirmed",
             event_data=f'{{"tier":"{p["tier"]}","txid":"{txid}","value":{value_received}}}',
@@ -3031,8 +3086,14 @@ def admin_sweep_expired_subs(
                 # rejoined a queue, they have dropped to the free plan. Sending
                 # them back to 'waitlist' would recreate the label this release
                 # removes, once per expiring trial.
-                f"UPDATE users SET tier = 'free' WHERE email = {placeholder}",
+                f"UPDATE users SET tier = 'free', paystack_subscription_code = NULL "
+                f"WHERE email = {placeholder}",
                 (email,),
+            )
+            c.execute(
+                f"UPDATE founding_price_locks SET active = 0, updated_at = {placeholder} "
+                f"WHERE email = {placeholder}",
+                (now_iso, email),
             )
             downgraded.append(email)
             log_event(email=email, event_type="tier_expired_downgrade",
@@ -3108,9 +3169,9 @@ def delete_account(request: Request,
     configuration is missing, fail before mutating app data: a half-deleted
     account that can still sign in is worse than a clear, retryable error.
 
-    App data is removed before the auth identity. If the provider call then
-    fails, the still-valid login can retry; a retry continues to the auth step
-    even when the app row is already gone.
+    Any active recurring charge is cancelled before app data is removed. App
+    data is then removed before the auth identity. If the auth provider call
+    fails, the still-valid login can retry and continue the deletion.
     """
     email = verified_email(authorization)
     if not email:
@@ -3139,6 +3200,28 @@ def delete_account(request: Request,
             detail={"error": "account_deletion_unavailable",
                     "message": "Account deletion is temporarily unavailable. Please try again later."},
         )
+
+    # Never erase the only local subscription identifiers while leaving a
+    # provider-side recurring charge alive. A cancellation failure is safe to
+    # retry and occurs before any local mutation.
+    account = get_user_by_email(email)
+    sub_code = (account or {}).get("paystack_subscription_code")
+    if sub_code:
+        try:
+            sub = fetch_subscription(sub_code)
+            status = str(sub.get("status") or "").strip().lower()
+            if status not in {"cancelled", "canceled", "complete", "completed", "non-renewing"}:
+                email_token = sub.get("email_token")
+                if not email_token:
+                    raise RuntimeError("subscription did not include a cancellation token")
+                disable_subscription(sub_code, email_token)
+        except Exception as exc:
+            print(f"account subscription cancellation failed: {type(exc).__name__}", file=sys.stderr)
+            raise HTTPException(
+                502,
+                detail={"error": "subscription_cancellation_failed",
+                        "message": "Your subscription could not be cancelled, so your account was not deleted. Please try again."},
+            ) from exc
 
     from nigeria.db import delete_user_account
     result = delete_user_account(email)
