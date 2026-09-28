@@ -7,9 +7,9 @@ import { api, type Pick, type League } from "@/lib/api";
 import { Stat, StatRow, StatCell } from "@/components/ui/Stat";
 import {
   computeMetrics, computeSeries, filterByWindow,
-  computeCommitmentHash,
   computeMonthlySeries, confidenceBand,
 } from "@/lib/trackRecord";
+import { isPublicCommitment, type PublicCommitment } from "@/lib/publicCommitment";
 import { TrackRecordCharts } from "@/components/TrackRecordCharts";
 import { describePick } from "@/lib/pickLabel";
 import { Pagination, Select } from "@/components/ui";
@@ -42,8 +42,8 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
   // instead of ~2s after the shell. The effects below still run and replace
   // this with a live read.
   const [scoredPicks, setScoredPicks] = useState<Pick[]>(seed?.picks ?? []);
-  const [upcomingPicks, setUpcomingPicks] = useState<Pick[]>([]);
-  const [commitmentHash, setCommitmentHash] = useState<string>("");
+  const [commitment, setCommitment] = useState<PublicCommitment | null>(null);
+  const [commitmentError, setCommitmentError] = useState(false);
   const [filter, setFilter] = useState<"all" | "wins" | "losses">("all");
   // The table rendered up to 100 rows, which is a long scroll before anything
   // else on the page is reachable. Show a readable slice and let the reader
@@ -94,16 +94,18 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
       // empty state already explain a sparse record honestly.
       setScoredPicks(live.picks);
     }).catch(() => {});
-    // Deliberately anonymous — do NOT add `email` here. /picks is tier-gated,
-    // so an identified request returns a different slate, and this call feeds
-    // the commitment hash rendered below as "anyone can verify". A hash that
-    // varies by the viewer's tier is unverifiable: a Diamond member would hash
-    // 25 picks and a visitor 3, and neither could reproduce the other. The
-    // commitment has to cover one public slate, the same for everybody.
-    api.picks({ mode: "upcoming", n: 25 }).then(async (r) => {
-      setUpcomingPicks(r.picks);
-      setCommitmentHash(await computeCommitmentHash(r.picks));
-    }).catch(() => {});
+    // Same-origin and deliberately anonymous. The server fixes the proof at
+    // the free-tier slate, so a signed-in Diamond reader sees the same
+    // commitment without leaking subscription-only selections.
+    fetch("/api/commitment", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("commitment unavailable");
+        const payload: unknown = await response.json();
+        if (!isPublicCommitment(payload)) throw new Error("invalid commitment");
+        setCommitment(payload);
+        setCommitmentError(false);
+      })
+      .catch(() => setCommitmentError(true));
     // Fetch the FULL supported-league list so the dropdown shows every league
     // the model covers, not just the summer in-season ones with scored picks.
     api.leagues().then(setAllLeagues).catch(() => {});
@@ -211,18 +213,9 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
       : filter === "wins" ? p.correct : !p.correct)
     .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
 
-  // Rendered on the server and again on the client, seconds apart, so the
-  // seconds in this string never matched and React bailed out of hydration
-  // (#418) on every load. Client-only, after mount.
-  const [commitmentTimeStr, setCommitmentTimeStr] = useState("");
-  useEffect(() => {
-    const tick = () =>
-      setCommitmentTimeStr(new Date().toISOString().slice(0, 19).replace("T", " ") + " UTC");
-    tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
-  }, []);
-  const commitmentDateStr = new Date().toISOString().slice(0, 10);
+  const commitmentTimeStr = commitment?.computed_at
+    .replace("T", " ").replace("+00:00", " UTC") ?? "computing…";
+  const commitmentDateStr = commitment?.slate_for ?? "—";
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-10">
@@ -474,9 +467,10 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
           the same pick that gets graded afterwards — win or lose, it stays on the record.
         </p>
         <p className="text-ds-muted text-sm mb-4 max-w-3xl">
-          The fingerprint below is a SHA-256 of the slate exactly as the API is serving it
-          now. You can recompute it yourself and confirm this page is not showing you
-          something different from the model&apos;s output.{" "}
+          The fingerprint below is a SHA-256 of the three-pick anonymous slate exactly as
+          BankerAI is serving it now. It never includes subscriber-only selections. You can
+          recompute it through BankerAI&apos;s public domain and confirm this page is not showing
+          something different from the public model output.{" "}
           <b className="text-ds-fg">What it is not:</b> we do not yet store past
           fingerprints, so it cannot prove the slate is unchanged since yesterday.
           Retaining a daily hash is the next step, and until it ships we will not claim it.
@@ -493,11 +487,15 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
               Slate for {commitmentDateStr} + upcoming
             </div>
             <div className="font-mono text-xs break-all text-ds-accent">
-              {commitmentHash || "computing…"}
+              {commitment?.commitment
+                || (commitmentError ? "temporarily unavailable" : "computing…")}
             </div>
             <div className="text-ds-subtle text-xs mt-2">
-              Covers {upcomingPicks.length} picks. Recompute it from the public
-              API with the commands below — it should match exactly.
+              {commitment
+                ? `Covers ${commitment.pick_count} public picks. Recompute it with the commands below — it should match exactly.`
+                : commitmentError
+                  ? "The public proof could not be loaded. No substitute or cached hash is shown."
+                  : "Loading the public proof…"}
             </div>
           </div>
           <details className="text-ds-muted text-xs">
@@ -506,7 +504,7 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
             </summary>
             <pre className="mt-3 p-3 bg-bg-dark rounded overflow-auto text-[11px] leading-relaxed">
 {`# 1. Grab the same slate this page hashed, straight from the model
-curl "https://bankerai-production.up.railway.app/picks?mode=upcoming&n=25" \\
+curl "https://bankerai.ng/api/commitment" \\
   | python3 -c "import sys,json; json.dump(json.load(sys.stdin)['picks'], open('picks.json','w'))"
 
 # 2. Recompute the commitment hash (Python)

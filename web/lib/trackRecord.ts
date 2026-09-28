@@ -1,14 +1,12 @@
 /**
- * Track-record maths — rolling hit rate, ROI, streaks, hash commitment.
+ * Track-record maths — rolling hit rate, ROI and streaks.
  *
  * All client-side + deterministic. Same pick history in → same numbers out,
  * so anyone can verify by downloading our JSON and recomputing.
  *
- * The commitment hash gives the trust proof:
- *   1. We write tomorrow's picks to the record TODAY, before kickoff
- *   2. Tomorrow, the picks are revealed
- *   3. Anyone can rehash the revealed picks and compare
- *   4. If we changed a pick after the fact, the hash won't match
+ * Public slate commitments are produced server-side by /picks/commitment and
+ * proxied through /api/commitment. Keeping the hash out of this client module
+ * prevents a viewer's tier from changing which rows the proof covers.
  */
 import type { Pick } from "@/lib/api";
 
@@ -268,40 +266,4 @@ export function confidenceBand(pickProb: number): {
     fg: "text-ink-secondary", bg: "bg-surface-hover", border: "border-outline-subtle",
     ring: "#94a3b8",
   };
-}
-
-/**
- * SHA-256 fingerprint of a stable, minimal representation of the picks.
- *
- * This is a CONSISTENCY check, not a time commitment. It is computed in the
- * browser from the slate the API is serving right now, so a reader can confirm
- * the page matches the model's output. Nothing stores it, and no past digest is
- * retained — so it cannot prove the slate is unchanged since yesterday, and no
- * copy anywhere should say that it can. Persisting a daily digest server-side
- * is what would make that claim true; until then the UI says what this is.
- */
-export async function computeCommitmentHash(picks: Pick[]): Promise<string> {
-  const rows = picks
-    .filter((p) => p.home && p.away)
-    .map((p) =>
-      [
-        p.date || "",
-        p.league,
-        p.home,
-        p.away,
-        p.pick_team,
-        p.pick_prob.toFixed(4),
-        (p.fair_odds || 0).toFixed(2),
-      ].join("|"),
-    );
-  const text = rows.join("\n");
-  const bytes = new TextEncoder().encode(text);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
-export function fmtHash(h: string): string {
-  return h ? `${h.slice(0, 8)}…${h.slice(-8)}` : "";
 }

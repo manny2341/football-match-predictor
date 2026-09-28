@@ -26,6 +26,9 @@ Also preserve these cross-cutting rules:
 - Never publish subscriber counts, store or log raw IP addresses, expose secrets, or trust
   provider-returned metadata without validation.
 - Never delete ledger rows. Void ungradable picks with a reason; never void an already graded pick.
+- Public commitment proofs must be identity-independent, cover no more than the anonymous
+  allowance, and be reproducible through a BankerAI-domain endpoint without printing an
+  infrastructure-provider hostname.
 - Keep each sport's performance record separate. Football remains in `picks_history`; basketball
   and tennis stay shadow-only in `sport_predictions` until their real feed, grader and settled
   validation record have passed an explicit launch review.

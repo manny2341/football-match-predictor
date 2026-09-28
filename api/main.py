@@ -11,6 +11,7 @@ Endpoints:
   GET  /teams?league=E0            → teams cached for that league
   POST /predict                    → single-match prediction + markets
   GET  /picks?mode=…&n=…           → top-N picks across all leagues
+  GET  /picks/commitment           → reproducible anonymous-slate fingerprint
   GET  /leaderboard                → hit rate per league / confidence tier
   POST /signup                     → waitlist signup (returns referral code)
   POST /feedback                   → tester feedback
@@ -1154,6 +1155,45 @@ def _drop_kicked_off(rows: list[dict]) -> list[dict]:
     return keep
 
 
+def _upcoming_slate_rows(minimum_n: int = 40) -> list[dict]:
+    """Return the committed upcoming slate, recording a fallback if empty.
+
+    Both ``/picks`` and ``/picks/commitment`` must start from this exact set.
+    Keeping the fallback here prevents the trust proof from hashing a
+    different model run than the picks endpoint serves.
+    """
+    rows = _drop_kicked_off(_committed_rows(limit=200))
+    if not rows:
+        rows = _drop_kicked_off(rank_multi_market(
+            n=max(int(minimum_n), 40), mode="upcoming",
+        ))
+        _record_served(rows)
+    return rows
+
+
+def _commitment_pick(row: dict) -> dict:
+    """The minimal public fields covered by the anonymous-slate hash."""
+    date = row.get("date")
+    return {
+        "date": date.isoformat() if date is not None and pd.notna(date) else "",
+        "league": row.get("league") or "",
+        "home": row.get("home") or "",
+        "away": row.get("away") or "",
+        "pick_team": row.get("pick_team") or "",
+        "pick_prob": float(row.get("pick_prob") or 0),
+        "fair_odds": float(row.get("fair_odds") or 0),
+    }
+
+
+def _commitment_row(pick: dict) -> str:
+    """Canonical v1 representation shared with the published verifier."""
+    return "|".join((
+        pick["date"], pick["league"], pick["home"], pick["away"],
+        pick["pick_team"], f"{pick['pick_prob']:.4f}",
+        f"{pick['fair_odds']:.2f}",
+    ))
+
+
 def _record_pool_served(rows: list[dict]) -> None:
     """Audit what the accumulator pool handed out, off the request path.
 
@@ -1202,6 +1242,38 @@ def _is_eligible_pick(r: dict) -> bool:
     except (TypeError, ValueError):
         return False
     return bool(r.get("home") and r.get("away") and r.get("pick_label"))
+
+
+@app.get("/picks/commitment")
+@limiter.limit("60/minute")
+def picks_commitment(request: Request) -> JSONResponse:
+    """Fingerprint the exact anonymous slate without exposing paid picks.
+
+    The response carries both the structured public rows and their canonical
+    strings, so a reader can independently rebuild the SHA-256 digest. The
+    endpoint deliberately ignores identity: everyone verifies the same
+    waitlist-sized slate and no subscriber entitlement can leak through it.
+    """
+    public_limit = TIER_PICK_LIMIT["waitlist"]
+    rows = _upcoming_slate_rows(minimum_n=public_limit)[:public_limit]
+    public_picks = [_commitment_pick(row) for row in rows]
+    canonical_rows = [_commitment_row(pick) for pick in public_picks]
+    digest = hashlib.sha256("\n".join(canonical_rows).encode()).hexdigest()
+    computed_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return JSONResponse(
+        {
+            "schema_version": "bankerai-public-slate-v1",
+            "computed_at": computed_at,
+            "slate_for": computed_at[:10],
+            "scope": "anonymous_upcoming",
+            "hash_algorithm": "SHA-256",
+            "commitment": digest,
+            "pick_count": len(public_picks),
+            "picks": public_picks,
+            "canonical_rows": canonical_rows,
+        },
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @app.get("/picks")
@@ -1264,14 +1336,7 @@ def picks(
         # audit afterwards, while the track record claimed every row had been
         # published before kickoff. It also means the commitment hash now
         # covers a set that still exists tomorrow.
-        rows = _drop_kicked_off(_committed_rows(limit=200))
-        if not rows:
-            # Nothing committed yet (fresh DB, or the refresh has not run).
-            # Rank live so the product still works, but write what we serve so
-            # the invariant holds: nothing is shown that is not on the record.
-            rows = _drop_kicked_off(rank_multi_market(n=max(actual_n * 4, 40),
-                                                     mode="upcoming"))
-            _record_served(rows)
+        rows = _upcoming_slate_rows(minimum_n=max(actual_n * 4, 40))
     else:
         rows = rank_top_picks(n=actual_n, mode=mode, edge_filter=edge)
     # Confidence floor BEFORE the tier cap.

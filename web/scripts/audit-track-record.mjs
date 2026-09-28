@@ -99,6 +99,9 @@ if (await next.count()) {
 const verifyDetails = page.locator("details").filter({ hasText: "How to verify" });
 await verifyDetails.locator("summary").click();
 check(await verifyDetails.getByText(/Matching means this page is serving the model's real output/i).isVisible(), "Slate fingerprint includes reproducible verification steps", "verification commands visible");
+const verificationText = (await verifyDetails.textContent()) || "";
+check(verificationText.includes("https://bankerai.ng/api/commitment"), "Verification uses the BankerAI public domain", verificationText);
+check(!verificationText.includes("railway.app"), "Verification does not expose the infrastructure-provider hostname", verificationText);
 const hashText = page.locator(".font-mono.break-all").first();
 check(/^[a-f0-9]{64}$/.test(((await hashText.textContent()) || "").trim()), "Upcoming slate fingerprint is a SHA-256 digest", await hashText.textContent());
 

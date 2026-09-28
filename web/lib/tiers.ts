@@ -108,6 +108,14 @@ export const TIERS: TierConfig[] = [
 export const FREE_PREDICTS_PER_DAY =
   TIERS.find((t) => t.key === "free")!.predicts_per_day ?? 0;
 
+/** Public AI-pick allowance. The commitment proxy uses this same value as a
+ * fail-closed guard so a malformed backend response cannot expose a paid
+ * slate through the anonymous proof. */
+export const FREE_PICKS_PER_DAY = Number.parseInt(
+  TIERS.find((t) => t.key === "free")!.picks_per_day,
+  10,
+);
+
 export function tierByKey(key: string): TierConfig | undefined {
   return TIERS.find((t) => t.key === key);
 }
