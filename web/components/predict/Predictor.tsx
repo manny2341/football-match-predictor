@@ -74,6 +74,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
   const [injuries, setInjuries] = useState<{ home: InjuryEntry[]; away: InjuryEntry[] } | null>(null);
   const [scorers, setScorers] = useState<{ home: {name: string; prob: number; per90: number}[]; away: {name: string; prob: number; per90: number}[] } | null>(null);
   const [meQuota, setMeQuota] = useState<MeQuota | null>(null);
+  const [invitedWelcome, setInvitedWelcome] = useState(false);
   // Phase 3: selection is now grounded in real scheduled fixtures.
   const [teamFilter, setTeamFilter] = useState("");
   const [fixtureList, setFixtureList] = useState<FixtureList | null>(null);
@@ -88,6 +89,13 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
   const [reasonLoading, setReasonLoading] = useState(false);
 
   useEffect(() => { api.leagues().then(setLeagues).catch(() => {}); }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const invited = Boolean(params.get("ref")) || params.get("welcome") === "match-predictor";
+    setInvitedWelcome(invited);
+    if (invited) track("invited_match_predictor_view", {});
+  }, []);
 
 
   // Pre-submit quota check — fetch once when the user is known, and re-fetch
@@ -268,6 +276,36 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           : "max-w-3xl mx-auto px-4 py-8 space-y-5"
       }
     >
+      {invitedWelcome && (
+        <section
+          aria-labelledby="invited-predictor-title"
+          className="rounded-ds-lg border border-ds-accent/35 bg-gradient-glow p-5 sm:p-6"
+        >
+          <p className="text-ds-xs font-bold uppercase tracking-widest text-ds-accent">
+            You&apos;ve been invited
+          </p>
+          <h2 id="invited-predictor-title" className="mt-2 font-display text-ds-xl font-bold text-ds-fg">
+            Start with BankerAI&apos;s Match Predictor
+          </h2>
+          <p className="mt-2 max-w-2xl text-ds-sm leading-relaxed text-ds-muted">
+            Choose a real scheduled fixture and compare the model&apos;s win, draw and loss probabilities,
+            fair odds and likely scoreline. Use that evidence alongside your own knowledge to make your
+            decision—BankerAI does not place bets or guarantee outcomes.
+          </p>
+          <ul className="mt-4 grid gap-2 text-ds-sm text-ds-fg sm:grid-cols-3">
+            <li className="rounded-ds-md border border-ds-border bg-ds-raised px-3 py-2">Pick the match you care about</li>
+            <li className="rounded-ds-md border border-ds-border bg-ds-raised px-3 py-2">Compare probability with fair odds</li>
+            <li className="rounded-ds-md border border-ds-border bg-ds-raised px-3 py-2">Try {ANONYMOUS_PREDICTS_PER_DAY} analyses without an account</li>
+          </ul>
+          <a
+            href="#match-predictor-tool"
+            className="mt-4 inline-flex min-h-11 items-center rounded-ds-md bg-ds-accent px-4 text-ds-sm font-semibold text-ds-accent-fg hover:brightness-[1.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent/60"
+          >
+            Choose a match <span className="ml-2" aria-hidden="true">↓</span>
+          </a>
+        </section>
+      )}
+
       {/* The chosen fixture stays pinned while everything below is read or
           re-run, so the user can never lose track of which match this is. */}
       {fixture && (
@@ -291,7 +329,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           Embedded it is an h2, since the hero owns the h1. And it carries the
           free allowance, which the removed header used to state: it belongs
           beside the tool it actually governs rather than at the top of a page. */}
-      <header>
+      <header id="match-predictor-tool" className="scroll-mt-24">
         {compact ? (
           <h2 className="text-ds-lg font-bold text-ds-fg">Predict any fixture</h2>
         ) : (
@@ -452,7 +490,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           </p>
           <div className="flex flex-wrap gap-2 justify-center pt-1">
             <Link
-              href="/login?next=/"
+              href={`/login?next=${encodeURIComponent(invitedWelcome ? "/predict?welcome=match-predictor" : "/predict")}`}
               onClick={() => track("account_prompt_clicked", { reason: "anon_limit_reached" })}
               className="motion-press inline-flex items-center gap-2 min-h-[48px] px-5 rounded-ds-md bg-ds-accent text-ds-accent-fg text-ds-sm font-semibold hover:brightness-[1.08] transition-[filter]"
             >

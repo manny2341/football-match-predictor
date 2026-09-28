@@ -504,7 +504,7 @@ export default function AccountPage() {
             <h3 className="font-display font-bold text-ink-primary">Your referral link</h3>
           </div>
           <p className="text-ink-secondary text-body-sm mb-3">
-            Share this link so friends can find BankerAI and your invite can be attributed.
+            Share this link so friends land on Match Predictor, try a fixture for themselves and your invite can be attributed.
           </p>
           <div className="flex flex-wrap items-center gap-2 mb-3">
             <code className="flex-1 min-w-0 bg-surface-base border border-outline-subtle rounded-lg px-3 py-2 text-caption text-ink-primary break-all font-mono">

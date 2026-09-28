@@ -17,6 +17,7 @@ import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 
 const REFERRED_BY_KEY = "bankerai_referred_by";
 const MY_CODE_KEY     = "bankerai_my_referral_code";
+const WELCOME_PENDING_KEY = "bankerai_referral_welcome_pending";
 
 export function readRefFromURL(): string | null {
   if (typeof window === "undefined") return null;
@@ -28,8 +29,22 @@ export function readRefFromURL(): string | null {
     // Only take the first referrer we see — don't overwrite an existing one.
     const existing = localStorage.getItem(REFERRED_BY_KEY);
     if (!existing) localStorage.setItem(REFERRED_BY_KEY, clean);
+    // One-time activation handoff: if the visitor chooses Sign in from the
+    // nav instead of using the predictor first, Login still knows to return
+    // them to the feature they were invited to try. Consumed after sign-in so
+    // future ordinary logins go to Account as before.
+    localStorage.setItem(WELCOME_PENDING_KEY, "1");
   } catch { /* ignore */ }
   return clean;
+}
+
+export function consumeReferralWelcome(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const pending = localStorage.getItem(WELCOME_PENDING_KEY) === "1";
+    if (pending) localStorage.removeItem(WELCOME_PENDING_KEY);
+    return pending;
+  } catch { return false; }
 }
 
 export function getReferredBy(): string | null {
@@ -48,11 +63,14 @@ export function getMyReferralCode(): string | null {
 }
 
 export function buildReferralLink(code: string): string {
-  return `${SITE_URL}/?ref=${encodeURIComponent(code)}`;
+  // An invite should demonstrate the product's most personal feature first,
+  // not drop a new visitor into a general marketing page. The ref remains in
+  // the URL so ReferralTracker can attribute the signup exactly as before.
+  return `${SITE_URL}/predict?ref=${encodeURIComponent(code)}&welcome=match-predictor`;
 }
 
 export function buildWhatsAppShare(code: string): string {
   const link = buildReferralLink(code);
-  const msg = `🚀 Ehen! Check out BankerAI — AI football tips for Nigeria. Verified track record, ${SUPPORTED_LEAGUES} leagues, no wahala. Use my invite: ${link}`;
+  const msg = `Try BankerAI's Match Predictor: choose a fixture, compare the model's probabilities and fair odds, then make your own decision. It covers ${SUPPORTED_LEAGUES} leagues and every published pick stays on the track record. Use my invite: ${link}`;
   return `https://wa.me/?text=${encodeURIComponent(msg)}`;
 }

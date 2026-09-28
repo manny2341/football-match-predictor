@@ -1,12 +1,12 @@
 "use client";
 
 import { Mail } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
 import { useSession } from "@/lib/useSession";
-import { getReferredBy } from "@/lib/referrals";
+import { consumeReferralWelcome, getReferredBy } from "@/lib/referrals";
 
 /**
  * Read ?next= without useSearchParams().
@@ -25,7 +25,11 @@ import { getReferredBy } from "@/lib/referrals";
 function nextPathFromUrl(): string {
   if (typeof window === "undefined") return "/account";
   const requested = new URLSearchParams(window.location.search).get("next");
-  if (!requested || !requested.startsWith("/") || requested.startsWith("//")) return "/account";
+  const referralWelcome = consumeReferralWelcome();
+  if (!requested) {
+    return referralWelcome ? "/predict?welcome=match-predictor" : "/account";
+  }
+  if (!requested.startsWith("/") || requested.startsWith("//")) return "/account";
   try {
     const destination = new URL(requested, window.location.origin);
     if (destination.origin !== window.location.origin || destination.pathname === "/login") return "/account";
@@ -39,6 +43,7 @@ export default function LoginPage() {
   const router = useRouter();
 
   const { user, loading: sessionLoading } = useSession();
+  const postLoginPath = useRef<string | null>(null);
 
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
@@ -51,7 +56,10 @@ export default function LoginPage() {
   // path). Navigation during render triggers React warnings and can loop when
   // next points back to /login, so both cases are handled here.
   useEffect(() => {
-    if (!sessionLoading && user) router.replace(nextPathFromUrl());
+    if (!sessionLoading && user) {
+      postLoginPath.current ??= nextPathFromUrl();
+      router.replace(postLoginPath.current);
+    }
   }, [sessionLoading, user, router]);
 
   async function requestCode() {
