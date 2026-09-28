@@ -59,7 +59,6 @@ from nigeria.db import (
 from nigeria.signups import save_signup
 from nigeria.paystack import (
     initialize_transaction, verify_transaction, verify_webhook_signature,
-    fetch_subscription, disable_subscription,
     is_configured as paystack_configured, TIER_PLAN_CODE, TIER_PLAN_CODE_LIST,
     TIER_LABEL,
 )
@@ -2438,6 +2437,38 @@ class SubscribeRequest(BaseModel):
     recurring: bool = True
 
 
+def _process_subscription_replacement(*, intent: dict | None,
+                                      subscription_code: str,
+                                      email: str) -> None:
+    """Best-effort retirement of the old plan after the new one exists.
+
+    Payment settlement must still return success if Paystack's cancellation
+    endpoint is temporarily unavailable.  The intent retains both codes and
+    ``replacement_status=pending`` for the maintenance retry path.
+    """
+    if not intent or not bool(intent.get("recurring")) or not subscription_code:
+        return
+    try:
+        from nigeria.subscriptions import complete_subscription_replacement
+        changed = complete_subscription_replacement(
+            intent_reference=str(intent["reference"]),
+            new_subscription_code=subscription_code,
+        )
+        if changed:
+            log_event(
+                email=email,
+                event_type="subscription_replacement_completed",
+                event_data=f'reference={intent["reference"]}',
+            )
+    except Exception as e:
+        print(f"! [paystack] subscription replacement pending: {type(e).__name__}")
+        log_event(
+            email=email,
+            event_type="subscription_replacement_pending",
+            event_data=f'reference={intent.get("reference", "")};error={type(e).__name__}',
+        )
+
+
 @app.post("/subscribe/checkout")
 @limiter.limit("10/minute")
 def subscribe_checkout(
@@ -2454,6 +2485,64 @@ def subscribe_checkout(
     # Make sure the user exists in our own DB before the payment lands.
     upsert_waitlist_user(email=req.email)
 
+    # A stored subscription is never overwritten blindly.  Confirm its real
+    # provider state before opening another recurring checkout; this also
+    # catches legacy customers who somehow acquired more than one active
+    # subscription and stops the situation getting worse.
+    replacement_code: str | None = None
+    account = get_user_by_email(owner) or {}
+    current_code = str(account.get("paystack_subscription_code") or "").strip()
+    customer_code = str(account.get("paystack_customer_code") or "").strip()
+    if current_code or customer_code:
+        try:
+            from nigeria.subscriptions import (
+                customer_subscriptions, customer_subscriptions_by_customer,
+                subscription_code, will_charge_again,
+            )
+            provider_subscriptions = (
+                customer_subscriptions(current_code, expected_email=owner)
+                if current_code else
+                customer_subscriptions_by_customer(customer_code, expected_email=owner)
+            )
+            chargeable = [s for s in provider_subscriptions if will_charge_again(s)]
+        except Exception as e:
+            print(f"! [paystack] active subscription check failed: {type(e).__name__}")
+            raise HTTPException(
+                502,
+                detail="We could not verify your current subscription. No new payment was started.",
+            )
+
+        if len(chargeable) > 1:
+            raise HTTPException(
+                409,
+                detail="More than one active renewal was found. Contact support before starting another payment.",
+            )
+        if chargeable:
+            active = chargeable[0]
+            active_code = subscription_code(active)
+            plan = active.get("plan") or {}
+            active_plan_code = str(
+                plan.get("plan_code") if isinstance(plan, dict) else plan
+            ).strip()
+            active_tier = next(
+                (name for name in ("silver", "gold", "diamond")
+                 if active_plan_code in {
+                     TIER_PLAN_CODE.get(name), TIER_PLAN_CODE_LIST.get(name),
+                 }),
+                str(account.get("tier") or ""),
+            )
+            if not req.recurring:
+                raise HTTPException(
+                    409,
+                    detail="Cancel your current renewal before starting a one-off payment.",
+                )
+            if active_tier == req.tier:
+                raise HTTPException(
+                    409,
+                    detail=f"Your {req.tier.title()} subscription already renews automatically.",
+                )
+            replacement_code = active_code
+
     # Price is decided here, from the LIVE spot count and whatever this member
     # is already locked at. The browser sends a plan id and nothing else — an
     # amount from the client is an amount the client can edit.
@@ -2465,15 +2554,44 @@ def subscribe_checkout(
     amount_naira = price_for_user(req.tier, paid_subscriber_count(), locked)
     reference = "bai-" + secrets.token_hex(16)
 
-    from nigeria.db import create_payment_intent, mark_payment_intent
-    create_payment_intent(
-        reference=reference,
-        email=owner,
-        tier=req.tier,
-        amount_minor=amount_naira * 100,
-        currency="NGN",
-        recurring=req.recurring,
+    from nigeria.db import (
+        complete_payment_checkout_reservation, create_payment_intent,
+        mark_payment_intent, release_payment_checkout_reservation,
+        reserve_payment_checkout,
     )
+    reservation = reserve_payment_checkout(
+        reference=reference, email=owner, tier=req.tier, recurring=req.recurring,
+    )
+    if not reservation["acquired"]:
+        same_checkout = (
+            reservation["tier"] == req.tier
+            and bool(reservation["recurring"]) == bool(req.recurring)
+        )
+        if same_checkout and reservation.get("authorization_url"):
+            return {
+                "authorization_url": reservation["authorization_url"],
+                "reference": reservation["reference"],
+                "access_code": reservation.get("access_code"),
+                "resumed": True,
+            }
+        raise HTTPException(
+            409,
+            detail="Another payment checkout is already in progress for this account.",
+        )
+
+    try:
+        create_payment_intent(
+            reference=reference,
+            email=owner,
+            tier=req.tier,
+            amount_minor=amount_naira * 100,
+            currency="NGN",
+            recurring=req.recurring,
+            replaces_subscription_code=replacement_code,
+        )
+    except Exception:
+        release_payment_checkout_reservation(reference)
+        raise
 
     try:
         data = initialize_transaction(
@@ -2487,17 +2605,26 @@ def subscribe_checkout(
         )
     except PlanNotConfigured as e:
         mark_payment_intent(reference, "failed")
+        release_payment_checkout_reservation(reference)
         # Founding pricing closed and nobody created the list-price plan. The
         # alternative to this 503 is billing the founding rate for ever.
         raise HTTPException(503, detail=str(e))
     except Exception as e:
         mark_payment_intent(reference, "failed")
+        release_payment_checkout_reservation(reference)
         print(f"! [paystack] checkout initialization failed: {type(e).__name__}")
         raise HTTPException(502, detail="Payment checkout could not be started. Please try again.")
 
     if str(data.get("reference") or "") != reference:
         mark_payment_intent(reference, "failed")
+        release_payment_checkout_reservation(reference)
         raise HTTPException(502, detail="Payment checkout returned an invalid reference.")
+
+    complete_payment_checkout_reservation(
+        reference=reference,
+        authorization_url=str(data["authorization_url"]),
+        access_code=data.get("access_code"),
+    )
 
     log_event(
         email=owner,
@@ -2581,6 +2708,12 @@ def subscribe_verify(
         locked_price_naira=locked,
         founding=locked < plan_def(tier)["list_price"],
     )
+    if subscription_code:
+        _process_subscription_replacement(
+            intent=intent,
+            subscription_code=str(subscription_code),
+            email=verified_email_for_payment,
+        )
     _bust_pricing_cache()
     from nigeria.db import paid_subscriber_count as _count
     _maybe_alert_founding(_count())
@@ -2739,6 +2872,13 @@ async def subscribe_webhook(request: Request) -> dict:
             finish_payment_event(event_key, error=str(exc))
             return {"ok": True, "ignored": "payment facts conflicted with the ledger"}
 
+        if sub_code and intent:
+            _process_subscription_replacement(
+                intent=intent,
+                subscription_code=sub_code,
+                email=email,
+            )
+
         finish_payment_event(event_key)
         _bust_pricing_cache()
         from nigeria.db import paid_subscriber_count as _count
@@ -2764,19 +2904,39 @@ async def subscribe_webhook(request: Request) -> dict:
     # the subscription code so we can cancel it later — don't touch tier here.
     if event_type == "subscription.create" and email:
         if sub_code:
-            # Keep the tier the account already has. This passed
-            # `tier or "silver"`, so an event without tier metadata could write
-            # silver over a Gold or Diamond customer, and — because it sets no
-            # expiry — leave a tier with no expiry behind if it was the first
-            # write for that account. The comment above says not to touch the
-            # tier here; now it doesn't.
-            existing = (get_user_by_email(email) or {}).get("tier")
-            update_user_tier(
-                email=email,
-                tier=existing or "free",
-                paystack_customer_code=customer.get("customer_code"),
-                paystack_subscription_code=sub_code,
+            from nigeria.db import latest_recurring_intent_for_subscription
+            account = get_user_by_email(email) or {}
+            intent = (
+                latest_recurring_intent_for_subscription(
+                    email=email,
+                    tier=tier_from_plan,
+                    subscription_code=sub_code,
+                )
+                if tier_from_plan else None
             )
+            current_code = str(account.get("paystack_subscription_code") or "").strip()
+            # Only a server-created recurring checkout may replace an existing
+            # code.  An unmatched provider event is recorded but cannot erase
+            # the one code we still need in order to stop future billing.
+            if intent or not current_code or current_code == sub_code:
+                update_user_tier(
+                    email=email,
+                    tier=str(account.get("tier") or "free"),
+                    paystack_customer_code=customer.get("customer_code"),
+                    paystack_subscription_code=sub_code,
+                )
+                if intent:
+                    _process_subscription_replacement(
+                        intent=intent,
+                        subscription_code=sub_code,
+                        email=email,
+                    )
+            else:
+                log_event(
+                    email=email,
+                    event_type="paystack_unmatched_subscription_create",
+                    event_data=f"event={event_key}",
+                )
         finish_payment_event(event_key)
         return {"ok": True, "action": "subscription_recorded", "sub_code": sub_code}
 
@@ -3125,18 +3285,22 @@ def subscribe_cancel(
     if not u:
         raise HTTPException(404, detail="user not found")
     sub_code = u.get("paystack_subscription_code")
-    if not sub_code:
+    customer_code = u.get("paystack_customer_code")
+    if not sub_code and not customer_code:
         raise HTTPException(400, detail="no active subscription on file")
 
     try:
-        # Paystack needs the email_token from the subscription record.
-        sub = fetch_subscription(sub_code)
-        email_token = sub.get("email_token")
-        if not email_token:
-            raise HTTPException(502, detail="paystack did not return email_token")
-        disable_subscription(sub_code, email_token)
-    except HTTPException:
-        raise
+        # Do not trust the single local pointer to be the only provider-side
+        # renewal.  Legacy plan changes could leave older subscriptions active.
+        from nigeria.subscriptions import (
+            cancel_all_customer_subscriptions,
+            cancel_all_subscriptions_for_customer,
+        )
+        cancelled_codes = (
+            cancel_all_customer_subscriptions(str(sub_code), expected_email=owner)
+            if sub_code else
+            cancel_all_subscriptions_for_customer(str(customer_code), expected_email=owner)
+        )
     except Exception as e:
         # Provider exceptions can contain request details. Keep those on the
         # server and return a stable, non-sensitive message to the customer.
@@ -3152,8 +3316,12 @@ def subscribe_cancel(
         clear_subscription_code=True,
     )
     log_event(email=owner, event_type="subscription_cancelled",
-              event_data=f"sub_code={sub_code}")
-    return {"ok": True, "message": "Cancellation submitted. You keep access until your renewal date."}
+              event_data=f"count={len(cancelled_codes)}")
+    return {
+        "ok": True,
+        "cancelled": len(cancelled_codes),
+        "message": "Cancellation submitted. You keep access until your renewal date.",
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -3206,7 +3374,34 @@ def admin_sweep_expired_subs(
             downgraded.append(email)
             log_event(email=email, event_type="tier_expired_downgrade",
                       event_data=f"expired_at={now_iso}")
-    return {"ok": True, "downgraded": len(downgraded), "emails": downgraded[:20]}
+
+    # A plan replacement is financially complete only after the prior
+    # subscription is disabled.  Retry transient Paystack failures here; both
+    # subscription codes remain on the intent until this succeeds.
+    from nigeria.db import pending_subscription_replacements
+    from nigeria.subscriptions import complete_subscription_replacement
+    replacements_completed = 0
+    replacements_pending = 0
+    for intent in pending_subscription_replacements():
+        try:
+            complete_subscription_replacement(
+                intent_reference=str(intent["reference"]),
+                new_subscription_code=str(intent["new_subscription_code"]),
+            )
+            replacements_completed += 1
+        except Exception as exc:
+            replacements_pending += 1
+            print(
+                f"! [paystack] replacement retry failed: {type(exc).__name__}",
+                file=sys.stderr,
+            )
+    return {
+        "ok": True,
+        "downgraded": len(downgraded),
+        "emails": downgraded[:20],
+        "subscription_replacements_completed": replacements_completed,
+        "subscription_replacements_pending": replacements_pending,
+    }
 
 
 @app.get("/admin/stats")
@@ -3314,15 +3509,19 @@ def delete_account(request: Request,
     # retry and occurs before any local mutation.
     account = get_user_by_email(email)
     sub_code = (account or {}).get("paystack_subscription_code")
-    if sub_code:
+    customer_code = (account or {}).get("paystack_customer_code")
+    if sub_code or customer_code:
         try:
-            sub = fetch_subscription(sub_code)
-            status = str(sub.get("status") or "").strip().lower()
-            if status not in {"cancelled", "canceled", "complete", "completed", "non-renewing"}:
-                email_token = sub.get("email_token")
-                if not email_token:
-                    raise RuntimeError("subscription did not include a cancellation token")
-                disable_subscription(sub_code, email_token)
+            from nigeria.subscriptions import (
+                cancel_all_customer_subscriptions,
+                cancel_all_subscriptions_for_customer,
+            )
+            if sub_code:
+                cancel_all_customer_subscriptions(str(sub_code), expected_email=email)
+            else:
+                cancel_all_subscriptions_for_customer(
+                    str(customer_code), expected_email=email,
+                )
         except Exception as exc:
             print(f"account subscription cancellation failed: {type(exc).__name__}", file=sys.stderr)
             raise HTTPException(

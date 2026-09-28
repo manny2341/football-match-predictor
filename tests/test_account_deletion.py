@@ -53,6 +53,12 @@ def test_paying_account_is_anonymised_not_erased(api, monkeypatch):
     from nigeria.db import update_user_tier
     h = _signed_in(client, m, sign_in, "payer@example.com", "197.210.20.2")
     _enable_auth_deletion(monkeypatch, "payer@example.com")
+    import nigeria.subscriptions as subscriptions
+    monkeypatch.setattr(
+        subscriptions,
+        "cancel_all_subscriptions_for_customer",
+        lambda code, expected_email: [],
+    )
     update_user_tier(email="payer@example.com", tier="gold",
                      paystack_customer_code="CUS_9")
     r = client.request("DELETE", "/account", headers=h).json()
@@ -165,19 +171,16 @@ def test_account_deletion_cancels_recurring_charge_first(api, monkeypatch):
         paystack_subscription_code="SUB_DELETE",
     )
     calls = []
+    import nigeria.subscriptions as subscriptions
     monkeypatch.setattr(
-        m, "fetch_subscription",
-        lambda code: {"status": "active", "email_token": "token-delete"},
-    )
-    monkeypatch.setattr(
-        m, "disable_subscription",
-        lambda code, token: calls.append((code, token)) or {"status": "cancelled"},
+        subscriptions, "cancel_all_customer_subscriptions",
+        lambda code, expected_email: calls.append((code, expected_email)) or [code],
     )
 
     response = client.request("DELETE", "/account", headers=h)
 
     assert response.status_code == 200
-    assert calls == [("SUB_DELETE", "token-delete")]
+    assert calls == [("SUB_DELETE", email)]
 
 
 def test_failed_subscription_cancellation_leaves_account_untouched(api, monkeypatch):
@@ -191,13 +194,10 @@ def test_failed_subscription_cancellation_leaves_account_untouched(api, monkeypa
         tier="silver",
         paystack_subscription_code="SUB_STILL_ACTIVE",
     )
+    import nigeria.subscriptions as subscriptions
     monkeypatch.setattr(
-        m, "fetch_subscription",
-        lambda code: {"status": "active", "email_token": "token-active"},
-    )
-    monkeypatch.setattr(
-        m, "disable_subscription",
-        lambda code, token: (_ for _ in ()).throw(OSError("provider offline")),
+        subscriptions, "cancel_all_customer_subscriptions",
+        lambda code, expected_email: (_ for _ in ()).throw(OSError("provider offline")),
     )
 
     response = client.request("DELETE", "/account", headers=h)

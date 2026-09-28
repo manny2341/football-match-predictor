@@ -316,10 +316,25 @@ CREATE TABLE IF NOT EXISTS payment_intents (
     currency        TEXT NOT NULL,
     recurring       INTEGER NOT NULL DEFAULT 1,
     status          TEXT NOT NULL DEFAULT 'pending',
+    replaces_subscription_code TEXT,
+    new_subscription_code TEXT,
+    replacement_status TEXT NOT NULL DEFAULT 'none',
+    replacement_error TEXT,
     created_at      TEXT NOT NULL,
     updated_at      TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_payment_intents_email ON payment_intents (email);
+
+CREATE TABLE IF NOT EXISTS payment_checkout_reservations (
+    email             TEXT PRIMARY KEY,
+    reference         TEXT UNIQUE NOT NULL,
+    tier              TEXT NOT NULL,
+    recurring         INTEGER NOT NULL,
+    authorization_url TEXT,
+    access_code       TEXT,
+    created_at        TEXT NOT NULL,
+    updated_at        TEXT NOT NULL
+);
 
 CREATE TABLE IF NOT EXISTS payment_transactions (
     provider_reference     TEXT PRIMARY KEY,
@@ -641,10 +656,25 @@ CREATE TABLE IF NOT EXISTS payment_intents (
     currency        TEXT NOT NULL,
     recurring       INTEGER NOT NULL DEFAULT 1,
     status          TEXT NOT NULL DEFAULT 'pending',
+    replaces_subscription_code TEXT,
+    new_subscription_code TEXT,
+    replacement_status TEXT NOT NULL DEFAULT 'none',
+    replacement_error TEXT,
     created_at      TEXT NOT NULL,
     updated_at      TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_payment_intents_email ON payment_intents (email);
+
+CREATE TABLE IF NOT EXISTS payment_checkout_reservations (
+    email             TEXT PRIMARY KEY,
+    reference         TEXT UNIQUE NOT NULL,
+    tier              TEXT NOT NULL,
+    recurring         INTEGER NOT NULL,
+    authorization_url TEXT,
+    access_code       TEXT,
+    created_at        TEXT NOT NULL,
+    updated_at        TEXT NOT NULL
+);
 
 CREATE TABLE IF NOT EXISTS payment_transactions (
     provider_reference     TEXT PRIMARY KEY,
@@ -996,6 +1026,16 @@ def _run_migrations() -> None:
         for col, ddl in crypto_migrations:
             if col not in _columns(c, "crypto_payments"):
                 c.execute(f"ALTER TABLE crypto_payments ADD COLUMN {col} {ddl}")
+
+        payment_intent_migrations = [
+            ("replaces_subscription_code", "TEXT"),
+            ("new_subscription_code", "TEXT"),
+            ("replacement_status", "TEXT NOT NULL DEFAULT 'none'"),
+            ("replacement_error", "TEXT"),
+        ]
+        for col, ddl in payment_intent_migrations:
+            if col not in _columns(c, "payment_intents"):
+                c.execute(f"ALTER TABLE payment_intents ADD COLUMN {col} {ddl}")
 
         # One-off re-grade: rows for markets the old grader could not decide.
         # Cards ("YU4.5") and half-time ("HT_ht_draw") labels had no branch in
@@ -1972,9 +2012,65 @@ def backfill_founding_members() -> int:
 
 
 # ---- Authoritative payment ledger -----------------------------------------
+def reserve_payment_checkout(*, reference: str, email: str, tier: str,
+                             recurring: bool) -> dict:
+    """Claim the account's single Paystack checkout slot atomically.
+
+    The reservation is intentionally provider-agnostic state in our database:
+    two app replicas, two browser tabs, or a double click all contend on the
+    email primary key, so only one of them can initialize a charge.  A caller
+    reopening the same plan receives the existing hosted URL instead of a
+    second transaction.
+    """
+    ensure_schema()
+    addr = email.strip().lower()
+    ref = reference.strip()
+    if not addr or not ref or tier not in {"silver", "gold", "diamond"}:
+        raise ValueError("invalid checkout reservation")
+    ts = now_iso()
+    with get_conn() as c:
+        inserted = c.execute(
+            "INSERT INTO payment_checkout_reservations "
+            "(email,reference,tier,recurring,created_at,updated_at) "
+            "VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING",
+            (addr, ref, tier, 1 if recurring else 0, ts, ts),
+        ).rowcount
+        row = c.execute(
+            "SELECT * FROM payment_checkout_reservations WHERE email = ?",
+            (addr,),
+        ).fetchone()
+    data = (row._d if IS_POSTGRES else dict(row)) if row else None
+    if not data:
+        raise RuntimeError("checkout reservation could not be read")
+    data["acquired"] = bool(inserted and data["reference"] == ref)
+    return data
+
+
+def complete_payment_checkout_reservation(*, reference: str,
+                                          authorization_url: str,
+                                          access_code: str | None) -> None:
+    ensure_schema()
+    with get_conn() as c:
+        c.execute(
+            "UPDATE payment_checkout_reservations SET authorization_url = ?, "
+            "access_code = ?, updated_at = ? WHERE reference = ?",
+            (authorization_url, access_code, now_iso(), reference.strip()),
+        )
+
+
+def release_payment_checkout_reservation(reference: str) -> None:
+    ensure_schema()
+    with get_conn() as c:
+        c.execute(
+            "DELETE FROM payment_checkout_reservations WHERE reference = ?",
+            (reference.strip(),),
+        )
+
+
 def create_payment_intent(*, reference: str, email: str, tier: str,
                           amount_minor: int, currency: str,
-                          recurring: bool) -> dict:
+                          recurring: bool,
+                          replaces_subscription_code: str | None = None) -> dict:
     """Bind a provider reference to server-decided checkout facts."""
     ensure_schema()
     ref = reference.strip()
@@ -1988,10 +2084,12 @@ def create_payment_intent(*, reference: str, email: str, tier: str,
     with get_conn() as c:
         c.execute(
             "INSERT INTO payment_intents "
-            "(reference,email,tier,amount_minor,currency,recurring,status,created_at,updated_at) "
-            "VALUES (?,?,?,?,?,?, 'pending',?,?)",
+            "(reference,email,tier,amount_minor,currency,recurring,status,"
+            "replaces_subscription_code,replacement_status,created_at,updated_at) "
+            "VALUES (?,?,?,?,?,?, 'pending',?,?,?,?)",
             (ref, addr, tier, int(amount_minor), currency_norm,
-             1 if recurring else 0, ts, ts),
+             1 if recurring else 0, replaces_subscription_code,
+             "pending" if replaces_subscription_code else "none", ts, ts),
         )
     return get_payment_intent(ref) or {}
 
@@ -2013,6 +2111,64 @@ def mark_payment_intent(reference: str, status: str) -> None:
             "UPDATE payment_intents SET status = ?, updated_at = ? WHERE reference = ?",
             (status, now_iso(), reference.strip()),
         )
+
+
+def bind_payment_intent_subscription(*, reference: str,
+                                     subscription_code: str) -> dict | None:
+    """Attach the provider subscription without discarding its predecessor."""
+    ensure_schema()
+    ref = reference.strip()
+    code = subscription_code.strip()
+    if not ref or not code:
+        return None
+    with get_conn() as c:
+        c.execute(
+            "UPDATE payment_intents SET new_subscription_code = ?, updated_at = ? "
+            "WHERE reference = ?",
+            (code, now_iso(), ref),
+        )
+    return get_payment_intent(ref)
+
+
+def latest_recurring_intent_for_subscription(*, email: str, tier: str,
+                                             subscription_code: str) -> dict | None:
+    """Resolve a subscription.create event to the checkout that created it."""
+    ensure_schema()
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT * FROM payment_intents WHERE email = ? AND tier = ? "
+            "AND recurring = 1 AND status IN ('pending','fulfilled') "
+            "AND (new_subscription_code IS NULL OR new_subscription_code = ?) "
+            "ORDER BY created_at DESC LIMIT 1",
+            (email.strip().lower(), tier, subscription_code.strip()),
+        ).fetchone()
+    return (row._d if IS_POSTGRES else dict(row)) if row else None
+
+
+def mark_subscription_replacement(*, reference: str, status: str,
+                                  error: str | None = None) -> None:
+    ensure_schema()
+    if status not in {"pending", "complete", "none"}:
+        raise ValueError("invalid subscription replacement status")
+    with get_conn() as c:
+        c.execute(
+            "UPDATE payment_intents SET replacement_status = ?, "
+            "replacement_error = ?, updated_at = ? WHERE reference = ?",
+            (status, (error or "")[:500] or None, now_iso(), reference.strip()),
+        )
+
+
+def pending_subscription_replacements(limit: int = 50) -> list[dict]:
+    ensure_schema()
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT * FROM payment_intents WHERE replacement_status = 'pending' "
+            "AND replaces_subscription_code IS NOT NULL "
+            "AND new_subscription_code IS NOT NULL "
+            "ORDER BY updated_at ASC LIMIT ?",
+            (max(1, min(int(limit), 200)),),
+        ).fetchall()
+    return [(r._d if IS_POSTGRES else dict(r)) for r in rows]
 
 
 def record_payment_event(*, event_key: str, provider: str, event_type: str,
@@ -2138,7 +2294,7 @@ def fulfill_paystack_payment(*, reference: str, email: str, tier: str,
             c.execute(
                 "UPDATE users SET tier = ?, tier_expires_at = ?, "
                 "paystack_customer_code = COALESCE(?, paystack_customer_code), "
-                "paystack_subscription_code = NULL, paystack_last_reference = ? "
+                "paystack_last_reference = ? "
                 "WHERE email = ?",
                 (tier, expires_at, customer_code, ref, addr),
             )
@@ -2167,6 +2323,21 @@ def fulfill_paystack_payment(*, reference: str, email: str, tier: str,
                 "WHERE reference = ?",
                 (fulfilled, intent_reference),
             )
+            intent_row = c.execute(
+                "SELECT recurring FROM payment_intents WHERE reference = ?",
+                (intent_reference,),
+            ).fetchone()
+            intent_recurring = bool(intent_row["recurring"]) if intent_row else False
+            # A recurring checkout remains reserved until Paystack gives us
+            # its subscription code.  Releasing on charge success alone leaves
+            # a brief window where the callback has settled but
+            # subscription.create has not arrived, allowing a second plan
+            # checkout to be initialized.
+            if subscription_code or not intent_recurring:
+                c.execute(
+                    "DELETE FROM payment_checkout_reservations WHERE reference = ?",
+                    (intent_reference,),
+                )
     return {"applied": True, "tier": tier, "expires_at": expires_at}
 
 
@@ -3103,6 +3274,7 @@ def delete_user_account(email: str) -> dict:
 
         # User-generated content nobody has a reason to keep.
         c.execute("DELETE FROM accumulator_slips WHERE email = ?", (addr,))
+        c.execute("DELETE FROM payment_checkout_reservations WHERE email = ?", (addr,))
         out["accumulator_slips"] = "deleted"
 
         # Kept as rows, stripped of identity: removing them would silently

@@ -115,6 +115,82 @@ def test_checkout_persists_server_decided_intent(api, monkeypatch):
     assert intent["currency"] == "NGN"
 
 
+def test_rapid_duplicate_checkout_reuses_one_paystack_transaction(api, monkeypatch):
+    client, m, sign_in = api
+    sign_in("buyer@example.com")
+    monkeypatch.setattr(m, "paystack_configured", lambda: True)
+    calls = []
+
+    def initialize(**kwargs):
+        calls.append(kwargs["reference"])
+        return {
+            "authorization_url": "https://checkout.test/one",
+            "reference": kwargs["reference"],
+            "access_code": "access-one",
+        }
+
+    monkeypatch.setattr(m, "initialize_transaction", initialize)
+    payload = {
+        "email": "buyer@example.com",
+        "tier": "gold",
+        "callback_url": "https://bankerai.ng/subscribe/callback",
+        "recurring": True,
+    }
+    headers = {"Authorization": "Bearer token"}
+
+    first = client.post("/subscribe/checkout", headers=headers, json=payload)
+    second = client.post("/subscribe/checkout", headers=headers, json=payload)
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert second.json()["resumed"] is True
+    assert second.json()["reference"] == first.json()["reference"]
+    assert calls == [first.json()["reference"]]
+
+
+def test_same_active_plan_cannot_create_second_subscription(api, monkeypatch):
+    client, m, sign_in = api
+    sign_in("buyer@example.com")
+    monkeypatch.setattr(m, "paystack_configured", lambda: True)
+    from nigeria.db import update_user_tier, upsert_waitlist_user
+    from nigeria.paystack import TIER_PLAN_CODE
+    import nigeria.subscriptions as subscriptions
+
+    upsert_waitlist_user(email="buyer@example.com")
+    update_user_tier(
+        email="buyer@example.com",
+        tier="gold",
+        paystack_subscription_code="SUB_GOLD",
+    )
+    monkeypatch.setattr(
+        subscriptions,
+        "customer_subscriptions",
+        lambda code, expected_email: [{
+            "subscription_code": code,
+            "status": "active",
+            "plan": {"plan_code": TIER_PLAN_CODE["gold"]},
+        }],
+    )
+    monkeypatch.setattr(
+        m, "initialize_transaction",
+        lambda **kwargs: pytest.fail("Paystack checkout must not be initialized"),
+    )
+
+    response = client.post(
+        "/subscribe/checkout",
+        headers={"Authorization": "Bearer token"},
+        json={
+            "email": "buyer@example.com",
+            "tier": "gold",
+            "callback_url": "https://bankerai.ng/subscribe/callback",
+            "recurring": True,
+        },
+    )
+
+    assert response.status_code == 409
+    assert "already renews" in response.json()["detail"]
+
+
 # --------------------------------------------------------------------------
 # What we do with Paystack's answer
 # --------------------------------------------------------------------------
@@ -222,6 +298,133 @@ def test_subscription_charge_still_resolves_from_the_plan(hook):
                                metadata={}, subscription_code="SUB_1"))
     assert r.status_code == 200
     assert m.get_user_by_email("buyer@example.com")["tier"] == "gold"
+
+
+def test_plan_change_cancels_previous_subscription_after_new_payment(hook, monkeypatch):
+    client, m, sign_in = hook
+    sign_in("buyer@example.com")
+    monkeypatch.setattr(m, "paystack_configured", lambda: True)
+    from nigeria.db import get_payment_intent, update_user_tier, upsert_waitlist_user
+    import nigeria.subscriptions as subscriptions
+
+    upsert_waitlist_user(email="buyer@example.com")
+    update_user_tier(
+        email="buyer@example.com",
+        tier="silver",
+        paystack_subscription_code="SUB_OLD",
+    )
+    monkeypatch.setattr(
+        subscriptions,
+        "customer_subscriptions",
+        lambda code, expected_email: [{
+            "subscription_code": code,
+            "status": "active",
+            "plan": {"plan_code": TIER_PLAN_CODE["silver"]},
+        }],
+    )
+    cancelled = []
+    monkeypatch.setattr(
+        subscriptions,
+        "cancel_subscription",
+        lambda code: cancelled.append(code) or True,
+    )
+    monkeypatch.setattr(m, "initialize_transaction", lambda **kwargs: {
+        "authorization_url": "https://checkout.test/change",
+        "reference": kwargs["reference"],
+        "access_code": "change-one",
+    })
+
+    checkout = client.post(
+        "/subscribe/checkout",
+        headers={"Authorization": "Bearer token"},
+        json={
+            "email": "buyer@example.com",
+            "tier": "gold",
+            "callback_url": "https://bankerai.ng/subscribe/callback",
+            "recurring": True,
+        },
+    )
+    assert checkout.status_code == 200
+    reference = checkout.json()["reference"]
+    intent = get_payment_intent(reference)
+    assert intent["replaces_subscription_code"] == "SUB_OLD"
+
+    payment = _webhook(hook, _charge(
+        reference,
+        tier="gold",
+        plan={"plan_code": TIER_PLAN_CODE["gold"]},
+        metadata={},
+        subscription_code="SUB_NEW",
+    ))
+
+    assert payment.status_code == 200
+    assert cancelled == ["SUB_OLD"]
+    assert m.get_user_by_email("buyer@example.com")["paystack_subscription_code"] == "SUB_NEW"
+    settled_intent = get_payment_intent(reference)
+    assert settled_intent["new_subscription_code"] == "SUB_NEW"
+    assert settled_intent["replacement_status"] == "complete"
+
+
+def test_failed_old_subscription_cancellation_is_saved_for_retry(hook, monkeypatch):
+    client, m, sign_in = hook
+    sign_in("buyer@example.com")
+    monkeypatch.setattr(m, "paystack_configured", lambda: True)
+    from nigeria.db import (
+        get_payment_intent, pending_subscription_replacements,
+        update_user_tier, upsert_waitlist_user,
+    )
+    import nigeria.subscriptions as subscriptions
+
+    upsert_waitlist_user(email="buyer@example.com")
+    update_user_tier(
+        email="buyer@example.com",
+        tier="silver",
+        paystack_subscription_code="SUB_OLD",
+    )
+    monkeypatch.setattr(
+        subscriptions,
+        "customer_subscriptions",
+        lambda code, expected_email: [{
+            "subscription_code": code,
+            "status": "active",
+            "plan": {"plan_code": TIER_PLAN_CODE["silver"]},
+        }],
+    )
+    monkeypatch.setattr(
+        subscriptions,
+        "cancel_subscription",
+        lambda code: (_ for _ in ()).throw(OSError("provider offline")),
+    )
+    monkeypatch.setattr(m, "initialize_transaction", lambda **kwargs: {
+        "authorization_url": "https://checkout.test/change",
+        "reference": kwargs["reference"],
+        "access_code": "change-two",
+    })
+    checkout = client.post(
+        "/subscribe/checkout",
+        headers={"Authorization": "Bearer token"},
+        json={
+            "email": "buyer@example.com",
+            "tier": "gold",
+            "callback_url": "https://bankerai.ng/subscribe/callback",
+            "recurring": True,
+        },
+    )
+    reference = checkout.json()["reference"]
+
+    payment = _webhook(hook, _charge(
+        reference,
+        tier="gold",
+        plan={"plan_code": TIER_PLAN_CODE["gold"]},
+        metadata={},
+        subscription_code="SUB_NEW",
+    ))
+
+    assert payment.status_code == 200
+    intent = get_payment_intent(reference)
+    assert intent["replacement_status"] == "pending"
+    assert intent["replacement_error"] == "OSError"
+    assert [row["reference"] for row in pending_subscription_replacements()] == [reference]
 
 
 def test_verify_requires_the_signed_in_account(api, monkeypatch):

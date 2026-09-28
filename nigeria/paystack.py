@@ -353,6 +353,19 @@ def verify_transaction(reference: str) -> dict:
     return j["data"]
 
 
+def fetch_customer(email_or_code: str) -> dict:
+    """Fetch a Paystack customer by email address or customer code."""
+    r = requests.get(
+        f"{PAYSTACK_BASE}/customer/{email_or_code}",
+        headers=_headers(), timeout=15,
+    )
+    r.raise_for_status()
+    j = r.json()
+    if not j.get("status"):
+        raise RuntimeError(f"Paystack fetch_customer failed: {j.get('message')}")
+    return j["data"]
+
+
 # ---------------------------------------------------------------------------
 # Subscription management (used once KYC clears and live-mode auto-renews)
 # ---------------------------------------------------------------------------
@@ -371,11 +384,15 @@ def fetch_subscription(subscription_code: str) -> dict:
     return j["data"]
 
 
-def list_subscriptions(customer_code: str) -> list[dict]:
-    """List every subscription for a customer. In practice a user has 0 or 1
-    active subscription — we take the newest active one and ignore the rest."""
+def list_subscriptions(customer_id: str | int) -> list[dict]:
+    """List every subscription for a Paystack customer.
+
+    Paystack accepts the numeric customer ID as the documented filter.  Never
+    collapse this list to the newest row: older active subscriptions are still
+    billable and must be visible to cancellation and replacement logic.
+    """
     r = requests.get(
-        f"{PAYSTACK_BASE}/subscription?customer={customer_code}",
+        f"{PAYSTACK_BASE}/subscription?customer={customer_id}",
         headers=_headers(), timeout=15,
     )
     r.raise_for_status()
