@@ -12,7 +12,6 @@ export default function robots(): MetadataRoute.Robots {
           "/_next/",
           "/settings",        // personal state — no reason to index
           "/tracker",         // personal state
-          "/ops",             // internal maintenance dashboard
           "/ds",              // internal design-system preview
           "/subscribe/",      // checkout, callback and payment state
         ],

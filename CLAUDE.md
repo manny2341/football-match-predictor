@@ -413,10 +413,7 @@ record 38, each correct about something and none agreeing.
 - **Never store or log a raw IP.** Rate limiting uses a salted one-way hash.
 - Webhooks are HMAC-verified before anything is read from them. Metadata echoed back by a
   provider is *data*, validated against our own enum — never trusted.
-- Mutating admin jobs check `ADMIN_TOKEN`; a missing token is a 500, not a bypass.
-  The read-only `/admin/stats` and `/admin/pick-health` dashboard endpoints also
-  accept a Supabase-verified email listed in server-side `ADMIN_EMAILS`. A
-  claimed email is never enough, and non-allowlisted accounts receive 403.
+- Admin endpoints check `ADMIN_TOKEN` and return 401; a missing token is a 500, not a bypass.
 - Secrets in Railway/Vercel env vars. Only `NEXT_PUBLIC_*` values are public — the Supabase
   publishable key, never the service role key.
 

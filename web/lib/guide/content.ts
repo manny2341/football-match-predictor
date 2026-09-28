@@ -416,9 +416,9 @@ export function contextFor(pathname: string): GuideContext {
 }
 
 /** Routes where the Guide stays out of the way entirely — checkout, auth and
- *  the internal ops screens. Interrupting a payment to offer a tour would be
+ *  internal screens. Interrupting a payment to offer a tour would be
  *  worse than never appearing at all. */
 export function guideAllowedOn(pathname: string): boolean {
-  const blocked = ["/login", "/subscribe/callback", "/subscribe/crypto", "/ops", "/ds", "/p/"];
+  const blocked = ["/login", "/subscribe/callback", "/subscribe/crypto", "/ds", "/p/"];
   return !blocked.some((b) => pathname.startsWith(b));
 }

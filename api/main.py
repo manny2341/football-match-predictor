@@ -1436,38 +1436,6 @@ def caller_identity(authorization: str | None, claimed: str | None) -> tuple[str
     return (c or None), False
 
 
-def _require_admin_dashboard_access(
-    authorization: str | None,
-    x_admin_token: str,
-) -> str:
-    """Authorize a read-only admin dashboard request.
-
-    Browser access is tied to a Supabase-verified email in ``ADMIN_EMAILS``;
-    a supplied/claimed email is never considered. The existing admin token
-    remains valid for operational scripts and as break-glass access, but it is
-    no longer needed in the browser.
-    """
-    expected_token = os.getenv("ADMIN_TOKEN", "").strip()
-    if x_admin_token:
-        if not expected_token:
-            raise HTTPException(500, detail="ADMIN_TOKEN not configured")
-        if hmac.compare_digest(x_admin_token, expected_token):
-            return "admin-token"
-
-    email = (verified_email(authorization) or "").strip().lower()
-    if not email:
-        raise HTTPException(401, detail="sign in required")
-
-    allowed = {
-        value.strip().lower()
-        for value in os.getenv("ADMIN_EMAILS", "").split(",")
-        if value.strip()
-    }
-    if email not in allowed:
-        raise HTTPException(403, detail="account is not an administrator")
-    return email
-
-
 # ---------------------------------------------------------------------------
 # Real published picks, graded after the fact
 # ---------------------------------------------------------------------------
@@ -3135,11 +3103,7 @@ def admin_sweep_expired_subs(
 
 @app.get("/admin/stats")
 @limiter.limit("30/minute")
-def admin_stats(
-    request: Request,
-    authorization: str | None = Header(default=None),
-    x_admin_token: str = Header(default=""),
-) -> dict:
+def admin_stats(request: Request, x_admin_token: str = Header(default="")) -> dict:
     """Who is actually on the list, by tier.
 
     The waitlist form mirrors each signup to Formspree, but that's a backup
@@ -3147,7 +3111,11 @@ def admin_stats(
     Counting inbox emails would double-count resubmissions and miss anyone
     whose Formspree call failed after the DB write succeeded.
     """
-    _require_admin_dashboard_access(authorization, x_admin_token)
+    expected = os.getenv("ADMIN_TOKEN", "").strip()
+    if not expected:
+        raise HTTPException(500, detail="ADMIN_TOKEN not configured")
+    if not hmac.compare_digest(x_admin_token, expected):
+        raise HTTPException(401, detail="invalid admin token")
 
     from datetime import datetime, timezone
     from nigeria.db import count_users, get_conn, IS_POSTGRES
@@ -3620,16 +3588,12 @@ def admin_send_renewal_reminders(
 
 
 # ---------------------------------------------------------------------------
-# Maintenance dashboard — developer only
+# Maintenance diagnostics — developer only
 # ---------------------------------------------------------------------------
 @app.get("/admin/pick-health")
 @limiter.limit("10/minute")
-def admin_pick_health(
-    request: Request,
-    authorization: str | None = Header(default=None),
-    x_admin_token: str = Header(default=""),
-) -> dict:
-    """Grading and feed health, for the hidden maintenance page.
+def admin_pick_health(request: Request, x_admin_token: str = Header(default="")) -> dict:
+    """Grading and feed health for server-side maintenance.
 
     Exists because "recent picks are missing" was indistinguishable from
     "recent picks lost" from the outside. Everything here is computed from the
@@ -3639,7 +3603,11 @@ def admin_pick_health(
     backfill_results() actually grades against, so a league reported as fresh
     here is genuinely gradable rather than merely configured.
     """
-    _require_admin_dashboard_access(authorization, x_admin_token)
+    expected = os.getenv("ADMIN_TOKEN", "").strip()
+    if not expected:
+        raise HTTPException(500, detail="ADMIN_TOKEN not configured")
+    if not hmac.compare_digest(x_admin_token, expected):
+        raise HTTPException(401, detail="invalid admin token")
 
     from datetime import datetime, timezone
     from nigeria.db import (pick_health, pick_health_by_league, invalid_picks,
