@@ -22,7 +22,7 @@ export interface TierConfig {
   picks_per_day: string;
   /** Predictions a day on the interactive predictor. Deliberately separate
    *  from picks_per_day: /picks and /predict are different products with
-   *  different allowances. null = unlimited.
+   *  different allowances.
    *  Mirrors predicts_per_day in nigeria/config.py. */
   predicts_per_day: number | null;
   features: string[];
@@ -59,9 +59,10 @@ export const TIERS: TierConfig[] = [
     price_naira: 1500,
     price_display: "₦1,500/mo",
     picks_per_day: "10 picks/day",
-    predicts_per_day: null,
+    predicts_per_day: 10,
     features: [
       "Accumulator builder (up to 10 legs)",
+      "10 Match Predictor analyses/day",
       "All prediction markets",
       "AI Coach — 10 questions/day",
       "No ads",
@@ -73,9 +74,10 @@ export const TIERS: TierConfig[] = [
     price_naira: 3500,
     price_display: "₦3,500/mo",
     picks_per_day: "25 picks/day",
-    predicts_per_day: null,
+    predicts_per_day: 30,
     features: [
       "AI Coach — 30 questions/day",
+      "30 Match Predictor analyses/day",
       "Match audit — 20/day",
       "Prediction history",
       "Correlation-adjusted hit chance",
@@ -90,13 +92,14 @@ export const TIERS: TierConfig[] = [
     // Must match TIER_PICK_LIMIT["diamond"] in api/main.py — limitForTier()
     // parses this string, so it is what the whole UI believes.
     picks_per_day: "40 picks/day",
-    predicts_per_day: null,
+    predicts_per_day: 100,
     features: [
       // "Everything above" was here. The pricing page states the inheritance
       // once per card ("Everything in Gold, plus:"), so listing it again as a
       // feature read as a duplicate. Emoji removed for the same reason the
       // nav icons were: it renders differently on every platform.
       "Dream Payout Builder (₦50k → ₦1M targets · auto leg count)",
+      "100 Match Predictor analyses/day",
       "Top 5 daily report",
       "AI Coach — 110 questions/day",
     ],

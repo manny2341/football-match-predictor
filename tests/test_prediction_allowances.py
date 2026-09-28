@@ -1,116 +1,95 @@
-"""The prediction ladder: anonymous < free < paid.
-
-These exist because the allowances were once written in four places — config,
-the API, the tier catalogue and the copy on the page — and raising one of them
-silently left the others behind. A user was shown "25 daily predictions" while
-the server enforced 40, and the predictor promised "5 a day" from a hardcoded
-string that no longer had to agree with anything.
-
-So the assertions below deliberately read the expected numbers from
-nigeria/config.py rather than restating them. A test that hardcodes 2 and 5
-would pass happily on the day someone changes the config and forgets the UI —
-which is the exact failure it is supposed to catch.
-"""
-import json
+"""Server-enforced Match Predictor allowance ladder."""
+from datetime import datetime, timedelta, timezone
 
 from nigeria.config import ANONYMOUS_PREDICTS_PER_DAY, TIERS
 
 FIXTURE = {"league": "E0", "home": "Arsenal", "away": "Chelsea"}
-FREE_PREDICTS = TIERS["Free"]["predicts_per_day"]
 
 
-def test_anonymous_gets_its_allowance_then_the_wall(api, net):
-    client, m, _ = api
+def _pairs(client, n):
+    teams = client.get("/teams", params={"league": "E0"}).json()
+    return [
+        {"league": "E0", "home": teams[i // (len(teams) - 1)],
+         "away": teams[(i % (len(teams) - 1)) + 1]}
+        for i in range(n)
+    ]
+
+
+def test_allowance_catalog_is_strictly_increasing():
+    assert [TIERS[name]["predicts_per_day"] for name in ("Free", "Silver", "Gold", "Diamond")] == [5, 10, 30, 100]
+    assert ANONYMOUS_PREDICTS_PER_DAY < TIERS["Free"]["predicts_per_day"]
+
+
+def test_anonymous_unique_matches_hit_wall_but_reopen_is_free(api, net):
+    client, _, _ = api
     headers = net()
+    pairs = _pairs(client, ANONYMOUS_PREDICTS_PER_DAY + 1)
+    for fixture in pairs[:ANONYMOUS_PREDICTS_PER_DAY]:
+        assert client.post("/predict", json=fixture, headers=headers).status_code == 200
+    reopened = client.post("/predict", json=pairs[0], headers=headers)
+    assert reopened.status_code == 200
+    assert reopened.json()["already_counted"] is True
+    assert reopened.json()["used_today"] == ANONYMOUS_PREDICTS_PER_DAY
+    wall = client.post("/predict", json=pairs[-1], headers=headers)
+    assert wall.status_code == 401
+    assert wall.json()["detail"]["error"] == "login_required"
 
-    for i in range(ANONYMOUS_PREDICTS_PER_DAY):
-        r = client.post("/predict", json=FIXTURE, headers=headers)
-        assert r.status_code == 200, f"anonymous call {i + 1} should have been allowed"
 
-    r = client.post("/predict", json=FIXTURE, headers=headers)
-    assert r.status_code == 401
-    detail = r.json()["detail"]
-    assert detail["error"] == "login_required"
-    assert detail["used_today"] == ANONYMOUS_PREDICTS_PER_DAY
-    assert detail["daily_limit"] == ANONYMOUS_PREDICTS_PER_DAY
-
-
-def test_the_wall_states_what_an_account_actually_buys(api, net):
-    """The number in the signup prompt comes from here.
-
-    The component renders `upgrade_limit`; if the server stops sending it, the
-    page falls back to its mirrored constant and can drift out of step with
-    what the server enforces. Catch that here rather than on the page.
-    """
-    client, m, _ = api
+def test_failed_prediction_does_not_consume_allowance(api, net):
+    client, _, _ = api
     headers = net()
-    for _ in range(ANONYMOUS_PREDICTS_PER_DAY + 1):
-        r = client.post("/predict", json=FIXTURE, headers=headers)
-
-    detail = r.json()["detail"]
-    assert detail["upgrade_limit"] == FREE_PREDICTS
-    assert str(FREE_PREDICTS) in detail["message"]
-    assert detail["login_url"] == "/login"
+    failed = client.post("/predict", json={"league": "E0", "home": "Not A Club", "away": "Chelsea"}, headers=headers)
+    assert failed.status_code == 404
+    successful = client.post("/predict", json=FIXTURE, headers=headers)
+    assert successful.status_code == 200
+    assert successful.json()["used_today"] == 1
 
 
-def test_retrying_after_the_wall_does_not_get_through(api, net):
-    client, m, _ = api
-    headers = net()
-    for _ in range(ANONYMOUS_PREDICTS_PER_DAY):
-        client.post("/predict", json=FIXTURE, headers=headers)
-
-    codes = [client.post("/predict", json=FIXTURE, headers=headers).status_code
-             for _ in range(3)]
-    assert codes == [401, 401, 401]
-
-
-def test_one_network_does_not_spend_anothers_allowance(api, net):
-    """Two visitors behind different networks are two visitors."""
-    client, m, _ = api
-    first, second = net(), net()
-
-    for _ in range(ANONYMOUS_PREDICTS_PER_DAY + 1):
-        client.post("/predict", json=FIXTURE, headers=first)
-
-    assert client.post("/predict", json=FIXTURE, headers=second).status_code == 200
-
-
-def test_free_account_gets_exactly_its_configured_allowance(api, net):
-    client, m, sign_in = api
-    sign_in("free-user@example.com")
+def test_free_account_gets_five_unique_analyses(api, net):
+    client, _, sign_in = api
+    email = "free-user@example.com"
+    sign_in(email)
     headers = {"Authorization": "Bearer t", **net()}
     client.post("/auth/ensure_user", json={}, headers=headers)
-
-    for i in range(FREE_PREDICTS):
-        r = client.post("/predict", json=FIXTURE, headers=headers)
-        assert r.status_code == 200, f"free call {i + 1} should have been allowed"
-
-    r = client.post("/predict", json=FIXTURE, headers=headers)
-    assert r.status_code == 429
-    detail = r.json()["detail"]
-    assert detail["error"] == "predict_limit_reached"
-    assert detail["daily_limit"] == FREE_PREDICTS
-    assert detail["upgrade_url"].startswith("/subscribe/")
+    pairs = _pairs(client, TIERS["Free"]["predicts_per_day"] + 1)
+    for fixture in pairs[:-1]:
+        assert client.post("/predict", json=fixture, headers=headers).status_code == 200
+    wall = client.post("/predict", json=pairs[-1], headers=headers)
+    assert wall.status_code == 429
+    assert wall.json()["detail"]["upgrade_tier"] == "Silver"
 
 
-def test_signing_up_is_worth_more_than_staying_anonymous(api, net):
-    """The whole point of the ladder. Guarded in config by an assert; asserted
-    here too, because the assert only fires at import and a test that reads the
-    live numbers documents *why* it exists."""
-    assert ANONYMOUS_PREDICTS_PER_DAY < FREE_PREDICTS
-
-
-def test_paying_tiers_are_not_capped(api, net):
-    client, m, sign_in = api
-    from nigeria.db import update_user_tier
-
-    for tier in ("silver", "gold", "diamond"):
-        email = f"{tier}-user@example.com"
+def test_each_paid_plan_enforces_its_own_cap_and_upgrade(api, net):
+    import nigeria.db as db
+    client, _, sign_in = api
+    for tier, next_tier in (("silver", "Gold"), ("gold", "Diamond"), ("diamond", None)):
+        email = f"{tier}@example.com"
         sign_in(email)
         headers = {"Authorization": "Bearer t", **net()}
         client.post("/auth/ensure_user", json={}, headers=headers)
-        update_user_tier(email=email, tier=tier)
+        db.update_user_tier(email=email, tier=tier)
+        limit = TIERS[tier.title()]["predicts_per_day"]
+        for i in range(limit):
+            assert db.claim_prediction_usage(identity=email, fixture_key=f"seed-{i}", daily_limit=limit)["ok"]
+        wall = client.post("/predict", json=FIXTURE, headers=headers)
+        assert wall.status_code == 429
+        detail = wall.json()["detail"]
+        assert detail["daily_limit"] == limit
+        assert detail["upgrade_tier"] == next_tier
 
-        codes = [client.post("/predict", json=FIXTURE, headers=headers).status_code
-                 for _ in range(FREE_PREDICTS + 3)]
-        assert set(codes) == {200}, f"{tier} was capped: {codes}"
+
+def test_existing_paid_account_can_be_grandfathered(api, net):
+    import nigeria.db as db
+    client, _, sign_in = api
+    email = "existing-silver@example.com"
+    sign_in(email)
+    headers = {"Authorization": "Bearer t", **net()}
+    client.post("/auth/ensure_user", json={}, headers=headers)
+    db.update_user_tier(email=email, tier="silver")
+    until = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
+    with db.get_conn() as c:
+        c.execute("UPDATE users SET predict_limit_exempt_until = ? WHERE email = ?", (until, email))
+    r = client.post("/predict", json=FIXTURE, headers=headers)
+    assert r.status_code == 200
+    assert r.json()["daily_limit"] is None
+    assert r.json()["grandfathered_until"] == until

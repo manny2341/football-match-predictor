@@ -54,7 +54,7 @@ from nigeria.db import (
     ensure_schema, log_event, save_feedback, redeem_invite,
     all_picks,
     get_user_by_email, upsert_waitlist_user, update_user_tier,
-    count_events_today,
+    count_events_today, prediction_usage_status, claim_prediction_usage,
 )
 from nigeria.signups import save_signup
 from nigeria.paystack import (
@@ -715,10 +715,9 @@ class PredictRequest(BaseModel):
     email: EmailStr | None = None
 
 
-# Free tier gets 3 predicts/day + 1X2 only. Silver+ gets unlimited + full markets.
-# Bumped from 1 → 3 so new users can actually experience the product before
-# hitting the paywall — one prediction is too punitive to build habit.
-# Read from nigeria/config.py, never retyped here.
+# Match Predictor allowances are distinct from the published-picks allowance.
+# Every plan uses the same model; paid plans unlock the full market grid.
+# Reopening a fixture on the same UTC day does not consume another analysis.
 #
 # These were two literals in this file while the tier catalogue lived in
 # another — the same split that let PAYSTACK_PLAN_DIAMOND point at Silver's
@@ -734,6 +733,66 @@ assert ANON_PREDICT_DAILY_LIMIT < FREE_PREDICT_DAILY_LIMIT, (
     "buys nothing"
 )
 PAID_TIERS = {"silver", "gold", "diamond"}
+
+
+def _predict_limit(tier: str) -> int:
+    if tier == "anonymous":
+        return ANON_PREDICT_DAILY_LIMIT
+    label = tier.title() if tier in PAID_TIERS else "Free"
+    return int(TIERS[label]["predicts_per_day"])
+
+
+def _predict_upgrade(tier: str) -> tuple[str | None, str | None, int | None]:
+    next_tier = {"free": "silver", "waitlist": "silver", "silver": "gold", "gold": "diamond"}.get(tier)
+    if not next_tier:
+        return None, None, None
+    return (
+        f"/subscribe/{next_tier}",
+        next_tier.title(),
+        _predict_limit(next_tier),
+    )
+
+
+def _future_iso(value: str | None) -> bool:
+    if not value:
+        return False
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00")) > datetime.now(timezone.utc)
+    except (TypeError, ValueError):
+        return False
+
+
+def _fixture_usage_key(league: str, home: str, away: str) -> str:
+    canonical = "|".join((league.strip().upper(), home.strip().casefold(), away.strip().casefold()))
+    return hashlib.sha256(canonical.encode()).hexdigest()
+
+
+def _predict_limit_detail(*, tier: str, used: int, limit: int, anonymous: bool) -> dict:
+    upgrade_url, upgrade_tier, upgrade_limit = _predict_upgrade(tier)
+    if anonymous:
+        return {
+            "error": "login_required",
+            "message": f"That's your {limit} free match analyses for today. Create a free account for {FREE_PREDICT_DAILY_LIMIT} a day — no card needed.",
+            "login_url": "/login",
+            "used_today": used,
+            "daily_limit": limit,
+            "upgrade_limit": FREE_PREDICT_DAILY_LIMIT,
+        }
+    if upgrade_tier:
+        message = f"{tier.title()} includes {limit} unique match analyses per day. Upgrade to {upgrade_tier} for {upgrade_limit}."
+    else:
+        message = f"Diamond's {limit}-per-day fair-use allowance has been reached. It resets at 00:00 UTC."
+    return {
+        "error": "predict_limit_reached",
+        "message": message,
+        "tier": tier,
+        "used_today": used,
+        "daily_limit": limit,
+        "remaining": 0,
+        "upgrade_url": upgrade_url,
+        "upgrade_tier": upgrade_tier,
+        "upgrade_limit": upgrade_limit,
+    }
 
 
 def _anon_key(request: Request) -> str:
@@ -798,68 +857,32 @@ def predict(request: Request, req: PredictRequest,
     anon = not verified
     counter_key = email if verified else _anon_key(request)
 
-    if anon:
-        used_today = count_events_today(email=counter_key, event_type="predict_call")
-        if used_today >= ANON_PREDICT_DAILY_LIMIT:
-            # Log the wall, not just the passes: the moment a visitor is
-            # asked to register is the one step the free-tier ladder exists to
-            # produce, and it was the only one the funnel could not see.
-            #
-            # Once per key per day, not once per retry. A browser that retries,
-            # a reader who taps Predict three more times, or a page refresh
-            # would otherwise each write a row, and "networks that hit the
-            # wall" would count attempts instead of networks — inflating the
-            # denominator of the conversion this whole exercise is meant to
-            # measure.
-            if not count_events_today(email=counter_key, event_type="predict_limit_hit"):
-                log_event(email=counter_key, event_type="predict_limit_hit",
-                          event_data='{"tier":"anonymous"}')
-            raise HTTPException(
-                status_code=401,
-                detail={
-                    "error": "login_required",
-                    "message": f"That's your {ANON_PREDICT_DAILY_LIMIT} free predictions for "
-                               f"today. Create a free account for "
-                               f"{FREE_PREDICT_DAILY_LIMIT} a day — no card needed.",
-                    "login_url": "/login",
-                    "used_today": used_today,
-                    "daily_limit": ANON_PREDICT_DAILY_LIMIT,
-                    # What registering actually buys. The prompt used to say
-                    # "5 a day" as a literal in the component, so raising the
-                    # free allowance in config would have left the UI quietly
-                    # promising the old number.
-                    "upgrade_limit": FREE_PREDICT_DAILY_LIMIT,
-                },
-            )
-
-    # ---- Tier lookup + free-tier rate limit ----
+    # ---- Tier lookup + unique-fixture allowance ----
     tier = "anonymous" if anon else "waitlist"
-    used_today = used_today if anon else 0
-    is_paid = False
+    user = None
     if not anon:
-        u = get_user_by_email(email)
-        if u and u.get("tier"):
-            tier = u["tier"]
+        user = get_user_by_email(email)
+        if user and user.get("tier"):
+            tier = str(user["tier"]).lower()
     is_paid = tier in PAID_TIERS
-
-    if not is_paid and not anon:
-        used_today = count_events_today(email=email, event_type="predict_call")
-        if used_today >= FREE_PREDICT_DAILY_LIMIT:
-            # Same once-a-day rule as the anonymous wall above.
-            if not count_events_today(email=email, event_type="predict_limit_hit"):
-                log_event(email=email, event_type="predict_limit_hit",
-                          event_data=f'{{"tier":"{tier}"}}')
-            raise HTTPException(
-                status_code=429,
-                detail={
-                    "error": "predict_limit_reached",
-                    "message": f"Free tier is limited to {FREE_PREDICT_DAILY_LIMIT} predictions per day. Upgrade to Silver for unlimited predictions.",
-                    "tier": tier,
-                    "used_today": used_today,
-                    "daily_limit": FREE_PREDICT_DAILY_LIMIT,
-                    "upgrade_url": "/subscribe/silver",
-                },
-            )
+    fixture_key = _fixture_usage_key(req.league, req.home, req.away)
+    grandfathered_until = user.get("predict_limit_exempt_until") if user else None
+    grandfathered = is_paid and _future_iso(grandfathered_until)
+    daily_limit = None if grandfathered else _predict_limit(tier)
+    usage = prediction_usage_status(identity=counter_key, fixture_key=fixture_key)
+    used_today = int(usage["used"])
+    if daily_limit is not None and used_today >= daily_limit and not usage["already_counted"]:
+        # The wall is an analytics event once per identity/day, not once per
+        # frustrated retry.
+        if not count_events_today(email=counter_key, event_type="predict_limit_hit"):
+            log_event(email=counter_key, event_type="predict_limit_hit",
+                      event_data=json.dumps({"tier": tier, "limit": daily_limit}))
+        raise HTTPException(
+            status_code=401 if anon else 429,
+            detail=_predict_limit_detail(
+                tier=tier, used=used_today, limit=daily_limit, anonymous=anon,
+            ),
+        )
 
     # ---- Run prediction ----
     #
@@ -918,15 +941,28 @@ def predict(request: Request, req: PredictRequest,
     except KeyError as e:
         raise HTTPException(404, str(e))
 
-    # ---- Log call for rate-limit accounting (free tier only — no need to log paid) ----
-    # email is guaranteed present now, so every free-tier call is counted —
-    # which is what makes the daily limit above actually bite.
-    if not is_paid:
-        # counter_key is the email for a signed-in caller and a hashed IP for
-        # an anonymous one, so both allowances are enforced by the same counter.
+    # Claim only after a successful model run: an unavailable team, unsupported
+    # matchup or server failure never spends the user's allowance. During the
+    # grandfather window we still record unique fixtures so the usage history
+    # remains truthful, but there is no enforced cap.
+    claimed = claim_prediction_usage(
+        identity=counter_key,
+        fixture_key=fixture_key,
+        daily_limit=daily_limit if daily_limit is not None else 2_147_483_647,
+    )
+    if not claimed["ok"]:
+        raise HTTPException(
+            status_code=401 if anon else 429,
+            detail=_predict_limit_detail(
+                tier=tier, used=int(claimed["used"]), limit=int(daily_limit), anonymous=anon,
+            ),
+        )
+    used_today = int(claimed["used"])
+    if not claimed["already_counted"]:
         log_event(email=counter_key, event_type="predict_call",
-                  event_data=f'{{"league":"{req.league}","home":"{req.home}","away":"{req.away}"}}')
-        used_today += 1
+                  event_data=json.dumps({"league": req.league, "home": req.home, "away": req.away}))
+
+    tomorrow = (datetime.now(timezone.utc).date() + timedelta(days=1)).isoformat()
 
     base = {
         "home": r["home"], "away": r["away"], "league": req.league,
@@ -954,10 +990,12 @@ def predict(request: Request, req: PredictRequest,
         "tier_label": "Free preview" if anon else TIER_LABEL.get(tier, tier.title()),
         # The UI counts down against whichever allowance actually applies, so
         # an anonymous visitor is never told they have 5 when they have 2.
-        "used_today": used_today if not is_paid else None,
-        "daily_limit": (None if is_paid
-                        else ANON_PREDICT_DAILY_LIMIT if anon
-                        else FREE_PREDICT_DAILY_LIMIT),
+        "used_today": used_today,
+        "daily_limit": daily_limit,
+        "remaining": None if daily_limit is None else max(0, daily_limit - used_today),
+        "already_counted": bool(claimed["already_counted"]),
+        "resets_at": f"{tomorrow}T00:00:00+00:00",
+        "grandfathered_until": grandfathered_until if grandfathered else None,
         "anonymous": anon,
         # Non-empty when a side has no matches in this competition and was
         # priced from its record one division down. Must be shown: these
@@ -2150,7 +2188,11 @@ def me(email: str, authorization: str | None = Header(default=None)) -> dict:
     u = get_user_by_email(email)
     tier = (u.get("tier") if u else None) or ("free" if not u else "waitlist")
     is_paid = tier in PAID_TIERS
-    used_today = 0 if is_paid else count_events_today(email=email, event_type="predict_call")
+    grandfathered_until = u.get("predict_limit_exempt_until") if u else None
+    grandfathered = is_paid and _future_iso(grandfathered_until)
+    # The fixture key is irrelevant for the count; status reads the day row.
+    used_today = int(prediction_usage_status(identity=email, fixture_key="")["used"])
+    predict_limit = None if grandfathered else _predict_limit(str(tier).lower())
     coach_limit = LLM_QUOTAS.get("coach_call", {}).get(tier, 0)
     coach_used = count_events_today(email=email, event_type="coach_call")
     return {
@@ -2164,7 +2206,8 @@ def me(email: str, authorization: str | None = Header(default=None)) -> dict:
         "auto_renews":       bool(u and u.get("paystack_subscription_code")),
         "referral_code":     u.get("referral_code") if u else None,
         "predicts_today":    used_today,
-        "predicts_daily_limit": None if is_paid else FREE_PREDICT_DAILY_LIMIT,
+        "predicts_daily_limit": predict_limit,
+        "predict_limit_exempt_until": grandfathered_until if grandfathered else None,
         "coach_today":       coach_used,
         "coach_daily_limit": coach_limit,
     }

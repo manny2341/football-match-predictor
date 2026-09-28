@@ -23,7 +23,7 @@ const FAQ = [
   },
   {
     q: "What do the tiers cost?",
-    a: `Free includes ${free.picks_per_day} and ${FREE_PREDICTS_PER_DAY} predictor requests per day. Silver includes ${silver.picks_per_day}, all supported markets, unlimited predictor requests, the accumulator builder and 10 Coach questions per day. Gold includes ${gold.picks_per_day}, 30 Coach questions and 20 match audits per day. Diamond includes ${diamond.picks_per_day}, Dream Payout, the Top 5 daily report and 110 Coach questions per day. The pricing page shows the current server-supplied prices.`,
+    a: `Free includes ${free.picks_per_day} and ${FREE_PREDICTS_PER_DAY} Match Predictor analyses per day. Silver includes ${silver.picks_per_day}, ${silver.predicts_per_day} Match Predictor analyses, all supported markets, the accumulator builder and 10 Coach questions per day. Gold includes ${gold.picks_per_day}, ${gold.predicts_per_day} Match Predictor analyses, 30 Coach questions and 20 match audits per day. Diamond includes ${diamond.picks_per_day}, ${diamond.predicts_per_day} Match Predictor analyses, Dream Payout, the Top 5 daily report and 110 Coach questions per day. Reopening the same fixture does not consume another analysis. The pricing page shows the current server-supplied prices.`,
   },
   {
     q: "Can I bet through BankerAI?",

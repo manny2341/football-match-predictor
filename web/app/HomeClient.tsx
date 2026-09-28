@@ -48,7 +48,7 @@ const PLAN_UI: Record<string, { tagline: string; cta: string; highlights: string
     highlights: [
       "10 picks daily",
       "All markets — BTTS, O/U, correct score",
-      "Unlimited match predictor",
+      "10 Match Predictor analyses daily",
       "Accumulator builder",
     ],
   },

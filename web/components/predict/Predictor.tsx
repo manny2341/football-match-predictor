@@ -14,7 +14,6 @@ import { teamInjuries, goalscorerProbs, type InjuryEntry } from "@/lib/playerPro
 import { track } from "@vercel/analytics";
 import { ANONYMOUS_PREDICTS_PER_DAY, FREE_PREDICTS_PER_DAY } from "@/lib/tiers";
 import { useSession } from "@/lib/useSession";
-import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 import { authHeader } from "@/lib/supabase";
 import { planFrom, formatMonthly } from "@/lib/pricing";
 import { usePricing } from "@/lib/usePricing";
@@ -23,7 +22,10 @@ interface LimitInfo {
   tier: string;
   used_today: number;
   daily_limit: number;
-  upgrade_url: string;
+  upgrade_url: string | null;
+  upgrade_tier: string | null;
+  upgrade_limit: number | null;
+  message: string;
 }
 
 interface MeQuota {
@@ -31,6 +33,7 @@ interface MeQuota {
   tier_label: string;
   predicts_today: number;
   predicts_daily_limit: number | null;
+  predict_limit_exempt_until?: string | null;
 }
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
@@ -61,7 +64,10 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
   // spent, out of how many, for whichever ladder rung applies. Read from the
   // response that enforces it rather than counted here, so the two can never
   // disagree.
-  const [quota, setQuota] = useState<{ used: number; limit: number; anon: boolean } | null>(null);
+  const [quota, setQuota] = useState<{
+    used: number; limit: number | null; anon: boolean; repeated: boolean;
+    grandfatheredUntil?: string | null;
+  } | null>(null);
   // Shown once an anonymous visitor has spent their allowance: the moment the
   // product has been demonstrated and an account is worth something.
   const [signupPrompt, setSignupPrompt] = useState<{ used: number; limit: number; upgrade: number } | null>(null);
@@ -199,13 +205,13 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
       const p = await api.predict({ league, home: h, away: a, email: user?.email });
       setPred(p);
       const anyP = p as unknown as Record<string, unknown>;
-      if (typeof anyP.daily_limit === "number") {
-        setQuota({
-          used: Number(anyP.used_today ?? 0),
-          limit: Number(anyP.daily_limit),
-          anon: Boolean(anyP.anonymous),
-        });
-      }
+      setQuota({
+        used: Number(anyP.used_today ?? 0),
+        limit: typeof anyP.daily_limit === "number" ? Number(anyP.daily_limit) : null,
+        anon: Boolean(anyP.anonymous),
+        repeated: Boolean(anyP.already_counted),
+        grandfatheredUntil: typeof anyP.grandfathered_until === "string" ? anyP.grandfathered_until : null,
+      });
       track("prediction_detail_view", {
         league,
         anonymous: !user?.email,
@@ -235,6 +241,9 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           used_today: e.used_today,
           daily_limit: e.daily_limit,
           upgrade_url: e.upgrade_url,
+          upgrade_tier: e.upgrade_tier,
+          upgrade_limit: e.upgrade_limit,
+          message: e.server_message,
         });
       } else if (e instanceof ApiUnreachableError) {
         // Its own branch so the reader gets a sentence they can act on
@@ -374,11 +383,11 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
       )}
       {error && <div role="alert" data-predict-error className="mt-4 text-red-400 text-sm">{error}</div>}
 
-      {/* Pre-submit quota banner — free-tier only. Sets expectations before
-          the user hits the paywall mid-flow. */}
+      {/* Pre-submit allowance banner. The server owns the count and cap. */}
       {meQuota && meQuota.predicts_daily_limit != null && (() => {
         const left = Math.max(0, meQuota.predicts_daily_limit - meQuota.predicts_today);
         const exhausted = left === 0;
+        const nextTier = meQuota.tier === "silver" ? "gold" : meQuota.tier === "gold" ? "diamond" : meQuota.tier === "diamond" ? null : "silver";
         return (
           <div className={`mt-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-lg border text-body-sm ${
             exhausted
@@ -391,15 +400,13 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
               <b className="font-semibold">{meQuota.tier_label} plan</b>
               <span className="opacity-80"> · </span>
               {exhausted
-                ? <>Daily limit reached — resets at midnight WAT.</>
-                : <><b>{left}</b> of {meQuota.predicts_daily_limit} free prediction{meQuota.predicts_daily_limit === 1 ? "" : "s"} left today.</>}
+                ? <>Daily allowance reached — resets at 00:00 UTC.</>
+                : <><b>{left}</b> of {meQuota.predicts_daily_limit} unique match analys{meQuota.predicts_daily_limit === 1 ? "is" : "es"} left today.</>}
             </div>
-            <Link
-              href="/subscribe/silver"
+            {nextTier && <Link
+              href={`/subscribe/${nextTier}`}
               className="inline-flex min-h-11 items-center text-caption bg-gradient-brand text-white px-3 rounded-lg font-semibold hover:brightness-110 transition-all"
-            >
-              Unlock unlimited
-            </Link>
+            >Upgrade to {nextTier[0].toUpperCase() + nextTier.slice(1)}</Link>}
           </div>
         );
       })()}
@@ -407,17 +414,25 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
       {/* Free-tier limit reached — paywall overlay */}
       {/* Allowance countdown. Reported by the endpoint that enforces it, so it
           can never claim a number the server would refuse. */}
-      {quota && quota.limit > 0 && !signupPrompt && !limitInfo && (
+      {quota && quota.limit != null && quota.limit > 0 && !signupPrompt && !limitInfo && (
         <p className="mt-4 text-ds-xs text-ds-muted text-center">
-          {quota.limit - quota.used > 0 ? (
+          {quota.repeated ? (
+            <>Previously analysed today — this did not use another slot.</>
+          ) : quota.limit - quota.used > 0 ? (
             <>
               <b className="text-ds-fg tabular-nums">{quota.limit - quota.used}</b> of{" "}
-              {quota.limit} free prediction{quota.limit === 1 ? "" : "s"} left today
+              {quota.limit} unique match analys{quota.limit === 1 ? "is" : "es"} left today
               {quota.anon && " — no account needed"}
             </>
           ) : (
             <>That was your last free prediction today</>
           )}
+        </p>
+      )}
+
+      {quota?.grandfatheredUntil && !signupPrompt && !limitInfo && (
+        <p className="mt-4 text-ds-xs text-ds-muted text-center">
+          Your existing paid access remains uncapped until {new Date(quota.grandfatheredUntil).toLocaleDateString()}.
         </p>
       )}
 
@@ -458,21 +473,19 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
         <div className="mt-6 card p-8 border-2 border-dashed border-ng-green/40 bg-gradient-glow text-center space-y-4 animate-slide-up">
           <div className="text-5xl"><Lock size={16} strokeWidth={2} aria-hidden="true" /></div>
           <h2 className="font-display text-h1 font-bold text-ink-primary">
-            You've used all {limitInfo.daily_limit} free prediction{limitInfo.daily_limit === 1 ? "" : "s"} today
+            You&apos;ve used all {limitInfo.daily_limit} match analyses today
           </h2>
           <p className="text-ink-secondary text-body-sm max-w-md mx-auto">
-            Loved that? <b className="text-ink-primary">Silver</b> unlocks
-            unlimited predictions across all {SUPPORTED_LEAGUES} leagues, plus the full 40+
-            market grid (BTTS, Over/Under, handicaps, halftime, correct scores).
+            {limitInfo.message || `Your ${limitInfo.tier} allowance resets at 00:00 UTC.`}
           </p>
           <div className="pt-2 flex flex-wrap gap-2 justify-center">
-            <Link
+            {limitInfo.upgrade_url && limitInfo.upgrade_tier && <Link
               href={limitInfo.upgrade_url}
-              onClick={() => track("checkout_started", { from: "predict_paywall", tier: "silver" })}
+              onClick={() => track("checkout_started", { from: "predict_paywall", tier: limitInfo.upgrade_tier!.toLowerCase() })}
               className="bg-gradient-brand text-white font-semibold px-5 py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
             >
-              Upgrade to Silver · {pricing.available === false ? "See current price" : formatMonthly(planFrom(pricing, "silver").price)}
-            </Link>
+              Upgrade to {limitInfo.upgrade_tier} · {pricing.available === false ? "See current price" : formatMonthly(planFrom(pricing, limitInfo.upgrade_tier.toLowerCase() as "silver" | "gold" | "diamond").price)}
+            </Link>}
             <Link
               href="/pricing"
               onClick={() => track("pricing_viewed", { from: "predict_paywall" })}
@@ -482,7 +495,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
             </Link>
           </div>
           <div className="text-caption text-ink-tertiary">
-            Cancel anytime. Free tier resets daily at midnight WAT.
+            Allowances reset daily at 00:00 UTC. Reopening the same fixture does not use another slot.
           </div>
         </div>
       )}
@@ -531,13 +544,13 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
               <div className="text-body-sm">
                 <span className="text-ink-tertiary">Plan:</span>{" "}
                 <b className="text-ink-primary">{pred.tier_label || "Free"}</b>
-                <span className="text-ink-tertiary"> · {pred.used_today ?? 0}/{pred.daily_limit} free predictions used today</span>
+                <span className="text-ink-tertiary"> · {pred.used_today ?? 0}/{pred.daily_limit} unique match analyses used today</span>
               </div>
               <Link
                 href="/subscribe/silver"
                 className="inline-flex min-h-11 items-center text-caption bg-gradient-brand text-white px-3 rounded-lg font-semibold shadow-glow-brand hover:brightness-110 transition-all"
               >
-                Unlock unlimited · Silver
+                Upgrade for all markets · Silver
               </Link>
             </div>
           )}

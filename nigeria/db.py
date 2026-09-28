@@ -68,7 +68,8 @@ CREATE TABLE IF NOT EXISTS users (
     risk_tolerance  TEXT DEFAULT 'balanced',
     favourite_leagues TEXT DEFAULT '[]',
     favourite_teams TEXT DEFAULT '[]',
-    preferred_markets TEXT DEFAULT '["1x2","btts","over_under"]'
+    preferred_markets TEXT DEFAULT '["1x2","btts","over_under"]',
+    predict_limit_exempt_until TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_users_referral_code ON users (referral_code);
 CREATE INDEX IF NOT EXISTS idx_users_referred_by ON users (referred_by);
@@ -292,6 +293,21 @@ CREATE TABLE IF NOT EXISTS analytics_events (
 CREATE INDEX IF NOT EXISTS idx_events_email ON analytics_events (user_email);
 CREATE INDEX IF NOT EXISTS idx_events_type ON analytics_events (event_type);
 
+CREATE TABLE IF NOT EXISTS prediction_usage_days (
+    identity        TEXT NOT NULL,
+    usage_date      TEXT NOT NULL,
+    used            INTEGER NOT NULL DEFAULT 0,
+    updated_at      TEXT NOT NULL,
+    PRIMARY KEY (identity, usage_date)
+);
+CREATE TABLE IF NOT EXISTS prediction_usage_fixtures (
+    identity        TEXT NOT NULL,
+    usage_date      TEXT NOT NULL,
+    fixture_key     TEXT NOT NULL,
+    created_at      TEXT NOT NULL,
+    PRIMARY KEY (identity, usage_date, fixture_key)
+);
+
 CREATE TABLE IF NOT EXISTS payment_intents (
     reference       TEXT PRIMARY KEY,
     email           TEXT NOT NULL,
@@ -378,7 +394,8 @@ CREATE TABLE IF NOT EXISTS users (
     risk_tolerance  TEXT DEFAULT 'balanced',
     favourite_leagues TEXT DEFAULT '[]',
     favourite_teams TEXT DEFAULT '[]',
-    preferred_markets TEXT DEFAULT '["1x2","btts","over_under"]'
+    preferred_markets TEXT DEFAULT '["1x2","btts","over_under"]',
+    predict_limit_exempt_until TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_users_referral_code ON users (referral_code);
 CREATE INDEX IF NOT EXISTS idx_users_referred_by ON users (referred_by);
@@ -600,6 +617,21 @@ CREATE TABLE IF NOT EXISTS analytics_events (
 );
 CREATE INDEX IF NOT EXISTS idx_events_email ON analytics_events (user_email);
 CREATE INDEX IF NOT EXISTS idx_events_type ON analytics_events (event_type);
+
+CREATE TABLE IF NOT EXISTS prediction_usage_days (
+    identity        TEXT NOT NULL,
+    usage_date      TEXT NOT NULL,
+    used            INTEGER NOT NULL DEFAULT 0,
+    updated_at      TEXT NOT NULL,
+    PRIMARY KEY (identity, usage_date)
+);
+CREATE TABLE IF NOT EXISTS prediction_usage_fixtures (
+    identity        TEXT NOT NULL,
+    usage_date      TEXT NOT NULL,
+    fixture_key     TEXT NOT NULL,
+    created_at      TEXT NOT NULL,
+    PRIMARY KEY (identity, usage_date, fixture_key)
+);
 
 CREATE TABLE IF NOT EXISTS payment_intents (
     reference       TEXT PRIMARY KEY,
@@ -876,6 +908,10 @@ def _run_migrations() -> None:
     schema = SCHEMA_POSTGRES if IS_POSTGRES else SCHEMA_SQLITE
     with get_conn() as c:
         c.executescript(schema)
+        # Only accounts that existed before this allowance launched receive
+        # the transition window. Fresh databases already have the column in
+        # their base schema, so they must not manufacture grandfathered users.
+        grandfather_existing_paid = "predict_limit_exempt_until" not in _columns(c, "users")
         migrations = [
             ("risk_tolerance",    "TEXT DEFAULT 'balanced'"),
             ("favourite_leagues", "TEXT DEFAULT '[]'"),
@@ -886,6 +922,7 @@ def _run_migrations() -> None:
             ("paystack_subscription_code", "TEXT"),
             ("paystack_last_reference",    "TEXT"),
             ("tier_expires_at",            "TEXT"),
+            ("predict_limit_exempt_until", "TEXT"),
             # Founding-member pricing.
             #
             # locked_price_naira is written ONCE, at the first successful
@@ -905,6 +942,20 @@ def _run_migrations() -> None:
         for col, ddl in migrations:
             if col not in _columns(c, "users"):
                 c.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
+
+        if grandfather_existing_paid:
+            now = datetime.now(timezone.utc)
+            fallback = (now + timedelta(days=30)).isoformat(timespec="seconds")
+            # Honour the current paid period when it extends beyond the
+            # 30-day fallback. Accounts with no recorded expiry still receive
+            # a full month to adjust to the new allowance.
+            c.execute(
+                "UPDATE users SET predict_limit_exempt_until = "
+                "CASE WHEN tier_expires_at IS NOT NULL AND tier_expires_at > ? "
+                "THEN tier_expires_at ELSE ? END "
+                "WHERE tier IN ('silver','gold','diamond')",
+                (now.isoformat(timespec="seconds"), fallback),
+            )
 
         ts = now_iso()
         c.execute(
@@ -2696,6 +2747,77 @@ def count_events_today(*, email: str, event_type: str) -> int:
             (email_norm, event_type),
         ).fetchone()
     return int(row["n"]) if row else 0
+
+
+def prediction_usage_status(*, identity: str, fixture_key: str) -> dict:
+    """Return today's unique-fixture usage without changing it."""
+    ensure_schema()
+    who = identity.strip().lower()
+    day = datetime.now(timezone.utc).date().isoformat()
+    if not who:
+        return {"used": 0, "already_counted": False, "usage_date": day}
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT used FROM prediction_usage_days "
+            "WHERE identity = ? AND usage_date = ?", (who, day),
+        ).fetchone()
+        prior = c.execute(
+            "SELECT 1 FROM prediction_usage_fixtures "
+            "WHERE identity = ? AND usage_date = ? AND fixture_key = ?",
+            (who, day, fixture_key),
+        ).fetchone()
+    return {
+        "used": int(row["used"]) if row else 0,
+        "already_counted": bool(prior),
+        "usage_date": day,
+    }
+
+
+def claim_prediction_usage(*, identity: str, fixture_key: str, daily_limit: int) -> dict:
+    """Atomically claim one unique fixture from today's predictor allowance.
+
+    Reopening a fixture is idempotent. The day row is locked before checking
+    the limit, preventing two simultaneous first-time fixtures from both
+    taking the final slot.
+    """
+    ensure_schema()
+    who = identity.strip().lower()
+    day = datetime.now(timezone.utc).date().isoformat()
+    ts = now_iso()
+    with get_conn() as c:
+        if not IS_POSTGRES:
+            c.execute("BEGIN IMMEDIATE")
+        c.execute(
+            "INSERT INTO prediction_usage_days (identity,usage_date,used,updated_at) "
+            "VALUES (?,?,0,?) ON CONFLICT(identity,usage_date) DO NOTHING",
+            (who, day, ts),
+        )
+        lock = " FOR UPDATE" if IS_POSTGRES else ""
+        row = c.execute(
+            "SELECT used FROM prediction_usage_days "
+            "WHERE identity = ? AND usage_date = ?" + lock, (who, day),
+        ).fetchone()
+        used = int(row["used"]) if row else 0
+        prior = c.execute(
+            "SELECT 1 FROM prediction_usage_fixtures "
+            "WHERE identity = ? AND usage_date = ? AND fixture_key = ?",
+            (who, day, fixture_key),
+        ).fetchone()
+        if prior:
+            return {"ok": True, "used": used, "already_counted": True, "usage_date": day}
+        if used >= daily_limit:
+            return {"ok": False, "used": used, "already_counted": False, "usage_date": day}
+        c.execute(
+            "INSERT INTO prediction_usage_fixtures "
+            "(identity,usage_date,fixture_key,created_at) VALUES (?,?,?,?)",
+            (who, day, fixture_key, ts),
+        )
+        used += 1
+        c.execute(
+            "UPDATE prediction_usage_days SET used = ?, updated_at = ? "
+            "WHERE identity = ? AND usage_date = ?", (used, ts, who, day),
+        )
+    return {"ok": True, "used": used, "already_counted": False, "usage_date": day}
 
 
 def event_counts(days: int = 14) -> dict[str, int]:

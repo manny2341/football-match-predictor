@@ -40,8 +40,16 @@ def test_the_wall_is_recorded_once_per_network_per_day(api, net):
 
     client, m, _ = api
     headers = net()
-    for _ in range(ANONYMOUS_PREDICTS_PER_DAY + 6):
-        client.post("/predict", json=FIXTURE, headers=headers)
+    teams = client.get("/teams", params={"league": "E0"}).json()
+    fixtures = [
+        {"league": "E0", "home": teams[0], "away": teams[i + 1]}
+        for i in range(ANONYMOUS_PREDICTS_PER_DAY + 1)
+    ]
+    for fixture in fixtures:
+        client.post("/predict", json=fixture, headers=headers)
+    # Retrying the rejected unique fixture must not create another wall event.
+    for _ in range(5):
+        client.post("/predict", json=fixtures[-1], headers=headers)
 
     assert len(_events(db, "predict_limit_hit")) == 1
 

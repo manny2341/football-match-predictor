@@ -331,8 +331,12 @@ export interface Prediction {
   provisional_teams?: string[];
   tier?: string;                        // Free / Silver / Gold / Diamond
   tier_label?: string;
-  used_today?: number | null;           // Null for paid tiers (no cap)
+  used_today?: number | null;
   daily_limit?: number | null;
+  remaining?: number | null;
+  already_counted?: boolean;
+  resets_at?: string;
+  grandfathered_until?: string | null;
   is_sample?: boolean;                  // Static fallback
 }
 
@@ -419,7 +423,10 @@ export class PredictLimitReachedError extends Error {
     public readonly tier: string,
     public readonly used_today: number,
     public readonly daily_limit: number,
-    public readonly upgrade_url: string,
+    public readonly upgrade_url: string | null,
+    public readonly upgrade_tier: string | null,
+    public readonly upgrade_limit: number | null,
+    public readonly server_message: string,
   ) {
     super("predict_limit_reached");
   }
@@ -673,7 +680,10 @@ export const api = {
                        d.tier || "waitlist",
                        d.used_today ?? 1,
                        d.daily_limit ?? 1,
-                       d.upgrade_url || "/subscribe/silver",
+                       d.upgrade_url || null,
+                       d.upgrade_tier || null,
+                       d.upgrade_limit ?? null,
+                       d.message || "",
                      );
                    }
                    if (r.status === 401) {
