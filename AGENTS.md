@@ -26,6 +26,9 @@ Also preserve these cross-cutting rules:
 - Never publish subscriber counts, store or log raw IP addresses, expose secrets, or trust
   provider-returned metadata without validation.
 - Never delete ledger rows. Void ungradable picks with a reason; never void an already graded pick.
+- Keep each sport's performance record separate. Football remains in `picks_history`; basketball
+  and tennis stay shadow-only in `sport_predictions` until their real feed, grader and settled
+  validation record have passed an explicit launch review.
 - Filter eligible picks first and apply tier caps last.
 - A change is incomplete until every surface that renders or enforces the same fact is consistent.
 - Do not change model logic, odds logic, tier names, allowances or prices as a side effect.

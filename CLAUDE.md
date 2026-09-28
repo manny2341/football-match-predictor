@@ -228,6 +228,8 @@ picks_history      match_date, league, home, away, pick_label, pick_team, pick_p
                    UNIQUE(match_date, league, home, away, pick_label)
 served_pool_picks  what /picks/pool served — audit only, never a hit-rate denominator
 accumulator_slips  legs JSON, combined odds, won  — a slip is ONE bet, not N picks
+sport_events       provider-neutral basketball and tennis event identities + final results
+sport_predictions  immutable pre-event shadow predictions for sports under validation
 crypto_payments    id, email, tier, coin, deposit_address, expected_amount, nonce, status
 analytics_events   user_email, event_type, event_data
 ```
@@ -240,6 +242,13 @@ rescheduled fixture republishes as a *new row* and orphans the original — hand
 Voided picks leave the pending queue and the track record counting as **neither win nor loss**.
 Recording a postponement as a loss understates the model; recording it as a win flatters it.
 It did not happen.
+
+**New sports start in shadow mode.** Football continues to publish only through
+`picks_history`. Basketball and tennis use `sport_events` and `sport_predictions` while they
+are under validation, and their rows are not served by a public endpoint. A sport is not made
+live until it has a licensed real feed, sport-specific grading rules, an immutable settled
+sample and an explicit launch review. Never combine accuracy or other performance statistics
+across sports.
 
 **A graded pick is never voided.** `void_unresolvable()` clears a stale flag rather than
 discarding a grade — 102 cards picks were voided as "no data to settle" before the bookings

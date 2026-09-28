@@ -11,15 +11,19 @@ to `%s` for Postgres. Schema differences (AUTOINCREMENT vs SERIAL) are handled
 by two ensure_schema() branches with equivalent DDL.
 
 Schema:
-  users          — waitlist signups + paid subscribers, referral codes
-  picks_history  — every pick the model has ever emitted + outcome
-  referrals      — who invited whom
-  invites        — prototype invite codes
-  feedback       — in-app feedback submissions
+  users            — waitlist signups + paid subscribers, referral codes
+  picks_history    — every published football pick + outcome
+  sport_events     — provider-neutral basketball and tennis events
+  sport_predictions — shadow predictions for sports under validation
+  referrals        — who invited whom
+  invites          — prototype invite codes
+  feedback         — in-app feedback submissions
   analytics_events — event log
 """
 from __future__ import annotations
 
+import json
+import math
 import os
 import re
 import secrets
@@ -118,6 +122,55 @@ CREATE TABLE IF NOT EXISTS picks_history (
 CREATE INDEX IF NOT EXISTS idx_picks_league ON picks_history (league);
 CREATE INDEX IF NOT EXISTS idx_picks_correct ON picks_history (correct);
 CREATE INDEX IF NOT EXISTS idx_picks_date ON picks_history (match_date);
+
+-- Provider-neutral foundation for future sports. Football stays in
+-- picks_history until a deliberate migration; basketball and tennis use these
+-- tables for shadow evaluation and are not served by any public endpoint.
+CREATE TABLE IF NOT EXISTS sport_events (
+    id              TEXT PRIMARY KEY,
+    sport           TEXT NOT NULL,
+    competition     TEXT NOT NULL,
+    starts_at       TEXT NOT NULL,
+    participant_a   TEXT NOT NULL,
+    participant_b   TEXT NOT NULL,
+    source          TEXT NOT NULL,
+    source_event_id TEXT NOT NULL,
+    status          TEXT NOT NULL DEFAULT 'scheduled',
+    result_data     TEXT,
+    created_at      TEXT NOT NULL,
+    updated_at      TEXT NOT NULL,
+    UNIQUE(sport, source, source_event_id)
+);
+CREATE INDEX IF NOT EXISTS idx_sport_events_start ON sport_events (sport, starts_at);
+
+CREATE TABLE IF NOT EXISTS sport_predictions (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_id          TEXT NOT NULL,
+    sport             TEXT NOT NULL,
+    market_key        TEXT NOT NULL,
+    selection_key     TEXT NOT NULL,
+    line_value        REAL,
+    line_key          TEXT NOT NULL DEFAULT '',
+    model_probability REAL NOT NULL,
+    fair_odds         REAL NOT NULL,
+    book_odds         REAL,
+    confidence        REAL NOT NULL,
+    reasons           TEXT NOT NULL DEFAULT '[]',
+    rules_version     TEXT NOT NULL,
+    visibility        TEXT NOT NULL DEFAULT 'shadow',
+    outcome           TEXT,
+    void_reason       TEXT,
+    recorded_at       TEXT NOT NULL,
+    published_at      TEXT,
+    settled_at        TEXT,
+    result_data       TEXT,
+    FOREIGN KEY(event_id) REFERENCES sport_events(id),
+    UNIQUE(event_id, market_key, selection_key, line_key)
+);
+CREATE INDEX IF NOT EXISTS idx_sport_predictions_record
+    ON sport_predictions (sport, visibility, recorded_at);
+CREATE INDEX IF NOT EXISTS idx_sport_predictions_outcome
+    ON sport_predictions (sport, outcome);
 
 -- Accumulator slips. A slip is ONE bet, not N picks: the legs are correlated
 -- and it either wins whole or loses whole, so recording four legs as four
@@ -379,6 +432,54 @@ CREATE TABLE IF NOT EXISTS picks_history (
 CREATE INDEX IF NOT EXISTS idx_picks_league ON picks_history (league);
 CREATE INDEX IF NOT EXISTS idx_picks_correct ON picks_history (correct);
 CREATE INDEX IF NOT EXISTS idx_picks_date ON picks_history (match_date);
+
+-- Provider-neutral foundation for future sports. Football stays in
+-- picks_history until a deliberate migration; basketball and tennis use these
+-- tables for shadow evaluation and are not served by any public endpoint.
+CREATE TABLE IF NOT EXISTS sport_events (
+    id              TEXT PRIMARY KEY,
+    sport           TEXT NOT NULL,
+    competition     TEXT NOT NULL,
+    starts_at       TEXT NOT NULL,
+    participant_a   TEXT NOT NULL,
+    participant_b   TEXT NOT NULL,
+    source          TEXT NOT NULL,
+    source_event_id TEXT NOT NULL,
+    status          TEXT NOT NULL DEFAULT 'scheduled',
+    result_data     TEXT,
+    created_at      TEXT NOT NULL,
+    updated_at      TEXT NOT NULL,
+    UNIQUE(sport, source, source_event_id)
+);
+CREATE INDEX IF NOT EXISTS idx_sport_events_start ON sport_events (sport, starts_at);
+
+CREATE TABLE IF NOT EXISTS sport_predictions (
+    id                BIGSERIAL PRIMARY KEY,
+    event_id          TEXT NOT NULL REFERENCES sport_events(id),
+    sport             TEXT NOT NULL,
+    market_key        TEXT NOT NULL,
+    selection_key     TEXT NOT NULL,
+    line_value        DOUBLE PRECISION,
+    line_key          TEXT NOT NULL DEFAULT '',
+    model_probability DOUBLE PRECISION NOT NULL,
+    fair_odds         DOUBLE PRECISION NOT NULL,
+    book_odds         DOUBLE PRECISION,
+    confidence        DOUBLE PRECISION NOT NULL,
+    reasons           TEXT NOT NULL DEFAULT '[]',
+    rules_version     TEXT NOT NULL,
+    visibility        TEXT NOT NULL DEFAULT 'shadow',
+    outcome           TEXT,
+    void_reason       TEXT,
+    recorded_at       TEXT NOT NULL,
+    published_at      TEXT,
+    settled_at        TEXT,
+    result_data       TEXT,
+    UNIQUE(event_id, market_key, selection_key, line_key)
+);
+CREATE INDEX IF NOT EXISTS idx_sport_predictions_record
+    ON sport_predictions (sport, visibility, recorded_at);
+CREATE INDEX IF NOT EXISTS idx_sport_predictions_outcome
+    ON sport_predictions (sport, outcome);
 
 -- Accumulator slips. A slip is ONE bet, not N picks: the legs are correlated
 -- and it either wins whole or loses whole, so recording four legs as four
@@ -674,6 +775,10 @@ class _PgFetchCursor:
     def __iter__(self):
         for r in self._cur:
             yield _PgCursorRow(r)
+
+    @property
+    def rowcount(self):
+        return self._cur.rowcount
 
 
 # ---- Connection factory ----------------------------------------------------
@@ -1269,6 +1374,345 @@ def record_pick(*, match_date: str, league: str, home: str, away: str,
                  actual_h, actual_a, market, selection, book_odds, reasons,
                  correct, now_iso()),
             )
+
+
+class InvalidSportRecord(ValueError):
+    """An event or prediction that would make the multi-sport ledger unsafe."""
+
+
+_SPORT_EVENT_STATUSES = {"scheduled", "live", "final", "postponed", "cancelled"}
+_SPORT_VISIBILITIES = {"shadow", "published"}
+_SPORT_OUTCOMES = {"win", "loss", "push", "void"}
+
+
+def _sport_timestamp(value: str, field: str) -> tuple[str, datetime]:
+    """Normalize an offset-aware ISO timestamp to UTC."""
+    raw = (value or "").strip()
+    try:
+        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise InvalidSportRecord(f"{field} must be an ISO timestamp") from exc
+    if parsed.tzinfo is None:
+        raise InvalidSportRecord(f"{field} must include a timezone")
+    utc = parsed.astimezone(timezone.utc)
+    return utc.isoformat(timespec="seconds"), utc
+
+
+def _required_sport_text(value: str, field: str) -> str:
+    normalized = (value or "").strip()
+    if not normalized:
+        raise InvalidSportRecord(f"{field} is required")
+    return normalized
+
+
+def _sport_row(row) -> dict:
+    return row._d if IS_POSTGRES else dict(row)
+
+
+def record_sport_event(
+    *,
+    sport: str,
+    competition: str,
+    starts_at: str,
+    participant_a: str,
+    participant_b: str,
+    source: str,
+    source_event_id: str,
+    status: str = "scheduled",
+    result_data: dict | None = None,
+) -> str:
+    """Upsert a provider event while keeping final results immutable."""
+    from nigeria.sports import sport_definition
+
+    sport_key = sport_definition(sport).key
+    competition_name = _required_sport_text(competition, "competition")
+    participant_a_name = _required_sport_text(participant_a, "participant_a")
+    participant_b_name = _required_sport_text(participant_b, "participant_b")
+    if participant_a_name.casefold() == participant_b_name.casefold():
+        raise InvalidSportRecord("event participants must be different")
+    source_key = _required_sport_text(source, "source").lower()
+    provider_id = _required_sport_text(source_event_id, "source_event_id")
+    status_key = (status or "").strip().lower()
+    if status_key not in _SPORT_EVENT_STATUSES:
+        raise InvalidSportRecord(f"unsupported event status: {status!r}")
+    starts_at_iso, _ = _sport_timestamp(starts_at, "starts_at")
+    if result_data is not None and not isinstance(result_data, dict):
+        raise InvalidSportRecord("result_data must be an object")
+    if status_key == "final" and not result_data:
+        raise InvalidSportRecord("a final event requires result_data")
+
+    event_id = f"{sport_key}:{source_key}:{provider_id}"
+    result_json = json.dumps(result_data, separators=(",", ":"), sort_keys=True) if result_data else None
+    ensure_schema()
+    with get_conn() as c:
+        current = c.execute(
+            "SELECT * FROM sport_events WHERE id = ?", (event_id,)
+        ).fetchone()
+        if current:
+            existing = _sport_row(current)
+            if existing["status"] == "final":
+                unchanged = (
+                    existing["competition"] == competition_name
+                    and existing["starts_at"] == starts_at_iso
+                    and existing["participant_a"] == participant_a_name
+                    and existing["participant_b"] == participant_b_name
+                    and existing["result_data"] == result_json
+                )
+                if not unchanged:
+                    raise InvalidSportRecord("a final event is immutable")
+                return event_id
+
+        timestamp = now_iso()
+        c.execute(
+            """INSERT INTO sport_events
+               (id, sport, competition, starts_at, participant_a, participant_b,
+                source, source_event_id, status, result_data, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(id) DO UPDATE SET
+                 competition = excluded.competition,
+                 starts_at = excluded.starts_at,
+                 participant_a = excluded.participant_a,
+                 participant_b = excluded.participant_b,
+                 status = excluded.status,
+                 result_data = excluded.result_data,
+                 updated_at = excluded.updated_at""",
+            (event_id, sport_key, competition_name, starts_at_iso,
+             participant_a_name, participant_b_name, source_key, provider_id,
+             status_key, result_json, timestamp, timestamp),
+        )
+    return event_id
+
+
+def record_sport_prediction(
+    *,
+    event_id: str,
+    market_key: str,
+    selection_key: str,
+    model_probability: float,
+    confidence: float,
+    line_value: float | None = None,
+    book_odds: float | None = None,
+    reasons: list[str] | None = None,
+    rules_version: str,
+    visibility: str = "shadow",
+    recorded_at: str | None = None,
+) -> int:
+    """Record one pre-event prediction without ever rewriting an existing row.
+
+    The default query path only returns ``published`` rows, while basketball
+    and tennis are registered as development sports and therefore cannot be
+    published accidentally.
+    """
+    from nigeria.sports import sport_definition, validate_sport_market
+
+    event_key = _required_sport_text(event_id, "event_id")
+    selection = _required_sport_text(selection_key, "selection_key").lower()
+    rules = _required_sport_text(rules_version, "rules_version")
+    visibility_key = (visibility or "").strip().lower()
+    if visibility_key not in _SPORT_VISIBILITIES:
+        raise InvalidSportRecord(f"unsupported visibility: {visibility!r}")
+
+    try:
+        probability = float(model_probability)
+        confidence_value = float(confidence)
+    except (TypeError, ValueError) as exc:
+        raise InvalidSportRecord("probability and confidence must be numbers") from exc
+    if not math.isfinite(probability) or not 0.0 < probability < 1.0:
+        raise InvalidSportRecord("model_probability must be between 0 and 1")
+    if not math.isfinite(confidence_value) or not 0.0 <= confidence_value <= 1.0:
+        raise InvalidSportRecord("confidence must be between 0 and 1")
+
+    normalized_line = None
+    line_key = ""
+    if line_value is not None:
+        try:
+            normalized_line = float(line_value)
+        except (TypeError, ValueError) as exc:
+            raise InvalidSportRecord("line_value must be numeric") from exc
+        if not math.isfinite(normalized_line):
+            raise InvalidSportRecord("line_value must be finite")
+        line_key = format(normalized_line, ".12g")
+
+    normalized_book_odds = None
+    if book_odds is not None:
+        try:
+            normalized_book_odds = float(book_odds)
+        except (TypeError, ValueError) as exc:
+            raise InvalidSportRecord("book_odds must be numeric") from exc
+        if not math.isfinite(normalized_book_odds) or normalized_book_odds <= 1.0:
+            raise InvalidSportRecord("book_odds must be greater than 1")
+
+    reason_list = reasons or []
+    if not isinstance(reason_list, list) or any(not isinstance(item, str) for item in reason_list):
+        raise InvalidSportRecord("reasons must be a list of strings")
+
+    ensure_schema()
+    with get_conn() as c:
+        event_row = c.execute(
+            "SELECT sport, starts_at FROM sport_events WHERE id = ?", (event_key,)
+        ).fetchone()
+        if not event_row:
+            raise InvalidSportRecord("event does not exist")
+        event = _sport_row(event_row)
+        sport_key, market = validate_sport_market(event["sport"], market_key)
+        definition = sport_definition(sport_key)
+        if definition.prediction_ledger != "sport_predictions":
+            raise InvalidSportRecord(
+                f"{sport_key} predictions must use {definition.prediction_ledger}"
+            )
+        if visibility_key == "published" and definition.status != "live":
+            raise InvalidSportRecord(f"{sport_key} predictions are shadow-only")
+
+        _, starts_at_dt = _sport_timestamp(event["starts_at"], "starts_at")
+        record_iso, record_dt = _sport_timestamp(recorded_at or now_iso(), "recorded_at")
+        if record_dt >= starts_at_dt:
+            raise InvalidSportRecord("prediction must be recorded before the event starts")
+
+        insert = c.execute(
+            """INSERT INTO sport_predictions
+               (event_id, sport, market_key, selection_key, line_value, line_key,
+                model_probability, fair_odds, book_odds, confidence, reasons,
+                rules_version, visibility, recorded_at, published_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(event_id, market_key, selection_key, line_key) DO NOTHING""",
+            (event_key, sport_key, market, selection, normalized_line, line_key,
+             probability, 1.0 / probability, normalized_book_odds,
+             confidence_value, json.dumps(reason_list, separators=(",", ":")),
+             rules, visibility_key, record_iso,
+             record_iso if visibility_key == "published" else None),
+        )
+        stored = c.execute(
+            "SELECT * FROM sport_predictions WHERE event_id = ? AND market_key = ? "
+            "AND selection_key = ? AND line_key = ?",
+            (event_key, market, selection, line_key),
+        ).fetchone()
+        if not stored:
+            raise RuntimeError("prediction insert did not produce a ledger row")
+        if insert.rowcount == 0:
+            existing = _sport_row(stored)
+            unchanged = (
+                existing["line_value"] == normalized_line
+                and existing["model_probability"] == probability
+                and existing["book_odds"] == normalized_book_odds
+                and existing["confidence"] == confidence_value
+                and existing["reasons"] == json.dumps(reason_list, separators=(",", ":"))
+                and existing["rules_version"] == rules
+                and existing["visibility"] == visibility_key
+            )
+            if not unchanged:
+                raise InvalidSportRecord("an existing prediction is immutable")
+        return int(stored["id"])
+
+
+def settle_sport_prediction(
+    prediction_id: int,
+    *,
+    outcome: str,
+    result_data: dict | None = None,
+    void_reason: str | None = None,
+    settled_at: str | None = None,
+) -> bool:
+    """Settle once. Repeating the same result is idempotent; changes fail."""
+    outcome_key = (outcome or "").strip().lower()
+    if outcome_key not in _SPORT_OUTCOMES:
+        raise InvalidSportRecord(f"unsupported outcome: {outcome!r}")
+    reason = (void_reason or "").strip() or None
+    if outcome_key == "void" and not reason:
+        raise InvalidSportRecord("void predictions require a reason")
+    if outcome_key != "void" and not result_data:
+        raise InvalidSportRecord("settled predictions require result_data")
+    if result_data is not None and not isinstance(result_data, dict):
+        raise InvalidSportRecord("result_data must be an object")
+    settled_iso, _ = _sport_timestamp(settled_at or now_iso(), "settled_at")
+    result_json = json.dumps(result_data, separators=(",", ":"), sort_keys=True) if result_data else None
+
+    ensure_schema()
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT p.outcome, p.void_reason, p.result_data, e.status AS event_status, "
+            "e.starts_at FROM sport_predictions p "
+            "JOIN sport_events e ON e.id = p.event_id WHERE p.id = ?",
+            (int(prediction_id),),
+        ).fetchone()
+        if not row:
+            raise InvalidSportRecord("prediction does not exist")
+        existing = _sport_row(row)
+        if existing["outcome"] is not None:
+            unchanged = (
+                existing["outcome"] == outcome_key
+                and existing["void_reason"] == reason
+                and existing["result_data"] == result_json
+            )
+            if not unchanged:
+                raise InvalidSportRecord("a settled prediction is immutable")
+            return False
+        if existing["event_status"] != "final":
+            raise InvalidSportRecord("prediction cannot settle before the event is final")
+        _, starts_at_dt = _sport_timestamp(existing["starts_at"], "starts_at")
+        _, settled_at_dt = _sport_timestamp(settled_iso, "settled_at")
+        if settled_at_dt < starts_at_dt:
+            raise InvalidSportRecord("settled_at cannot be before the event starts")
+        update = c.execute(
+            "UPDATE sport_predictions SET outcome = ?, void_reason = ?, "
+            "settled_at = ?, result_data = ? WHERE id = ? AND outcome IS NULL",
+            (outcome_key, reason, settled_iso, result_json, int(prediction_id)),
+        )
+        if update.rowcount == 0:
+            concurrent = c.execute(
+                "SELECT outcome, void_reason, result_data FROM sport_predictions WHERE id = ?",
+                (int(prediction_id),),
+            ).fetchone()
+            settled = _sport_row(concurrent)
+            if (
+                settled["outcome"] == outcome_key
+                and settled["void_reason"] == reason
+                and settled["result_data"] == result_json
+            ):
+                return False
+            raise InvalidSportRecord("a settled prediction is immutable")
+    return True
+
+
+def list_sport_predictions(
+    *,
+    sport: str | None = None,
+    visibility: str = "published",
+    settled_only: bool = False,
+    limit: int = 100,
+) -> list[dict]:
+    """Read the multi-sport ledger; shadow data is never the default."""
+    from nigeria.sports import sport_definition
+
+    visibility_key = (visibility or "").strip().lower()
+    if visibility_key not in _SPORT_VISIBILITIES:
+        raise InvalidSportRecord(f"unsupported visibility: {visibility!r}")
+    bounded_limit = max(1, min(int(limit), 500))
+    clauses = ["p.visibility = ?"]
+    args: list[object] = [visibility_key]
+    if sport is not None:
+        clauses.append("p.sport = ?")
+        args.append(sport_definition(sport).key)
+    if settled_only:
+        clauses.append("p.outcome IS NOT NULL")
+    args.append(bounded_limit)
+
+    ensure_schema()
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT p.*, e.competition, e.starts_at, e.participant_a, "
+            "e.participant_b, e.status AS event_status "
+            "FROM sport_predictions p JOIN sport_events e ON e.id = p.event_id "
+            f"WHERE {' AND '.join(clauses)} "
+            "ORDER BY p.recorded_at DESC, p.id DESC LIMIT ?",
+            tuple(args),
+        ).fetchall()
+    result = []
+    for row in rows:
+        item = _sport_row(row)
+        item["reasons"] = json.loads(item["reasons"] or "[]")
+        item["result_data"] = json.loads(item["result_data"]) if item["result_data"] else None
+        result.append(item)
+    return result
 
 
 def record_pool_served(rows: "list[dict]") -> int:
