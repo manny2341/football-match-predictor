@@ -334,6 +334,8 @@ export interface Prediction {
   used_today?: number | null;
   daily_limit?: number | null;
   remaining?: number | null;
+  allowance_scope?: "daily" | "per_league" | "unlimited";
+  allowance_league?: string | null;
   already_counted?: boolean;
   resets_at?: string;
   grandfathered_until?: string | null;
@@ -427,6 +429,8 @@ export class PredictLimitReachedError extends Error {
     public readonly upgrade_tier: string | null,
     public readonly upgrade_limit: number | null,
     public readonly server_message: string,
+    public readonly allowance_scope: "daily" | "per_league" | "unlimited" = "daily",
+    public readonly allowance_league: string | null = null,
   ) {
     super("predict_limit_reached");
   }
@@ -684,6 +688,8 @@ export const api = {
                        d.upgrade_tier || null,
                        d.upgrade_limit ?? null,
                        d.message || "",
+                       d.allowance_scope || "daily",
+                       d.allowance_league || null,
                      );
                    }
                    if (r.status === 401) {

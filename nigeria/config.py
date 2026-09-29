@@ -57,6 +57,7 @@ TIERS = {
         "ngn": 0,
         "picks_per_day": 3,
         "predicts_per_day": 5,
+        "predicts_scope": "daily",
         "channels": ["Web dashboard"],
         "features": [
             "3 top picks daily",
@@ -67,11 +68,20 @@ TIERS = {
     "Silver": {
         "ngn": 1_500,
         "picks_per_day": 10,
-        "predicts_per_day": 10,
+        # A daily total, not a per-league allowance.
+        #
+        # Per-league was tried and does not limit anything: the predictor
+        # offers 44 competitions, so "10 per league" is up to 440 analyses a
+        # day — more than Gold's 30-per-day total, which inverts the ladder
+        # and removes the reason to upgrade. It is also 44 separate counters
+        # to explain, and "you have 3 left in La Liga but 10 in Serie A" is a
+        # support ticket, not a limit anyone can reason about.
+        "predicts_per_day": 20,
+        "predicts_scope": "daily",
         "channels": ["Web dashboard"],
         "features": [
             "10 confidence-ranked picks daily",
-            "10 Match Predictor analyses daily",
+            "20 Match Predictor analyses daily",
             "All prediction markets (BTTS, O/U, correct score)",
             "Accumulator builder (up to 10 legs)",
             "AI Coach — 10 questions/day",
@@ -81,11 +91,12 @@ TIERS = {
     "Gold": {
         "ngn": 3_500,
         "picks_per_day": 25,
-        "predicts_per_day": 30,
+        "predicts_per_day": 60,
+        "predicts_scope": "daily",
         "channels": ["Web dashboard"],
         "features": [
             "25 confidence-ranked picks daily",
-            "30 Match Predictor analyses daily",
+            "60 Match Predictor analyses daily",
             "AI Coach — 30 questions/day",
             "Match audit — 20/day",
             "Prediction history and correlation-adjusted hit chance",
@@ -94,7 +105,8 @@ TIERS = {
     "Diamond": {
         "ngn": 10_000,
         "picks_per_day": 40,
-        "predicts_per_day": 100,
+        "predicts_per_day": None,
+        "predicts_scope": "unlimited",
         "channels": ["Web dashboard"],
         # No outcome guarantee here, deliberately.
         #
@@ -117,7 +129,7 @@ TIERS = {
         # rather than promising what the football will do.
         "features": [
             "All Gold features",
-            "100 Match Predictor analyses daily",
+            "Unlimited Match Predictor analyses",
             "Top 5 daily report — 30-day settled performance",
             "Dream Payout builder — 5 to 50 legs",
             "AI Coach — 110 questions/day",

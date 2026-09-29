@@ -51,7 +51,7 @@ const TIER_HERO: Record<DashboardTier, {
   silver: {
     emoji: "", displayLabel: "Silver Membership", premium: false,
     benefits: [
-      "10 picks per day", "All prediction markets", "10 Match Predictor analyses/day",
+      "10 picks per day", "All prediction markets", "20 Match Predictor analyses/day",
       "Accumulator builder (up to 10 legs)", "AI Coach — 10 questions/day", "No ads",
     ],
     toolkitTitle: "Silver toolkit",
@@ -59,7 +59,7 @@ const TIER_HERO: Record<DashboardTier, {
   gold: {
     emoji: "", displayLabel: "Gold Membership", premium: false,
     benefits: [
-      "25 picks per day", "30 Match Predictor analyses/day", "AI Coach — 30 questions/day", "Match audit — 20/day",
+      "25 picks per day", "60 Match Predictor analyses/day", "AI Coach — 30 questions/day", "Match audit — 20/day",
       "Prediction history", "Correlation-adjusted hit chance",
     ],
     toolkitTitle: "Gold toolkit",
@@ -67,7 +67,7 @@ const TIER_HERO: Record<DashboardTier, {
   diamond: {
     emoji: "", displayLabel: "Diamond Membership", premium: true,
     benefits: [
-      "40 picks per day", "100 Match Predictor analyses/day", "Dream Payout Builder", "Top 5 daily report",
+      "40 picks per day", "Unlimited Match Predictor analyses", "Dream Payout Builder", "Top 5 daily report",
       "AI Coach — 110 questions/day",
     ],
     toolkitTitle: "VIP Toolkit",

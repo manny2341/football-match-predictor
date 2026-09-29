@@ -13,6 +13,7 @@
  */
 
 export type Tier = "free" | "silver" | "gold" | "diamond";
+export type PredictorAllowanceScope = "daily" | "per_league" | "unlimited";
 
 export interface TierConfig {
   key: Tier;
@@ -25,6 +26,7 @@ export interface TierConfig {
    *  different allowances.
    *  Mirrors predicts_per_day in nigeria/config.py. */
   predicts_per_day: number | null;
+  predicts_scope: PredictorAllowanceScope;
   features: string[];
   featured?: boolean;
 }
@@ -48,6 +50,7 @@ export const TIERS: TierConfig[] = [
     price_display: "₦0",
     picks_per_day: "3 picks/day",
     predicts_per_day: 5,
+    predicts_scope: "daily",
     features: [
       "3 daily picks",
       "Basic dashboard",
@@ -59,10 +62,11 @@ export const TIERS: TierConfig[] = [
     price_naira: 1500,
     price_display: "₦1,500/mo",
     picks_per_day: "10 picks/day",
-    predicts_per_day: 10,
+    predicts_per_day: 20,
+    predicts_scope: "daily",
     features: [
       "Accumulator builder (up to 10 legs)",
-      "10 Match Predictor analyses/day",
+      "20 Match Predictor analyses/day",
       "All prediction markets",
       "AI Coach — 10 questions/day",
       "No ads",
@@ -74,10 +78,11 @@ export const TIERS: TierConfig[] = [
     price_naira: 3500,
     price_display: "₦3,500/mo",
     picks_per_day: "25 picks/day",
-    predicts_per_day: 30,
+    predicts_per_day: 60,
+    predicts_scope: "daily",
     features: [
       "AI Coach — 30 questions/day",
-      "30 Match Predictor analyses/day",
+      "60 Match Predictor analyses/day",
       "Match audit — 20/day",
       "Prediction history",
       "Correlation-adjusted hit chance",
@@ -92,14 +97,15 @@ export const TIERS: TierConfig[] = [
     // Must match TIER_PICK_LIMIT["diamond"] in api/main.py — limitForTier()
     // parses this string, so it is what the whole UI believes.
     picks_per_day: "40 picks/day",
-    predicts_per_day: 100,
+    predicts_per_day: null,
+    predicts_scope: "unlimited",
     features: [
       // "Everything above" was here. The pricing page states the inheritance
       // once per card ("Everything in Gold, plus:"), so listing it again as a
       // feature read as a duplicate. Emoji removed for the same reason the
       // nav icons were: it renders differently on every platform.
       "Dream Payout Builder (₦50k → ₦1M targets · auto leg count)",
-      "100 Match Predictor analyses/day",
+      "Unlimited Match Predictor analyses",
       "Top 5 daily report",
       "AI Coach — 110 questions/day",
     ],
@@ -121,4 +127,13 @@ export const FREE_PICKS_PER_DAY = Number.parseInt(
 
 export function tierByKey(key: string): TierConfig | undefined {
   return TIERS.find((t) => t.key === key);
+}
+
+export function formatPredictorAllowance(tier: TierConfig): string {
+  if (tier.predicts_scope === "unlimited" || tier.predicts_per_day == null) {
+    return "unlimited Match Predictor analyses";
+  }
+  return tier.predicts_scope === "per_league"
+    ? `${tier.predicts_per_day} Match Predictor analyses per league/day`
+    : `${tier.predicts_per_day} Match Predictor analyses/day`;
 }

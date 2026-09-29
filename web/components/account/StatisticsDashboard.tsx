@@ -11,8 +11,9 @@ interface Stats {
   /** Settled, published picks behind the figures. */
   sample: number;
   hits: number;
-  predictsUsed: number;
+  predictsUsed: number | null;
   predictsLimit: number | null;
+  predictsScope: "daily" | "per_league" | "unlimited";
   accuracy: number;
   avgConfidence: number;
   daysRemaining: number | null;
@@ -96,8 +97,9 @@ export function StatisticsDashboard({ email, tierExpiresAt, premium }: Props) {
         setStats({
           sample: all.total,
           hits: all.hits,
-          predictsUsed: meResp?.predicts_today ?? 0,
+          predictsUsed: typeof meResp?.predicts_today === "number" ? meResp.predicts_today : null,
           predictsLimit: meResp?.predicts_daily_limit ?? null,
+          predictsScope: meResp?.predicts_limit_scope ?? "daily",
           accuracy: all.hit_rate,
           avgConfidence: avgConf,
           daysRemaining,
@@ -134,10 +136,16 @@ export function StatisticsDashboard({ email, tierExpiresAt, premium }: Props) {
   const ringColor = premium ? "#facc15" : "#22c55e";
   const accent = premium ? "text-ds-warn" : "text-ds-accent";
 
-  const predictsProgress = stats.predictsLimit ? Math.min(1, stats.predictsUsed / stats.predictsLimit) : 1;
-  const predictsValue = stats.predictsLimit != null
-    ? `${stats.predictsUsed}/${stats.predictsLimit}`
-    : "∞";
+  const predictsProgress = stats.predictsScope === "per_league"
+    ? 1
+    : stats.predictsLimit && stats.predictsUsed != null
+      ? Math.min(1, stats.predictsUsed / stats.predictsLimit)
+      : 1;
+  const predictsValue = stats.predictsScope === "per_league" && stats.predictsLimit != null
+    ? `${stats.predictsLimit}/league`
+    : stats.predictsLimit != null
+      ? `${stats.predictsUsed ?? 0}/${stats.predictsLimit}`
+      : "∞";
 
   const memberProgress = stats.daysRemaining != null ? Math.max(0, Math.min(1, stats.daysRemaining / 30)) : 1;
 
@@ -148,7 +156,7 @@ export function StatisticsDashboard({ email, tierExpiresAt, premium }: Props) {
         value={predictsValue}
         progress={predictsProgress}
         ring={ringColor} accent={accent} delay={0}
-        hint={stats.predictsLimit ? "today" : "unlimited"}
+        hint={stats.predictsScope === "per_league" ? "per league daily" : stats.predictsLimit ? "today" : "unlimited"}
       />
       <CircularStat
         label="Published accuracy"

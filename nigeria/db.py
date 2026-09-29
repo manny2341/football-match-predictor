@@ -307,6 +307,22 @@ CREATE TABLE IF NOT EXISTS prediction_usage_fixtures (
     created_at      TEXT NOT NULL,
     PRIMARY KEY (identity, usage_date, fixture_key)
 );
+CREATE TABLE IF NOT EXISTS prediction_usage_scope_days (
+    identity        TEXT NOT NULL,
+    usage_date      TEXT NOT NULL,
+    scope_key       TEXT NOT NULL,
+    used            INTEGER NOT NULL DEFAULT 0,
+    updated_at      TEXT NOT NULL,
+    PRIMARY KEY (identity, usage_date, scope_key)
+);
+CREATE TABLE IF NOT EXISTS prediction_usage_scope_fixtures (
+    identity        TEXT NOT NULL,
+    usage_date      TEXT NOT NULL,
+    scope_key       TEXT NOT NULL,
+    fixture_key     TEXT NOT NULL,
+    created_at      TEXT NOT NULL,
+    PRIMARY KEY (identity, usage_date, scope_key, fixture_key)
+);
 
 CREATE TABLE IF NOT EXISTS payment_intents (
     reference       TEXT PRIMARY KEY,
@@ -646,6 +662,22 @@ CREATE TABLE IF NOT EXISTS prediction_usage_fixtures (
     fixture_key     TEXT NOT NULL,
     created_at      TEXT NOT NULL,
     PRIMARY KEY (identity, usage_date, fixture_key)
+);
+CREATE TABLE IF NOT EXISTS prediction_usage_scope_days (
+    identity        TEXT NOT NULL,
+    usage_date      TEXT NOT NULL,
+    scope_key       TEXT NOT NULL,
+    used            INTEGER NOT NULL DEFAULT 0,
+    updated_at      TEXT NOT NULL,
+    PRIMARY KEY (identity, usage_date, scope_key)
+);
+CREATE TABLE IF NOT EXISTS prediction_usage_scope_fixtures (
+    identity        TEXT NOT NULL,
+    usage_date      TEXT NOT NULL,
+    scope_key       TEXT NOT NULL,
+    fixture_key     TEXT NOT NULL,
+    created_at      TEXT NOT NULL,
+    PRIMARY KEY (identity, usage_date, scope_key, fixture_key)
 );
 
 CREATE TABLE IF NOT EXISTS payment_intents (
@@ -2920,31 +2952,52 @@ def count_events_today(*, email: str, event_type: str) -> int:
     return int(row["n"]) if row else 0
 
 
-def prediction_usage_status(*, identity: str, fixture_key: str) -> dict:
-    """Return today's unique-fixture usage without changing it."""
+def prediction_usage_status(*, identity: str, fixture_key: str,
+                            scope_key: str | None = None) -> dict:
+    """Return today's unique-fixture usage without changing it.
+
+    ``scope_key`` is used by plans whose allowance resets independently for
+    each league. Leaving it unset preserves the original global daily counter
+    used by anonymous and Free accounts.
+    """
     ensure_schema()
     who = identity.strip().lower()
     day = datetime.now(timezone.utc).date().isoformat()
+    scope = (scope_key or "").strip().upper()
     if not who:
         return {"used": 0, "already_counted": False, "usage_date": day}
     with get_conn() as c:
-        row = c.execute(
-            "SELECT used FROM prediction_usage_days "
-            "WHERE identity = ? AND usage_date = ?", (who, day),
-        ).fetchone()
-        prior = c.execute(
-            "SELECT 1 FROM prediction_usage_fixtures "
-            "WHERE identity = ? AND usage_date = ? AND fixture_key = ?",
-            (who, day, fixture_key),
-        ).fetchone()
+        if scope:
+            row = c.execute(
+                "SELECT used FROM prediction_usage_scope_days "
+                "WHERE identity = ? AND usage_date = ? AND scope_key = ?",
+                (who, day, scope),
+            ).fetchone()
+            prior = c.execute(
+                "SELECT 1 FROM prediction_usage_scope_fixtures "
+                "WHERE identity = ? AND usage_date = ? AND scope_key = ? "
+                "AND fixture_key = ?", (who, day, scope, fixture_key),
+            ).fetchone()
+        else:
+            row = c.execute(
+                "SELECT used FROM prediction_usage_days "
+                "WHERE identity = ? AND usage_date = ?", (who, day),
+            ).fetchone()
+            prior = c.execute(
+                "SELECT 1 FROM prediction_usage_fixtures "
+                "WHERE identity = ? AND usage_date = ? AND fixture_key = ?",
+                (who, day, fixture_key),
+            ).fetchone()
     return {
         "used": int(row["used"]) if row else 0,
         "already_counted": bool(prior),
         "usage_date": day,
+        "scope_key": scope or None,
     }
 
 
-def claim_prediction_usage(*, identity: str, fixture_key: str, daily_limit: int) -> dict:
+def claim_prediction_usage(*, identity: str, fixture_key: str, daily_limit: int,
+                           scope_key: str | None = None) -> dict:
     """Atomically claim one unique fixture from today's predictor allowance.
 
     Reopening a fixture is idempotent. The day row is locked before checking
@@ -2955,9 +3008,49 @@ def claim_prediction_usage(*, identity: str, fixture_key: str, daily_limit: int)
     who = identity.strip().lower()
     day = datetime.now(timezone.utc).date().isoformat()
     ts = now_iso()
+    scope = (scope_key or "").strip().upper()
     with get_conn() as c:
         if not IS_POSTGRES:
             c.execute("BEGIN IMMEDIATE")
+        if scope:
+            c.execute(
+                "INSERT INTO prediction_usage_scope_days "
+                "(identity,usage_date,scope_key,used,updated_at) "
+                "VALUES (?,?,?,0,?) "
+                "ON CONFLICT(identity,usage_date,scope_key) DO NOTHING",
+                (who, day, scope, ts),
+            )
+            lock = " FOR UPDATE" if IS_POSTGRES else ""
+            row = c.execute(
+                "SELECT used FROM prediction_usage_scope_days "
+                "WHERE identity = ? AND usage_date = ? AND scope_key = ?" + lock,
+                (who, day, scope),
+            ).fetchone()
+            used = int(row["used"]) if row else 0
+            prior = c.execute(
+                "SELECT 1 FROM prediction_usage_scope_fixtures "
+                "WHERE identity = ? AND usage_date = ? AND scope_key = ? "
+                "AND fixture_key = ?", (who, day, scope, fixture_key),
+            ).fetchone()
+            if prior:
+                return {"ok": True, "used": used, "already_counted": True,
+                        "usage_date": day, "scope_key": scope}
+            if used >= daily_limit:
+                return {"ok": False, "used": used, "already_counted": False,
+                        "usage_date": day, "scope_key": scope}
+            c.execute(
+                "INSERT INTO prediction_usage_scope_fixtures "
+                "(identity,usage_date,scope_key,fixture_key,created_at) "
+                "VALUES (?,?,?,?,?)", (who, day, scope, fixture_key, ts),
+            )
+            used += 1
+            c.execute(
+                "UPDATE prediction_usage_scope_days SET used = ?, updated_at = ? "
+                "WHERE identity = ? AND usage_date = ? AND scope_key = ?",
+                (used, ts, who, day, scope),
+            )
+            return {"ok": True, "used": used, "already_counted": False,
+                    "usage_date": day, "scope_key": scope}
         c.execute(
             "INSERT INTO prediction_usage_days (identity,usage_date,used,updated_at) "
             "VALUES (?,?,0,?) ON CONFLICT(identity,usage_date) DO NOTHING",
@@ -2988,7 +3081,8 @@ def claim_prediction_usage(*, identity: str, fixture_key: str, daily_limit: int)
             "UPDATE prediction_usage_days SET used = ?, updated_at = ? "
             "WHERE identity = ? AND usage_date = ?", (used, ts, who, day),
         )
-    return {"ok": True, "used": used, "already_counted": False, "usage_date": day}
+    return {"ok": True, "used": used, "already_counted": False,
+            "usage_date": day, "scope_key": None}
 
 
 def event_counts(days: int = 14) -> dict[str, int]:
@@ -3275,7 +3369,12 @@ def delete_user_account(email: str) -> dict:
         # User-generated content nobody has a reason to keep.
         c.execute("DELETE FROM accumulator_slips WHERE email = ?", (addr,))
         c.execute("DELETE FROM payment_checkout_reservations WHERE email = ?", (addr,))
+        c.execute("DELETE FROM prediction_usage_fixtures WHERE identity = ?", (addr,))
+        c.execute("DELETE FROM prediction_usage_days WHERE identity = ?", (addr,))
+        c.execute("DELETE FROM prediction_usage_scope_fixtures WHERE identity = ?", (addr,))
+        c.execute("DELETE FROM prediction_usage_scope_days WHERE identity = ?", (addr,))
         out["accumulator_slips"] = "deleted"
+        out["prediction_usage"] = "deleted"
 
         # Kept as rows, stripped of identity: removing them would silently
         # rewrite the conversion funnel and the feedback record.

@@ -734,11 +734,21 @@ assert ANON_PREDICT_DAILY_LIMIT < FREE_PREDICT_DAILY_LIMIT, (
 PAID_TIERS = {"silver", "gold", "diamond"}
 
 
-def _predict_limit(tier: str) -> int:
+def _predict_limit(tier: str) -> int | None:
     if tier == "anonymous":
         return ANON_PREDICT_DAILY_LIMIT
     label = tier.title() if tier in PAID_TIERS else "Free"
-    return int(TIERS[label]["predicts_per_day"])
+    value = TIERS[label]["predicts_per_day"]
+    return int(value) if value is not None else None
+
+
+def _predict_scope(tier: str) -> str:
+    """Return whether the plan's predictor allowance is daily, per-league,
+    or unlimited. Unknown/waitlist accounts deliberately inherit Free."""
+    if tier == "anonymous":
+        return "daily"
+    label = tier.title() if tier in PAID_TIERS else "Free"
+    return str(TIERS[label].get("predicts_scope") or "daily")
 
 
 def _predict_upgrade(tier: str) -> tuple[str | None, str | None, int | None]:
@@ -766,7 +776,9 @@ def _fixture_usage_key(league: str, home: str, away: str) -> str:
     return hashlib.sha256(canonical.encode()).hexdigest()
 
 
-def _predict_limit_detail(*, tier: str, used: int, limit: int, anonymous: bool) -> dict:
+def _predict_limit_detail(*, tier: str, used: int, limit: int, anonymous: bool,
+                          allowance_scope: str = "daily",
+                          league: str | None = None) -> dict:
     upgrade_url, upgrade_tier, upgrade_limit = _predict_upgrade(tier)
     if anonymous:
         return {
@@ -776,11 +788,26 @@ def _predict_limit_detail(*, tier: str, used: int, limit: int, anonymous: bool) 
             "used_today": used,
             "daily_limit": limit,
             "upgrade_limit": FREE_PREDICT_DAILY_LIMIT,
+            "allowance_scope": "daily",
+            "allowance_league": None,
         }
+    current = (
+        f"{limit} unique match analyses in {league} per day"
+        if allowance_scope == "per_league" and league
+        else f"{limit} unique match analyses per day"
+    )
     if upgrade_tier:
-        message = f"{tier.title()} includes {limit} unique match analyses per day. Upgrade to {upgrade_tier} for {upgrade_limit}."
+        upgrade_scope = _predict_scope(upgrade_tier.lower())
+        upgrade = (
+            "unlimited Match Predictor analyses"
+            if upgrade_limit is None
+            else f"{upgrade_limit} per league each day"
+            if upgrade_scope == "per_league"
+            else f"{upgrade_limit} per day"
+        )
+        message = f"{tier.title()} includes {current}. Upgrade to {upgrade_tier} for {upgrade}."
     else:
-        message = f"Diamond's {limit}-per-day fair-use allowance has been reached. It resets at 00:00 UTC."
+        message = f"Your {current} have been used. It resets at 00:00 UTC."
     return {
         "error": "predict_limit_reached",
         "message": message,
@@ -791,6 +818,9 @@ def _predict_limit_detail(*, tier: str, used: int, limit: int, anonymous: bool) 
         "upgrade_url": upgrade_url,
         "upgrade_tier": upgrade_tier,
         "upgrade_limit": upgrade_limit,
+        "allowance_scope": allowance_scope,
+        "allowance_league": league if allowance_scope == "per_league" else None,
+        "upgrade_scope": _predict_scope(upgrade_tier.lower()) if upgrade_tier else None,
     }
 
 
@@ -867,19 +897,26 @@ def predict(request: Request, req: PredictRequest,
     fixture_key = _fixture_usage_key(req.league, req.home, req.away)
     grandfathered_until = user.get("predict_limit_exempt_until") if user else None
     grandfathered = is_paid and _future_iso(grandfathered_until)
+    allowance_scope = "unlimited" if grandfathered else _predict_scope(tier)
+    scope_key = req.league if _predict_scope(tier) == "per_league" else None
     daily_limit = None if grandfathered else _predict_limit(tier)
-    usage = prediction_usage_status(identity=counter_key, fixture_key=fixture_key)
+    usage = prediction_usage_status(
+        identity=counter_key, fixture_key=fixture_key, scope_key=scope_key,
+    )
     used_today = int(usage["used"])
     if daily_limit is not None and used_today >= daily_limit and not usage["already_counted"]:
         # The wall is an analytics event once per identity/day, not once per
         # frustrated retry.
         if not count_events_today(email=counter_key, event_type="predict_limit_hit"):
             log_event(email=counter_key, event_type="predict_limit_hit",
-                      event_data=json.dumps({"tier": tier, "limit": daily_limit}))
+                      event_data=json.dumps({"tier": tier, "limit": daily_limit,
+                                             "scope": allowance_scope,
+                                             "league": scope_key}))
         raise HTTPException(
             status_code=401 if anon else 429,
             detail=_predict_limit_detail(
                 tier=tier, used=used_today, limit=daily_limit, anonymous=anon,
+                allowance_scope=allowance_scope, league=scope_key,
             ),
         )
 
@@ -948,12 +985,15 @@ def predict(request: Request, req: PredictRequest,
         identity=counter_key,
         fixture_key=fixture_key,
         daily_limit=daily_limit if daily_limit is not None else 2_147_483_647,
+        scope_key=scope_key,
     )
     if not claimed["ok"]:
         raise HTTPException(
             status_code=401 if anon else 429,
             detail=_predict_limit_detail(
-                tier=tier, used=int(claimed["used"]), limit=int(daily_limit), anonymous=anon,
+                tier=tier, used=int(claimed["used"]),
+                limit=int(daily_limit or 2_147_483_647), anonymous=anon,
+                allowance_scope=allowance_scope, league=scope_key,
             ),
         )
     used_today = int(claimed["used"])
@@ -992,6 +1032,8 @@ def predict(request: Request, req: PredictRequest,
         "used_today": used_today,
         "daily_limit": daily_limit,
         "remaining": None if daily_limit is None else max(0, daily_limit - used_today),
+        "allowance_scope": allowance_scope,
+        "allowance_league": scope_key if allowance_scope == "per_league" else None,
         "already_counted": bool(claimed["already_counted"]),
         "resets_at": f"{tomorrow}T00:00:00+00:00",
         "grandfathered_until": grandfathered_until if grandfathered else None,
@@ -2189,8 +2231,15 @@ def me(email: str, authorization: str | None = Header(default=None)) -> dict:
     is_paid = tier in PAID_TIERS
     grandfathered_until = u.get("predict_limit_exempt_until") if u else None
     grandfathered = is_paid and _future_iso(grandfathered_until)
-    # The fixture key is irrelevant for the count; status reads the day row.
-    used_today = int(prediction_usage_status(identity=email, fixture_key="")["used"])
+    allowance_scope = "unlimited" if grandfathered else _predict_scope(str(tier).lower())
+    # A per-league plan has no honest single "used today" figure. The
+    # predictor response reports the selected league's count after each run;
+    # /me reports the allowance shape without pretending all leagues share a
+    # counter.
+    used_today = (
+        int(prediction_usage_status(identity=email, fixture_key="")["used"])
+        if allowance_scope == "daily" else None
+    )
     predict_limit = None if grandfathered else _predict_limit(str(tier).lower())
     coach_limit = LLM_QUOTAS.get("coach_call", {}).get(tier, 0)
     coach_used = count_events_today(email=email, event_type="coach_call")
@@ -2206,6 +2255,10 @@ def me(email: str, authorization: str | None = Header(default=None)) -> dict:
         "referral_code":     u.get("referral_code") if u else None,
         "predicts_today":    used_today,
         "predicts_daily_limit": predict_limit,
+        "predicts_limit_scope": allowance_scope,
+        "predicts_per_league_limit": (
+            predict_limit if allowance_scope == "per_league" else None
+        ),
         "predict_limit_exempt_until": grandfathered_until if grandfathered else None,
         "coach_today":       coach_used,
         "coach_daily_limit": coach_limit,

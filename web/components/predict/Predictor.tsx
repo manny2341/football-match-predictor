@@ -26,13 +26,17 @@ interface LimitInfo {
   upgrade_tier: string | null;
   upgrade_limit: number | null;
   message: string;
+  allowance_scope: "daily" | "per_league" | "unlimited";
+  allowance_league: string | null;
 }
 
 interface MeQuota {
   tier: string;
   tier_label: string;
-  predicts_today: number;
+  predicts_today: number | null;
   predicts_daily_limit: number | null;
+  predicts_limit_scope: "daily" | "per_league" | "unlimited";
+  predicts_per_league_limit?: number | null;
   predict_limit_exempt_until?: string | null;
 }
 
@@ -66,6 +70,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
   // disagree.
   const [quota, setQuota] = useState<{
     used: number; limit: number | null; anon: boolean; repeated: boolean;
+    scope: "daily" | "per_league" | "unlimited"; league: string | null;
     grandfatheredUntil?: string | null;
   } | null>(null);
   // Shown once an anonymous visitor has spent their allowance: the moment the
@@ -89,6 +94,15 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
   const [reasonLoading, setReasonLoading] = useState(false);
 
   useEffect(() => { api.leagues().then(setLeagues).catch(() => {}); }, []);
+
+  // A Silver/Gold wall belongs to one league only. Moving to another league
+  // starts its independent allowance, so do not leave the previous league's
+  // countdown or paywall on screen. Anonymous/Free walls remain because
+  // their allowance is global.
+  useEffect(() => {
+    setQuota(null);
+    setLimitInfo((current) => current?.allowance_scope === "per_league" ? null : current);
+  }, [league]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -218,6 +232,9 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
         limit: typeof anyP.daily_limit === "number" ? Number(anyP.daily_limit) : null,
         anon: Boolean(anyP.anonymous),
         repeated: Boolean(anyP.already_counted),
+        scope: anyP.allowance_scope === "per_league" || anyP.allowance_scope === "unlimited"
+          ? anyP.allowance_scope : "daily",
+        league: typeof anyP.allowance_league === "string" ? anyP.allowance_league : null,
         grandfatheredUntil: typeof anyP.grandfathered_until === "string" ? anyP.grandfathered_until : null,
       });
       track("prediction_detail_view", {
@@ -252,6 +269,8 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           upgrade_tier: e.upgrade_tier,
           upgrade_limit: e.upgrade_limit,
           message: e.server_message,
+          allowance_scope: e.allowance_scope,
+          allowance_league: e.allowance_league,
         });
       } else if (e instanceof ApiUnreachableError) {
         // Its own branch so the reader gets a sentence they can act on
@@ -422,9 +441,13 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
       {error && <div role="alert" data-predict-error className="mt-4 text-red-400 text-sm">{error}</div>}
 
       {/* Pre-submit allowance banner. The server owns the count and cap. */}
-      {meQuota && meQuota.predicts_daily_limit != null && (() => {
-        const left = Math.max(0, meQuota.predicts_daily_limit - meQuota.predicts_today);
-        const exhausted = left === 0;
+      {meQuota && (() => {
+        const isPerLeague = meQuota.predicts_limit_scope === "per_league";
+        const isUnlimited = meQuota.predicts_limit_scope === "unlimited";
+        const used = meQuota.predicts_today ?? 0;
+        const left = meQuota.predicts_daily_limit == null
+          ? null : Math.max(0, meQuota.predicts_daily_limit - used);
+        const exhausted = !isPerLeague && !isUnlimited && left === 0;
         const nextTier = meQuota.tier === "silver" ? "gold" : meQuota.tier === "gold" ? "diamond" : meQuota.tier === "diamond" ? null : "silver";
         return (
           <div className={`mt-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-lg border text-body-sm ${
@@ -437,7 +460,11 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
             <div>
               <b className="font-semibold">{meQuota.tier_label} plan</b>
               <span className="opacity-80"> · </span>
-              {exhausted
+              {isUnlimited
+                ? <>Unlimited Match Predictor analyses.</>
+                : isPerLeague
+                  ? <><b>{meQuota.predicts_per_league_limit ?? meQuota.predicts_daily_limit}</b> unique match analyses per league, per day.</>
+                  : exhausted
                 ? <>Daily allowance reached — resets at 00:00 UTC.</>
                 : <><b>{left}</b> of {meQuota.predicts_daily_limit} unique match analys{meQuota.predicts_daily_limit === 1 ? "is" : "es"} left today.</>}
             </div>
@@ -459,11 +486,14 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           ) : quota.limit - quota.used > 0 ? (
             <>
               <b className="text-ds-fg tabular-nums">{quota.limit - quota.used}</b> of{" "}
-              {quota.limit} unique match analys{quota.limit === 1 ? "is" : "es"} left today
+              {quota.limit} unique match analys{quota.limit === 1 ? "is" : "es"} left
+              {quota.scope === "per_league" && ` in ${selectedMeta?.name || quota.league || league}`} today
               {quota.anon && " — no account needed"}
             </>
           ) : (
-            <>That was your last free prediction today</>
+            <>{quota.scope === "per_league"
+              ? `That was your last prediction in ${selectedMeta?.name || quota.league || league} today`
+              : "That was your last free prediction today"}</>
           )}
         </p>
       )}
@@ -511,7 +541,10 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
         <div className="mt-6 card p-8 border-2 border-dashed border-ng-green/40 bg-gradient-glow text-center space-y-4 animate-slide-up">
           <div className="text-5xl"><Lock size={16} strokeWidth={2} aria-hidden="true" /></div>
           <h2 className="font-display text-h1 font-bold text-ink-primary">
-            You&apos;ve used all {limitInfo.daily_limit} match analyses today
+            You&apos;ve used all {limitInfo.daily_limit} match analyses
+            {limitInfo.allowance_scope === "per_league"
+              ? ` in ${selectedMeta?.name || limitInfo.allowance_league || league} today`
+              : " today"}
           </h2>
           <p className="text-ink-secondary text-body-sm max-w-md mx-auto">
             {limitInfo.message || `Your ${limitInfo.tier} allowance resets at 00:00 UTC.`}
