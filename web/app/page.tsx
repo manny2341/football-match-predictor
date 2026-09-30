@@ -21,7 +21,5 @@ export default async function Home() {
   const env = await serverPublicPicks<PicksEnvelope | Pick[]>(5);
   const list = Array.isArray(env) ? env : env?.picks;
   const seedPick = list?.[0] ?? null;
-  // Count as well as card: the header states how many predictions exist today,
-  // and a number that appears a second late reads as a page still loading.
-  return <HomeClient seedPick={seedPick} seedCount={list?.length ?? 0} />;
+  return <HomeClient seedPick={seedPick} />;
 }

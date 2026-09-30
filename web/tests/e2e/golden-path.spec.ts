@@ -7,11 +7,13 @@ import { test, expect } from "playwright/test";
  */
 
 test.describe("Landing page", () => {
-  test("hero + accountable picks preview render", async ({ page }) => {
+  test("predictor-led hero + accountable picks preview render", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: /Smarter football predictions/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Pick any match.*See what the model sees/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Predict any fixture/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Predict a match free/i }).first()).toHaveAttribute("href", "#match-predictor-tool");
     await expect(page.getByRole("region", { name: /Today's AI picks/i })).toBeVisible();
-    await expect(page.getByRole("link", { name: /every result on the record/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /See verified results/i })).toBeVisible();
   });
 
   test("start-free CTA opens login", async ({ page }) => {
