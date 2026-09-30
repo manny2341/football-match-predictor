@@ -47,6 +47,17 @@ export default function PrivacyPage() {
           information you do not want processed for that request.
         </p>
         <p>
+          <strong>If you save Coach conversations:</strong> the messages and
+          match context you supplied are stored with your account so you can
+          continue them on another signed-in device.
+        </p>
+        <p>
+          <strong>If you use the signed-in Bet Tracker:</strong> we store the
+          selections, bookmaker prices, stakes, notes, and bankroll figure you
+          enter. This private personal record stays separate from BankerAI&apos;s
+          published prediction performance and is not sent to a bookmaker.
+        </p>
+        <p>
           <strong>Automatically:</strong> anonymous page-view and performance data
           via <strong>Vercel Web Analytics</strong> and{" "}
           <strong>Vercel Speed Insights</strong>. These record the page, referrer,
@@ -101,8 +112,11 @@ export default function PrivacyPage() {
 
       <Section id="retention" title="Retention">
         <p>
-          Account data is retained while the account is active or until you
-          request deletion. De-identified payment records and receipts follow our
+          Account data, including saved Coach conversations and Bet Tracker
+          records, is retained while the account is active or until you delete
+          individual records or request account deletion. Signed-out tracker
+          records remain in that browser until you clear or import them.
+          De-identified payment records and receipts follow our
           seven-year accounting retention schedule where needed for tax,
           accounting, audit, or dispute obligations.
         </p>

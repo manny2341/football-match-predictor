@@ -7,91 +7,116 @@ import { test, expect } from "playwright/test";
  */
 
 test.describe("Landing page", () => {
-  test("hero + counter + backtest render", async ({ page }) => {
+  test("hero + accountable picks preview render", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: /See the game.*before it plays/i })).toBeVisible();
-    await expect(page.getByText(/LAUNCHING/i)).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Real backtest/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Smarter football predictions/i })).toBeVisible();
+    await expect(page.getByRole("region", { name: /Today's AI picks/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /every result on the record/i })).toBeVisible();
   });
 
-  test("signup CTA scrolls to form", async ({ page }) => {
+  test("start-free CTA opens login", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("link", { name: /Join the waitlist/i }).first().click();
-    await expect(page.locator("#signup")).toBeInViewport({ ratio: 0.05 });
+    await page.getByRole("link", { name: "Start free", exact: true }).click();
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.getByRole("heading", { name: /Log in or sign up/i })).toBeVisible();
   });
 });
 
 test.describe("Predict", () => {
-  test("league dropdown separates real from coming-soon", async ({ page }) => {
+  test("league picker distinguishes unavailable schedules", async ({ page }) => {
     await page.goto("/predict");
-    const dropdown = page.locator("select").first();
-    await expect(dropdown).toBeVisible();
-    await expect(page.getByText(/Available now/i)).toBeVisible();
-    await expect(page.getByText(/Coming soon/i)).toBeVisible();
+    await expect(page.getByRole("radiogroup", { name: /Choose a league/i })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /no fixtures/i }).first()).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Competition" })).toBeVisible();
   });
 
   test("selecting a live league loads teams", async ({ page }) => {
     await page.goto("/predict");
-    const leagueSel = page.locator("select").first();
-    await leagueSel.selectOption("E0");
-    // The team dropdowns should populate — first one non-empty.
-    const homeSel = page.locator("select").nth(1);
-    await expect(homeSel.locator("option").first()).not.toHaveText(/coming soon/i);
+    await page.getByRole("radio", { name: "La Liga" }).click();
+    await expect(page.getByRole("radio", { name: "La Liga" })).toBeChecked();
+    await expect(page.getByRole("combobox", { name: "Team (optional)" })).toBeVisible();
   });
 });
 
 test.describe("Picks", () => {
-  test("shows filter panel + at least one pick card", async ({ page }) => {
+  test("shows current filters and honest load state", async ({ page }) => {
     await page.goto("/picks");
-    await expect(page.getByRole("heading", { name: /Your Top Picks/i })).toBeVisible();
-    await expect(page.getByText(/Advanced filters/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Today's AI Picks/i })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Minimum confidence" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Upcoming picks/i })).toBeVisible();
   });
 
-  test("expand filters + adjust min confidence", async ({ page }) => {
+  test("confidence and market filters are keyboard-operable", async ({ page }) => {
     await page.goto("/picks");
-    await page.getByRole("button", { name: /Advanced filters/i }).click();
-    await expect(page.getByText(/Minimum confidence/i)).toBeVisible();
-    await expect(page.getByText(/Market family/i)).toBeVisible();
+    const confidence = page.getByRole("button", { name: "65%+" });
+    await confidence.focus();
+    await page.keyboard.press("Enter");
+    await expect(confidence).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("group", { name: "Market" })).toBeVisible();
   });
 });
 
 test.describe("Accumulator", () => {
-  test("tabs render + tier options selectable", async ({ page }) => {
+  test("signed-out users see the paid-feature gate and risk explanation", async ({ page }) => {
     await page.goto("/accumulator");
     await expect(page.getByRole("heading", { name: /Accumulator builder/i })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Go big/i })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Balanced/i })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Safest/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Before you build one/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Sign in to build accumulators/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
   });
 });
 
 test.describe("Track Record", () => {
-  test("charts + rolling metrics + commitment hash render", async ({ page }) => {
+  test("settled-only metrics + commitment proof render", async ({ page }) => {
     await page.goto("/track-record");
     await expect(page.getByRole("heading", { name: /Track record/i })).toBeVisible();
-    await expect(page.getByText(/Cumulative P&L/i)).toBeVisible();
-    await expect(page.getByText(/Rolling hit rate/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Historical performance/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Rolling hit rate/i })).toBeVisible();
+    await expect(page.getByText(/ROI and profit are therefore not published here/i)).toBeVisible();
+    await expect(page.getByText(/SHA-256/i)).toBeVisible();
+  });
+});
+
+test.describe("Decision tools", () => {
+  test("tracker explains signed-out storage and accepts keyboard entry", async ({ page }) => {
+    await page.goto("/tracker");
+    await expect(page.getByRole("heading", { name: /Personal bet tracker/i })).toBeVisible();
+    await expect(page.getByText(/stored in this browser only/i)).toBeVisible();
+    const add = page.getByRole("button", { name: /Log a bet/i });
+    await add.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByLabel(/Selection/i)).toBeVisible();
+    await expect(page.getByLabel(/Bookmaker odds/i)).toBeVisible();
+  });
+
+  test("coach and privacy disclose saved account data", async ({ page }) => {
+    await page.goto("/coach");
+    await expect(page.getByRole("heading", { name: "Ask the Coach", exact: true })).toBeVisible();
+    await expect(page.getByText(/Chat with a football pundit that can read available form/i)).toBeVisible();
+    await page.goto("/privacy");
+    await expect(page.getByText(/If you save Coach conversations/i)).toBeVisible();
+    await expect(page.getByText(/If you use the signed-in Bet Tracker/i)).toBeVisible();
   });
 });
 
 test.describe("Theme toggle", () => {
   test("switching theme adds/removes .light on <html>", async ({ page }) => {
     await page.goto("/");
-    const beforeClass = await page.evaluate(() => document.documentElement.className);
-    await page.getByRole("button", { name: /Switch to light mode/i }).click();
-    await expect.poll(async () => await page.evaluate(() => document.documentElement.classList.contains("light")))
-      .toBe(true);
-    await page.getByRole("button", { name: /Switch to dark mode/i }).click();
-    await expect.poll(async () => await page.evaluate(() => document.documentElement.classList.contains("light")))
-      .toBe(false);
+    const before = await page.evaluate(() => document.documentElement.classList.contains("light"));
+    await page.getByRole("button", { name: /Switch to (light|dark) mode/i }).click();
+    await expect.poll(async () => page.evaluate(() => document.documentElement.classList.contains("light")))
+      .toBe(!before);
+    await page.getByRole("button", { name: /Switch to (light|dark) mode/i }).click();
+    await expect.poll(async () => page.evaluate(() => document.documentElement.classList.contains("light")))
+      .toBe(before);
   });
 });
 
 test.describe("Referral tracking", () => {
   test("ref query param persists to localStorage", async ({ page }) => {
     await page.goto("/?ref=TESTCODE123");
-    const stored = await page.evaluate(() => localStorage.getItem("bankerai_referred_by"));
-    expect(stored).toBe("TESTCODE123");
+    await expect.poll(async () => page.evaluate(() => localStorage.getItem("bankerai_referred_by")))
+      .toBe("TESTCODE123");
   });
 });
 

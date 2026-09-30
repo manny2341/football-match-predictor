@@ -10,7 +10,7 @@ import { FixtureDateFilter, useFixtureDateFilter } from "@/components/FixtureDat
 import {
   buildAccumulatorTiers, buildDreamPayoutSlips, formatSlipForShare, formatMegaSlipForShare,
   selectBankers, compareLegCounts,
-  BANKER_THRESHOLD,
+  BANKER_THRESHOLD, RISK_TIERS,
   DREAM_PAYOUT_PRESETS, DREAM_DEFAULT_PAYOUT,
   type AccumulatorSlip, type AccumulatorTiers, type MegaSlip,
 } from "@/lib/accumulator";
@@ -26,6 +26,9 @@ import { SaveSlipButton, SavedSlipsRecord } from "@/components/accumulator/SaveS
 import type { SlipsResponse } from "@/lib/api";
 import { planFrom, formatMonthly } from "@/lib/pricing";
 import { usePricing } from "@/lib/usePricing";
+import { decisionFromPick, decisionFromSearch, decisionHref, fixtureKey, type DecisionContext } from "@/lib/decision";
+import { AskCoachButton } from "@/components/AskCoachButton";
+import { Button } from "@/components/ui/Button";
 
 const LEG_OPTIONS = [2, 3, 5, 7, 10];
 
@@ -46,6 +49,10 @@ export default function AccumulatorPage() {
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabKey>("aggressive");
+  const [incomingDecision, setIncomingDecision] = useState<DecisionContext | null>(null);
+  const [lockedPicks, setLockedPicks] = useState<Pick[]>([]);
+  const [excludedPickKeys, setExcludedPickKeys] = useState<Set<string>>(new Set());
+  const [handoffMessage, setHandoffMessage] = useState<string | null>(null);
   const [dreamPayout, setDreamPayout] = useState<number>(DREAM_DEFAULT_PAYOUT);
   // null = tier fetch still in-flight for a signed-in user. Anything else
   // (including "waitlist") = we've resolved and can safely gate on it.
@@ -101,11 +108,36 @@ export default function AccumulatorPage() {
 
   const [dateFilter, setDateFilter] = useFixtureDateFilter("all");
 
+  useEffect(() => {
+    setIncomingDecision(decisionFromSearch(new URLSearchParams(window.location.search)));
+  }, []);
+
+  useEffect(() => {
+    if (!incomingDecision || pool.length === 0) return;
+    const match = pool.find((pick) =>
+      fixtureKey(pick) === fixtureKey(incomingDecision)
+      && (!incomingDecision.pickLabel || pick.pick_label === incomingDecision.pickLabel),
+    );
+    if (match) {
+      setLockedPicks([match]);
+      setDateFilter("all");
+      setHandoffMessage(null);
+    } else {
+      setLockedPicks([]);
+      setHandoffMessage(
+        "That selection is not in the current audited accumulator pool, so it was not inserted into a slip.",
+      );
+    }
+  }, [incomingDecision, pool, setDateFilter]);
+
   // Apply the user's date-window filter to the pool BEFORE slip building /
   // bankers ranking so every downstream card respects the choice.
   const filteredPool = useMemo(
-    () => pool.filter((p) => matchesFixtureDateFilter(p.date, dateFilter)),
-    [pool, dateFilter],
+    () => pool.filter((p) =>
+      matchesFixtureDateFilter(p.date, dateFilter)
+      && !excludedPickKeys.has(`${fixtureKey(p)}|${p.pick_label}`),
+    ),
+    [pool, dateFilter, excludedPickKeys],
   );
 
   // A slip needs one leg per MATCH: pickLegs refuses two legs from the same
@@ -132,11 +164,18 @@ export default function AccumulatorPage() {
       filteredPool,
       { num_legs: numLegs, target_odds: customOdds || undefined, risk: prefs.risk_tolerance },
       prefs,
+      lockedPicks,
     );
-  }, [filteredPool, numLegs, customOdds, prefs]);
+  }, [filteredPool, numLegs, customOdds, prefs, lockedPicks]);
 
   const activeSlips = activeTab === "mega" ? [] : tiers[activeTab];
   const totalSlips = tiers.aggressive.length + tiers.balanced.length + tiers.safe.length;
+
+  useEffect(() => {
+    if (lockedPicks.length === 0 || activeTab === "mega" || tiers[activeTab].length > 0) return;
+    const next = RISK_TIERS.find((row) => tiers[row.key].length > 0);
+    if (next) setActiveTab(next.key);
+  }, [activeTab, lockedPicks, tiers]);
 
   // Dream Payout Builder (Diamond only) — user picks a Naira payout target,
   // engine back-solves leg count + selections. Returns a diverse mix ranked
@@ -193,6 +232,47 @@ export default function AccumulatorPage() {
       </header>
 
       <LiveCoverageCard />
+
+      {(lockedPicks.length > 0 || handoffMessage) && (
+        <section className="card p-4" aria-live="polite">
+          {lockedPicks.length > 0 ? (
+            <div className="space-y-3">
+              <div>
+                <div className="text-caption uppercase tracking-widest text-ds-accent font-semibold">Locked selections</div>
+                <div className="text-caption text-ink-tertiary mt-1">
+                  Every available slip includes these audited pool selections and still respects its risk tier.
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {lockedPicks.map((pick) => (
+                  <button
+                    key={`${fixtureKey(pick)}|${pick.pick_label}`}
+                    type="button"
+                    onClick={() => setLockedPicks((rows) => rows.filter((row) => row !== pick))}
+                    className="min-h-11 rounded-ds-md border border-ds-border-strong px-3 text-left text-ds-sm text-ds-fg hover:border-danger"
+                    aria-label={`Unlock ${pick.selection || pick.pick_team}`}
+                  >
+                    {pick.home} v {pick.away} · {pick.selection || pick.pick_team} <span aria-hidden="true">×</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p role="alert" className="text-body-sm text-ds-warn">{handoffMessage}</p>
+          )}
+        </section>
+      )}
+
+      {excludedPickKeys.size > 0 && (
+        <section className="card p-4 flex flex-wrap items-center justify-between gap-3" aria-live="polite">
+          <p className="text-body-sm text-ink-secondary">
+            Rebuilding without {excludedPickKeys.size} replaced {excludedPickKeys.size === 1 ? "leg" : "legs"}.
+          </p>
+          <Button type="button" size="sm" variant="secondary" onClick={() => setExcludedPickKeys(new Set())}>
+            Restore replaced legs
+          </Button>
+        </section>
+      )}
 
       {pool.length > 0 && (
         <section className="card p-4">
@@ -671,6 +751,8 @@ export default function AccumulatorPage() {
             <div className="space-y-2">
               {slip.legs.map((leg, li) => {
                 const isBanker = leg.pick_prob >= BANKER_THRESHOLD;
+                const legKey = `${fixtureKey(leg)}|${leg.pick_label}`;
+                const isLockedLeg = lockedPicks.some((pick) => `${fixtureKey(pick)}|${pick.pick_label}` === legKey);
                 const riskColor = isBanker
                   ? "border-l-ng-green-light"
                   : leg.pick_prob >= 0.55
@@ -721,6 +803,51 @@ export default function AccumulatorPage() {
                         ))}
                       </ul>
                     )}
+                    <div className="flex flex-wrap items-center gap-2 pl-9">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={isLockedLeg ? "primary" : "secondary"}
+                        disabled={!isLockedLeg && lockedPicks.length >= numLegs}
+                        aria-pressed={isLockedLeg}
+                        onClick={() => setLockedPicks((rows) =>
+                          isLockedLeg
+                            ? rows.filter((pick) => `${fixtureKey(pick)}|${pick.pick_label}` !== legKey)
+                            : [...rows, leg],
+                        )}
+                      >
+                        {isLockedLeg ? "Locked" : "Lock leg"}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          setLockedPicks((rows) => rows.filter((pick) => `${fixtureKey(pick)}|${pick.pick_label}` !== legKey));
+                          setExcludedPickKeys((keys) => new Set([...keys, legKey]));
+                        }}
+                      >
+                        Replace leg
+                      </Button>
+                      <AskCoachButton
+                        variant="compact"
+                        matchContext={{
+                          league: leg.league,
+                          home: leg.home,
+                          away: leg.away,
+                          kickoff: leg.date || undefined,
+                          market: leg.market,
+                          pickLabel: leg.selection,
+                          pickProb: leg.pick_prob,
+                        }}
+                      />
+                      <Link
+                        href={decisionHref("/tracker", decisionFromPick(leg, "accumulator"))}
+                        className="inline-flex min-h-11 items-center rounded-ds-md border border-ds-border-strong px-3 text-caption font-semibold text-ink-secondary hover:border-ds-accent hover:text-ink-primary"
+                      >
+                        Track this leg
+                      </Link>
+                    </div>
                   </div>
                 );
               })}

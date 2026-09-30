@@ -228,6 +228,10 @@ picks_history      match_date, league, home, away, pick_label, pick_team, pick_p
                    UNIQUE(match_date, league, home, away, pick_label)
 served_pool_picks  what /picks/pool served — audit only, never a hit-rate denominator
 accumulator_slips  legs JSON, combined odds, won  — a slip is ONE bet, not N picks
+tracked_bets       private account-owned prices, stakes and outcomes — never model performance
+tracked_bet_events audit trail for tracker settlement changes
+tracker_profiles   private account-owned bankroll setting
+coach_conversations private account-owned saved Coach messages and match context
 sport_events       provider-neutral basketball and tennis event identities + final results
 sport_predictions  immutable pre-event shadow predictions for sports under validation
 crypto_payments    id, email, tier, coin, deposit_address, expected_amount, nonce, status

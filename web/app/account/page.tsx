@@ -586,7 +586,7 @@ function buildToolkit(tier: DashboardTier): ToolkitItem[] {
       { icon: Brain, title: "AI Coach", desc: "Ask up to 110 football-analysis questions per day.", status: "available", action: "Open", href: "/coach", premium: true },
       { icon: Target, title: "40 daily picks", desc: "Open the full Diamond pick allowance and supported markets.", status: "available", action: "Launch", href: "/picks" },
       { icon: Ticket, title: "Accumulator Builder", desc: "Build correlation-aware slips with up to 10 legs.", status: "available", action: "Launch", href: "/accumulator" },
-      { icon: ClipboardList, title: "Bet Tracker", desc: "Record your own bookmaker price, stake and result locally.", status: "available", action: "Open", href: "/tracker" },
+      { icon: ClipboardList, title: "Bet Tracker", desc: "Sync your private prices, stakes and results across signed-in devices.", status: "available", action: "Open", href: "/tracker" },
     ];
   }
   if (tier === "gold") {
@@ -597,6 +597,7 @@ function buildToolkit(tier: DashboardTier): ToolkitItem[] {
       { icon: Brain, title: "AI Coach", desc: "Ask up to 30 football-analysis questions per day.", status: "available", action: "Open", href: "/coach" },
       { icon: ClipboardList, title: "Match audit", desc: "Audit up to 20 bet-slip images per day from the picks page.", status: "available", action: "Open", href: "/picks" },
       { icon: TrendingUp, title: "Prediction history", desc: "Review settled predictions in the public track record.", status: "available", action: "Review", href: "/track-record" },
+      { icon: ClipboardList, title: "Bet Tracker", desc: "Sync your private prices, stakes and results across signed-in devices.", status: "available", action: "Open", href: "/tracker" },
     ];
   }
   if (tier === "silver") {
@@ -605,13 +606,14 @@ function buildToolkit(tier: DashboardTier): ToolkitItem[] {
       { icon: Goal, title: "Match Predictor", desc: "Analyse up to 10 unique fixtures per day.", status: "available", action: "Open", href: "/predict" },
       { icon: Ticket, title: "Accumulator Builder", desc: "Build an accumulator with up to 10 legs.", status: "available", action: "Launch", href: "/accumulator" },
       { icon: Brain, title: "AI Coach", desc: "Ask up to 10 football-analysis questions per day.", status: "available", action: "Open", href: "/coach" },
-      { icon: ClipboardList, title: "Bet Tracker", desc: "Record your own bookmaker price, stake and result locally.", status: "available", action: "Open", href: "/tracker" },
+      { icon: ClipboardList, title: "Bet Tracker", desc: "Sync your private prices, stakes and results across signed-in devices.", status: "available", action: "Open", href: "/tracker" },
     ];
   }
   return [
     { icon: Target, title: "3 daily picks", desc: "Review the current Free pick allowance.", status: "available", action: "Launch", href: "/picks" },
     { icon: Goal, title: "Match Predictor", desc: "Use up to 5 interactive predictor requests per day.", status: "available", action: "Open", href: "/predict" },
     { icon: Settings, title: "Preferences", desc: "Set your favourite leagues and risk profile.", status: "available", action: "Open", href: "/settings" },
+    { icon: ClipboardList, title: "Bet Tracker", desc: "Track locally while signed out or sync after signing in.", status: "available", action: "Open", href: "/tracker" },
     { icon: TrendingUp, title: "See paid tiers", desc: "Compare current allowances, features and live prices.", status: "available", action: "Compare", href: "/pricing" },
   ];
 }

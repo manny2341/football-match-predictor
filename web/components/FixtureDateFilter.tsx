@@ -8,7 +8,7 @@
  * User's choice persists to localStorage so it survives navigation and
  * reloads without carrying between different browsers.
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { FixtureDateFilter as FilterKey } from "@/lib/format";
 
 const OPTIONS: { key: FilterKey; label: string }[] = [
@@ -28,10 +28,10 @@ export function useFixtureDateFilter(defaultKey: FilterKey = "all"): [FilterKey,
       if (stored && OPTIONS.some((o) => o.key === stored)) setKeyState(stored);
     } catch { /* ignore */ }
   }, []);
-  const setKey = (k: FilterKey) => {
+  const setKey = useCallback((k: FilterKey) => {
     setKeyState(k);
     try { localStorage.setItem(STORAGE_KEY, k); } catch { /* ignore */ }
-  };
+  }, []);
   return [key, setKey];
 }
 

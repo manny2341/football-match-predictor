@@ -112,6 +112,7 @@ export function ActionRow({ pick }: Props) {
           league: pick.league,
           home: pick.home,
           away: pick.away,
+          kickoff: pick.date || undefined,
           market: pick.market,
           pickLabel: pick.selection || (pick.pick_team ? `${pick.pick_team} to win` : undefined),
           pickProb: pick.pick_prob,

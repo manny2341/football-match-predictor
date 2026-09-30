@@ -17,6 +17,8 @@ import { useSession } from "@/lib/useSession";
 import { authHeader } from "@/lib/supabase";
 import { planFrom, formatMonthly } from "@/lib/pricing";
 import { usePricing } from "@/lib/usePricing";
+import { DecisionPanel } from "@/components/DecisionPanel";
+import { decisionFromPrediction, decisionFromSearch, type DecisionContext } from "@/lib/decision";
 
 interface LimitInfo {
   tier: string;
@@ -92,6 +94,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
   const [h2h, setH2h] = useState<H2H | null>(null);
   const [elo, setElo] = useState<EloPair | null>(null);
   const [reasonLoading, setReasonLoading] = useState(false);
+  const [handoff, setHandoff] = useState<DecisionContext | null>(null);
 
   useEffect(() => { api.leagues().then(setLeagues).catch(() => {}); }, []);
 
@@ -106,11 +109,15 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const incoming = decisionFromSearch(params);
+    if (incoming) {
+      setHandoff(incoming);
+      setLeague(incoming.league);
+    }
     const invited = Boolean(params.get("ref")) || params.get("welcome") === "match-predictor";
     setInvitedWelcome(invited);
     if (invited) track("invited_match_predictor_view", {});
   }, []);
-
 
   // Pre-submit quota check — fetch once when the user is known, and re-fetch
   // after each successful predict so the counter stays accurate.
@@ -179,6 +186,32 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
   // matchups across the whole product.
   const isScheduleless = selectedMeta?.has_fixtures === false;
   const pairReady = !!home && !!away && home !== away;
+
+  // Select the exact fixture carried from AI Picks once its league schedule
+  // arrives. This does not auto-run the model or consume an allowance.
+  useEffect(() => {
+    if (!handoff || handoff.league !== league) return;
+    if (fixtureList?.fixtures?.length) {
+      const wantedDate = handoff.date?.slice(0, 10);
+      const match = fixtureList.fixtures.find((row) =>
+        row.home === handoff.home
+        && row.away === handoff.away
+        && (!wantedDate || row.date.slice(0, 10) === wantedDate),
+      );
+      if (match) {
+        setFixture(match);
+        setHome(match.home);
+        setAway(match.away);
+        setHandoff(null);
+      }
+      return;
+    }
+    if (isScheduleless && teams.includes(handoff.home) && teams.includes(handoff.away)) {
+      setHome(handoff.home);
+      setAway(handoff.away);
+      setHandoff(null);
+    }
+  }, [fixtureList, handoff, isScheduleless, league, teams]);
 
   // Reasoning inputs for whichever pairing is on screen — a chosen fixture, or
   // a hand-picked pair in a league with no schedule. Each settles independently
@@ -629,6 +662,24 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
             fixture={fixture}
             leagueName={selectedMeta?.name || league}
             pred={pred}
+          />
+
+          <DecisionPanel
+            context={(() => {
+              const context = decisionFromPrediction(
+                pred,
+                fixture?.date,
+                selectedMeta?.name || league,
+              );
+              if (fixture) {
+                context.bookmakerOdds = context.pickLabel === "H"
+                  ? fixture.book_home || undefined
+                  : context.pickLabel === "D"
+                    ? fixture.book_draw || undefined
+                    : fixture.book_away || undefined;
+              }
+              return context;
+            })()}
           />
 
           <ReasoningPanel

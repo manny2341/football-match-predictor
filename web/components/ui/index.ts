@@ -10,6 +10,7 @@ export { ScrollChips, type ScrollChipOption } from "./ScrollChips";
 export { Calendar, toISODate, type ISODate } from "./Calendar";
 export { DatePicker, TimePicker } from "./DatePicker";
 export { Pagination, pageWindow } from "./Pagination";
+export { Input, type InputProps } from "./Input";
 export {
   controlClass, CONTROL_LABEL, CONTROL_SELECTED, POPOVER_SURFACE,
   CONTROL_SIZE, type ControlSize,

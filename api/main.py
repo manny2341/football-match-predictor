@@ -4342,3 +4342,250 @@ def list_slips(request: Request, email: str, limit: int = 50,
             "open": len(slips) - len(settled),
         },
     }
+
+
+# ---------------------------------------------------------------------------
+# Personal tracker — user-owned prices and stakes, never model performance
+# ---------------------------------------------------------------------------
+TrackerStatus = Literal["pending", "win", "loss", "push"]
+TrackerSource = Literal["bankerai", "custom"]
+
+
+class TrackedBetIn(BaseModel):
+    id: str = Field(min_length=1, max_length=64)
+    date_placed: str = Field(min_length=10, max_length=40)
+    match_date: str | None = Field(default=None, max_length=40)
+    league: str | None = Field(default=None, max_length=32)
+    home: str | None = Field(default=None, max_length=120)
+    away: str | None = Field(default=None, max_length=120)
+    pick_label: str | None = Field(default=None, max_length=80)
+    market: str | None = Field(default=None, max_length=100)
+    selection: str = Field(min_length=1, max_length=160)
+    odds: float = Field(gt=1, le=10_000)
+    stake: float = Field(gt=0, le=1_000_000_000_000)
+    pick_prob: float | None = Field(default=None, ge=0, le=1)
+    fair_odds: float | None = Field(default=None, ge=1, le=10_000)
+    source: TrackerSource
+    status: TrackerStatus = "pending"
+    date_settled: str | None = Field(default=None, max_length=40)
+    bookmaker: str | None = Field(default=None, max_length=80)
+    notes: str | None = Field(default=None, max_length=500)
+
+
+class TrackerImportIn(BaseModel):
+    bets: list[TrackedBetIn] = Field(max_length=500)
+
+
+class TrackerStatusIn(BaseModel):
+    status: TrackerStatus
+
+
+class TrackerBankrollIn(BaseModel):
+    bankroll: float = Field(ge=0, le=1_000_000_000_000)
+
+
+def _tracker_owner(authorization: str | None) -> str:
+    """Tracker identity comes only from the verified Supabase bearer token."""
+    owner = verified_email(authorization)
+    if not owner:
+        raise HTTPException(
+            status_code=401,
+            detail={"error": "login_required", "message": "Sign in to sync your tracker."},
+        )
+    return owner
+
+
+def _public_tracked_bet(row: dict) -> dict:
+    # The owner already knows their email. Excluding it keeps exported client
+    # state free of a redundant personal identifier.
+    return {key: value for key, value in row.items() if key != "email"}
+
+
+@app.get("/tracker")
+@limiter.limit("60/minute")
+def tracker_snapshot(request: Request, limit: int = 500,
+                     authorization: str | None = Header(default=None)) -> dict:
+    from nigeria.db import tracked_bets_for, tracker_bankroll
+    from nigeria.tracker import settle_tracked_bets
+    owner = _tracker_owner(authorization)
+    auto_settled = settle_tracked_bets(owner)
+    rows = tracked_bets_for(owner, max(1, min(limit, 1000)))
+    return {
+        "bets": [_public_tracked_bet(row) for row in rows],
+        "bankroll": tracker_bankroll(owner),
+        "auto_settled": auto_settled,
+        "storage": "account",
+    }
+
+
+@app.post("/tracker/bets")
+@limiter.limit("60/minute")
+def create_tracker_bet(request: Request, body: TrackedBetIn,
+                       authorization: str | None = Header(default=None)) -> dict:
+    from nigeria.db import InvalidPick
+    from nigeria.tracker import save_tracked_bet
+    owner = _tracker_owner(authorization)
+    if body.status != "pending" or body.date_settled is not None:
+        raise HTTPException(
+            400,
+            detail="New tracker records must start pending. Settle custom records through the update endpoint.",
+        )
+    try:
+        row = save_tracked_bet(email=owner, raw=body.model_dump())
+    except InvalidPick as exc:
+        raise HTTPException(400, detail=str(exc)) from exc
+    return {"bet": _public_tracked_bet(row)}
+
+
+@app.post("/tracker/import")
+@limiter.limit("10/minute")
+def import_tracker_bets(request: Request, body: TrackerImportIn,
+                        authorization: str | None = Header(default=None)) -> dict:
+    from nigeria.tracker import import_tracked_bets
+    owner = _tracker_owner(authorization)
+    result = import_tracked_bets(
+        email=owner,
+        rows=[bet.model_dump() for bet in body.bets],
+    )
+    return result
+
+
+@app.patch("/tracker/bets/{bet_id}")
+@limiter.limit("60/minute")
+def update_tracker_bet(request: Request, bet_id: str, body: TrackerStatusIn,
+                       authorization: str | None = Header(default=None)) -> dict:
+    from nigeria.db import tracked_bet_for, set_tracked_bet_status
+    owner = _tracker_owner(authorization)
+    current = tracked_bet_for(owner, bet_id)
+    if current is None:
+        raise HTTPException(404, detail="tracker bet not found")
+    if current["source"] == "bankerai":
+        raise HTTPException(
+            409,
+            detail="BankerAI-linked bets settle from the official result and cannot be manually changed.",
+        )
+    updated = set_tracked_bet_status(
+        email=owner,
+        bet_id=bet_id,
+        status=body.status,
+        source="manual",
+    )
+    return {"bet": _public_tracked_bet(updated or current)}
+
+
+@app.delete("/tracker/bets/{bet_id}")
+@limiter.limit("60/minute")
+def remove_tracker_bet(request: Request, bet_id: str,
+                       authorization: str | None = Header(default=None)) -> dict:
+    from nigeria.db import delete_tracked_bet
+    owner = _tracker_owner(authorization)
+    if not delete_tracked_bet(email=owner, bet_id=bet_id):
+        raise HTTPException(404, detail="tracker bet not found")
+    return {"deleted": True, "id": bet_id}
+
+
+@app.put("/tracker/bankroll")
+@limiter.limit("60/minute")
+def update_tracker_bankroll(request: Request, body: TrackerBankrollIn,
+                            authorization: str | None = Header(default=None)) -> dict:
+    from nigeria.db import set_tracker_bankroll
+    owner = _tracker_owner(authorization)
+    return {"bankroll": set_tracker_bankroll(owner, body.bankroll)}
+
+
+class CoachConversationIn(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    context: dict = Field(default_factory=dict)
+    messages: list[dict] = Field(min_length=1, max_length=60)
+
+
+def _conversation_payload(row: dict, *, include_messages: bool) -> dict:
+    try:
+        context = json.loads(row.get("context_json") or "{}")
+    except (TypeError, json.JSONDecodeError):
+        context = {}
+    payload = {
+        "id": row["id"],
+        "title": row["title"],
+        "context": context if isinstance(context, dict) else {},
+        "created_at": row["created_at"],
+        "updated_at": row["updated_at"],
+    }
+    if include_messages:
+        try:
+            messages = json.loads(row.get("messages_json") or "[]")
+        except (TypeError, json.JSONDecodeError):
+            messages = []
+        payload["messages"] = messages if isinstance(messages, list) else []
+    return payload
+
+
+@app.get("/coach/conversations")
+@limiter.limit("60/minute")
+def list_coach_conversations(request: Request, limit: int = 30,
+                             authorization: str | None = Header(default=None)) -> dict:
+    from nigeria.db import coach_conversations_for
+    owner = _tracker_owner(authorization)
+    rows = coach_conversations_for(owner, max(1, min(limit, 100)))
+    return {"conversations": [_conversation_payload(row, include_messages=False) for row in rows]}
+
+
+@app.get("/coach/conversations/{conversation_id}")
+@limiter.limit("60/minute")
+def get_coach_conversation(request: Request, conversation_id: str,
+                           authorization: str | None = Header(default=None)) -> dict:
+    from nigeria.db import coach_conversation_for
+    owner = _tracker_owner(authorization)
+    row = coach_conversation_for(owner, conversation_id)
+    if row is None:
+        raise HTTPException(404, detail="conversation not found")
+    return {"conversation": _conversation_payload(row, include_messages=True)}
+
+
+@app.put("/coach/conversations/{conversation_id}")
+@limiter.limit("60/minute")
+def put_coach_conversation(request: Request, conversation_id: str,
+                           body: CoachConversationIn,
+                           authorization: str | None = Header(default=None)) -> dict:
+    from nigeria.db import InvalidPick, save_coach_conversation
+    owner = _tracker_owner(authorization)
+    if not conversation_id or len(conversation_id) > 64 or not all(
+        ch.isalnum() or ch in "_.:-" for ch in conversation_id
+    ):
+        raise HTTPException(400, detail="invalid conversation id")
+    for message in body.messages:
+        message_id = message.get("id")
+        parts = message.get("parts")
+        if message.get("role") not in {"user", "assistant"}:
+            raise HTTPException(400, detail="invalid conversation role")
+        if not isinstance(message_id, str) or not message_id or len(message_id) > 128:
+            raise HTTPException(400, detail="invalid conversation message id")
+        if (not isinstance(parts, list) or len(parts) > 100
+                or any(not isinstance(part, dict) for part in parts)):
+            raise HTTPException(400, detail="invalid conversation message parts")
+    context_json = json.dumps(body.context, separators=(",", ":"))
+    messages_json = json.dumps(body.messages, separators=(",", ":"))
+    if len(context_json) > 8_000 or len(messages_json) > 200_000:
+        raise HTTPException(413, detail="conversation is too large")
+    try:
+        row = save_coach_conversation(
+            email=owner,
+            conversation_id=conversation_id,
+            title=body.title.strip(),
+            context_json=context_json,
+            messages_json=messages_json,
+        )
+    except InvalidPick as exc:
+        raise HTTPException(409, detail=str(exc)) from exc
+    return {"conversation": _conversation_payload(row, include_messages=True)}
+
+
+@app.delete("/coach/conversations/{conversation_id}")
+@limiter.limit("60/minute")
+def remove_coach_conversation(request: Request, conversation_id: str,
+                              authorization: str | None = Header(default=None)) -> dict:
+    from nigeria.db import delete_coach_conversation
+    owner = _tracker_owner(authorization)
+    if not delete_coach_conversation(email=owner, conversation_id=conversation_id):
+        raise HTTPException(404, detail="conversation not found")
+    return {"deleted": True, "id": conversation_id}

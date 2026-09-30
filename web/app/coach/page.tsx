@@ -1,11 +1,16 @@
 "use client";
 
 import { Bot } from "lucide-react";
-import { Suspense } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CoachChat } from "@/components/CoachChat";
 import Link from "next/link";
 import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
+import { decisionFromSearch } from "@/lib/decision";
+import { api, type CoachConversation, type CoachConversationSummary } from "@/lib/api";
+import { useSession } from "@/lib/useSession";
+import { safeValidateUIMessages, type UIMessage } from "ai";
+import { Button } from "@/components/ui/Button";
 
 export default function CoachPage() {
   return (
@@ -23,13 +28,83 @@ export default function CoachPage() {
 }
 
 function CoachInner() {
+  const { user } = useSession();
   const search = useSearchParams();
   const league = search.get("league") || undefined;
   const home = search.get("home") || undefined;
   const away = search.get("away") || undefined;
   const q = search.get("q") || undefined;
+  const decision = decisionFromSearch(new URLSearchParams(search.toString()));
+  const [history, setHistory] = useState<CoachConversationSummary[]>([]);
+  const [activeConversation, setActiveConversation] = useState<CoachConversation | null>(null);
+  const [activeMessages, setActiveMessages] = useState<UIMessage[] | undefined>();
+  const [newConversationKey, setNewConversationKey] = useState(0);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
 
-  const matchContext = league || home || away ? { league, home, away } : undefined;
+  const refreshHistory = useCallback(() => {
+    if (!user?.email) { setHistory([]); return; }
+    api.coachConversations()
+      .then((rows) => { setHistory(rows); setHistoryError(null); })
+      .catch(() => setHistoryError("Saved conversations could not be loaded."));
+  }, [user?.email]);
+
+  useEffect(() => { refreshHistory(); }, [refreshHistory]);
+
+  async function openConversation(id: string) {
+    try {
+      const conversation = await api.coachConversation(id);
+      const checked = await safeValidateUIMessages<UIMessage>({ messages: conversation.messages });
+      if (!checked.success) throw new Error("Invalid saved conversation");
+      setActiveMessages(checked.data);
+      setActiveConversation(conversation);
+      setHistoryError(null);
+    } catch {
+      setHistoryError("That conversation could not be loaded.");
+    }
+  }
+
+  async function deleteConversation(id: string) {
+    if (pendingDelete !== id) {
+      setPendingDelete(id);
+      window.setTimeout(() => setPendingDelete((current) => current === id ? null : current), 4000);
+      return;
+    }
+    try {
+      await api.deleteCoachConversation(id);
+      if (activeConversation?.id === id) {
+        setActiveConversation(null);
+        setActiveMessages(undefined);
+      }
+      setPendingDelete(null);
+      refreshHistory();
+    } catch {
+      setHistoryError("That conversation could not be deleted.");
+    }
+  }
+
+  const routeMatchContext = decision
+    ? {
+        league: decision.league,
+        home: decision.home,
+        away: decision.away,
+        kickoff: decision.date,
+        market: decision.market,
+        pickLabel: decision.selection,
+        pickProb: decision.probability,
+      }
+    : league || home || away ? { league, home, away } : undefined;
+  const saved = activeConversation?.context || {};
+  const savedMatchContext = activeConversation ? {
+    league: typeof saved.league === "string" ? saved.league : undefined,
+    home: typeof saved.home === "string" ? saved.home : undefined,
+    away: typeof saved.away === "string" ? saved.away : undefined,
+    kickoff: typeof saved.kickoff === "string" ? saved.kickoff : undefined,
+    market: typeof saved.market === "string" ? saved.market : undefined,
+    pickLabel: typeof saved.pickLabel === "string" ? saved.pickLabel : undefined,
+    pickProb: typeof saved.pickProb === "number" ? saved.pickProb : undefined,
+  } : undefined;
+  const matchContext = savedMatchContext || routeMatchContext;
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 sm:py-10 space-y-6">
@@ -60,8 +135,63 @@ function CoachInner() {
         </div>
       </header>
 
+      {user?.email && (
+        <section className="card p-4" aria-labelledby="coach-history-title">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="coach-history-title" className="font-semibold text-ink-primary">Saved conversations</h2>
+              <p className="text-caption text-ink-tertiary mt-1">Continue on any signed-in device.</p>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => { setActiveConversation(null); setActiveMessages(undefined); setNewConversationKey((value) => value + 1); }}
+            >
+              New conversation
+            </Button>
+          </div>
+          {historyError && <p role="alert" className="mt-3 text-body-sm text-danger">{historyError}</p>}
+          {history.length > 0 ? (
+            <ul className="mt-3 divide-y divide-outline-subtle">
+              {history.map((row) => (
+                <li key={row.id} className="flex items-center gap-2 py-2">
+                  <button
+                    type="button"
+                    onClick={() => { void openConversation(row.id); }}
+                    className="min-h-11 flex-1 min-w-0 text-left rounded-ds-sm px-2 hover:bg-ds-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent"
+                  >
+                    <span className="block truncate text-body-sm font-semibold text-ink-primary">{row.title}</span>
+                    <span className="block text-caption text-ink-tertiary">Updated {new Date(row.updated_at).toLocaleDateString("en-NG")}</span>
+                  </button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={pendingDelete === row.id ? "danger" : "ghost"}
+                    onClick={() => { void deleteConversation(row.id); }}
+                    aria-label={pendingDelete === row.id ? `Confirm delete ${row.title}` : `Delete ${row.title}`}
+                  >
+                    {pendingDelete === row.id ? "Confirm" : "Delete"}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-body-sm text-ink-tertiary">Your first completed Coach exchange will appear here.</p>
+          )}
+        </section>
+      )}
+
       {/* Chat */}
-      <CoachChat matchContext={matchContext} initialMessage={q} heightClass="h-[60vh]" />
+      <CoachChat
+        key={activeConversation?.id || `new-${newConversationKey}`}
+        conversationId={activeConversation?.id}
+        initialMessages={activeMessages}
+        matchContext={matchContext}
+        initialMessage={activeConversation ? undefined : q}
+        heightClass="h-[60vh]"
+        onConversationSaved={refreshHistory}
+      />
 
       {/* Meta / disclaimer */}
       <div className="rounded-2xl border border-outline-subtle bg-surface-raised/60 backdrop-blur-sm p-4 space-y-2">

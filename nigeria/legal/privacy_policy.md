@@ -2,7 +2,7 @@
 
 **Effective date:** 15 August 2026
 
-**Last updated:** 26 September 2026
+**Last updated:** 30 September 2026
 
 BankerAI is operated by **999 E.EMPIRE LIMITED (RC 7102897)**, the data
 controller for this policy ("we", "our", "us"). We comply with the Nigeria
@@ -24,6 +24,13 @@ protect your personal information.
   is sent to the relevant AI processor to produce the requested answer,
   transcription, or audit. Do not include information you do not want
   processed for that request.
+- **If you save Coach conversations:** your conversation messages and the
+  match context you supplied are stored with your account so you can continue
+  them on another signed-in device.
+- **If you use the signed-in Bet Tracker:** we store the selections, bookmaker
+  prices, stakes, notes, and bankroll figure you enter. This is your private
+  personal record; it is kept separate from BankerAI's published prediction
+  performance and is not sent to a bookmaker.
 - **Automatically:** anonymous page-view and performance data through Vercel
   Web Analytics and Vercel Speed Insights. For the free-text Guide limit, we
   store a one-way hash of the IP address, not the raw address.
@@ -61,8 +68,10 @@ subject **"Data protection request"**.
 
 ## 5. Retention
 
-Account data is retained while the account is active or until you request
-deletion. De-identified payment records and receipts follow our seven-year
+Account data, including saved Coach conversations and Bet Tracker records, is
+retained while the account is active or until you delete individual records or
+request account deletion. Signed-out tracker records remain in that browser
+until you clear or import them. De-identified payment records and receipts follow our seven-year
 accounting retention schedule where needed for tax, accounting, audit, or
 dispute obligations.
 

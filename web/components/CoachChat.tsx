@@ -20,11 +20,13 @@ import { useSession } from "@/lib/useSession";
 import Link from "next/link";
 import { whatsappLink } from "@/lib/whatsapp";
 import { authHeader } from "@/lib/supabase";
+import { api } from "@/lib/api";
 
 export interface MatchContext {
   league?: string;
   home?: string;
   away?: string;
+  kickoff?: string;
   market?: string;
   pickLabel?: string;
   pickProb?: number;
@@ -40,6 +42,10 @@ interface CoachChatProps {
   /** If provided, auto-sends this text as the first user message on mount.
    *  Used for deep-links from the Slip Audit modal. */
   initialMessage?: string;
+  /** Account-history identity. Changing it should remount this component. */
+  conversationId?: string;
+  initialMessages?: UIMessage[];
+  onConversationSaved?: () => void;
 }
 
 /** Categorized prompt suggestions — surfaces variety without overwhelming.
@@ -81,10 +87,18 @@ const QUICK_FOLLOWUPS = [
   "Explain more",
   "Show me the H2H",
   "Is there a safer option?",
-  "What's the risk here?",
+  "Challenge this prediction",
 ];
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
+
+function newConversationId(): string {
+  try {
+    return crypto.randomUUID();
+  } catch {
+    return `coach-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
+}
 
 interface CoachQuota {
   tier_label: string;
@@ -97,6 +111,9 @@ export function CoachChat({
   starterPrompts,
   heightClass = "h-[500px]",
   initialMessage,
+  conversationId,
+  initialMessages,
+  onConversationSaved,
 }: CoachChatProps) {
   const { user, loading: sessionLoading } = useSession();
   const [input, setInput] = useState("");
@@ -104,6 +121,9 @@ export function CoachChat({
   const scrollRef = useRef<HTMLDivElement>(null);
   const autoSentRef = useRef(false);
   const [quota, setQuota] = useState<CoachQuota | null>(null);
+  const [generatedConversationId] = useState(newConversationId);
+  const [historyState, setHistoryState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const chatId = conversationId || generatedConversationId;
 
   // Voice input state — recording, transcribing, error surfacing.
   const [recording, setRecording] = useState(false);
@@ -124,8 +144,32 @@ export function CoachChat({
   }), [matchContext, user?.email]);
 
   const { messages, sendMessage, status, error } = useChat({
+    id: chatId,
+    messages: initialMessages,
     transport,
   });
+
+  useEffect(() => {
+    if (!user?.email || status !== "ready" || messages.length < 2) return;
+    const timer = window.setTimeout(() => {
+      const firstUser = messages.find((message) => message.role === "user");
+      const text = firstUser?.parts
+        .filter((part) => part.type === "text")
+        .map((part) => part.text)
+        .join(" ")
+        .trim() || `${matchContext?.home || "Coach"} conversation`;
+      setHistoryState("saving");
+      api.saveCoachConversation(chatId, {
+        title: text.slice(0, 120),
+        context: matchContext ? { ...matchContext } : {},
+        messages,
+      }).then(() => {
+        setHistoryState("saved");
+        onConversationSaved?.();
+      }).catch(() => setHistoryState("error"));
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [chatId, matchContext, messages, onConversationSaved, status, user?.email]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
@@ -336,6 +380,16 @@ export function CoachChat({
                 </span>
               );
             })()}
+            {historyState !== "idle" && (
+              <span
+                role={historyState === "error" ? "alert" : "status"}
+                className={`text-caption ${historyState === "error" ? "text-danger" : "text-ink-tertiary"}`}
+              >
+                {historyState === "saving" ? "Saving conversation…"
+                  : historyState === "saved" ? "Saved to your account"
+                    : "Conversation could not be saved"}
+              </span>
+            )}
           </div>
         </div>
       ) : null}
@@ -790,6 +844,9 @@ function FormSummary({ d }: { d: FormPayload }) {
           ))}
         </ul>
       ) : null}
+      <p className="text-[10px] uppercase tracking-widest text-ink-tertiary">
+        Source: BankerAI team-form record{d.matches?.[0]?.date ? ` · newest listed match ${d.matches[0].date}` : ""}
+      </p>
     </div>
   );
 }
@@ -819,6 +876,9 @@ function H2HSummary({ d }: { d: H2HPayload }) {
           ))}
         </ul>
       ) : null}
+      <p className="text-[10px] uppercase tracking-widest text-ink-tertiary">
+        Source: BankerAI H2H record{d.meetings?.[0]?.date ? ` · newest listed meeting ${d.meetings[0].date}` : ""}
+      </p>
     </div>
   );
 }

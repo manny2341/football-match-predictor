@@ -9,6 +9,7 @@
  * This means the site works standalone on Vercel with zero backend.
  */
 import { authHeader } from "@/lib/supabase";
+import type { Bet } from "@/lib/tracker";
 
 // .trim() is not defensive padding — NEXT_PUBLIC_API_URL currently carries a
 // trailing newline in production, so every request URL was built as
@@ -224,6 +225,25 @@ export interface SlipsResponse {
   /** null rather than 0 when nothing has settled. */
   hit_rate: number | null;
   totals: { total: number; settled: number; won: number; open: number };
+}
+
+export interface TrackerSnapshot {
+  bets: Bet[];
+  bankroll: number;
+  auto_settled: number;
+  storage: "account";
+}
+
+export interface CoachConversationSummary {
+  id: string;
+  title: string;
+  context: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CoachConversation extends CoachConversationSummary {
+  messages: unknown[];
 }
 
 export interface PicksHistoryResponse {
@@ -875,7 +895,7 @@ export const api = {
                }) => {
                  const r = await fetch(`${API_BASE}/accumulator/slips`, {
                    method: "POST",
-                   headers: { "Content-Type": "application/json" },
+                   headers: { "Content-Type": "application/json", ...(await authHeader()) },
                    body: JSON.stringify(body),
                    signal: AbortSignal.timeout(15_000),
                  });
@@ -892,11 +912,125 @@ export const api = {
                  try {
                    const r = await fetch(
                      `${API_BASE}/accumulator/slips?email=${encodeURIComponent(email)}`,
-                     { cache: "no-store", signal: AbortSignal.timeout(15_000) },
+                     {
+                       cache: "no-store",
+                       headers: { ...(await authHeader()) },
+                       signal: AbortSignal.timeout(15_000),
+                     },
                    );
                    if (!r.ok) return null;
                    return await r.json() as SlipsResponse;
-                 } catch { return null; }
+               } catch { return null; }
+               },
+
+  tracker:     async (): Promise<TrackerSnapshot> => {
+                 const r = await fetch(`${API_BASE}/tracker`, {
+                   cache: "no-store",
+                   headers: { ...(await authHeader()) },
+                   signal: AbortSignal.timeout(15_000),
+                 });
+                 if (!r.ok) throw new Error(`Could not load tracker (${r.status}).`);
+                 return await r.json() as TrackerSnapshot;
+               },
+
+  saveTrackedBet: async (bet: Bet): Promise<Bet> => {
+                 const r = await fetch(`${API_BASE}/tracker/bets`, {
+                   method: "POST",
+                   headers: { "Content-Type": "application/json", ...(await authHeader()) },
+                   body: JSON.stringify(bet),
+                   signal: AbortSignal.timeout(15_000),
+                 });
+                 const body = await r.json().catch(() => ({}));
+                 if (!r.ok) throw new Error(String(body.detail?.message || body.detail || `Could not save bet (${r.status}).`));
+                 return (body as { bet: Bet }).bet;
+               },
+
+  importTrackedBets: async (bets: Bet[]) => {
+                 const r = await fetch(`${API_BASE}/tracker/import`, {
+                   method: "POST",
+                   headers: { "Content-Type": "application/json", ...(await authHeader()) },
+                   body: JSON.stringify({ bets }),
+                   signal: AbortSignal.timeout(30_000),
+                 });
+                 if (!r.ok) throw new Error(`Could not import tracker (${r.status}).`);
+                 return await r.json() as {
+                   imported: number; existing: number; rejected: number;
+                   errors: { index: number; error: string }[];
+                 };
+               },
+
+  updateTrackedBet: async (id: string, status: Bet["status"]): Promise<Bet> => {
+                 const r = await fetch(`${API_BASE}/tracker/bets/${encodeURIComponent(id)}`, {
+                   method: "PATCH",
+                   headers: { "Content-Type": "application/json", ...(await authHeader()) },
+                   body: JSON.stringify({ status }),
+                   signal: AbortSignal.timeout(15_000),
+                 });
+                 const body = await r.json().catch(() => ({}));
+                 if (!r.ok) throw new Error(String(body.detail || `Could not update bet (${r.status}).`));
+                 return (body as { bet: Bet }).bet;
+               },
+
+  deleteTrackedBet: async (id: string): Promise<void> => {
+                 const r = await fetch(`${API_BASE}/tracker/bets/${encodeURIComponent(id)}`, {
+                   method: "DELETE",
+                   headers: { ...(await authHeader()) },
+                   signal: AbortSignal.timeout(15_000),
+                 });
+                 if (!r.ok) throw new Error(`Could not delete bet (${r.status}).`);
+               },
+
+  saveTrackerBankroll: async (bankroll: number): Promise<number> => {
+                 const r = await fetch(`${API_BASE}/tracker/bankroll`, {
+                   method: "PUT",
+                   headers: { "Content-Type": "application/json", ...(await authHeader()) },
+                   body: JSON.stringify({ bankroll }),
+                   signal: AbortSignal.timeout(15_000),
+                 });
+                 if (!r.ok) throw new Error(`Could not save bankroll (${r.status}).`);
+                 return ((await r.json()) as { bankroll: number }).bankroll;
+               },
+
+  coachConversations: async (): Promise<CoachConversationSummary[]> => {
+                 const r = await fetch(`${API_BASE}/coach/conversations`, {
+                   cache: "no-store",
+                   headers: { ...(await authHeader()) },
+                   signal: AbortSignal.timeout(15_000),
+                 });
+                 if (!r.ok) throw new Error(`Could not load Coach history (${r.status}).`);
+                 return ((await r.json()) as { conversations: CoachConversationSummary[] }).conversations;
+               },
+
+  coachConversation: async (id: string): Promise<CoachConversation> => {
+                 const r = await fetch(`${API_BASE}/coach/conversations/${encodeURIComponent(id)}`, {
+                   cache: "no-store",
+                   headers: { ...(await authHeader()) },
+                   signal: AbortSignal.timeout(15_000),
+                 });
+                 if (!r.ok) throw new Error(`Could not load conversation (${r.status}).`);
+                 return ((await r.json()) as { conversation: CoachConversation }).conversation;
+               },
+
+  saveCoachConversation: async (id: string, body: {
+                 title: string; context: Record<string, unknown>; messages: unknown[];
+               }): Promise<CoachConversation> => {
+                 const r = await fetch(`${API_BASE}/coach/conversations/${encodeURIComponent(id)}`, {
+                   method: "PUT",
+                   headers: { "Content-Type": "application/json", ...(await authHeader()) },
+                   body: JSON.stringify(body),
+                   signal: AbortSignal.timeout(15_000),
+                 });
+                 if (!r.ok) throw new Error(`Could not save conversation (${r.status}).`);
+                 return ((await r.json()) as { conversation: CoachConversation }).conversation;
+               },
+
+  deleteCoachConversation: async (id: string): Promise<void> => {
+                 const r = await fetch(`${API_BASE}/coach/conversations/${encodeURIComponent(id)}`, {
+                   method: "DELETE",
+                   headers: { ...(await authHeader()) },
+                   signal: AbortSignal.timeout(15_000),
+                 });
+                 if (!r.ok) throw new Error(`Could not delete conversation (${r.status}).`);
                },
 
   /** Delete the signed-in account. Google Play requires an in-app path for

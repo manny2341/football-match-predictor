@@ -42,7 +42,7 @@ export const LEGAL_DOCS: LegalDoc[] = [
     title: "Privacy Policy",
     summary: "What we collect, who processes it, and your data-protection rights.",
     effective: "15 August 2026",
-    updated: "26 September 2026",
+    updated: "30 September 2026",
   },
   {
     slug: "responsible-use",

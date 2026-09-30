@@ -195,6 +195,66 @@ CREATE TABLE IF NOT EXISTS accumulator_slips (
 CREATE INDEX IF NOT EXISTS idx_slips_email ON accumulator_slips (email);
 CREATE INDEX IF NOT EXISTS idx_slips_won ON accumulator_slips (won);
 
+-- Personal tracker records. These are the customer's own wagers and prices,
+-- not BankerAI's published prediction ledger. Keeping them separate prevents
+-- personal P&L from being mistaken for model performance.
+CREATE TABLE IF NOT EXISTS tracked_bets (
+    id              TEXT NOT NULL,
+    email           TEXT NOT NULL,
+    date_placed     TEXT NOT NULL,
+    match_date      TEXT,
+    league          TEXT,
+    home            TEXT,
+    away            TEXT,
+    pick_label      TEXT,
+    market          TEXT,
+    selection       TEXT NOT NULL,
+    odds            REAL NOT NULL,
+    stake           REAL NOT NULL,
+    pick_prob       REAL,
+    fair_odds       REAL,
+    source          TEXT NOT NULL,
+    status          TEXT NOT NULL DEFAULT 'pending',
+    outcome_source  TEXT,
+    date_settled    TEXT,
+    bookmaker       TEXT,
+    notes           TEXT,
+    created_at      TEXT NOT NULL,
+    updated_at      TEXT NOT NULL,
+    PRIMARY KEY(email, id)
+);
+CREATE INDEX IF NOT EXISTS idx_tracked_bets_email ON tracked_bets (email, date_placed);
+CREATE INDEX IF NOT EXISTS idx_tracked_bets_pending ON tracked_bets (email, status);
+
+CREATE TABLE IF NOT EXISTS tracked_bet_events (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    bet_id          TEXT NOT NULL,
+    email           TEXT NOT NULL,
+    old_status      TEXT,
+    new_status      TEXT NOT NULL,
+    source          TEXT NOT NULL,
+    created_at      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_tracked_events_bet ON tracked_bet_events (bet_id, created_at);
+
+CREATE TABLE IF NOT EXISTS tracker_profiles (
+    email           TEXT PRIMARY KEY,
+    bankroll        REAL NOT NULL DEFAULT 10000,
+    updated_at      TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS coach_conversations (
+    id              TEXT NOT NULL,
+    email           TEXT NOT NULL,
+    title           TEXT NOT NULL,
+    context_json    TEXT NOT NULL DEFAULT '{}',
+    messages_json   TEXT NOT NULL DEFAULT '[]',
+    created_at      TEXT NOT NULL,
+    updated_at      TEXT NOT NULL,
+    PRIMARY KEY(email, id)
+);
+CREATE INDEX IF NOT EXISTS idx_coach_conversations_email ON coach_conversations (email, updated_at);
+
 -- What /picks/pool actually served. NOT picks_history, deliberately.
 --
 -- One rule this codebase holds is that nothing is shown which is not on the
@@ -550,6 +610,66 @@ CREATE TABLE IF NOT EXISTS accumulator_slips (
 );
 CREATE INDEX IF NOT EXISTS idx_slips_email ON accumulator_slips (email);
 CREATE INDEX IF NOT EXISTS idx_slips_won ON accumulator_slips (won);
+
+-- Personal tracker records. These are the customer's own wagers and prices,
+-- not BankerAI's published prediction ledger. Keeping them separate prevents
+-- personal P&L from being mistaken for model performance.
+CREATE TABLE IF NOT EXISTS tracked_bets (
+    id              TEXT NOT NULL,
+    email           TEXT NOT NULL,
+    date_placed     TEXT NOT NULL,
+    match_date      TEXT,
+    league          TEXT,
+    home            TEXT,
+    away            TEXT,
+    pick_label      TEXT,
+    market          TEXT,
+    selection       TEXT NOT NULL,
+    odds            DOUBLE PRECISION NOT NULL,
+    stake           DOUBLE PRECISION NOT NULL,
+    pick_prob       DOUBLE PRECISION,
+    fair_odds       DOUBLE PRECISION,
+    source          TEXT NOT NULL,
+    status          TEXT NOT NULL DEFAULT 'pending',
+    outcome_source  TEXT,
+    date_settled    TEXT,
+    bookmaker       TEXT,
+    notes           TEXT,
+    created_at      TEXT NOT NULL,
+    updated_at      TEXT NOT NULL,
+    PRIMARY KEY(email, id)
+);
+CREATE INDEX IF NOT EXISTS idx_tracked_bets_email ON tracked_bets (email, date_placed);
+CREATE INDEX IF NOT EXISTS idx_tracked_bets_pending ON tracked_bets (email, status);
+
+CREATE TABLE IF NOT EXISTS tracked_bet_events (
+    id              BIGSERIAL PRIMARY KEY,
+    bet_id          TEXT NOT NULL,
+    email           TEXT NOT NULL,
+    old_status      TEXT,
+    new_status      TEXT NOT NULL,
+    source          TEXT NOT NULL,
+    created_at      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_tracked_events_bet ON tracked_bet_events (bet_id, created_at);
+
+CREATE TABLE IF NOT EXISTS tracker_profiles (
+    email           TEXT PRIMARY KEY,
+    bankroll        DOUBLE PRECISION NOT NULL DEFAULT 10000,
+    updated_at      TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS coach_conversations (
+    id              TEXT NOT NULL,
+    email           TEXT NOT NULL,
+    title           TEXT NOT NULL,
+    context_json    TEXT NOT NULL DEFAULT '{}',
+    messages_json   TEXT NOT NULL DEFAULT '[]',
+    created_at      TEXT NOT NULL,
+    updated_at      TEXT NOT NULL,
+    PRIMARY KEY(email, id)
+);
+CREATE INDEX IF NOT EXISTS idx_coach_conversations_email ON coach_conversations (email, updated_at);
 
 -- What /picks/pool actually served. NOT picks_history, deliberately.
 --
@@ -2617,6 +2737,204 @@ def slips_for(email: str, limit: int = 50) -> list[dict]:
     return out
 
 
+# ---- Personal bet tracker -------------------------------------------------
+def create_tracked_bet(*, email: str, bet: dict,
+                       event_source: str = "user") -> dict:
+    """Insert one user-owned tracker row idempotently.
+
+    The browser-generated UUID is retained during local-storage migration, so
+    retrying an interrupted import cannot duplicate a bet. A UUID already
+    used by another account remains available because ownership is part of the
+    primary key.
+    """
+    ensure_schema()
+    owner = email.strip().lower()
+    ts = now_iso()
+    values = (
+        str(bet["id"]), owner, str(bet["date_placed"]), bet.get("match_date"),
+        bet.get("league"), bet.get("home"), bet.get("away"), bet.get("pick_label"),
+        bet.get("market"), str(bet["selection"]), float(bet["odds"]),
+        float(bet["stake"]), bet.get("pick_prob"), bet.get("fair_odds"),
+        str(bet["source"]), str(bet.get("status") or "pending"),
+        bet.get("outcome_source"), bet.get("date_settled"), bet.get("bookmaker"),
+        bet.get("notes"), ts, ts,
+    )
+    with get_conn() as c:
+        inserted = c.execute(
+            "INSERT INTO tracked_bets "
+            "(id,email,date_placed,match_date,league,home,away,pick_label,market,"
+            "selection,odds,stake,pick_prob,fair_odds,source,status,outcome_source,"
+            "date_settled,bookmaker,notes,created_at,updated_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
+            "ON CONFLICT DO NOTHING",
+            values,
+        ).rowcount
+        row = c.execute(
+            "SELECT * FROM tracked_bets WHERE id = ? AND email = ?",
+            (str(bet["id"]), owner),
+        ).fetchone()
+        if inserted:
+            c.execute(
+                "INSERT INTO tracked_bet_events "
+                "(bet_id,email,old_status,new_status,source,created_at) "
+                "VALUES (?,?,NULL,?,?,?)",
+                (str(bet["id"]), owner, str(bet.get("status") or "pending"),
+                 event_source, ts),
+            )
+    if row is None:
+        raise InvalidPick("tracker id is unavailable")
+    return row._d if IS_POSTGRES else dict(row)
+
+
+def tracked_bets_for(email: str, limit: int = 500) -> list[dict]:
+    ensure_schema()
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT * FROM tracked_bets WHERE email = ? "
+            "ORDER BY date_placed DESC LIMIT ?",
+            (email.strip().lower(), max(1, min(int(limit), 1000))),
+        ).fetchall()
+    return [(r._d if IS_POSTGRES else dict(r)) for r in rows]
+
+
+def tracked_bet_for(email: str, bet_id: str) -> dict | None:
+    ensure_schema()
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT * FROM tracked_bets WHERE email = ? AND id = ?",
+            (email.strip().lower(), bet_id),
+        ).fetchone()
+    return (row._d if IS_POSTGRES else dict(row)) if row else None
+
+
+def set_tracked_bet_status(*, email: str, bet_id: str, status: str,
+                           source: str) -> dict | None:
+    """Set a tracker outcome and append its audit event in one transaction."""
+    ensure_schema()
+    owner = email.strip().lower()
+    ts = now_iso()
+    settled_at = ts if status != "pending" else None
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT status FROM tracked_bets WHERE email = ? AND id = ?",
+            (owner, bet_id),
+        ).fetchone()
+        if row is None:
+            return None
+        old_status = row["status"]
+        if old_status != status:
+            c.execute(
+                "UPDATE tracked_bets SET status = ?, outcome_source = ?, "
+                "date_settled = ?, updated_at = ? WHERE email = ? AND id = ?",
+                (status, source, settled_at, ts, owner, bet_id),
+            )
+            c.execute(
+                "INSERT INTO tracked_bet_events "
+                "(bet_id,email,old_status,new_status,source,created_at) "
+                "VALUES (?,?,?,?,?,?)",
+                (bet_id, owner, old_status, status, source, ts),
+            )
+        updated = c.execute(
+            "SELECT * FROM tracked_bets WHERE email = ? AND id = ?",
+            (owner, bet_id),
+        ).fetchone()
+    return (updated._d if IS_POSTGRES else dict(updated)) if updated else None
+
+
+def delete_tracked_bet(*, email: str, bet_id: str) -> bool:
+    ensure_schema()
+    with get_conn() as c:
+        deleted = c.execute(
+            "DELETE FROM tracked_bets WHERE email = ? AND id = ?",
+            (email.strip().lower(), bet_id),
+        ).rowcount
+        c.execute(
+            "DELETE FROM tracked_bet_events WHERE email = ? AND bet_id = ?",
+            (email.strip().lower(), bet_id),
+        )
+    return bool(deleted)
+
+
+def tracker_bankroll(email: str) -> float:
+    ensure_schema()
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT bankroll FROM tracker_profiles WHERE email = ?",
+            (email.strip().lower(),),
+        ).fetchone()
+    return float(row["bankroll"]) if row else 10000.0
+
+
+def set_tracker_bankroll(email: str, bankroll: float) -> float:
+    ensure_schema()
+    owner = email.strip().lower()
+    value = float(bankroll)
+    with get_conn() as c:
+        c.execute(
+            "INSERT INTO tracker_profiles (email,bankroll,updated_at) VALUES (?,?,?) "
+            "ON CONFLICT(email) DO UPDATE SET bankroll = excluded.bankroll, "
+            "updated_at = excluded.updated_at",
+            (owner, value, now_iso()),
+        )
+    return value
+
+
+# ---- Coach conversation history ------------------------------------------
+def save_coach_conversation(*, email: str, conversation_id: str, title: str,
+                            context_json: str, messages_json: str) -> dict:
+    ensure_schema()
+    owner = email.strip().lower()
+    ts = now_iso()
+    with get_conn() as c:
+        c.execute(
+            "INSERT INTO coach_conversations "
+            "(id,email,title,context_json,messages_json,created_at,updated_at) "
+            "VALUES (?,?,?,?,?,?,?) ON CONFLICT(email,id) DO UPDATE SET "
+            "title = excluded.title, context_json = excluded.context_json, "
+            "messages_json = excluded.messages_json, updated_at = excluded.updated_at",
+            (conversation_id, owner, title, context_json, messages_json, ts, ts),
+        )
+        row = c.execute(
+            "SELECT * FROM coach_conversations WHERE id = ? AND email = ?",
+            (conversation_id, owner),
+        ).fetchone()
+    if row is None:
+        raise InvalidPick("conversation id is unavailable")
+    return row._d if IS_POSTGRES else dict(row)
+
+
+def coach_conversations_for(email: str, limit: int = 50) -> list[dict]:
+    ensure_schema()
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT id,title,context_json,created_at,updated_at "
+            "FROM coach_conversations WHERE email = ? "
+            "ORDER BY updated_at DESC LIMIT ?",
+            (email.strip().lower(), max(1, min(int(limit), 100))),
+        ).fetchall()
+    return [(row._d if IS_POSTGRES else dict(row)) for row in rows]
+
+
+def coach_conversation_for(email: str, conversation_id: str) -> dict | None:
+    ensure_schema()
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT * FROM coach_conversations WHERE email = ? AND id = ?",
+            (email.strip().lower(), conversation_id),
+        ).fetchone()
+    return (row._d if IS_POSTGRES else dict(row)) if row else None
+
+
+def delete_coach_conversation(*, email: str, conversation_id: str) -> bool:
+    ensure_schema()
+    with get_conn() as c:
+        count = c.execute(
+            "DELETE FROM coach_conversations WHERE email = ? AND id = ?",
+            (email.strip().lower(), conversation_id),
+        ).rowcount
+    return bool(count)
+
+
 def match_scores(
     keys: "list[tuple[str, str, str, str]]",
 ) -> "dict[tuple[str, str, str, str], tuple[int, int]]":
@@ -3368,12 +3686,18 @@ def delete_user_account(email: str) -> dict:
 
         # User-generated content nobody has a reason to keep.
         c.execute("DELETE FROM accumulator_slips WHERE email = ?", (addr,))
+        c.execute("DELETE FROM tracked_bet_events WHERE email = ?", (addr,))
+        c.execute("DELETE FROM tracked_bets WHERE email = ?", (addr,))
+        c.execute("DELETE FROM tracker_profiles WHERE email = ?", (addr,))
+        c.execute("DELETE FROM coach_conversations WHERE email = ?", (addr,))
         c.execute("DELETE FROM payment_checkout_reservations WHERE email = ?", (addr,))
         c.execute("DELETE FROM prediction_usage_fixtures WHERE identity = ?", (addr,))
         c.execute("DELETE FROM prediction_usage_days WHERE identity = ?", (addr,))
         c.execute("DELETE FROM prediction_usage_scope_fixtures WHERE identity = ?", (addr,))
         c.execute("DELETE FROM prediction_usage_scope_days WHERE identity = ?", (addr,))
         out["accumulator_slips"] = "deleted"
+        out["tracker_data"] = "deleted"
+        out["coach_conversations"] = "deleted"
         out["prediction_usage"] = "deleted"
 
         # Kept as rows, stripped of identity: removing them would silently

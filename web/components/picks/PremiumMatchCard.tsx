@@ -8,6 +8,8 @@ import { TeamLogo } from "@/components/TeamLogo";
 import { RadialConfidence } from "./RadialConfidence";
 import { AIInsightPanel } from "./AIInsightPanel";
 import { ActionRow } from "./ActionRow";
+import { DecisionPanel } from "@/components/DecisionPanel";
+import { decisionFromPick } from "@/lib/decision";
 
 interface Props {
   pick: PersonalizedPick;
@@ -122,6 +124,15 @@ export function PremiumMatchCard({ pick: p, rank }: Props) {
 
         {/* Action row */}
         <ActionRow pick={p} />
+
+        <details className="group/decision rounded-ds-md border border-ds-border bg-ds-inset">
+          <summary className="min-h-11 cursor-pointer select-none px-3 py-3 text-ds-sm font-semibold text-ds-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent">
+            Compare bookmaker odds or use this pick elsewhere
+          </summary>
+          <div className="border-t border-ds-border p-3">
+            <DecisionPanel context={decisionFromPick(p)} />
+          </div>
+        </details>
       </div>
     </article>
   );

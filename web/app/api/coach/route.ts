@@ -16,7 +16,7 @@
  * Ground rules encoded in the system prompt: no invented stats, every claim
  * cites its data source, keep answers Naija-friendly and short.
  */
-import { streamText, tool, convertToModelMessages, stepCountIs, type UIMessage } from "ai";
+import { streamText, tool, convertToModelMessages, safeValidateUIMessages, stepCountIs, type UIMessage } from "ai";
 import { anthropic } from "@ai-sdk/anthropic";
 import { z } from "zod";
 import { checkAndIncrementQuota } from "@/lib/quota";
@@ -50,6 +50,8 @@ RULES (non-negotiable):
 7. Form and probability are different claims. "Arsenal have won four of their last five" is a fact from get_team_form. "The model gives Arsenal 78%" is a model output, and you may only state it if that number was given to you. Never convert form into a confidence figure, and never present strong form as though it were the model's verdict — a team can be in fine form and still be the underdog.
 8. NEVER ask the user to confirm something you already know or have just stated. If you can name the league a club plays in, you do not need to ask which league they mean — call the tool. The league argument is optional; omit it and the server resolves it from the club name. Ask only when the request is genuinely ambiguous (two clubs share a name, or the user names no team at all), and then ask for the ONE missing thing, not for confirmation of what you inferred.
 9. When a match is in context, pass its kickoff date as the 'before' argument to get_team_form. Form is only meaningful as of a moment; without it you may describe matches played AFTER the fixture you are explaining.
+10. When you use form or H2H evidence, name the evidence and its sample in the answer. The expandable evidence cards show the underlying rows, so your wording must agree with them.
+11. If the user asks you to challenge a pick, give the strongest case for it, the strongest case against it, missing evidence, and the bookmaker price at which the stated model probability would merely break even. Do not pretend the model probability guarantees the outcome.
 
 Supported league codes (use these when calling tools):
 European top flights:
@@ -107,9 +109,34 @@ interface CoachRequestBody {
     league?: string;
     home?: string;
     away?: string;
+    kickoff?: string;
     market?: string;
     pickLabel?: string;
     pickProb?: number;
+  };
+}
+
+function cleanContext(value: CoachRequestBody["matchContext"]): CoachRequestBody["matchContext"] {
+  if (!value || typeof value !== "object") return undefined;
+  const text = (input: unknown, maximum: number): string | undefined => {
+    if (typeof input !== "string") return undefined;
+    const cleaned = input.replace(/[\r\n\u0000-\u001f\u007f]/g, " ").trim();
+    return cleaned ? cleaned.slice(0, maximum) : undefined;
+  };
+  const probability = typeof value.pickProb === "number"
+    && Number.isFinite(value.pickProb)
+    && value.pickProb >= 0
+    && value.pickProb <= 1
+    ? value.pickProb : undefined;
+  const kickoff = text(value.kickoff, 40);
+  return {
+    league: text(value.league, 16),
+    home: text(value.home, 120),
+    away: text(value.away, 120),
+    kickoff: kickoff && /^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(kickoff) ? kickoff : undefined,
+    market: text(value.market, 100),
+    pickLabel: text(value.pickLabel, 160),
+    pickProb: probability,
   };
 }
 
@@ -129,18 +156,18 @@ export async function POST(req: Request) {
     return Response.json({ error: "invalid_json" }, { status: 400 });
   }
 
-  const { messages, userEmail, matchContext } = body;
+  const { messages, userEmail, matchContext: rawMatchContext } = body;
+  const matchContext = cleanContext(rawMatchContext);
   if (!messages || !Array.isArray(messages) || messages.length === 0) {
     return Response.json({ error: "no_messages" }, { status: 400 });
   }
   if (messages.length > MAX_MESSAGES) {
     return Response.json({ error: "too_many_messages", limit: MAX_MESSAGES }, { status: 413 });
   }
-  if (messages.some((message) => {
-    const role = (message as { role?: unknown } | null)?.role;
-    return role !== "user" && role !== "assistant";
-  })) {
-    return Response.json({ error: "invalid_message_role" }, { status: 400 });
+  const checkedMessages = await safeValidateUIMessages<UIMessage>({ messages });
+  if (!checkedMessages.success
+      || checkedMessages.data.some((message) => message.role !== "user" && message.role !== "assistant")) {
+    return Response.json({ error: "invalid_messages" }, { status: 400 });
   }
   if (userEmail && userEmail.length > 254) {
     return Response.json({ error: "invalid_email" }, { status: 400 });
@@ -201,11 +228,12 @@ export async function POST(req: Request) {
       `ACTIVE MATCH CONTEXT (authoritative — do NOT ask the user for team/league info; it is already known):\n` +
       `- Match: ${matchContext.home} vs ${matchContext.away}\n` +
       `- League code: ${matchContext.league}` +
+      (matchContext.kickoff ? `\n- Kickoff: ${matchContext.kickoff}` : "") +
       pickBlock +
       `\n\nAll of the user's questions in this conversation refer to this match unless they explicitly change the subject. When they ask "why does the model back this" or similar, explain THIS selection at the stated confidence. Prefer calling get_team_form on both teams and get_h2h on the pairing to ground the answer.\n\n`;
   }
 
-  const modelMessages = await convertToModelMessages(messages);
+  const modelMessages = await convertToModelMessages(checkedMessages.data);
 
   const result = streamText({
     // Direct Anthropic API (bypasses Vercel AI Gateway free-tier rate limits).
