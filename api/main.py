@@ -4384,13 +4384,13 @@ class TrackerBankrollIn(BaseModel):
     bankroll: float = Field(ge=0, le=1_000_000_000_000)
 
 
-def _tracker_owner(authorization: str | None) -> str:
-    """Tracker identity comes only from the verified Supabase bearer token."""
+def _tracker_owner(authorization: str | None, *, service: str = "tracker") -> str:
+    """Account identity comes only from the verified Supabase bearer token."""
     owner = verified_email(authorization)
     if not owner:
         raise HTTPException(
             status_code=401,
-            detail={"error": "login_required", "message": "Sign in to sync your tracker."},
+            detail={"error": "login_required", "message": f"Sign in to sync your {service}."},
         )
     return owner
 
@@ -4525,7 +4525,7 @@ def _conversation_payload(row: dict, *, include_messages: bool) -> dict:
 def list_coach_conversations(request: Request, limit: int = 30,
                              authorization: str | None = Header(default=None)) -> dict:
     from nigeria.db import coach_conversations_for
-    owner = _tracker_owner(authorization)
+    owner = _tracker_owner(authorization, service="Coach history")
     rows = coach_conversations_for(owner, max(1, min(limit, 100)))
     return {"conversations": [_conversation_payload(row, include_messages=False) for row in rows]}
 
@@ -4535,7 +4535,7 @@ def list_coach_conversations(request: Request, limit: int = 30,
 def get_coach_conversation(request: Request, conversation_id: str,
                            authorization: str | None = Header(default=None)) -> dict:
     from nigeria.db import coach_conversation_for
-    owner = _tracker_owner(authorization)
+    owner = _tracker_owner(authorization, service="Coach history")
     row = coach_conversation_for(owner, conversation_id)
     if row is None:
         raise HTTPException(404, detail="conversation not found")
@@ -4548,7 +4548,7 @@ def put_coach_conversation(request: Request, conversation_id: str,
                            body: CoachConversationIn,
                            authorization: str | None = Header(default=None)) -> dict:
     from nigeria.db import InvalidPick, save_coach_conversation
-    owner = _tracker_owner(authorization)
+    owner = _tracker_owner(authorization, service="Coach history")
     if not conversation_id or len(conversation_id) > 64 or not all(
         ch.isalnum() or ch in "_.:-" for ch in conversation_id
     ):
@@ -4585,7 +4585,7 @@ def put_coach_conversation(request: Request, conversation_id: str,
 def remove_coach_conversation(request: Request, conversation_id: str,
                               authorization: str | None = Header(default=None)) -> dict:
     from nigeria.db import delete_coach_conversation
-    owner = _tracker_owner(authorization)
+    owner = _tracker_owner(authorization, service="Coach history")
     if not delete_coach_conversation(email=owner, conversation_id=conversation_id):
         raise HTTPException(404, detail="conversation not found")
     return {"deleted": True, "id": conversation_id}

@@ -20,7 +20,9 @@ def _conversation():
 def test_history_requires_verified_identity(api):
     client, _module, sign_in = api
     sign_in(None)
-    assert client.get("/coach/conversations").status_code == 401
+    listing = client.get("/coach/conversations")
+    assert listing.status_code == 401
+    assert listing.json()["detail"]["message"] == "Sign in to sync your Coach history."
     assert client.put("/coach/conversations/c1", json=_conversation()).status_code == 401
 
 
