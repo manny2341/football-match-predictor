@@ -2134,26 +2134,30 @@ def event(
 # ---------------------------------------------------------------------------
 # Admin — weekly picks refresh, triggered by Vercel Cron
 # ---------------------------------------------------------------------------
-@app.post("/admin/refresh")
-@limiter.limit("5/minute")
-def admin_refresh(
-    request: Request,
-    x_admin_token: str = Header(default=""),
-    only: Literal["upcoming", "backfill", "both"] = "both",
-    n: int = Query(20, ge=1, le=200),
-) -> dict:
-    """Regenerate upcoming picks + backfill actual scores.
+_REFRESH_LOCK = threading.Lock()
 
-    Gated by the ADMIN_TOKEN env var. Called by the scheduled Next.js API route
-    on Vercel Cron every day at 03:00 UTC.
-    Safe to trigger manually via curl for ad-hoc refreshes.
-    """
-    expected = os.getenv("ADMIN_TOKEN", "").strip()
-    if not expected:
-        raise HTTPException(500, detail="ADMIN_TOKEN not configured on server")
-    if not hmac.compare_digest(x_admin_token, expected):
-        raise HTTPException(401, detail="invalid admin token")
 
+def _record_refresh_outcome(event_type: str, result: dict,
+                            only: str, n: int) -> None:
+    """Persist a privacy-safe completion marker for operational health."""
+    try:
+        log_event(
+            email="",
+            event_type=event_type,
+            event_data=json.dumps({
+                "only": only,
+                "n": n,
+                "upcoming_written": int(result.get("upcoming_written") or 0),
+                "backfilled": int(result.get("backfilled") or 0),
+                "error_count": len(result.get("errors") or []),
+            }),
+        )
+    except Exception as exc:  # noqa: BLE001 - refresh must still complete
+        print(f"! refresh outcome logging failed: {type(exc).__name__}")
+
+
+def _perform_admin_refresh(only: str, n: int) -> dict:
+    """Run one refresh. Caller owns `_REFRESH_LOCK`."""
     from nigeria.refresh import (refresh_upcoming_picks, backfill_results,
                                  backfill_from_espn)
 
@@ -2180,27 +2184,86 @@ def admin_refresh(
         except Exception as e:
             result["errors"].append(f"upcoming: {e}")
 
-    # Bust the in-process picks cache so users see the freshly-computed
-    # picks on their next request instead of a 30-min-stale snapshot.
+    # Bust both caches so the completed refresh is visible on every picks
+    # surface. warm_pick_caches itself starts a daemon and returns promptly.
     from club.top_picks import invalidate_picks_cache
     from club.multi_market_picks import invalidate_multi_market_cache
     invalidate_picks_cache()
-    # /picks?mode=upcoming reads its own candidate cache. Missing it here meant
-    # a refresh could publish new fixtures while the main picks feed kept
-    # serving the previous window for up to the full TTL.
     invalidate_multi_market_cache()
     result["cache_cleared"] = True
-
-    # Rebuild immediately rather than leaving the next visitor to do it. The
-    # clear above is what makes the refresh visible; without this the first
-    # person to open /accumulator afterwards absorbs the whole 41s build.
     warm_pick_caches("admin_refresh")
     result["cache_warming"] = True
 
-    # Answer with the failure, not just a note about it. This handler returned
-    # 200 with a populated `errors` list, so the daily Vercel Cron read every
-    # broken run as a success and the picks table quietly stopped growing.
-    # Whatever is watching the cron can only act on the status code.
+    _record_refresh_outcome(
+        "refresh_failed" if result["errors"] else "refresh_ok",
+        result, only, n,
+    )
+    return result
+
+
+def _background_admin_refresh(only: str, n: int) -> None:
+    try:
+        result = _perform_admin_refresh(only, n)
+        if result["errors"]:
+            print(f"! background refresh completed with {len(result['errors'])} error(s)")
+    except Exception as exc:  # noqa: BLE001 - no request remains to report to
+        _record_refresh_outcome("refresh_failed", {"errors": ["unexpected"]}, only, n)
+        print(f"! background refresh failed: {type(exc).__name__}")
+    finally:
+        _REFRESH_LOCK.release()
+
+
+@app.post("/admin/refresh")
+@limiter.limit("5/minute")
+def admin_refresh(
+    request: Request,
+    x_admin_token: str = Header(default=""),
+    only: Literal["upcoming", "backfill", "both"] = "both",
+    n: int = Query(20, ge=1, le=200),
+    wait: bool = Query(True),
+) -> dict:
+    """Regenerate upcoming picks + backfill actual scores.
+
+    Gated by the ADMIN_TOKEN env var. Called by the scheduled Next.js API route
+    on Vercel Cron every day at 03:00 UTC.
+    Safe to trigger manually via curl for ad-hoc refreshes.
+    """
+    expected = os.getenv("ADMIN_TOKEN", "").strip()
+    if not expected:
+        raise HTTPException(500, detail="ADMIN_TOKEN not configured on server")
+    if not hmac.compare_digest(x_admin_token, expected):
+        raise HTTPException(401, detail="invalid admin token")
+
+    if not _REFRESH_LOCK.acquire(blocking=False):
+        body = {"ok": True, "accepted": False, "already_running": True}
+        if wait:
+            return JSONResponse(status_code=409, content=body)
+        return JSONResponse(status_code=202, content=body)
+
+    if not wait:
+        try:
+            threading.Thread(
+                target=_background_admin_refresh,
+                args=(only, n),
+                daemon=True,
+                name="daily-refresh",
+            ).start()
+        except Exception:
+            _REFRESH_LOCK.release()
+            raise
+        return JSONResponse(
+            status_code=202,
+            content={"ok": True, "accepted": True, "only": only, "n": n},
+        )
+
+    try:
+        result = _perform_admin_refresh(only, n)
+    finally:
+        _REFRESH_LOCK.release()
+
+    # Synchronous/manual callers still receive the completed result and a real
+    # failure status. Scheduled callers use wait=false and inspect the durable
+    # refresh_ok/refresh_failed marker after the background job finishes.
     if result["errors"]:
         return JSONResponse(status_code=500, content=result)
     return result
@@ -3661,20 +3724,25 @@ def auth_ensure_user(request: Request, req: EnsureUserRequest,
         name="", email=email, whatsapp="", country="NG",
         referred_by=(req.referred_by or None),
     )
-    # Record the network this account came from, so the one conversion that
-    # matters can eventually be answered: of the networks shown the signup
-    # prompt, how many created an account?
-    #
-    # It is the same salted hash the wall writes, never a raw address, so the
-    # join is possible without storing anyone's IP. Imperfect by construction —
-    # a visitor who hits the wall on mobile data and registers on home wifi
-    # will not match — so it is a floor on the conversion, never a ceiling.
-    log_event(email=email, event_type="account_created_on_login",
-              event_data=json.dumps({
-                  "referred_by": req.referred_by,
-                  "from_network": _anon_key(request),
-              }))
-    return {"ok": True, "created": True, "tier": "free", "referral_code": code}
+    if _is_new:
+        # Record the network this account came from, so the one conversion that
+        # matters can eventually be answered: of the networks shown the signup
+        # prompt, how many created an account?
+        #
+        # It is the same salted hash the wall writes, never a raw address, so
+        # the join is possible without storing anyone's IP.
+        log_event(email=email, event_type="account_created_on_login",
+                  event_data=json.dumps({
+                      "referred_by": req.referred_by,
+                      "from_network": _anon_key(request),
+                  }))
+    user = get_user_by_email(email)
+    return {
+        "ok": True,
+        "created": _is_new,
+        "tier": (user or {}).get("tier", "free"),
+        "referral_code": code,
+    }
 
 
 @app.post("/admin/test_email")
@@ -4076,7 +4144,7 @@ def admin_pick_health(request: Request, x_admin_token: str = Header(default=""))
         try:
             with get_conn() as c:
                 rows = c.execute(
-                    "SELECT created_at, event_data FROM events WHERE event_type = ? "
+                    "SELECT created_at, event_data FROM analytics_events WHERE event_type = ? "
                     "ORDER BY created_at DESC LIMIT ?", (kind, limit),
                 ).fetchall()
                 return [(r._d if IS_POSTGRES else dict(r)) for r in rows]
@@ -4089,7 +4157,8 @@ def admin_pick_health(request: Request, x_admin_token: str = Header(default=""))
     try:
         with get_conn() as c:
             r = c.execute(
-                "SELECT COUNT(*) AS n FROM events WHERE event_type = ?", ("grading_failed",)
+                "SELECT COUNT(*) AS n FROM analytics_events WHERE event_type = ?",
+                ("grading_failed",),
             ).fetchone()
             fail_count = list((r._d if IS_POSTGRES else dict(r)).values())[0] if r else 0
     except Exception:

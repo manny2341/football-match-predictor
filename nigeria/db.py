@@ -1370,35 +1370,46 @@ def create_user(*, name: str, email: str, whatsapp: str,
         if row:
             return row["referral_code"], False
 
+        # Several React surfaces can discover the same new Supabase session at
+        # once. The old SELECT-then-INSERT let both requests see no row, after
+        # which one crashed on users.email's unique constraint. Make the
+        # database arbitrate that race. SQLite and Postgres both support this
+        # form, so the two production/development paths stay aligned.
         for _ in range(20):
             code = new_referral_code()
-            exists = c.execute(
-                "SELECT 1 FROM users WHERE referral_code = ?", (code,)
+            inserted = c.execute(
+                """INSERT INTO users
+                   (name, email, whatsapp, country, state, favourite_team, tier,
+                    tier_interest, referral_code, referred_by, signup_source, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT DO NOTHING""",
+                (name.strip(), email_norm, whatsapp.strip(), country, state,
+                 favourite_team.strip(), tier, tier_interest, code,
+                 (referred_by or None), signup_source, now_iso()),
+            )
+
+            if inserted.rowcount:
+                if referred_by:
+                    c.execute(
+                        "INSERT INTO referrals "
+                        "(referrer_code, referred_email, created_at) "
+                        "VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
+                        (referred_by, email_norm, now_iso()),
+                    )
+                return code, True
+
+            # Another request inserted this email while this transaction was
+            # waiting on the unique index. Return its real code and report that
+            # this call did not create the account.
+            row = c.execute(
+                "SELECT referral_code FROM users WHERE email = ?", (email_norm,)
             ).fetchone()
-            if not exists:
-                break
+            if row:
+                return row["referral_code"], False
+            # No email row means the candidate referral code collided. The
+            # conflict was safely ignored, so this transaction can retry.
 
-        c.execute(
-            """INSERT INTO users
-               (name, email, whatsapp, country, state, favourite_team, tier,
-                tier_interest, referral_code, referred_by, signup_source, created_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            (name.strip(), email_norm, whatsapp.strip(), country, state,
-             favourite_team.strip(), tier, tier_interest, code,
-             (referred_by or None), signup_source, now_iso()),
-        )
-
-        if referred_by:
-            try:
-                c.execute(
-                    "INSERT INTO referrals (referrer_code, referred_email, created_at) "
-                    "VALUES (?, ?, ?)",
-                    (referred_by, email_norm, now_iso()),
-                )
-            except _integrity_error():
-                pass
-
-        return code, True
+        raise RuntimeError("could not allocate a unique referral code")
 
 
 def count_users(tier: str | None = None) -> int:

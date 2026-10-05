@@ -11,6 +11,8 @@ Two separate promises are under test:
     visited.
 """
 import json
+import threading
+from concurrent.futures import ThreadPoolExecutor
 import subprocess
 import sys
 import textwrap
@@ -128,6 +130,33 @@ def test_signing_in_again_is_not_a_new_account(api, net):
     assert first["created"] is True
     assert second["created"] is False
     assert len(_events(db, "account_created_on_login")) == 1
+
+
+def test_simultaneous_first_sign_in_creates_one_account(api, monkeypatch):
+    """The database, not request timing, decides which signup creates the row."""
+    import nigeria.db as db
+
+    barrier = threading.Barrier(2)
+    codes = iter(("BKRA01", "BKRA02"))
+    code_lock = threading.Lock()
+
+    def racing_code():
+        with code_lock:
+            code = next(codes)
+        barrier.wait(timeout=5)
+        return code
+
+    monkeypatch.setattr(db, "new_referral_code", racing_code)
+    args = dict(name="", email="race@example.com", whatsapp="")
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: db.create_user(**args), range(2)))
+
+    assert sorted(created for _, created in results) == [False, True]
+    assert len({code for code, _ in results}) == 1
+    with db.get_conn() as c:
+        assert c.execute(
+            "SELECT count(*) FROM users WHERE email = ?", ("race@example.com",)
+        ).fetchone()[0] == 1
 
 
 def _boots_with_anonymous_allowance(value: int) -> bool:

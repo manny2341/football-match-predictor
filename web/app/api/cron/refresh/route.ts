@@ -40,14 +40,15 @@ export async function GET(request: Request) {
 
   try {
     const resp = await fetch(
-      `${apiUrl.replace(/\/$/, "")}/admin/refresh?only=${encodeURIComponent(only)}&n=${encodeURIComponent(n)}`,
+      `${apiUrl.replace(/\/$/, "")}/admin/refresh?only=${encodeURIComponent(only)}&n=${encodeURIComponent(n)}&wait=false`,
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "X-Admin-Token": adminToken,
         },
-        // The Railway backend runs a full picks regeneration — allow it up to a minute.
+        // Railway accepts the non-overlapping background job immediately.
+        // Keep a timeout for cold starts and network failure, not job runtime.
         signal: AbortSignal.timeout(55_000),
       },
     );

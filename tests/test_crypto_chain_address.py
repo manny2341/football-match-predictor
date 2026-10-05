@@ -153,10 +153,12 @@ def test_every_offered_network_has_a_human_label(monkeypatch):
 def test_payability_is_decided_per_network(monkeypatch):
     """The same tier can be payable on one chain and impossible on another.
 
-    Silver is 2 USDT. Tron's minimum is 10, BEP-20's is 1. This is the whole
+    Silver is 5 USDT. Tron's minimum is 10, BEP-20's is 1. This is the whole
     reason the chain moved, so it is asserted rather than assumed.
     """
     c = _multi(monkeypatch, "trc20/usdt,bep20/usdt", "bep20/usdt", address=TRON)
+    minimums = {"trc20/usdt": 10.0, "bep20/usdt": 1.0}
+    monkeypatch.setattr(c, "minimum_transaction_coin", lambda coin=None: minimums[coin])
     silver = c.TIER_PRICES_USDT["silver"]
     assert c.unpayable_reason(silver, "trc20/usdt") is not None
     assert c.unpayable_reason(silver, "bep20/usdt") is None

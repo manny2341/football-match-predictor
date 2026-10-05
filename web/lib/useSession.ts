@@ -17,18 +17,36 @@ import { getSupabase, clearAuthHeaderCache } from "@/lib/supabase";
 /** Create the users row for a newly signed-in account, once per session.
  *  A magic-link login gives a Supabase session and nothing else — without
  *  this the person exists to Supabase but not to the product. */
-async function ensureUserRow() {
-  try {
-    const { authHeader } = await import("@/lib/supabase");
-    const { getReferredBy } = await import("@/lib/referrals");
-    const base = process.env.NEXT_PUBLIC_API_URL
-      || "https://bankerai-production.up.railway.app";
-    await fetch(`${base.replace(/\/$/, "")}/auth/ensure_user`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...(await authHeader()) },
-      body: JSON.stringify({ referred_by: getReferredBy() || null }),
-    });
-  } catch { /* never block sign-in on this */ }
+const ensuredUsers = new Set<string>();
+const ensureRequests = new Map<string, Promise<void>>();
+
+function ensureUserRow(session: Session): Promise<void> {
+  const userId = session.user.id;
+  if (ensuredUsers.has(userId)) return Promise.resolve();
+
+  const existing = ensureRequests.get(userId);
+  if (existing) return existing;
+
+  const request = (async () => {
+    try {
+      const { getReferredBy } = await import("@/lib/referrals");
+      const base = process.env.NEXT_PUBLIC_API_URL
+        || "https://bankerai-production.up.railway.app";
+      const response = await fetch(`${base.replace(/\/$/, "")}/auth/ensure_user`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ referred_by: getReferredBy() || null }),
+      });
+      if (response.ok) ensuredUsers.add(userId);
+    } catch { /* never block sign-in on this */ }
+    finally { ensureRequests.delete(userId); }
+  })();
+
+  ensureRequests.set(userId, request);
+  return request;
 }
 
 export function useSession() {
@@ -48,7 +66,7 @@ export function useSession() {
     supabase.auth.getSession().then(({ data }: { data: { session: Session | null } }) => {
       if (!mounted) return;
       setSession(data.session);
-      if (data.session) void ensureUserRow();
+      if (data.session) void ensureUserRow(data.session);
       setLoading(false);
     });
 
@@ -68,7 +86,8 @@ export function useSession() {
       clearAuthHeaderCache();
       setSession(s);
       // Runs on SIGNED_IN too, so a first-time magic link creates the row.
-      if (s) void ensureUserRow();
+      if (s) void ensureUserRow(s);
+      else if (_event === "SIGNED_OUT") ensuredUsers.clear();
       setLoading(false);
     });
 
