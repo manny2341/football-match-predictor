@@ -113,6 +113,32 @@ def test_pool_total_counts_usable_picks_only(pool):
     assert r["pool_total"] == 2, "withheld count included unusable rows"
 
 
+def test_paused_international_rows_do_not_consume_pool_cap(pool, monkeypatch):
+    """A warm cache can contain national-team rows from before a model pause;
+    they must be removed while domestic replacements can still fill the cap."""
+    from club import international
+
+    monkeypatch.setattr(international, "international_model_status", lambda: {
+        "ready_for_automated_picks": False,
+    })
+    client, _, _, install = pool
+    install([
+        _pick(+1, "Croatia", "Spain", league="NATIONS"),
+        _pick(+2, "England", "Czechia", league="NATIONS"),
+        _pick(+3, "Domestic One", "Opp 1"),
+        _pick(+4, "Domestic Two", "Opp 2"),
+        _pick(+5, "Domestic Three", "Opp 3"),
+    ])
+
+    payload = client.get("/picks/pool?mode=upcoming").json()
+
+    assert payload["returned"] == 3
+    assert payload["pool_total"] == 3
+    assert [pick["home"] for pick in payload["picks"]] == [
+        "Domestic One", "Domestic Two", "Domestic Three",
+    ]
+
+
 def test_date_only_fixtures_survive_until_the_day_ends(pool):
     """A feed giving a date but no kickoff time yields 00:00. Treating that as
     'started at midnight' hides whole leagues, so those rows are kept until the

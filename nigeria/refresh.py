@@ -983,6 +983,13 @@ def main() -> int:
 
     if args.only in (None, "upcoming"):
         try:
+            from club.international import refresh_international_data
+            print(f"→ international: {refresh_international_data()}")
+        except Exception as e:
+            # The old atomic snapshot remains available, but its freshness
+            # gate keeps it out of automated picks until a later run succeeds.
+            print(f"! international refresh error: {e}", file=sys.stderr)
+        try:
             refresh_upcoming_picks(n=args.n)
         except Exception as e:
             print(f"! upcoming refresh error: {e}", file=sys.stderr)

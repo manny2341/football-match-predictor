@@ -1006,17 +1006,33 @@ def _international_picks() -> list[dict]:
     it simply never becomes a pick.
     """
     from club.international import (fetch_international_fixtures,
-                                    predict_international, national_team_elo)
+                                    international_model_status,
+                                    predict_international)
     from club.multi_market_picks import _extract_markets
+
+    # National-team Elo failed the current market sanity check badly enough
+    # that it must not create automated selections while the replacement is
+    # being validated. This check happens before the fixture feed call so a
+    # paused model also costs no upstream requests. Missing approval or stale
+    # data both fail closed; Match Predictor has its own clearly-labelled
+    # review surface and is not governed by this publication path.
+    status = international_model_status()
+    if not status["ready_for_automated_picks"]:
+        print(f"[international] automated picks paused: {status['state']}")
+        return []
 
     fixtures = fetch_international_fixtures(days_ahead=21)
     print(f"[international] {len(fixtures)} publishable fixtures with both nations priced")
 
     out: list[dict] = []
     for fx in fixtures:
-        pred = predict_international(fx["home"], fx["away"])
+        pred = predict_international(
+            fx["home"], fx["away"],
+            home_advantage=0.0 if fx.get("neutral_site") else None,
+            competition=fx["code"],
+        )
         if pred is None:
-            # Unpriceable, or a cross-confederation pair the guard refuses.
+            # One or both nations lack the minimum senior-match history.
             continue
         try:
             selections = _extract_markets(pred, fx["home"], fx["away"])
@@ -1066,7 +1082,7 @@ def _international_reasons(pred: dict, fx: dict, sel: dict) -> list[str]:
     stronger = fx["home"] if diff >= 0 else fx["away"]
     return [
         f"{sel['pick_label']} at {pct}% — from national-team ratings only.",
-        f"{stronger} rates {abs(diff):.0f} Elo points higher over four years "
+        f"{stronger} rates {abs(diff):.0f} Elo points higher over eight years "
         f"of {fx['name']} and comparable fixtures.",
         "No form or lineup input: international squads assemble days before "
         "kickoff, so late withdrawals are not priced.",

@@ -1,21 +1,21 @@
 """National-team ratings — a separate pool, and friendlies that rate but never publish.
 
-Two product decisions are pinned here.
+Three product decisions are pinned here.
 
 OPTION A — the ratings live in their own pool. Elo is zero-sum inside a closed
 population, so a national-team number and a club number are not on a common
-scale and must never be compared. Worse, the national pool is itself three
-weakly-connected islands: measured on the 2,293-match history, only 4.3% of
-matches cross confederations and every one of those is a friendly. The
-published table therefore has Morocco above Spain, which is an artefact of CAF
-sides playing more matches inside a smaller pool — not a claim about football.
-It cancels within a competition, because every publishable competition is
-intra-confederation, and the guard makes that enforced rather than lucky.
+scale and must never be compared. The expanded senior history includes World
+Cups and continental finals so cross-confederation fixtures are represented,
+but those comparisons remain identifiable in the model features.
 
 OPTION B — a friendly is a real result and belongs in the ratings, at a lower
 K. It is also eleven substitutions and a dead rubber, so it never becomes a
 published pick. Two independent mechanisms; turning one off must not turn off
 the other.
+
+OPTION C — automated publication fails closed. Match Predictor may show an
+explicitly under-validation estimate, but AI Picks and accumulators require a
+fresh artefact plus an approval tied to the exact model version.
 """
 import datetime
 
@@ -82,19 +82,120 @@ def test_a_nation_below_the_match_floor_is_not_priced(rated, tmp_path):
     assert intl.national_team_elo("Nigeria") is not None
 
 
-def test_cross_confederation_fixtures_are_refused(rated):
-    """The rating graph is three weakly-connected islands. Comparing across
-    them is comparing two different scales."""
+def test_cross_confederation_fixtures_are_explicitly_flagged(rated):
+    """World Cups need cross-confederation pricing, but the validation report
+    must be able to slice those less-connected comparisons separately."""
     assert intl.confederation_of("Nigeria") == "CAF"
     assert intl.confederation_of("Spain") == "UEFA"
-    assert intl.predict_international("Nigeria", "Spain") is None
-    assert intl.predict_international("Spain", "Nigeria") is None
+    prediction = intl.predict_international("Nigeria", "Spain")
+    assert prediction is not None
+    assert prediction["_features"]["cross_confederation"] is True
 
 
 def test_within_confederation_fixtures_are_priced(rated):
     p = intl.predict_international("Nigeria", "Ghana")
     assert p is not None
     assert abs(p["p_home"] + p["p_draw"] + p["p_away"] - 1.0) < 1e-9
+
+
+def test_predict_response_identifies_the_national_team_model(api, monkeypatch):
+    """The client must not mistake national-team Elo for European club Elo."""
+    client, _, _ = api
+    monkeypatch.setattr(intl, "predict_international", lambda home, away, **kwargs: {
+        "p_home": 0.3572, "p_draw": 0.28, "p_away": 0.3628,
+        "lambda_home": 1.0, "lambda_away": 1.4,
+        "most_likely_score": {"h": 1, "a": 1}, "top_scores": [],
+        "btts_yes": 0.0, "btts_no": 0.0,
+        "over_1_5": 0.0, "under_1_5": 0.0,
+        "over_2_5": 0.0, "under_2_5": 0.0,
+        "over_3_5": 0.0, "under_3_5": 0.0,
+        "clean_sheet_home": 0.0, "clean_sheet_away": 0.0,
+    })
+
+    response = client.post(
+        "/predict",
+        json={"league": "NATIONS", "home": "Croatia", "away": "Spain"},
+        headers={"X-Forwarded-For": "197.210.99.5"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["model_kind"] == "international_elo"
+    assert body["elo_only"] is True
+    assert body["model_status"] == "under_validation"
+    assert isinstance(body["model_fresh"], bool)
+    assert "excluded from AI Picks" in body["model_warning"]
+
+
+def test_missing_validation_metadata_fails_closed(tmp_path, monkeypatch):
+    monkeypatch.setattr(intl, "RATINGS_PATH", tmp_path / "legacy.json")
+    (tmp_path / "legacy.json").write_text(
+        '{"updated":"2026-10-06T12:00:00+00:00","nations":{}}'
+    )
+    intl.reload_ratings()
+    status = intl.international_model_status(
+        datetime.datetime(2026, 10, 6, 13, 0, tzinfo=UTC)
+    )
+    assert status["fresh"] is True
+    assert status["automated_picks_approved"] is False
+    assert status["ready_for_automated_picks"] is False
+    intl.reload_ratings()
+
+
+def test_stale_approved_model_still_fails_closed(tmp_path, monkeypatch):
+    monkeypatch.setattr(intl, "RATINGS_PATH", tmp_path / "approved.json")
+    (tmp_path / "approved.json").write_text(
+        '{"updated":"2026-10-01T12:00:00+00:00",'
+        f'"model_version":"{intl.MODEL_VERSION}",'
+        f'"validation":{{"automated_picks_approved":true,'
+        f'"model_version":"{intl.MODEL_VERSION}"}},"nations":{{}}}}'
+    )
+    intl.reload_ratings()
+    status = intl.international_model_status(
+        datetime.datetime(2026, 10, 6, 13, 0, tzinfo=UTC)
+    )
+    assert status["automated_picks_approved"] is True
+    assert status["fresh"] is False
+    assert status["state"] == "stale"
+    assert status["ready_for_automated_picks"] is False
+    intl.reload_ratings()
+
+
+def test_unvalidated_model_never_calls_the_automated_fixture_feed(rated, monkeypatch):
+    from club import top_picks
+
+    def should_not_run(*args, **kwargs):
+        raise AssertionError("paused automated picks must not call the fixture feed")
+
+    monkeypatch.setattr(intl, "fetch_international_fixtures", should_not_run)
+    assert top_picks._international_picks() == []
+
+
+def test_paused_model_filters_old_automated_rows_without_reordering(monkeypatch):
+    monkeypatch.setattr(intl, "international_model_status", lambda: {
+        "ready_for_automated_picks": False,
+    })
+    rows = [
+        {"league": "E0", "home": "Domestic first"},
+        {"league": "NATIONS", "home": "Paused international"},
+        {"league": "SP1", "home": "Domestic second"},
+    ]
+
+    filtered = intl.filter_automated_picks(rows)
+
+    assert [row["home"] for row in filtered] == [
+        "Domestic first", "Domestic second",
+    ]
+    assert rows[1]["home"] == "Paused international", "ledger row was mutated"
+
+
+def test_approved_model_allows_international_automated_rows(monkeypatch):
+    monkeypatch.setattr(intl, "international_model_status", lambda: {
+        "ready_for_automated_picks": True,
+    })
+    rows = [{"league": "NATIONS", "home": "Croatia", "away": "Spain"}]
+
+    assert intl.filter_automated_picks(rows) == rows
 
 
 def test_a_draw_is_never_impossible(rated):
@@ -143,11 +244,79 @@ def test_no_friendly_is_publishable():
     assert intl.PUBLISHABLE, "every competitive competition cannot also be excluded"
 
 
-def test_every_publishable_competition_is_single_confederation():
-    """The guard above is only sound while this holds. If an intercontinental
-    playoff is ever added to a publishable competition, this fails first."""
-    for code in intl.PUBLISHABLE:
-        assert intl._COMP_CONFEDERATION.get(code) is not None, code
+def test_only_the_world_cup_crosses_confederation_pools():
+    cross_pool = {
+        code for code in intl.PUBLISHABLE
+        if intl._COMP_CONFEDERATION.get(code) is None
+    }
+    assert cross_pool == {"WORLD_CUP"}
+
+
+def test_major_senior_competitions_are_in_the_rating_history():
+    assert {
+        "WORLD_CUP", "EURO", "COPA_AMERICA", "GOLD_CUP", "ASIAN_CUP",
+        "WCQ_AFC", "WCQ_CONCACAF",
+    } <= set(intl.INTL_COMPS)
+
+
+def test_neutral_results_do_not_receive_home_advantage():
+    home = _m("NATIONS", "Spain", "Italy", 1, 0, 1)
+    away = {**home, "neutral_site": True}
+    venue_table = intl.build_ratings(matches=[home], write=False)
+    neutral_table = intl.build_ratings(matches=[away], write=False)
+    assert neutral_table["Spain"]["elo"] > venue_table["Spain"]["elo"]
+
+
+def test_snapshot_refresh_failure_preserves_the_last_good_file(tmp_path, monkeypatch):
+    snapshot = tmp_path / "international_results.json"
+    monkeypatch.setattr(intl, "RESULTS_PATH", snapshot)
+    old = {
+        "schema_version": 1,
+        "updated": "2026-10-05T00:00:00+00:00",
+        "matches": [{
+            "id": "old-1", "comp": "AFCONQ",
+            "date": "2026-09-01T12:00:00+00:00",
+            "home": "Nigeria", "away": "Ghana",
+            "home_goals": 1, "away_goals": 0,
+            "neutral_site": False, "completed": True,
+        }],
+    }
+    intl._atomic_write_json(snapshot, old)
+    before = snapshot.read_text()
+
+    def fail(*args, **kwargs):
+        raise intl.InternationalFeedError("feed down")
+
+    monkeypatch.setattr(intl, "_events", fail)
+    with pytest.raises(intl.InternationalFeedError):
+        intl.refresh_results_snapshot(
+            months_back=1, recent_months=1, comps=["AFCONQ"], workers=1,
+        )
+    assert snapshot.read_text() == before
+
+
+def test_walk_forward_report_cannot_self_approve_without_market_data():
+    matches = []
+    start = datetime.datetime(2023, 1, 1, tzinfo=UTC)
+    scores = ((2, 0), (1, 1), (0, 1))
+    teams = (("Spain", "Italy"), ("France", "Croatia"))
+    for i in range(100):
+        home, away = teams[i % len(teams)]
+        hg, ag = scores[i % len(scores)]
+        matches.append({
+            "id": f"m-{i}", "comp": "NATIONS",
+            "date": start + datetime.timedelta(days=i * 14),
+            "home": home, "away": away,
+            "home_goals": hg, "away_goals": ag,
+            "neutral_site": False, "completed": True,
+        })
+    report = intl.walk_forward_validation(
+        matches, holdout_start=datetime.date(2025, 1, 1),
+    )
+    assert report["overall"]["matches"] > 0
+    assert report["by_competition"]["NATIONS"]["matches"] > 0
+    assert report["launch_gate"]["bookmaker_benchmark_available"] is False
+    assert report["launch_gate"]["automated_picks_approved"] is False
 
 
 def test_fetch_fixtures_defaults_to_publishable_only(monkeypatch):

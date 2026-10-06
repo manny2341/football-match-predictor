@@ -11,6 +11,10 @@ from pathlib import Path
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 PICKER = WEB / "components" / "predict" / "FixturePicker.tsx"
+DISPLAY = WEB / "components" / "predict" / "PredictionDisplay.tsx"
+REASONING = WEB / "components" / "predict" / "ReasoningPanel.tsx"
+PREDICTOR = WEB / "components" / "predict" / "Predictor.tsx"
+DECISION = WEB / "lib" / "decision.ts"
 
 
 def _code(p: Path) -> str:
@@ -51,6 +55,35 @@ def test_the_competition_option_carries_its_flag():
     """Forty-odd competitions — the flag is how people find one."""
     code = _code(PICKER)
     assert "${l.flag}" in code, "competition options render without a flag"
+
+
+def test_international_predictions_are_not_described_as_club_ties():
+    """`elo_only` covers two different models; the UI must distinguish them."""
+    display = DISPLAY.read_text(encoding="utf-8")
+    reasoning = REASONING.read_text(encoding="utf-8")
+    assert 'pred.model_kind === "international_elo"' in display
+    assert "separate national-team Elo model" in display
+    assert 'modelKind === "international_elo"' in reasoning
+    assert "national-team Elo" in reasoning
+    predictor = PREDICTOR.read_text(encoding="utf-8")
+    assert predictor.index("if (pred.elo_only)") < predictor.index("if (!m) return null")
+
+
+def test_close_international_outcomes_are_labelled_and_keep_their_precision():
+    """A 36.28–35.72 split must not render as a confident 36–36 winner."""
+    display = DISPLAY.read_text(encoding="utf-8")
+    decision = DECISION.read_text(encoding="utf-8")
+    assert 'isCloseInternational ? "Too close to call"' in display
+    assert "leadPoints <= 2" in display
+    assert "probabilityPrecision = isInternational ? 1 : 0" in display
+    assert 'prediction.model_kind === "international_elo" && leadPoints <= 2' in decision
+
+
+def test_unvalidated_international_model_is_disclosed_on_the_prediction():
+    display = DISPLAY.read_text(encoding="utf-8")
+    assert 'pred.model_status !== "ready"' in display
+    assert "International model under validation." in display
+    assert "excluded from AI Picks and accumulators" in display
 
 
 # ---------------------------------------------------------------------------

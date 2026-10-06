@@ -143,10 +143,9 @@ export interface League {
    *  match, we just don't know what they play next, so a fixture-first picker
    *  has nothing to offer. Computed live, so a league reappears on its own. */
   has_fixtures?: boolean;
-  /** Priced from league-calibrated Elo rather than a per-league model.
-   *  True for UEFA competitions, whose teams span twenty-odd domestic
-   *  leagues so there is nothing to train a single model on. Elo gives
-   *  1X2 and Double Chance only — no Poisson-derived markets. */
+  /** Priced from Elo rather than a per-league model. True for UEFA club
+   *  competitions and supported international competitions. The exact Elo
+   *  model is identified by `Prediction.model_kind`. */
   elo_only?: boolean;
 }
 export interface PredictionMarkets {
@@ -272,6 +271,8 @@ export interface Fixture {
   date: string;              // ISO 8601 UTC, includes kick-off time
   home: string;
   away: string;
+  /** True for tournament fixtures played at a neutral venue. */
+  neutral_site?: boolean;
   /** Present only where the feed carries prices. null is a real answer. */
   book_home: number | null;
   book_draw: number | null;
@@ -340,10 +341,19 @@ export interface Prediction {
   /** Null on the Elo path for the same reason. */
   most_likely_score: { home: number; away: number } | null;
   top_scores: { h: number; a: number; p: number }[];
-  /** Priced from league-calibrated Elo, not a per-league model. UEFA
-   *  competitions only. 1X2 and Double Chance are real; the Poisson markets
-   *  are absent rather than zero-valued. */
+  /** Priced from an Elo-only path, not a per-league model. 1X2 and Double
+   *  Chance are real; Poisson markets are absent rather than zero-valued. */
   elo_only?: boolean;
+  /** Identifies the calculation behind this response. `elo_only` alone is
+   *  insufficient because both European club ties and national-team games
+   *  have that capability while requiring different explanations. */
+  model_kind?: "domestic_model" | "cross_league_elo" | "international_elo";
+  /** International launch state, decided by the server. A model that is
+   *  stale or under validation is never allowed into automated picks. */
+  model_status?: "ready" | "under_validation" | "stale" | null;
+  model_warning?: string | null;
+  model_fresh?: boolean | null;
+  neutral_site?: boolean;
   markets?: PredictionMarkets;         // Silver+ only
   markets_locked?: boolean;             // True when the caller is Free tier
   /** Club(s) with no matches in this competition, priced from a lower
@@ -634,7 +644,7 @@ export const api = {
                  } catch { return null; }
                },
 
-  predict:     async (payload: { league: string; home: string; away: string; email?: string }) => {
+  predict:     async (payload: { league: string; home: string; away: string; email?: string; neutral_site?: boolean }) => {
                  // 1. Try the live API.
                  //
                  // No pre-flight ping. This used to be `if (await isApiUp())`,
@@ -739,8 +749,8 @@ export const api = {
                    // Anything that was not 401/429 used to fall out of this
                    // block into the offline chain, where it became either a
                    // substituted sample or "could not reach the model" — so a
-                   // deliberate, explained refusal ("national teams are only
-                   // compared within a confederation") was reported to the
+                   // deliberate, explained refusal ("not enough senior-match
+                   // history") was reported to the
                    // user as a connection problem. A reachable server that
                    // says no is not an unreachable server.
                    markApiUp();
@@ -763,7 +773,7 @@ export const api = {
                  // This guard used to name only the UEFA competitions, so it
                  // covered 3 of the 32 competitions that have no ratings file.
                  // The other 29 — every league outside the cached twelve, and
-                 // all six international competitions — still reached the
+                 // all international competitions — still reached the
                  // sample. Driving it off the ratings we actually ship means a
                  // competition added later is covered without anyone
                  // remembering to add it here.

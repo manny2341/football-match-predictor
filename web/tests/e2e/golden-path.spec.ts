@@ -38,6 +38,84 @@ test.describe("Predict", () => {
     await expect(page.getByRole("radio", { name: "La Liga" })).toBeChecked();
     await expect(page.getByRole("combobox", { name: "Team (optional)" })).toBeVisible();
   });
+
+  test("international close calls keep their precision and national-team explanation", async ({ page }) => {
+    await page.route("**/leagues", (route) => route.fulfill({ json: [
+      { code: "E0", name: "Premier League", country: "England", flag: "🏴", has_fixtures: false, elo_only: false },
+      { code: "NATIONS", name: "UEFA Nations League", country: "International", flag: "🇪🇺", has_fixtures: true, elo_only: true },
+    ] }));
+    await page.route("**/teams?**", (route) => {
+      const league = new URL(route.request().url()).searchParams.get("league");
+      return route.fulfill({ json: league === "NATIONS" ? ["Croatia", "Spain"] : ["Arsenal", "Chelsea"] });
+    });
+    await page.route("**/fixtures?**", (route) => {
+      const league = new URL(route.request().url()).searchParams.get("league");
+      return route.fulfill({ json: league === "NATIONS" ? {
+        league: "NATIONS",
+        league_name: "UEFA Nations League",
+        updated: "2026-10-06T10:00:00Z",
+        count: 1,
+        fixtures: [{
+          date: "2026-10-10T19:45:00Z",
+          home: "Croatia",
+          away: "Spain",
+          book_home: null,
+          book_draw: null,
+          book_away: null,
+          predictable: true,
+        }],
+      } : { league: "E0", updated: null, count: 0, fixtures: [] } });
+    });
+    await page.route("**/team/form?**", (route) => route.fulfill({ status: 404, json: {} }));
+    await page.route("**/h2h?**", (route) => route.fulfill({ status: 404, json: {} }));
+    await page.route("**/predict", (route) => route.request().method() === "POST" ? route.fulfill({ json: {
+      home: "Croatia",
+      away: "Spain",
+      league: "NATIONS",
+      model_kind: "international_elo",
+      model_status: "under_validation",
+      model_warning: "International estimates are under validation. They are excluded from AI Picks and accumulators until the replacement passes its launch checks.",
+      model_fresh: true,
+      elo_only: true,
+      p_home: 0.3571816934,
+      p_draw: 0.28,
+      p_away: 0.3628183066,
+      odds_home: 2.80,
+      odds_draw: 3.57,
+      odds_away: 2.76,
+      lambda_home: null,
+      lambda_away: null,
+      most_likely_score: null,
+      top_scores: [],
+      markets_locked: false,
+      used_today: 1,
+      daily_limit: 2,
+      anonymous: true,
+      already_counted: false,
+      allowance_scope: "daily",
+      allowance_league: null,
+    } }) : route.continue());
+
+    await page.goto("/predict");
+    const competition = page.getByRole("combobox", { name: "Competition", exact: true });
+    await expect(competition).toContainText("Premier League");
+    await competition.press("Enter");
+    await competition.press("Home");
+    await competition.press("Enter");
+    await expect(competition).toContainText("UEFA Nations League");
+    await page.getByRole("button", { name: /Croatia v Spain/ }).click();
+    await page.getByRole("button", { name: "Predict Croatia v Spain" }).click();
+
+    await expect(page.getByText("Too close to call")).toBeVisible();
+    await expect(page.getByText("Slight lean: Spain to win")).toBeVisible();
+    await expect(page.getByText("Croatia win").locator("..").getByText("35.7%")).toBeVisible();
+    await expect(page.getByText("Spain win").locator("..").getByText("36.3%")).toBeVisible();
+    await expect(page.getByText(/ahead by only 0.6 percentage points/i).first()).toBeVisible();
+    await expect(page.getByText("International model under validation.")).toBeVisible();
+    await expect(page.getByText(/excluded from AI Picks and accumulators/i)).toBeVisible();
+    await expect(page.getByText(/separate national-team Elo model/i).first()).toBeVisible();
+    await expect(page.getByText(/two clubs are compared/i)).toHaveCount(0);
+  });
 });
 
 test.describe("Picks", () => {

@@ -1,0 +1,152 @@
+{
+  "model_version": "international-elo-v4",
+  "generated_at": "2026-10-06T18:29:36+00:00",
+  "holdout_start": "2025-01-01",
+  "overall": {
+    "matches": 1404,
+    "log_loss": 0.902,
+    "brier": 0.5293,
+    "accuracy": 0.599,
+    "ece": 0.0506
+  },
+  "base_rate_baseline": {
+    "matches": 1404,
+    "log_loss": 1.0539,
+    "brier": 0.636,
+    "accuracy": 0.4715,
+    "ece": 0.0081
+  },
+  "home_advantage_by_competition": {
+    "WORLD_CUP": 0.0,
+    "WCQ_UEFA": 34.7,
+    "WCQ_CAF": 50.8,
+    "WCQ_CONMEBOL": 84.9,
+    "WCQ_AFC": 42.7,
+    "WCQ_CONCACAF": 69.2,
+    "NATIONS": 37.9,
+    "EURO": 0.0,
+    "COPA_AMERICA": 0.0,
+    "GOLD_CUP": 0.0,
+    "ASIAN_CUP": 0.0,
+    "AFCONQ": 62.7,
+    "AFCON": 0.0,
+    "FRIENDLY": 88.6
+  },
+  "draw_probability_by_gap": [
+    [
+      25.0,
+      0.2458
+    ],
+    [
+      75.0,
+      0.286
+    ],
+    [
+      150.0,
+      0.2625
+    ],
+    [
+      250.0,
+      0.227
+    ],
+    [
+      400.0,
+      0.1567
+    ],
+    [
+      600.0,
+      0.0907
+    ],
+    [
+      10000.0,
+      0.05
+    ]
+  ],
+  "by_competition": {
+    "AFCON": {
+      "matches": 52,
+      "log_loss": 0.8315,
+      "brier": 0.4783,
+      "accuracy": 0.6346,
+      "ece": 0.1348
+    },
+    "AFCONQ": {
+      "matches": 55,
+      "log_loss": 0.8994,
+      "brier": 0.5258,
+      "accuracy": 0.6727,
+      "ece": 0.1242
+    },
+    "FRIENDLY": {
+      "matches": 535,
+      "log_loss": 0.9672,
+      "brier": 0.5757,
+      "accuracy": 0.5364,
+      "ece": 0.0397
+    },
+    "GOLD_CUP": {
+      "matches": 31,
+      "log_loss": 0.9312,
+      "brier": 0.5469,
+      "accuracy": 0.6129,
+      "ece": 0.1331
+    },
+    "NATIONS": {
+      "matches": 127,
+      "log_loss": 0.9588,
+      "brier": 0.5681,
+      "accuracy": 0.5748,
+      "ece": 0.1198
+    },
+    "WCQ_AFC": {
+      "matches": 44,
+      "log_loss": 0.9831,
+      "brier": 0.5858,
+      "accuracy": 0.5227,
+      "ece": 0.1117
+    },
+    "WCQ_CAF": {
+      "matches": 159,
+      "log_loss": 0.8059,
+      "brier": 0.461,
+      "accuracy": 0.6604,
+      "ece": 0.0908
+    },
+    "WCQ_CONCACAF": {
+      "matches": 63,
+      "log_loss": 0.9431,
+      "brier": 0.5561,
+      "accuracy": 0.5714,
+      "ece": 0.094
+    },
+    "WCQ_CONMEBOL": {
+      "matches": 30,
+      "log_loss": 0.9591,
+      "brier": 0.5692,
+      "accuracy": 0.6,
+      "ece": 0.0995
+    },
+    "WCQ_UEFA": {
+      "matches": 204,
+      "log_loss": 0.7316,
+      "brier": 0.4123,
+      "accuracy": 0.7157,
+      "ece": 0.1108
+    },
+    "WORLD_CUP": {
+      "matches": 104,
+      "log_loss": 0.93,
+      "brier": 0.5474,
+      "accuracy": 0.6154,
+      "ece": 0.1172
+    }
+  },
+  "launch_gate": {
+    "enough_walk_forward_evidence": true,
+    "beats_base_rate_baseline": true,
+    "bookmaker_benchmark_available": false,
+    "bookmaker_benchmark_passed": false,
+    "automated_picks_approved": false,
+    "reason": "A licensed or authorised closing-odds dataset is still required for the bookmaker benchmark."
+  }
+}

@@ -49,6 +49,7 @@ from club.leagues import LEAGUES, DEFAULT_LEAGUE
 from club.predict import load_artifacts, predict_match, to_odds
 from club.top_picks import rank_top_picks, rank_diverse_pool
 from club.multi_market_picks import rank_multi_market
+from club.international import filter_automated_picks
 from nigeria.config import BRAND_NAME, TIERS, ANONYMOUS_PREDICTS_PER_DAY
 from nigeria.db import (
     ensure_schema, log_event, save_feedback, redeem_invite,
@@ -266,7 +267,7 @@ def root() -> dict:
 #
 # fetch_international_fixtures() calls ESPN once per competition, and /leagues
 # is hit on nearly every page load — without this, listing the competitions
-# would fire seven upstream requests per visitor. The window is deliberately
+# would fire dozens of upstream requests per visitor. The window is deliberately
 # wide: international football runs in bursts a month or more apart, so a
 # competition between windows must read "no fixtures", not disappear.
 _INTL_FIXTURE_TTL_SEC = 15 * 60
@@ -435,6 +436,7 @@ def fixtures(request: Request, league: str, team: str | None = None,
             "fixtures": [{
                 "date": f["date"].isoformat(),
                 "home": f["home"], "away": f["away"],
+                "neutral_site": bool(f.get("neutral_site")),
                 # fetch_uefa_qualifier_fixtures already drops anything we
                 # cannot price, so everything returned here is predictable.
                 "predictable": True,
@@ -472,6 +474,7 @@ def fixtures(request: Request, league: str, team: str | None = None,
             "fixtures": [{
                 "date": f["date"].isoformat(),
                 "home": f["home"], "away": f["away"],
+                "neutral_site": bool(f.get("neutral_site")),
                 # fetch_international_fixtures only returns ties both sides of
                 # which are priceable, so everything here is predictable.
                 "predictable": True,
@@ -711,6 +714,7 @@ class PredictRequest(BaseModel):
     home: str = Field(..., min_length=1, max_length=100)
     away: str = Field(..., min_length=1, max_length=100)
     use_draw_boost: bool = False
+    neutral_site: bool = False
     email: EmailStr | None = None
 
 
@@ -932,20 +936,22 @@ def predict(request: Request, req: PredictRequest,
     # Chance, not the Poisson-derived BTTS / Over-Under / Correct Score, so
     # those come back at 0.0 and the UI's minimum-probability filter drops
     # them rather than showing invented numbers.
+    international_status = None
     try:
         if is_international:
-            from club.international import predict_international
-            r = predict_international(req.home, req.away)
+            from club.international import (international_model_status,
+                                            predict_international)
+            international_status = international_model_status()
+            neutral_site = bool(req.neutral_site)
+            r = predict_international(
+                req.home, req.away,
+                home_advantage=0.0 if neutral_site else None,
+                competition=req.league,
+            )
             if r is None:
-                # predict_international refuses across confederations: the
-                # sub-pools are only weakly connected (4.3% cross-links, all
-                # friendlies), so a Morocco-vs-Spain number would be an
-                # artefact of the pool, not a comparison. Refusing is the
-                # honest answer.
                 raise HTTPException(404, (
                     f"No comparable rating for {req.home} v {req.away}. "
-                    "National teams are only compared within a confederation, "
-                    "and each side needs at least 8 matches behind it."
+                    "Each side needs at least 8 senior matches behind it."
                 ))
             mls = r.get("most_likely_score") or {}
             r = {**r,
@@ -1005,6 +1011,22 @@ def predict(request: Request, req: PredictRequest,
 
     base = {
         "home": r["home"], "away": r["away"], "league": req.league,
+        # `elo_only` describes a capability, not the model's identity. It is
+        # true for both European club ties and national-team fixtures, which
+        # made the client describe Croatia v Spain as two clubs compared on
+        # league-adjusted strength. Keep the capability flag for old clients,
+        # and send the precise model kind for every rendering surface.
+        "model_kind": ("international_elo" if is_international else
+                       "cross_league_elo" if is_cross_league else
+                       "domestic_model"),
+        # International Match Predictor remains available as an explicitly
+        # labelled review surface while automated publication is paused. The
+        # server supplies the state so every client communicates the same
+        # limitation and no browser guesses whether the artefact is safe.
+        "model_status": (international_status or {}).get("state"),
+        "model_warning": (international_status or {}).get("warning"),
+        "model_fresh": (international_status or {}).get("fresh"),
+        "neutral_site": neutral_site if is_international else False,
         # Tells the UI this came from the Elo path, so it can explain why
         # BTTS / Over-Under / Correct Score are absent rather than rendering
         # empty cards that look like a loading failure.
@@ -1241,11 +1263,18 @@ def _upcoming_slate_rows(minimum_n: int = 40) -> list[dict]:
     Keeping the fallback here prevents the trust proof from hashing a
     different model run than the picks endpoint serves.
     """
-    rows = _drop_kicked_off(_committed_rows(limit=200))
+    # Serving-time validation is deliberate. A future international pick may
+    # already exist in the immutable ledger from before a model was paused.
+    # Keep and eventually grade that row, but do not recommend it while the
+    # current international model version is unapproved or stale. Filtering
+    # here also keeps /picks and its public commitment proof in exact parity.
+    rows = filter_automated_picks(_drop_kicked_off(_committed_rows(limit=200)))
     if not rows:
-        rows = _drop_kicked_off(rank_multi_market(
-            n=max(int(minimum_n), 40), mode="upcoming",
-        ))
+        rows = filter_automated_picks(
+            _drop_kicked_off(rank_multi_market(
+                n=max(int(minimum_n), 40), mode="upcoming",
+            ))
+        )
         _record_served(rows)
     return rows
 
@@ -1728,6 +1757,11 @@ def picks_pool(
     # list filtering preserves that order, so no re-sort is needed.
     rows = rank_diverse_pool(mode=mode)
     rows = _drop_kicked_off(rows)
+    if mode == "upcoming":
+        # Cached pool entries can pre-date an international-model pause.
+        # Remove those rows while the full candidate set is still available,
+        # before either eligibility checks or the caller's tier cap.
+        rows = filter_automated_picks(rows)
     rows = [r for r in rows if _is_eligible_pick(r)]
     # Counted after filtering, not before: pool_total is what the UI uses to
     # say how much is being withheld, and a number that counts picks the
@@ -2179,6 +2213,15 @@ def _perform_admin_refresh(only: str, n: int) -> dict:
         except Exception as e:
             result["errors"].append(f"backfill: {e}")
     if only in ("both", "upcoming"):
+        # Keep the national-team result ledger and rating artefact current in
+        # the same scheduled run that builds picks. A failed international
+        # feed is recorded but cannot replace the last good atomic snapshot;
+        # domestic refresh continues and the publication gate remains closed.
+        try:
+            from club.international import refresh_international_data
+            result["international"] = refresh_international_data()
+        except Exception as e:
+            result["errors"].append(f"international: {e}")
         try:
             result["upcoming_written"] = refresh_upcoming_picks(n=n)
         except Exception as e:

@@ -1,7 +1,7 @@
 "use client";
 
 import { Activity, History, TrendingUp, Info } from "lucide-react";
-import type { TeamForm, H2H } from "@/lib/api";
+import type { TeamForm, H2H, Prediction } from "@/lib/api";
 import type { EloPair } from "@/lib/elo";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
@@ -52,6 +52,7 @@ export function ReasoningPanel({
   elo,
   loading,
   eloOnly = false,
+  modelKind,
 }: {
   homeName: string;
   awayName: string;
@@ -60,8 +61,9 @@ export function ReasoningPanel({
   h2h: H2H | null;
   elo: EloPair | null;
   loading: boolean;
-  /** European tie: the whole prediction IS league-calibrated strength. */
+  /** Elo-only fixture: the prediction is strength-based rather than Poisson. */
   eloOnly?: boolean;
+  modelKind?: Prediction["model_kind"];
 }) {
   const rows: React.ReactNode[] = [];
 
@@ -114,15 +116,33 @@ export function ReasoningPanel({
         </div>
       ) : rows.length === 0 ? (
         <p className="text-ds-sm text-ds-muted">
-          No form, head-to-head or rating data is available for this fixture, so there
-          is nothing to show here. The probabilities above still come from the model.
+          {modelKind === "international_elo" ? (
+            <>
+              This fixture is priced from the teams&apos; national-team Elo ratings
+              in a separate international pool. Club ratings, league form and
+              club strength offsets are not used; no additional form or
+              head-to-head input is available for this fixture.
+            </>
+          ) : (
+            <>
+              No form, head-to-head or rating data is available for this fixture,
+              so there is nothing to show here. The probabilities above still
+              come from the model.
+            </>
+          )}
         </p>
       ) : (
         <>
           <ul className="-my-1">{rows}</ul>
           {!elo && (
             <p className="mt-3 text-ds-xs text-ds-subtle">
-              {eloOnly ? (
+              {modelKind === "international_elo" ? (
+                <>
+                  This fixture is priced from the teams&apos; national-team Elo
+                  ratings in a separate international pool. Club ratings,
+                  league form and club strength offsets are not used.
+                </>
+              ) : eloOnly ? (
                 // The published Elo table covers 12 domestic leagues and this
                 // is not one — but saying "no strength rating is shown" here
                 // is the opposite of the truth. A European tie is priced on

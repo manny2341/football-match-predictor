@@ -257,7 +257,13 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
     // people it needs to convince.
     setLoading(true); setError(null); setLimitInfo(null); setInjuries(null); setScorers(null);
     try {
-      const p = await api.predict({ league, home: h, away: a, email: user?.email });
+      const p = await api.predict({
+        league,
+        home: h,
+        away: a,
+        email: user?.email,
+        neutral_site: Boolean(fixture?.neutral_site),
+      });
       setPred(p);
       const anyP = p as unknown as Record<string, unknown>;
       setQuota({
@@ -691,6 +697,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
             elo={elo}
             loading={reasonLoading}
             eloOnly={!!pred?.elo_only}
+            modelKind={pred.model_kind}
           />
 
           {/* Correct-score distribution kept — top_scores is confirmed data.
@@ -773,6 +780,28 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
 // Bookmaker-style market panel. Each section shows selection · confidence % · fair odds.
 function MarketGrid({ pred }: { pred: Prediction }) {
   const m = pred.markets;
+  if (pred.elo_only) {
+    return (
+      <div className="card p-4 text-body-sm text-ink-secondary leading-relaxed">
+        <b className="text-ink-primary">Match result only for this one.</b>{" "}
+        {pred.model_kind === "international_elo" ? (
+          <>
+            National-team fixtures use a separate national-team Elo model. It
+            prices home, draw and away, but not scorelines or goals markets, so
+            BTTS and Over/Under are left out rather than guessed.
+          </>
+        ) : (
+          <>
+            European ties are priced by comparing the two clubs&apos;
+            league-adjusted strength, because the teams come from different
+            leagues and there is no single model to train on the competition
+            itself. That prices home/draw/away—but not goals markets—so BTTS
+            and Over/Under are left out rather than guessed.
+          </>
+        )}
+      </div>
+    );
+  }
   if (!m) return null;   // Free tier: markets stripped server-side, teaser shown by caller
   const H = pred.home, A = pred.away;
 
@@ -793,27 +822,6 @@ function MarketGrid({ pred }: { pred: Prediction }) {
           { name: `${H} or ${A}`, p: pred.p_home + pred.p_away },
           { name: `Draw or ${A}`, p: pred.p_draw + pred.p_away },
         ]} />
-
-      {pred.elo_only && (
-
-        <div className="card p-4 text-body-sm text-ink-secondary leading-relaxed">
-
-          <b className="text-ink-primary">Match result only for this one.</b>{" "}
-
-          European ties are priced by comparing the two clubs&apos; league-adjusted
-
-          strength, because the teams come from different leagues and there is no
-
-          single model to train on the competition itself. That gives a reliable
-
-          home/draw/away — but not goals markets, so BTTS and Over/Under are left
-
-          out rather than guessed.
-
-        </div>
-
-      )}
-
 
       <MarketSection title="Both teams to score (GG/NG)"
         options={[

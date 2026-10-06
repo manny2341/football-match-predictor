@@ -1,1298 +1,1368 @@
 {
-  "updated": "2026-09-22T12:48:40+00:00",
+  "updated": "2026-10-06T18:29:32+00:00",
   "source": "ESPN scoreboard, per-competition K weighting",
-  "matches_rated": 2293,
-  "home_advantage": 63.9,
+  "model_version": "international-elo-v4",
+  "matches_rated": 5963,
+  "home_advantage": 60.7,
+  "home_advantage_by_competition": {
+    "WORLD_CUP": 0.0,
+    "WCQ_UEFA": 36.1,
+    "WCQ_CAF": 43.7,
+    "WCQ_CONMEBOL": 92.2,
+    "WCQ_AFC": 46.6,
+    "WCQ_CONCACAF": 67.6,
+    "NATIONS": 34.1,
+    "EURO": 0.0,
+    "COPA_AMERICA": 0.0,
+    "GOLD_CUP": 0.0,
+    "ASIAN_CUP": 0.0,
+    "AFCONQ": 62.7,
+    "AFCON": 0.0,
+    "FRIENDLY": 85.1
+  },
+  "draw_probability_by_gap": [
+    [
+      25.0,
+      0.2513
+    ],
+    [
+      75.0,
+      0.287
+    ],
+    [
+      150.0,
+      0.2548
+    ],
+    [
+      250.0,
+      0.2288
+    ],
+    [
+      400.0,
+      0.1656
+    ],
+    [
+      600.0,
+      0.0647
+    ],
+    [
+      10000.0,
+      0.0455
+    ]
+  ],
   "min_matches_to_price": 8,
+  "validation": {
+    "status": "pending",
+    "automated_picks_approved": false,
+    "model_version": "international-elo-v4"
+  },
   "nations": {
-    "Morocco": {
-      "elo": 1857.81,
-      "matches": 43,
-      "last_match": "2026-06-07",
-      "confederation": "CAF"
-    },
-    "Nigeria": {
-      "elo": 1781.96,
-      "matches": 51,
-      "last_match": "2026-06-03",
-      "confederation": "CAF"
-    },
-    "Algeria": {
-      "elo": 1755.13,
-      "matches": 49,
-      "last_match": "2026-06-03",
-      "confederation": "CAF"
-    },
-    "Senegal": {
-      "elo": 1745.52,
-      "matches": 48,
-      "last_match": "2026-05-31",
-      "confederation": "CAF"
-    },
-    "Norway": {
-      "elo": 1742.0,
-      "matches": 27,
-      "last_match": "2026-06-07",
-      "confederation": "UEFA"
-    },
     "Spain": {
-      "elo": 1741.68,
-      "matches": 25,
-      "last_match": "2026-06-09",
+      "elo": 2079.61,
+      "matches": 83,
+      "last_match": "2026-10-03",
       "confederation": "UEFA"
-    },
-    "England": {
-      "elo": 1738.37,
-      "matches": 24,
-      "last_match": "2026-06-06",
-      "confederation": "UEFA"
-    },
-    "Ivory Coast": {
-      "elo": 1726.64,
-      "matches": 49,
-      "last_match": "2026-06-04",
-      "confederation": "CAF"
-    },
-    "Egypt": {
-      "elo": 1722.79,
-      "matches": 44,
-      "last_match": "2026-06-06",
-      "confederation": "CAF"
-    },
-    "DR Congo": {
-      "elo": 1695.11,
-      "matches": 46,
-      "last_match": "2026-06-09",
-      "confederation": "CAF"
     },
     "Argentina": {
-      "elo": 1690.94,
-      "matches": 31,
-      "last_match": "2026-06-07",
+      "elo": 1986.02,
+      "matches": 98,
+      "last_match": "2026-10-04",
       "confederation": "CONMEBOL"
     },
+    "England": {
+      "elo": 1973.85,
+      "matches": 86,
+      "last_match": "2026-10-03",
+      "confederation": "UEFA"
+    },
     "France": {
-      "elo": 1679.89,
-      "matches": 25,
-      "last_match": "2026-06-08",
+      "elo": 1942.28,
+      "matches": 84,
+      "last_match": "2026-10-05",
       "confederation": "UEFA"
     },
-    "Croatia": {
-      "elo": 1675.06,
-      "matches": 26,
-      "last_match": "2026-06-07",
-      "confederation": "UEFA"
-    },
-    "Turkey": {
-      "elo": 1675.06,
-      "matches": 28,
-      "last_match": "2026-06-06",
-      "confederation": "UEFA"
-    },
-    "Germany": {
-      "elo": 1655.69,
-      "matches": 35,
-      "last_match": "2026-06-06",
-      "confederation": "UEFA"
-    },
-    "Austria": {
-      "elo": 1653.1,
-      "matches": 26,
-      "last_match": "2026-06-01",
-      "confederation": "UEFA"
-    },
-    "Tunisia": {
-      "elo": 1643.8,
-      "matches": 43,
-      "last_match": "2026-06-06",
-      "confederation": "CAF"
-    },
-    "Netherlands": {
-      "elo": 1642.5,
-      "matches": 24,
-      "last_match": "2026-06-08",
-      "confederation": "UEFA"
-    },
-    "Belgium": {
-      "elo": 1639.52,
-      "matches": 26,
-      "last_match": "2026-06-06",
-      "confederation": "UEFA"
-    },
-    "Cameroon": {
-      "elo": 1639.5,
-      "matches": 42,
-      "last_match": "2026-03-31",
-      "confederation": "CAF"
-    },
-    "Italy": {
-      "elo": 1636.18,
-      "matches": 28,
-      "last_match": "2026-06-07",
-      "confederation": "UEFA"
-    },
-    "South Africa": {
-      "elo": 1633.22,
-      "matches": 44,
-      "last_match": "2026-06-06",
+    "Morocco": {
+      "elo": 1896.56,
+      "matches": 103,
+      "last_match": "2026-10-04",
       "confederation": "CAF"
     },
     "Portugal": {
-      "elo": 1628.59,
-      "matches": 23,
-      "last_match": "2026-06-06",
+      "elo": 1868.18,
+      "matches": 78,
+      "last_match": "2026-10-04",
       "confederation": "UEFA"
     },
-    "Mali": {
-      "elo": 1627.54,
-      "matches": 41,
-      "last_match": "2026-06-04",
-      "confederation": "CAF"
-    },
-    "Russia": {
-      "elo": 1627.23,
-      "matches": 26,
-      "last_match": "2026-06-05",
-      "confederation": null
-    },
-    "Ecuador": {
-      "elo": 1627.22,
-      "matches": 35,
-      "last_match": "2026-06-07",
-      "confederation": "CONMEBOL"
-    },
-    "Denmark": {
-      "elo": 1623.93,
-      "matches": 24,
-      "last_match": "2026-06-07",
+    "Netherlands": {
+      "elo": 1840.49,
+      "matches": 78,
+      "last_match": "2026-10-04",
       "confederation": "UEFA"
-    },
-    "Burkina Faso": {
-      "elo": 1616.67,
-      "matches": 43,
-      "last_match": "2026-06-05",
-      "confederation": "CAF"
-    },
-    "Colombia": {
-      "elo": 1616.4,
-      "matches": 38,
-      "last_match": "2026-06-07",
-      "confederation": "CONMEBOL"
-    },
-    "Switzerland": {
-      "elo": 1612.31,
-      "matches": 23,
-      "last_match": "2026-06-06",
-      "confederation": "UEFA"
-    },
-    "Cape Verde": {
-      "elo": 1605.98,
-      "matches": 39,
-      "last_match": "2026-05-31",
-      "confederation": "CAF"
-    },
-    "Kosovo": {
-      "elo": 1605.7,
-      "matches": 25,
-      "last_match": "2026-06-07",
-      "confederation": "UEFA"
-    },
-    "Czech Republic": {
-      "elo": 1600.19,
-      "matches": 28,
-      "last_match": "2026-06-05",
-      "confederation": "UEFA"
-    },
-    "Iran": {
-      "elo": 1598.35,
-      "matches": 18,
-      "last_match": "2026-06-04",
-      "confederation": null
     },
     "Brazil": {
-      "elo": 1593.66,
-      "matches": 31,
-      "last_match": "2026-06-06",
+      "elo": 1839.82,
+      "matches": 94,
+      "last_match": "2026-10-03",
       "confederation": "CONMEBOL"
     },
     "Japan": {
-      "elo": 1590.65,
-      "matches": 19,
-      "last_match": "2026-05-31",
-      "confederation": null
+      "elo": 1833.42,
+      "matches": 98,
+      "last_match": "2026-09-28",
+      "confederation": "AFC"
     },
-    "Paraguay": {
-      "elo": 1580.43,
-      "matches": 31,
-      "last_match": "2026-06-05",
-      "confederation": "CONMEBOL"
-    },
-    "Romania": {
-      "elo": 1580.13,
-      "matches": 25,
-      "last_match": "2026-06-06",
-      "confederation": "UEFA"
-    },
-    "Scotland": {
-      "elo": 1575.42,
-      "matches": 25,
-      "last_match": "2026-06-06",
-      "confederation": "UEFA"
-    },
-    "Uruguay": {
-      "elo": 1573.88,
-      "matches": 31,
-      "last_match": "2026-03-27",
-      "confederation": "CONMEBOL"
-    },
-    "Ghana": {
-      "elo": 1569.24,
-      "matches": 39,
-      "last_match": "2026-06-02",
-      "confederation": "CAF"
-    },
-    "Wales": {
-      "elo": 1562.6,
-      "matches": 23,
-      "last_match": "2026-06-06",
-      "confederation": "UEFA"
-    },
-    "Sweden": {
-      "elo": 1561.04,
-      "matches": 31,
-      "last_match": "2026-06-04",
-      "confederation": "UEFA"
-    },
-    "Canada": {
-      "elo": 1557.11,
-      "matches": 20,
-      "last_match": "2026-06-05",
-      "confederation": null
-    },
-    "South Korea": {
-      "elo": 1553.93,
-      "matches": 19,
-      "last_match": "2026-06-04",
-      "confederation": null
-    },
-    "Angola": {
-      "elo": 1552.31,
-      "matches": 39,
-      "last_match": "2025-12-29",
-      "confederation": "CAF"
-    },
-    "Guinea": {
-      "elo": 1551.28,
-      "matches": 39,
-      "last_match": "2026-06-04",
-      "confederation": "CAF"
-    },
-    "Republic of Ireland": {
-      "elo": 1550.57,
-      "matches": 27,
-      "last_match": "2026-06-05",
-      "confederation": "UEFA"
-    },
-    "Uzbekistan": {
-      "elo": 1547.34,
-      "matches": 21,
-      "last_match": "2026-06-08",
-      "confederation": null
-    },
-    "Bosnia-Herzegovina": {
-      "elo": 1546.85,
-      "matches": 22,
-      "last_match": "2026-06-06",
-      "confederation": "UEFA"
-    },
-    "Malaysia": {
-      "elo": 1546.73,
-      "matches": 19,
-      "last_match": "2025-09-08",
-      "confederation": null
-    },
-    "Oman": {
-      "elo": 1546.21,
-      "matches": 19,
-      "last_match": "2026-06-07",
-      "confederation": null
-    },
-    "Poland": {
-      "elo": 1543.62,
-      "matches": 25,
-      "last_match": "2026-06-03",
+    "Switzerland": {
+      "elo": 1823.72,
+      "matches": 78,
+      "last_match": "2026-10-03",
       "confederation": "UEFA"
     },
     "Mexico": {
-      "elo": 1538.66,
-      "matches": 31,
-      "last_match": "2026-06-05",
-      "confederation": null
+      "elo": 1816.44,
+      "matches": 112,
+      "last_match": "2026-10-04",
+      "confederation": "CONCACAF"
     },
-    "United Arab Emirates": {
-      "elo": 1537.73,
-      "matches": 12,
-      "last_match": "2025-09-08",
-      "confederation": null
+    "Colombia": {
+      "elo": 1815.56,
+      "matches": 94,
+      "last_match": "2026-10-03",
+      "confederation": "CONMEBOL"
     },
-    "Niger": {
-      "elo": 1536.32,
-      "matches": 33,
-      "last_match": "2026-03-27",
+    "Belgium": {
+      "elo": 1798.94,
+      "matches": 77,
+      "last_match": "2026-10-05",
+      "confederation": "UEFA"
+    },
+    "Norway": {
+      "elo": 1783.6,
+      "matches": 65,
+      "last_match": "2026-10-04",
+      "confederation": "UEFA"
+    },
+    "Germany": {
+      "elo": 1771.71,
+      "matches": 87,
+      "last_match": "2026-10-04",
+      "confederation": "UEFA"
+    },
+    "Ivory Coast": {
+      "elo": 1771.49,
+      "matches": 96,
+      "last_match": "2026-10-03",
       "confederation": "CAF"
     },
-    "Gambia": {
-      "elo": 1530.77,
-      "matches": 27,
-      "last_match": "2026-05-29",
+    "Nigeria": {
+      "elo": 1771.48,
+      "matches": 97,
+      "last_match": "2026-10-06",
       "confederation": "CAF"
+    },
+    "Senegal": {
+      "elo": 1763.08,
+      "matches": 100,
+      "last_match": "2026-10-04",
+      "confederation": "CAF"
+    },
+    "Egypt": {
+      "elo": 1752.73,
+      "matches": 90,
+      "last_match": "2026-10-04",
+      "confederation": "CAF"
+    },
+    "Italy": {
+      "elo": 1751.42,
+      "matches": 73,
+      "last_match": "2026-10-05",
+      "confederation": "UEFA"
+    },
+    "Iran": {
+      "elo": 1751.09,
+      "matches": 84,
+      "last_match": "2026-09-29",
+      "confederation": "AFC"
     },
     "Australia": {
-      "elo": 1528.52,
-      "matches": 17,
-      "last_match": "2026-06-06",
-      "confederation": null
+      "elo": 1747.63,
+      "matches": 79,
+      "last_match": "2026-09-29",
+      "confederation": "AFC"
     },
-    "Guyana": {
-      "elo": 1525.4,
-      "matches": 9,
-      "last_match": "2026-03-30",
-      "confederation": null
+    "United States": {
+      "elo": 1742.64,
+      "matches": 103,
+      "last_match": "2026-10-04",
+      "confederation": "CONCACAF"
     },
-    "Eritrea": {
-      "elo": 1523.44,
-      "matches": 2,
-      "last_match": "2026-03-31",
+    "Algeria": {
+      "elo": 1740.74,
+      "matches": 103,
+      "last_match": "2026-09-29",
       "confederation": "CAF"
     },
+    "South Korea": {
+      "elo": 1729.77,
+      "matches": 94,
+      "last_match": "2026-10-06",
+      "confederation": "AFC"
+    },
+    "Croatia": {
+      "elo": 1724.76,
+      "matches": 79,
+      "last_match": "2026-10-03",
+      "confederation": "UEFA"
+    },
+    "Canada": {
+      "elo": 1719.87,
+      "matches": 78,
+      "last_match": "2026-10-03",
+      "confederation": "CONCACAF"
+    },
+    "Mali": {
+      "elo": 1708.44,
+      "matches": 81,
+      "last_match": "2026-10-04",
+      "confederation": "CAF"
+    },
+    "Uruguay": {
+      "elo": 1704.69,
+      "matches": 89,
+      "last_match": "2026-10-06",
+      "confederation": "CONMEBOL"
+    },
+    "Ecuador": {
+      "elo": 1702.48,
+      "matches": 92,
+      "last_match": "2026-09-24",
+      "confederation": "CONMEBOL"
+    },
+    "Denmark": {
+      "elo": 1702.28,
+      "matches": 73,
+      "last_match": "2026-10-04",
+      "confederation": "UEFA"
+    },
+    "DR Congo": {
+      "elo": 1701.96,
+      "matches": 89,
+      "last_match": "2026-10-05",
+      "confederation": "CAF"
+    },
+    "Austria": {
+      "elo": 1695.98,
+      "matches": 72,
+      "last_match": "2026-10-04",
+      "confederation": "UEFA"
+    },
+    "Cameroon": {
+      "elo": 1686.54,
+      "matches": 94,
+      "last_match": "2026-10-03",
+      "confederation": "CAF"
+    },
+    "South Africa": {
+      "elo": 1685.6,
+      "matches": 83,
+      "last_match": "2026-10-04",
+      "confederation": "CAF"
+    },
+    "Russia": {
+      "elo": 1680.22,
+      "matches": 55,
+      "last_match": "2026-10-06",
+      "confederation": "UEFA"
+    },
+    "Paraguay": {
+      "elo": 1663.34,
+      "matches": 84,
+      "last_match": "2026-10-03",
+      "confederation": "CONMEBOL"
+    },
+    "Sweden": {
+      "elo": 1660.42,
+      "matches": 76,
+      "last_match": "2026-10-05",
+      "confederation": "UEFA"
+    },
+    "United Arab Emirates": {
+      "elo": 1659.6,
+      "matches": 76,
+      "last_match": "2025-11-18",
+      "confederation": "AFC"
+    },
+    "Greece": {
+      "elo": 1645.44,
+      "matches": 60,
+      "last_match": "2026-10-04",
+      "confederation": "UEFA"
+    },
+    "Uzbekistan": {
+      "elo": 1637.96,
+      "matches": 86,
+      "last_match": "2026-10-06",
+      "confederation": "AFC"
+    },
+    "Costa Rica": {
+      "elo": 1630.85,
+      "matches": 75,
+      "last_match": "2026-06-01",
+      "confederation": "CONCACAF"
+    },
+    "Turkey": {
+      "elo": 1630.53,
+      "matches": 75,
+      "last_match": "2026-10-05",
+      "confederation": "UEFA"
+    },
+    "Scotland": {
+      "elo": 1625.77,
+      "matches": 66,
+      "last_match": "2026-10-03",
+      "confederation": "UEFA"
+    },
+    "Saudi Arabia": {
+      "elo": 1624.76,
+      "matches": 92,
+      "last_match": "2026-06-27",
+      "confederation": "AFC"
+    },
+    "Burkina Faso": {
+      "elo": 1622.57,
+      "matches": 82,
+      "last_match": "2026-10-04",
+      "confederation": "CAF"
+    },
+    "Panama": {
+      "elo": 1622.08,
+      "matches": 88,
+      "last_match": "2026-09-25",
+      "confederation": "CONCACAF"
+    },
+    "Iraq": {
+      "elo": 1615.3,
+      "matches": 77,
+      "last_match": "2026-06-26",
+      "confederation": "AFC"
+    },
+    "Republic of Ireland": {
+      "elo": 1604.89,
+      "matches": 61,
+      "last_match": "2026-10-04",
+      "confederation": "UEFA"
+    },
+    "Cape Verde": {
+      "elo": 1600.42,
+      "matches": 74,
+      "last_match": "2026-09-29",
+      "confederation": "CAF"
+    },
+    "Kosovo": {
+      "elo": 1596.96,
+      "matches": 62,
+      "last_match": "2026-10-04",
+      "confederation": "UEFA"
+    },
+    "Bosnia-Herzegovina": {
+      "elo": 1591.85,
+      "matches": 60,
+      "last_match": "2026-10-05",
+      "confederation": "UEFA"
+    },
+    "Jordan": {
+      "elo": 1591.13,
+      "matches": 94,
+      "last_match": "2026-09-27",
+      "confederation": "AFC"
+    },
+    "Gambia": {
+      "elo": 1584.8,
+      "matches": 59,
+      "last_match": "2026-09-29",
+      "confederation": "CAF"
+    },
+    "Angola": {
+      "elo": 1579.85,
+      "matches": 65,
+      "last_match": "2026-09-25",
+      "confederation": "CAF"
+    },
+    "Suriname": {
+      "elo": 1574.87,
+      "matches": 29,
+      "last_match": "2025-11-19",
+      "confederation": "CONCACAF"
+    },
+    "Tunisia": {
+      "elo": 1574.32,
+      "matches": 98,
+      "last_match": "2026-09-28",
+      "confederation": "CAF"
+    },
+    "Jamaica": {
+      "elo": 1573.61,
+      "matches": 70,
+      "last_match": "2026-06-06",
+      "confederation": "CONCACAF"
+    },
+    "Guatemala": {
+      "elo": 1572.46,
+      "matches": 67,
+      "last_match": "2026-06-07",
+      "confederation": "CONCACAF"
+    },
+    "Cura\u00e7ao": {
+      "elo": 1571.78,
+      "matches": 44,
+      "last_match": "2026-06-25",
+      "confederation": "CONCACAF"
+    },
+    "Uganda": {
+      "elo": 1571.61,
+      "matches": 80,
+      "last_match": "2026-10-05",
+      "confederation": "CAF"
+    },
+    "Poland": {
+      "elo": 1570.88,
+      "matches": 68,
+      "last_match": "2026-10-05",
+      "confederation": "UEFA"
+    },
+    "Honduras": {
+      "elo": 1569.73,
+      "matches": 63,
+      "last_match": "2026-06-07",
+      "confederation": "CONCACAF"
+    },
+    "Oman": {
+      "elo": 1568.76,
+      "matches": 80,
+      "last_match": "2026-06-07",
+      "confederation": "AFC"
+    },
+    "Ghana": {
+      "elo": 1565.83,
+      "matches": 85,
+      "last_match": "2026-09-29",
+      "confederation": "CAF"
+    },
+    "Hungary": {
+      "elo": 1564.36,
+      "matches": 66,
+      "last_match": "2026-10-05",
+      "confederation": "UEFA"
+    },
+    "Wales": {
+      "elo": 1561.41,
+      "matches": 66,
+      "last_match": "2026-10-04",
+      "confederation": "UEFA"
+    },
     "Gabon": {
-      "elo": 1523.0,
-      "matches": 33,
-      "last_match": "2026-03-30",
+      "elo": 1560.31,
+      "matches": 60,
+      "last_match": "2026-09-29",
+      "confederation": "CAF"
+    },
+    "Serbia": {
+      "elo": 1557.3,
+      "matches": 69,
+      "last_match": "2026-10-04",
+      "confederation": "UEFA"
+    },
+    "Palestine": {
+      "elo": 1555.96,
+      "matches": 51,
+      "last_match": "2026-10-02",
+      "confederation": "AFC"
+    },
+    "Czech Republic": {
+      "elo": 1553.25,
+      "matches": 74,
+      "last_match": "2026-10-03",
+      "confederation": "UEFA"
+    },
+    "Guinea": {
+      "elo": 1552.59,
+      "matches": 79,
+      "last_match": "2026-10-01",
+      "confederation": "CAF"
+    },
+    "Northern Ireland": {
+      "elo": 1550.37,
+      "matches": 56,
+      "last_match": "2026-10-05",
+      "confederation": "UEFA"
+    },
+    "Slovenia": {
+      "elo": 1546.08,
+      "matches": 63,
+      "last_match": "2026-10-03",
+      "confederation": "UEFA"
+    },
+    "Mozambique": {
+      "elo": 1534.28,
+      "matches": 68,
+      "last_match": "2026-09-30",
       "confederation": "CAF"
     },
     "Tahiti": {
-      "elo": 1522.96,
-      "matches": 4,
-      "last_match": "2023-09-01",
-      "confederation": null
-    },
-    "Belize": {
-      "elo": 1522.17,
+      "elo": 1533.3,
       "matches": 6,
-      "last_match": "2026-03-30",
+      "last_match": "2026-10-01",
       "confederation": null
     },
-    "Greece": {
-      "elo": 1521.9,
-      "matches": 25,
-      "last_match": "2026-06-07",
-      "confederation": "UEFA"
-    },
-    "St. Vincent and the Grenadines": {
-      "elo": 1521.78,
-      "matches": 12,
-      "last_match": "2026-03-29",
-      "confederation": null
-    },
-    "Tajikistan": {
-      "elo": 1521.76,
-      "matches": 13,
-      "last_match": "2025-06-05",
-      "confederation": null
-    },
-    "Sint Maarten": {
-      "elo": 1520.11,
-      "matches": 4,
-      "last_match": "2026-03-30",
-      "confederation": null
-    },
-    "Slovakia": {
-      "elo": 1518.25,
-      "matches": 25,
-      "last_match": "2026-06-05",
-      "confederation": "UEFA"
-    },
-    "Uganda": {
-      "elo": 1516.91,
-      "matches": 36,
-      "last_match": "2025-12-30",
+    "Zambia": {
+      "elo": 1533.3,
+      "matches": 78,
+      "last_match": "2026-09-29",
       "confederation": "CAF"
     },
+    "Slovakia": {
+      "elo": 1527.98,
+      "matches": 65,
+      "last_match": "2026-10-02",
+      "confederation": "UEFA"
+    },
+    "Fiji": {
+      "elo": 1527.29,
+      "matches": 18,
+      "last_match": "2026-10-03",
+      "confederation": null
+    },
+    "Haiti": {
+      "elo": 1526.15,
+      "matches": 45,
+      "last_match": "2026-06-24",
+      "confederation": "CONCACAF"
+    },
+    "Qatar": {
+      "elo": 1522.77,
+      "matches": 106,
+      "last_match": "2026-06-24",
+      "confederation": "AFC"
+    },
+    "Benin": {
+      "elo": 1521.91,
+      "matches": 67,
+      "last_match": "2026-09-29",
+      "confederation": "CAF"
+    },
+    "Venezuela": {
+      "elo": 1519.29,
+      "matches": 80,
+      "last_match": "2026-10-02",
+      "confederation": "CONMEBOL"
+    },
+    "Thailand": {
+      "elo": 1518.04,
+      "matches": 55,
+      "last_match": "2026-06-09",
+      "confederation": "AFC"
+    },
     "Zanzibar": {
-      "elo": 1516.61,
+      "elo": 1517.68,
       "matches": 3,
       "last_match": "2025-07-31",
       "confederation": null
     },
-    "Libya": {
-      "elo": 1516.18,
-      "matches": 32,
-      "last_match": "2026-03-31",
+    "Indonesia": {
+      "elo": 1516.91,
+      "matches": 59,
+      "last_match": "2026-06-09",
+      "confederation": "AFC"
+    },
+    "Niger": {
+      "elo": 1515.44,
+      "matches": 68,
+      "last_match": "2026-09-29",
       "confederation": "CAF"
     },
-    "New Caledonia": {
-      "elo": 1515.5,
-      "matches": 7,
-      "last_match": "2026-09-21",
-      "confederation": null
-    },
-    "Comoros": {
-      "elo": 1515.02,
-      "matches": 31,
-      "last_match": "2026-06-09",
-      "confederation": "CAF"
-    },
-    "North Macedonia": {
-      "elo": 1514.79,
-      "matches": 28,
-      "last_match": "2026-06-01",
-      "confederation": "UEFA"
-    },
-    "Hong Kong": {
-      "elo": 1514.3,
-      "matches": 20,
-      "last_match": "2026-06-09",
-      "confederation": null
-    },
-    "Yemen": {
-      "elo": 1514.26,
-      "matches": 2,
-      "last_match": "2024-12-09",
-      "confederation": null
-    },
-    "St. Martin": {
-      "elo": 1513.82,
-      "matches": 8,
+    "Sint Maarten": {
+      "elo": 1513.56,
+      "matches": 4,
       "last_match": "2026-03-30",
       "confederation": null
-    },
-    "Northern Ireland": {
-      "elo": 1512.94,
-      "matches": 22,
-      "last_match": "2026-06-08",
-      "confederation": "UEFA"
-    },
-    "Aruba": {
-      "elo": 1512.85,
-      "matches": 7,
-      "last_match": "2026-06-07",
-      "confederation": null
-    },
-    "Madagascar": {
-      "elo": 1511.86,
-      "matches": 28,
-      "last_match": "2026-06-02",
-      "confederation": "CAF"
-    },
-    "Suriname": {
-      "elo": 1510.47,
-      "matches": 3,
-      "last_match": "2024-03-24",
-      "confederation": null
-    },
-    "North Korea": {
-      "elo": 1510.08,
-      "matches": 2,
-      "last_match": "2025-03-14",
-      "confederation": null
-    },
-    "Lebanon": {
-      "elo": 1508.67,
-      "matches": 16,
-      "last_match": "2025-09-08",
-      "confederation": null
-    },
-    "Nepal": {
-      "elo": 1508.51,
-      "matches": 12,
-      "last_match": "2025-11-13",
-      "confederation": null
-    },
-    "British Virgin Islands": {
-      "elo": 1507.74,
-      "matches": 7,
-      "last_match": "2026-06-03",
-      "confederation": null
-    },
-    "Thailand": {
-      "elo": 1507.2,
-      "matches": 19,
-      "last_match": "2026-06-09",
-      "confederation": null
-    },
-    "Saudi Arabia": {
-      "elo": 1507.08,
-      "matches": 24,
-      "last_match": "2026-06-05",
-      "confederation": null
-    },
-    "Haiti": {
-      "elo": 1506.15,
-      "matches": 5,
-      "last_match": "2026-06-06",
-      "confederation": null
-    },
-    "Serbia": {
-      "elo": 1503.03,
-      "matches": 27,
-      "last_match": "2026-06-05",
-      "confederation": "UEFA"
-    },
-    "Jamaica": {
-      "elo": 1501.54,
-      "matches": 15,
-      "last_match": "2026-06-06",
-      "confederation": null
-    },
-    "United States": {
-      "elo": 1501.44,
-      "matches": 27,
-      "last_match": "2026-06-06",
-      "confederation": null
-    },
-    "Zambia": {
-      "elo": 1501.26,
-      "matches": 36,
-      "last_match": "2026-03-28",
-      "confederation": "CAF"
-    },
-    "Guam": {
-      "elo": 1500.74,
-      "matches": 8,
-      "last_match": "2026-06-06",
-      "confederation": null
-    },
-    "Faroe Islands": {
-      "elo": 1500.31,
-      "matches": 23,
-      "last_match": "2026-03-28",
-      "confederation": "UEFA"
-    },
-    "Kuwait": {
-      "elo": 1499.47,
-      "matches": 16,
-      "last_match": "2026-06-05",
-      "confederation": null
-    },
-    "Turks and Caicos Islands": {
-      "elo": 1499.1,
-      "matches": 2,
-      "last_match": "2023-03-04",
-      "confederation": null
-    },
-    "China": {
-      "elo": 1498.86,
-      "matches": 15,
-      "last_match": "2026-06-09",
-      "confederation": null
-    },
-    "Israel": {
-      "elo": 1497.76,
-      "matches": 22,
-      "last_match": "2026-06-03",
-      "confederation": "UEFA"
-    },
-    "Indonesia": {
-      "elo": 1497.13,
-      "matches": 15,
-      "last_match": "2026-06-09",
-      "confederation": null
-    },
-    "Benin": {
-      "elo": 1496.62,
-      "matches": 31,
-      "last_match": "2026-03-27",
-      "confederation": "CAF"
     },
     "Ukraine": {
-      "elo": 1496.51,
-      "matches": 23,
-      "last_match": "2026-06-07",
+      "elo": 1513.34,
+      "matches": 67,
+      "last_match": "2026-10-05",
       "confederation": "UEFA"
+    },
+    "Comoros": {
+      "elo": 1508.33,
+      "matches": 64,
+      "last_match": "2026-10-04",
+      "confederation": "CAF"
+    },
+    "Puerto Rico": {
+      "elo": 1508.32,
+      "matches": 21,
+      "last_match": "2026-06-05",
+      "confederation": "CONCACAF"
+    },
+    "Basque Country": {
+      "elo": 1505.81,
+      "matches": 1,
+      "last_match": "2020-11-16",
+      "confederation": null
     },
     "Albania": {
-      "elo": 1496.5,
-      "matches": 28,
-      "last_match": "2026-06-06",
+      "elo": 1504.07,
+      "matches": 62,
+      "last_match": "2026-10-03",
       "confederation": "UEFA"
-    },
-    "Philippines": {
-      "elo": 1495.82,
-      "matches": 13,
-      "last_match": "2026-06-09",
-      "confederation": null
-    },
-    "India": {
-      "elo": 1495.6,
-      "matches": 12,
-      "last_match": "2026-05-30",
-      "confederation": null
-    },
-    "Singapore": {
-      "elo": 1494.5,
-      "matches": 16,
-      "last_match": "2026-06-05",
-      "confederation": null
-    },
-    "Fiji": {
-      "elo": 1494.04,
-      "matches": 11,
-      "last_match": "2026-09-21",
-      "confederation": null
-    },
-    "Bermuda": {
-      "elo": 1493.68,
-      "matches": 3,
-      "last_match": "2026-03-25",
-      "confederation": null
-    },
-    "Pakistan": {
-      "elo": 1492.84,
-      "matches": 7,
-      "last_match": "2026-06-07",
-      "confederation": null
-    },
-    "St. Kitts and Nevis": {
-      "elo": 1491.49,
-      "matches": 8,
-      "last_match": "2026-03-30",
-      "confederation": null
-    },
-    "US Virgin Islands": {
-      "elo": 1491.0,
-      "matches": 3,
-      "last_match": "2026-03-29",
-      "confederation": null
-    },
-    "Taiwan": {
-      "elo": 1490.8,
-      "matches": 8,
-      "last_match": "2025-09-05",
-      "confederation": null
     },
     "Georgia": {
-      "elo": 1490.76,
-      "matches": 24,
-      "last_match": "2026-06-05",
+      "elo": 1502.81,
+      "matches": 62,
+      "last_match": "2026-10-05",
       "confederation": "UEFA"
     },
-    "Slovenia": {
-      "elo": 1490.36,
-      "matches": 26,
-      "last_match": "2026-06-07",
+    "Malaysia": {
+      "elo": 1502.68,
+      "matches": 54,
+      "last_match": "2025-09-08",
+      "confederation": "AFC"
+    },
+    "Chile": {
+      "elo": 1502.18,
+      "matches": 85,
+      "last_match": "2026-09-30",
+      "confederation": "CONMEBOL"
+    },
+    "Israel": {
+      "elo": 1501.48,
+      "matches": 53,
+      "last_match": "2026-10-04",
       "confederation": "UEFA"
+    },
+    "Tajikistan": {
+      "elo": 1497.37,
+      "matches": 57,
+      "last_match": "2026-10-06",
+      "confederation": "AFC"
+    },
+    "Rwanda": {
+      "elo": 1496.2,
+      "matches": 58,
+      "last_match": "2026-10-05",
+      "confederation": "CAF"
     },
     "French Guiana": {
-      "elo": 1488.99,
-      "matches": 3,
+      "elo": 1495.39,
+      "matches": 4,
       "last_match": "2024-03-23",
       "confederation": null
     },
-    "Kenya": {
-      "elo": 1488.36,
-      "matches": 35,
-      "last_match": "2026-06-07",
-      "confederation": "CAF"
-    },
-    "Timor-Leste": {
-      "elo": 1488.2,
-      "matches": 1,
-      "last_match": "2025-03-20",
-      "confederation": null
-    },
-    "Mozambique": {
-      "elo": 1487.62,
-      "matches": 37,
-      "last_match": "2026-06-09",
-      "confederation": "CAF"
-    },
-    "Iraq": {
-      "elo": 1486.85,
-      "matches": 12,
-      "last_match": "2026-06-04",
-      "confederation": null
-    },
-    "Martinique": {
-      "elo": 1486.44,
-      "matches": 7,
-      "last_match": "2026-03-29",
-      "confederation": null
-    },
-    "Cuba": {
-      "elo": 1485.86,
-      "matches": 12,
-      "last_match": "2026-03-29",
-      "confederation": null
-    },
-    "Palestine": {
-      "elo": 1483.26,
-      "matches": 8,
-      "last_match": "2026-06-09",
-      "confederation": null
-    },
-    "Antigua and Barbuda": {
-      "elo": 1482.82,
-      "matches": 2,
-      "last_match": "2025-11-18",
-      "confederation": null
-    },
-    "Bangladesh": {
-      "elo": 1482.81,
-      "matches": 15,
-      "last_match": "2026-06-05",
-      "confederation": null
-    },
-    "Sierra Leone": {
-      "elo": 1481.34,
-      "matches": 25,
+    "St. Martin": {
+      "elo": 1493.31,
+      "matches": 10,
       "last_match": "2026-03-30",
+      "confederation": null
+    },
+    "Libya": {
+      "elo": 1491.43,
+      "matches": 60,
+      "last_match": "2026-09-29",
       "confederation": "CAF"
-    },
-    "Vanuatu": {
-      "elo": 1480.14,
-      "matches": 11,
-      "last_match": "2026-09-21",
-      "confederation": null
-    },
-    "Vietnam": {
-      "elo": 1479.39,
-      "matches": 13,
-      "last_match": "2026-03-26",
-      "confederation": null
-    },
-    "Dominica": {
-      "elo": 1478.59,
-      "matches": 6,
-      "last_match": "2026-09-21",
-      "confederation": null
-    },
-    "Barbados": {
-      "elo": 1478.06,
-      "matches": 8,
-      "last_match": "2026-03-29",
-      "confederation": null
-    },
-    "Laos": {
-      "elo": 1477.71,
-      "matches": 5,
-      "last_match": "2025-03-20",
-      "confederation": null
-    },
-    "Hungary": {
-      "elo": 1476.98,
-      "matches": 26,
-      "last_match": "2026-06-05",
-      "confederation": "UEFA"
-    },
-    "Grenada": {
-      "elo": 1476.45,
-      "matches": 18,
-      "last_match": "2026-05-16",
-      "confederation": null
-    },
-    "Sri Lanka": {
-      "elo": 1475.86,
-      "matches": 11,
-      "last_match": "2025-09-09",
-      "confederation": null
-    },
-    "Northern Mariana Islands": {
-      "elo": 1475.13,
-      "matches": 4,
-      "last_match": "2024-12-22",
-      "confederation": null
-    },
-    "Brunei Darussalam": {
-      "elo": 1475.02,
-      "matches": 7,
-      "last_match": "2025-06-05",
-      "confederation": null
     },
     "Dominican Republic": {
-      "elo": 1474.76,
-      "matches": 13,
+      "elo": 1488.27,
+      "matches": 29,
       "last_match": "2026-06-04",
+      "confederation": "CONCACAF"
+    },
+    "Kyrgyz Republic": {
+      "elo": 1488.14,
+      "matches": 57,
+      "last_match": "2026-10-04",
+      "confederation": "AFC"
+    },
+    "Peru": {
+      "elo": 1487.46,
+      "matches": 87,
+      "last_match": "2026-10-03",
+      "confederation": "CONMEBOL"
+    },
+    "New Caledonia": {
+      "elo": 1484.32,
+      "matches": 12,
+      "last_match": "2026-09-30",
       "confederation": null
     },
-    "Myanmar": {
-      "elo": 1474.19,
-      "matches": 13,
-      "last_match": "2026-06-09",
+    "Iceland": {
+      "elo": 1484.0,
+      "matches": 67,
+      "last_match": "2026-10-03",
+      "confederation": "UEFA"
+    },
+    "New Zealand": {
+      "elo": 1482.8,
+      "matches": 38,
+      "last_match": "2026-09-27",
       "confederation": null
     },
-    "Costa Rica": {
-      "elo": 1473.68,
-      "matches": 11,
-      "last_match": "2026-06-01",
-      "confederation": null
-    },
-    "Anguilla": {
-      "elo": 1473.38,
-      "matches": 10,
-      "last_match": "2026-09-21",
-      "confederation": null
-    },
-    "Cayman Islands": {
-      "elo": 1472.55,
-      "matches": 6,
-      "last_match": "2026-06-06",
-      "confederation": null
-    },
-    "Tanzania": {
-      "elo": 1471.91,
-      "matches": 41,
-      "last_match": "2026-03-29",
+    "Guinea-Bissau": {
+      "elo": 1482.7,
+      "matches": 60,
+      "last_match": "2026-09-29",
       "confederation": "CAF"
     },
-    "Maldives": {
-      "elo": 1471.87,
-      "matches": 10,
-      "last_match": "2026-06-04",
-      "confederation": null
+    "Trinidad and Tobago": {
+      "elo": 1478.94,
+      "matches": 55,
+      "last_match": "2026-05-31",
+      "confederation": "CONCACAF"
     },
-    "Rwanda": {
-      "elo": 1471.17,
-      "matches": 28,
+    "Madagascar": {
+      "elo": 1478.16,
+      "matches": 56,
+      "last_match": "2026-09-29",
+      "confederation": "CAF"
+    },
+    "Guyana": {
+      "elo": 1473.66,
+      "matches": 24,
       "last_match": "2026-03-30",
+      "confederation": "CONCACAF"
+    },
+    "Bahrain": {
+      "elo": 1472.06,
+      "matches": 73,
+      "last_match": "2026-06-05",
+      "confederation": "AFC"
+    },
+    "Vanuatu": {
+      "elo": 1469.86,
+      "matches": 18,
+      "last_match": "2026-10-03",
+      "confederation": null
+    },
+    "Syria": {
+      "elo": 1469.65,
+      "matches": 65,
+      "last_match": "2026-10-01",
+      "confederation": "AFC"
+    },
+    "Solomon Islands": {
+      "elo": 1469.46,
+      "matches": 21,
+      "last_match": "2026-09-30",
+      "confederation": null
+    },
+    "Romania": {
+      "elo": 1465.64,
+      "matches": 61,
+      "last_match": "2026-10-05",
+      "confederation": "UEFA"
+    },
+    "Nicaragua": {
+      "elo": 1465.08,
+      "matches": 43,
+      "last_match": "2026-06-05",
+      "confederation": "CONCACAF"
+    },
+    "Lebanon": {
+      "elo": 1464.45,
+      "matches": 54,
+      "last_match": "2026-10-04",
+      "confederation": "AFC"
+    },
+    "Kenya": {
+      "elo": 1464.26,
+      "matches": 61,
+      "last_match": "2026-10-05",
       "confederation": "CAF"
+    },
+    "China": {
+      "elo": 1464.23,
+      "matches": 69,
+      "last_match": "2026-10-06",
+      "confederation": "AFC"
     },
     "American Samoa": {
-      "elo": 1471.04,
+      "elo": 1459.77,
       "matches": 2,
       "last_match": "2026-03-28",
       "confederation": null
     },
-    "Cook Islands": {
-      "elo": 1470.44,
-      "matches": 2,
-      "last_match": "2023-09-01",
-      "confederation": null
-    },
-    "Puerto Rico": {
-      "elo": 1470.42,
-      "matches": 10,
-      "last_match": "2026-06-05",
-      "confederation": null
-    },
-    "Honduras": {
-      "elo": 1468.48,
-      "matches": 9,
-      "last_match": "2026-06-07",
-      "confederation": null
-    },
-    "Solomon Islands": {
-      "elo": 1467.04,
-      "matches": 17,
-      "last_match": "2026-09-21",
-      "confederation": null
-    },
-    "Qatar": {
-      "elo": 1465.03,
-      "matches": 19,
-      "last_match": "2026-06-06",
-      "confederation": null
-    },
-    "Panama": {
-      "elo": 1464.96,
-      "matches": 18,
-      "last_match": "2026-06-06",
-      "confederation": null
-    },
-    "St. Lucia": {
-      "elo": 1463.53,
-      "matches": 7,
-      "last_match": "2026-03-27",
-      "confederation": null
-    },
-    "Turkmenistan": {
-      "elo": 1462.6,
-      "matches": 5,
-      "last_match": "2023-09-12",
-      "confederation": null
-    },
-    "Bonaire": {
-      "elo": 1461.63,
-      "matches": 7,
-      "last_match": "2026-03-30",
-      "confederation": null
-    },
-    "Liberia": {
-      "elo": 1460.99,
-      "matches": 25,
-      "last_match": "2026-03-31",
-      "confederation": "CAF"
-    },
-    "Cambodia": {
-      "elo": 1460.03,
-      "matches": 17,
-      "last_match": "2026-06-09",
-      "confederation": null
-    },
-    "Cura\u00e7ao": {
-      "elo": 1459.23,
-      "matches": 10,
-      "last_match": "2026-06-07",
-      "confederation": null
-    },
-    "El Salvador": {
-      "elo": 1459.18,
-      "matches": 15,
-      "last_match": "2026-06-06",
-      "confederation": null
-    },
-    "Papua New Guinea": {
-      "elo": 1459.02,
-      "matches": 9,
-      "last_match": "2026-09-18",
-      "confederation": null
-    },
-    "Trinidad and Tobago": {
-      "elo": 1458.33,
-      "matches": 16,
-      "last_match": "2026-05-31",
-      "confederation": null
-    },
-    "Afghanistan": {
-      "elo": 1456.67,
-      "matches": 7,
-      "last_match": "2026-06-07",
-      "confederation": null
-    },
-    "Guatemala": {
-      "elo": 1456.07,
-      "matches": 21,
-      "last_match": "2026-06-07",
-      "confederation": null
-    },
-    "Chile": {
-      "elo": 1455.06,
-      "matches": 34,
-      "last_match": "2026-06-09",
+    "Bolivia": {
+      "elo": 1458.2,
+      "matches": 82,
+      "last_match": "2026-10-01",
       "confederation": "CONMEBOL"
     },
-    "Bahamas": {
-      "elo": 1454.31,
-      "matches": 6,
+    "Montserrat": {
+      "elo": 1457.86,
+      "matches": 8,
+      "last_match": "2025-06-11",
+      "confederation": "CONCACAF"
+    },
+    "Cook Islands": {
+      "elo": 1457.85,
+      "matches": 4,
+      "last_match": "2026-10-01",
+      "confederation": null
+    },
+    "Equatorial Guinea": {
+      "elo": 1455.04,
+      "matches": 67,
+      "last_match": "2026-09-28",
+      "confederation": "CAF"
+    },
+    "Malawi": {
+      "elo": 1454.52,
+      "matches": 65,
+      "last_match": "2026-09-25",
+      "confederation": "CAF"
+    },
+    "Bonaire": {
+      "elo": 1452.59,
+      "matches": 8,
       "last_match": "2026-03-30",
       "confederation": null
     },
-    "Sudan": {
-      "elo": 1453.58,
-      "matches": 34,
-      "last_match": "2026-01-03",
-      "confederation": "CAF"
-    },
-    "Kyrgyz Republic": {
-      "elo": 1453.43,
-      "matches": 12,
-      "last_match": "2026-06-09",
-      "confederation": null
-    },
-    "Bhutan": {
-      "elo": 1452.14,
-      "matches": 9,
-      "last_match": "2026-06-04",
-      "confederation": null
-    },
-    "Togo": {
-      "elo": 1450.02,
-      "matches": 23,
-      "last_match": "2026-03-27",
-      "confederation": "CAF"
-    },
-    "Jordan": {
-      "elo": 1449.38,
-      "matches": 21,
-      "last_match": "2026-06-07",
-      "confederation": null
-    },
-    "Mongolia": {
-      "elo": 1449.22,
-      "matches": 7,
-      "last_match": "2026-06-05",
-      "confederation": null
-    },
-    "Nicaragua": {
-      "elo": 1445.78,
-      "matches": 13,
-      "last_match": "2026-06-05",
-      "confederation": null
-    },
-    "New Zealand": {
-      "elo": 1443.1,
-      "matches": 23,
-      "last_match": "2026-06-06",
-      "confederation": null
-    },
-    "Malawi": {
-      "elo": 1443.03,
-      "matches": 29,
-      "last_match": "2026-06-09",
-      "confederation": "CAF"
-    },
-    "Syria": {
-      "elo": 1441.85,
-      "matches": 16,
-      "last_match": "2026-06-05",
-      "confederation": null
-    },
-    "Burundi": {
-      "elo": 1439.09,
-      "matches": 30,
-      "last_match": "2026-05-26",
+    "Eritrea": {
+      "elo": 1451.03,
+      "matches": 6,
+      "last_match": "2026-09-30",
       "confederation": "CAF"
     },
     "Mauritania": {
-      "elo": 1437.74,
-      "matches": 36,
-      "last_match": "2026-03-27",
+      "elo": 1450.94,
+      "matches": 73,
+      "last_match": "2026-09-29",
       "confederation": "CAF"
     },
-    "Belarus": {
-      "elo": 1437.06,
-      "matches": 25,
+    "North Korea": {
+      "elo": 1450.09,
+      "matches": 33,
+      "last_match": "2025-06-10",
+      "confederation": "AFC"
+    },
+    "Togo": {
+      "elo": 1449.13,
+      "matches": 55,
+      "last_match": "2026-09-29",
+      "confederation": "CAF"
+    },
+    "North Macedonia": {
+      "elo": 1444.68,
+      "matches": 62,
+      "last_match": "2026-10-03",
+      "confederation": "UEFA"
+    },
+    "Kuwait": {
+      "elo": 1441.81,
+      "matches": 56,
       "last_match": "2026-06-05",
-      "confederation": "UEFA"
+      "confederation": "AFC"
     },
-    "Macau": {
-      "elo": 1435.28,
-      "matches": 6,
-      "last_match": "2026-03-29",
-      "confederation": null
-    },
-    "Zimbabwe": {
-      "elo": 1434.37,
-      "matches": 28,
-      "last_match": "2026-05-30",
-      "confederation": "CAF"
-    },
-    "Iceland": {
-      "elo": 1433.8,
-      "matches": 29,
-      "last_match": "2026-05-31",
-      "confederation": "UEFA"
-    },
-    "Bahrain": {
-      "elo": 1432.41,
-      "matches": 15,
-      "last_match": "2026-06-05",
-      "confederation": null
-    },
-    "Ethiopia": {
-      "elo": 1431.12,
-      "matches": 28,
-      "last_match": "2026-06-09",
-      "confederation": "CAF"
-    },
-    "Cyprus": {
-      "elo": 1429.66,
-      "matches": 28,
-      "last_match": "2026-06-07",
-      "confederation": "UEFA"
-    },
-    "Venezuela": {
-      "elo": 1426.36,
-      "matches": 34,
-      "last_match": "2026-06-06",
-      "confederation": "CONMEBOL"
-    },
-    "Equatorial Guinea": {
-      "elo": 1426.28,
-      "matches": 37,
-      "last_match": "2026-06-09",
-      "confederation": "CAF"
-    },
-    "Peru": {
-      "elo": 1418.35,
-      "matches": 34,
-      "last_match": "2026-06-09",
-      "confederation": "CONMEBOL"
-    },
-    "Bolivia": {
-      "elo": 1418.29,
-      "matches": 38,
-      "last_match": "2026-06-06",
-      "confederation": "CONMEBOL"
-    },
-    "Kazakhstan": {
-      "elo": 1416.95,
-      "matches": 25,
-      "last_match": "2026-06-06",
-      "confederation": "UEFA"
-    },
-    "Montenegro": {
-      "elo": 1416.54,
-      "matches": 28,
-      "last_match": "2026-06-05",
-      "confederation": "UEFA"
-    },
-    "Namibia": {
-      "elo": 1415.11,
-      "matches": 28,
-      "last_match": "2026-03-28",
-      "confederation": "CAF"
-    },
-    "Bulgaria": {
-      "elo": 1414.24,
-      "matches": 28,
-      "last_match": "2026-06-05",
-      "confederation": "UEFA"
-    },
-    "Lesotho": {
-      "elo": 1409.34,
-      "matches": 31,
-      "last_match": "2026-06-07",
-      "confederation": "CAF"
-    },
-    "Botswana": {
-      "elo": 1405.3,
-      "matches": 30,
-      "last_match": "2025-12-30",
-      "confederation": "CAF"
-    },
-    "Luxembourg": {
-      "elo": 1395.37,
-      "matches": 25,
-      "last_match": "2026-06-06",
-      "confederation": "UEFA"
-    },
-    "Latvia": {
-      "elo": 1393.85,
-      "matches": 24,
-      "last_match": "2026-03-31",
-      "confederation": "UEFA"
-    },
-    "Guinea-Bissau": {
-      "elo": 1387.09,
-      "matches": 30,
-      "last_match": "2025-10-12",
+    "Sudan": {
+      "elo": 1441.22,
+      "matches": 72,
+      "last_match": "2026-09-29",
       "confederation": "CAF"
     },
     "Finland": {
-      "elo": 1386.86,
-      "matches": 27,
-      "last_match": "2026-06-05",
+      "elo": 1440.57,
+      "matches": 65,
+      "last_match": "2026-10-03",
       "confederation": "UEFA"
+    },
+    "Tanzania": {
+      "elo": 1438.81,
+      "matches": 76,
+      "last_match": "2026-09-29",
+      "confederation": "CAF"
+    },
+    "Sierra Leone": {
+      "elo": 1436.22,
+      "matches": 51,
+      "last_match": "2026-09-28",
+      "confederation": "CAF"
+    },
+    "El Salvador": {
+      "elo": 1435.94,
+      "matches": 73,
+      "last_match": "2026-06-06",
+      "confederation": "CONCACAF"
+    },
+    "Northern Mariana Islands": {
+      "elo": 1433.91,
+      "matches": 6,
+      "last_match": "2024-12-22",
+      "confederation": null
+    },
+    "Papua New Guinea": {
+      "elo": 1433.56,
+      "matches": 12,
+      "last_match": "2026-09-30",
+      "confederation": null
+    },
+    "Zimbabwe": {
+      "elo": 1430.05,
+      "matches": 59,
+      "last_match": "2026-09-28",
+      "confederation": "CAF"
+    },
+    "Martinique": {
+      "elo": 1429.36,
+      "matches": 18,
+      "last_match": "2026-03-29",
+      "confederation": "CONCACAF"
+    },
+    "Burundi": {
+      "elo": 1424.23,
+      "matches": 55,
+      "last_match": "2026-09-29",
+      "confederation": "CAF"
+    },
+    "St. Vincent and the Grenadines": {
+      "elo": 1422.51,
+      "matches": 29,
+      "last_match": "2026-03-29",
+      "confederation": "CONCACAF"
+    },
+    "Faroe Islands": {
+      "elo": 1421.5,
+      "matches": 56,
+      "last_match": "2026-10-06",
+      "confederation": "UEFA"
+    },
+    "Dominica": {
+      "elo": 1419.79,
+      "matches": 21,
+      "last_match": "2026-09-21",
+      "confederation": "CONCACAF"
+    },
+    "Laos": {
+      "elo": 1419.19,
+      "matches": 15,
+      "last_match": "2025-03-20",
+      "confederation": "AFC"
+    },
+    "Liberia": {
+      "elo": 1418.66,
+      "matches": 52,
+      "last_match": "2026-09-29",
+      "confederation": "CAF"
+    },
+    "Cuba": {
+      "elo": 1415.48,
+      "matches": 34,
+      "last_match": "2026-03-29",
+      "confederation": "CONCACAF"
+    },
+    "Guadeloupe": {
+      "elo": 1410.84,
+      "matches": 12,
+      "last_match": "2025-06-24",
+      "confederation": "CONCACAF"
+    },
+    "Grenada": {
+      "elo": 1410.81,
+      "matches": 35,
+      "last_match": "2026-05-16",
+      "confederation": "CONCACAF"
+    },
+    "Montenegro": {
+      "elo": 1409.38,
+      "matches": 63,
+      "last_match": "2026-10-05",
+      "confederation": "UEFA"
+    },
+    "Vietnam": {
+      "elo": 1408.53,
+      "matches": 52,
+      "last_match": "2026-03-26",
+      "confederation": "AFC"
+    },
+    "Antigua and Barbuda": {
+      "elo": 1406.45,
+      "matches": 13,
+      "last_match": "2025-11-18",
+      "confederation": "CONCACAF"
+    },
+    "Botswana": {
+      "elo": 1404.68,
+      "matches": 51,
+      "last_match": "2026-09-30",
+      "confederation": "CAF"
+    },
+    "Aruba": {
+      "elo": 1402.76,
+      "matches": 16,
+      "last_match": "2026-06-07",
+      "confederation": "CONCACAF"
+    },
+    "Namibia": {
+      "elo": 1401.02,
+      "matches": 56,
+      "last_match": "2026-10-03",
+      "confederation": "CAF"
+    },
+    "Belarus": {
+      "elo": 1400.18,
+      "matches": 60,
+      "last_match": "2026-10-03",
+      "confederation": "UEFA"
+    },
+    "Turkmenistan": {
+      "elo": 1398.07,
+      "matches": 24,
+      "last_match": "2024-06-11",
+      "confederation": "AFC"
+    },
+    "Ethiopia": {
+      "elo": 1395.02,
+      "matches": 62,
+      "last_match": "2026-09-29",
+      "confederation": "CAF"
+    },
+    "St. Lucia": {
+      "elo": 1390.74,
+      "matches": 16,
+      "last_match": "2026-03-27",
+      "confederation": "CONCACAF"
+    },
+    "Belize": {
+      "elo": 1390.64,
+      "matches": 18,
+      "last_match": "2026-03-30",
+      "confederation": "CONCACAF"
+    },
+    "Bhutan": {
+      "elo": 1390.42,
+      "matches": 15,
+      "last_match": "2026-06-04",
+      "confederation": "AFC"
+    },
+    "Yemen": {
+      "elo": 1387.15,
+      "matches": 23,
+      "last_match": "2024-12-09",
+      "confederation": "AFC"
+    },
+    "Hong Kong": {
+      "elo": 1386.62,
+      "matches": 43,
+      "last_match": "2026-06-09",
+      "confederation": "AFC"
+    },
+    "Lesotho": {
+      "elo": 1379.64,
+      "matches": 53,
+      "last_match": "2026-09-29",
+      "confederation": "CAF"
+    },
+    "US Virgin Islands": {
+      "elo": 1375.16,
+      "matches": 10,
+      "last_match": "2026-03-29",
+      "confederation": "CONCACAF"
     },
     "Estonia": {
-      "elo": 1368.16,
-      "matches": 27,
-      "last_match": "2026-03-30",
+      "elo": 1373.98,
+      "matches": 65,
+      "last_match": "2026-10-03",
       "confederation": "UEFA"
     },
-    "Central African Republic": {
-      "elo": 1362.93,
-      "matches": 23,
-      "last_match": "2025-10-12",
-      "confederation": "CAF"
+    "India": {
+      "elo": 1369.17,
+      "matches": 51,
+      "last_match": "2026-10-06",
+      "confederation": "AFC"
     },
-    "South Sudan": {
-      "elo": 1361.04,
+    "Afghanistan": {
+      "elo": 1367.76,
+      "matches": 30,
+      "last_match": "2026-06-07",
+      "confederation": "AFC"
+    },
+    "Macau": {
+      "elo": 1367.07,
+      "matches": 10,
+      "last_match": "2026-03-29",
+      "confederation": "AFC"
+    },
+    "Turks and Caicos Islands": {
+      "elo": 1364.16,
+      "matches": 10,
+      "last_match": "2024-03-26",
+      "confederation": "CONCACAF"
+    },
+    "Barbados": {
+      "elo": 1363.68,
       "matches": 26,
       "last_match": "2026-03-29",
+      "confederation": "CONCACAF"
+    },
+    "Brunei Darussalam": {
+      "elo": 1362.91,
+      "matches": 15,
+      "last_match": "2025-06-05",
+      "confederation": "AFC"
+    },
+    "Bulgaria": {
+      "elo": 1361.9,
+      "matches": 64,
+      "last_match": "2026-10-03",
+      "confederation": "UEFA"
+    },
+    "St. Kitts and Nevis": {
+      "elo": 1351.09,
+      "matches": 24,
+      "last_match": "2026-03-30",
+      "confederation": "CONCACAF"
+    },
+    "Bermuda": {
+      "elo": 1349.12,
+      "matches": 24,
+      "last_match": "2026-03-25",
+      "confederation": "CONCACAF"
+    },
+    "Philippines": {
+      "elo": 1349.06,
+      "matches": 33,
+      "last_match": "2026-06-09",
+      "confederation": "AFC"
+    },
+    "Pakistan": {
+      "elo": 1346.97,
+      "matches": 19,
+      "last_match": "2026-06-07",
+      "confederation": "AFC"
+    },
+    "Cyprus": {
+      "elo": 1346.92,
+      "matches": 62,
+      "last_match": "2026-10-05",
+      "confederation": "UEFA"
+    },
+    "Maldives": {
+      "elo": 1346.74,
+      "matches": 30,
+      "last_match": "2026-10-01",
+      "confederation": "AFC"
+    },
+    "Luxembourg": {
+      "elo": 1342.59,
+      "matches": 60,
+      "last_match": "2026-10-03",
+      "confederation": "UEFA"
+    },
+    "Guam": {
+      "elo": 1338.29,
+      "matches": 22,
+      "last_match": "2026-06-06",
+      "confederation": "AFC"
+    },
+    "Kazakhstan": {
+      "elo": 1337.94,
+      "matches": 57,
+      "last_match": "2026-10-06",
+      "confederation": "UEFA"
+    },
+    "Singapore": {
+      "elo": 1336.44,
+      "matches": 44,
+      "last_match": "2026-06-05",
+      "confederation": "AFC"
+    },
+    "Nepal": {
+      "elo": 1335.58,
+      "matches": 45,
+      "last_match": "2025-11-13",
+      "confederation": "AFC"
+    },
+    "Cambodia": {
+      "elo": 1328.76,
+      "matches": 33,
+      "last_match": "2026-06-09",
+      "confederation": "AFC"
+    },
+    "Mongolia": {
+      "elo": 1324.01,
+      "matches": 22,
+      "last_match": "2026-06-05",
+      "confederation": "AFC"
+    },
+    "Sri Lanka": {
+      "elo": 1322.06,
+      "matches": 32,
+      "last_match": "2026-10-05",
+      "confederation": "AFC"
+    },
+    "South Sudan": {
+      "elo": 1321.89,
+      "matches": 51,
+      "last_match": "2026-09-29",
       "confederation": "CAF"
     },
-    "Mauritius": {
-      "elo": 1349.91,
+    "Myanmar": {
+      "elo": 1316.96,
+      "matches": 39,
+      "last_match": "2026-06-09",
+      "confederation": "AFC"
+    },
+    "Timor-Leste": {
+      "elo": 1316.16,
+      "matches": 8,
+      "last_match": "2025-03-20",
+      "confederation": "AFC"
+    },
+    "Central African Republic": {
+      "elo": 1311.73,
+      "matches": 46,
+      "last_match": "2026-09-28",
+      "confederation": "CAF"
+    },
+    "Taiwan": {
+      "elo": 1307.95,
+      "matches": 28,
+      "last_match": "2025-09-05",
+      "confederation": "AFC"
+    },
+    "Cayman Islands": {
+      "elo": 1307.67,
+      "matches": 14,
+      "last_match": "2026-06-06",
+      "confederation": "CONCACAF"
+    },
+    "Bangladesh": {
+      "elo": 1307.3,
+      "matches": 50,
+      "last_match": "2026-06-05",
+      "confederation": "AFC"
+    },
+    "British Virgin Islands": {
+      "elo": 1304.64,
       "matches": 18,
+      "last_match": "2026-06-03",
+      "confederation": "CONCACAF"
+    },
+    "Latvia": {
+      "elo": 1301.83,
+      "matches": 58,
+      "last_match": "2026-10-05",
+      "confederation": "UEFA"
+    },
+    "Congo": {
+      "elo": 1301.04,
+      "matches": 47,
+      "last_match": "2026-09-29",
+      "confederation": "CAF"
+    },
+    "Eswatini": {
+      "elo": 1301.0,
+      "matches": 44,
       "last_match": "2026-03-31",
       "confederation": "CAF"
     },
     "Malta": {
-      "elo": 1341.34,
-      "matches": 27,
-      "last_match": "2026-06-05",
-      "confederation": "UEFA"
-    },
-    "Lithuania": {
-      "elo": 1340.6,
-      "matches": 24,
-      "last_match": "2026-03-29",
-      "confederation": "UEFA"
-    },
-    "Somalia": {
-      "elo": 1329.91,
-      "matches": 17,
-      "last_match": "2026-03-31",
-      "confederation": "CAF"
-    },
-    "Moldova": {
-      "elo": 1328.38,
-      "matches": 28,
-      "last_match": "2026-06-09",
+      "elo": 1298.51,
+      "matches": 61,
+      "last_match": "2026-10-04",
       "confederation": "UEFA"
     },
     "Armenia": {
-      "elo": 1326.55,
-      "matches": 27,
-      "last_match": "2026-06-09",
+      "elo": 1297.75,
+      "matches": 59,
+      "last_match": "2026-10-05",
       "confederation": "UEFA"
     },
-    "Eswatini": {
-      "elo": 1320.49,
-      "matches": 26,
-      "last_match": "2026-03-31",
+    "Mauritius": {
+      "elo": 1297.63,
+      "matches": 33,
+      "last_match": "2026-10-05",
       "confederation": "CAF"
+    },
+    "Moldova": {
+      "elo": 1296.25,
+      "matches": 65,
+      "last_match": "2026-10-02",
+      "confederation": "UEFA"
     },
     "Azerbaijan": {
-      "elo": 1313.87,
-      "matches": 26,
-      "last_match": "2026-06-05",
+      "elo": 1288.76,
+      "matches": 62,
+      "last_match": "2026-10-04",
       "confederation": "UEFA"
     },
-    "Congo": {
-      "elo": 1310.24,
-      "matches": 19,
-      "last_match": "2025-10-14",
+    "Somalia": {
+      "elo": 1283.52,
+      "matches": 25,
+      "last_match": "2026-09-29",
       "confederation": "CAF"
     },
-    "Gibraltar": {
-      "elo": 1307.52,
-      "matches": 28,
-      "last_match": "2026-06-06",
+    "Anguilla": {
+      "elo": 1268.13,
+      "matches": 24,
+      "last_match": "2026-09-21",
+      "confederation": "CONCACAF"
+    },
+    "Lithuania": {
+      "elo": 1251.67,
+      "matches": 60,
+      "last_match": "2026-10-04",
       "confederation": "UEFA"
     },
-    "Andorra": {
-      "elo": 1302.12,
-      "matches": 26,
-      "last_match": "2026-06-07",
-      "confederation": "UEFA"
+    "Bahamas": {
+      "elo": 1238.65,
+      "matches": 18,
+      "last_match": "2026-03-30",
+      "confederation": "CONCACAF"
     },
     "Djibouti": {
-      "elo": 1290.36,
-      "matches": 17,
+      "elo": 1231.65,
+      "matches": 32,
       "last_match": "2026-03-29",
       "confederation": "CAF"
     },
     "Sao Tome and Principe": {
-      "elo": 1271.91,
-      "matches": 18,
-      "last_match": "2026-03-31",
+      "elo": 1226.99,
+      "matches": 33,
+      "last_match": "2026-09-23",
       "confederation": "CAF"
     },
     "Chad": {
-      "elo": 1270.2,
-      "matches": 25,
+      "elo": 1226.32,
+      "matches": 40,
       "last_match": "2026-03-31",
       "confederation": "CAF"
     },
-    "San Marino": {
-      "elo": 1264.83,
-      "matches": 24,
-      "last_match": "2026-06-05",
+    "Andorra": {
+      "elo": 1187.36,
+      "matches": 60,
+      "last_match": "2026-10-04",
+      "confederation": "UEFA"
+    },
+    "Gibraltar": {
+      "elo": 1174.39,
+      "matches": 62,
+      "last_match": "2026-10-05",
       "confederation": "UEFA"
     },
     "Seychelles": {
-      "elo": 1242.67,
-      "matches": 14,
-      "last_match": "2026-03-29",
+      "elo": 1159.51,
+      "matches": 34,
+      "last_match": "2026-09-30",
       "confederation": "CAF"
     },
     "Liechtenstein": {
-      "elo": 1242.03,
-      "matches": 25,
-      "last_match": "2026-06-07",
+      "elo": 1052.18,
+      "matches": 56,
+      "last_match": "2026-10-05",
+      "confederation": "UEFA"
+    },
+    "San Marino": {
+      "elo": 1050.87,
+      "matches": 55,
+      "last_match": "2026-10-03",
       "confederation": "UEFA"
     }
   }

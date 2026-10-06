@@ -38,11 +38,21 @@ export function DecisionPanel({ context }: { context: DecisionContext }) {
         </div>
         {context.probability != null && context.fairOdds != null && (
           <div className="text-right text-ds-xs tabular-nums">
-            <div className="text-ds-subtle">Model {Math.round(context.probability * 100)}%</div>
+            <div className="text-ds-subtle">
+              Model {(context.probability * 100).toFixed(context.closeCallLeadPoints != null ? 1 : 0)}%
+            </div>
             <div className="font-semibold text-ds-accent">Fair odds {context.fairOdds.toFixed(2)}</div>
           </div>
         )}
       </div>
+
+      {context.closeCallLeadPoints != null && (
+        <p className="mt-3 rounded-ds-md border border-ds-border bg-ds-inset px-3 py-2 text-ds-xs text-ds-muted">
+          <b className="text-ds-fg">Close call.</b> The leading outcome is ahead
+          by only {context.closeCallLeadPoints.toFixed(1)} percentage points.
+          Treat it as a comparison, not a strong pick.
+        </p>
+      )}
 
       {context.probability != null && (
         <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,220px)_1fr] sm:items-end">

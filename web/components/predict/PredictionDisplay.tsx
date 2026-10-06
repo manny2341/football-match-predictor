@@ -20,9 +20,23 @@ import { Target } from "lucide-react";
  *    can get. Where the fixture carries real book odds they sit beside them,
  *    clearly attributed; where it doesn't, that row is absent.
  */
-const pct = (v: number) => `${(v * 100).toFixed(0)}%`;
+const pct = (v: number, precision = 0) => `${(v * 100).toFixed(precision)}%`;
 
-function OutcomeBar({ h, d, a, home, away }: { h: number; d: number; a: number; home: string; away: string }) {
+function OutcomeBar({
+  h,
+  d,
+  a,
+  home,
+  away,
+  precision = 0,
+}: {
+  h: number;
+  d: number;
+  a: number;
+  home: string;
+  away: string;
+  precision?: number;
+}) {
   const seg = [
     { k: "h", v: h, label: `${home} win`, cls: "bg-ds-accent" },
     { k: "d", v: d, label: "Draw", cls: "bg-ds-push" },
@@ -33,7 +47,7 @@ function OutcomeBar({ h, d, a, home, away }: { h: number; d: number; a: number; 
       <div
         className="flex h-2.5 rounded-ds-full overflow-hidden bg-ds-inset"
         role="img"
-        aria-label={`${home} win ${pct(h)}, draw ${pct(d)}, ${away} win ${pct(a)}`}
+        aria-label={`${home} win ${pct(h, precision)}, draw ${pct(d, precision)}, ${away} win ${pct(a, precision)}`}
       >
         {seg.map((s) => (
           <div key={s.k} className={s.cls} style={{ width: `${s.v * 100}%` }} />
@@ -46,7 +60,7 @@ function OutcomeBar({ h, d, a, home, away }: { h: number; d: number; a: number; 
               <span className={`w-2 h-2 rounded-ds-sm shrink-0 ${s.cls}`} aria-hidden="true" />
               {s.label}
             </dt>
-            <dd className="mt-0.5 text-ds-lg font-bold tabular-nums text-ds-fg">{pct(s.v)}</dd>
+            <dd className="mt-0.5 text-ds-lg font-bold tabular-nums text-ds-fg">{pct(s.v, precision)}</dd>
           </div>
         ))}
       </dl>
@@ -73,7 +87,16 @@ export function PredictionDisplay({
     [`${pred.away} to win`, pred.p_away],
   ];
   const [topLabel, topProb] = outcomes.reduce((a, b) => (b[1] > a[1] ? b : a));
-  // Absent on the Elo path: a European tie has no Poisson model behind it, so
+  const isInternational = pred.model_kind === "international_elo";
+  const rankedOutcomes = [...outcomes].sort((a, b) => b[1] - a[1]);
+  const leadPoints = (rankedOutcomes[0][1] - rankedOutcomes[1][1]) * 100;
+  // International football is noisier than league football, and a rounded
+  // 36–28–36 must not be turned into a confident Spain call just because the
+  // hidden decimals are 36.28 and 35.72. This changes the presentation only;
+  // the probabilities and fair odds remain the model's exact output.
+  const isCloseInternational = isInternational && leadPoints <= 2;
+  const probabilityPrecision = isInternational ? 1 : 0;
+  // Absent on each Elo-only path: there is no Poisson model behind it, so
   // there is no scoreline distribution and no expected goals to quote.
   const score = pred.most_likely_score;
   const scoreProb = score
@@ -100,18 +123,46 @@ export function PredictionDisplay({
         {pred.home} <span className="text-ds-subtle font-normal">v</span> {pred.away}
       </h3>
 
+      {isInternational && pred.model_status !== "ready" ? (
+        <div
+          role="note"
+          className="mt-4 rounded-ds-md border border-ds-warn/40 bg-ds-warn/10 p-3 text-ds-xs leading-relaxed text-ds-subtle"
+        >
+          <strong className="text-ds-fg">International model under validation.</strong>{" "}
+          {pred.model_warning ?? (
+            "These estimates are excluded from AI Picks and accumulators until the replacement passes its launch checks."
+          )}
+        </div>
+      ) : null}
+
+      {isInternational && pred.neutral_site ? (
+        <p className="mt-2 text-ds-xs text-ds-subtle">
+          Neutral venue: no home advantage is included in these probabilities.
+        </p>
+      ) : null}
+
       <div className="mt-4 rounded-ds-md border border-ds-border bg-ds-inset p-4">
         <div className="text-ds-xs font-medium uppercase tracking-wide text-ds-subtle">
-          Most likely outcome
+          {isCloseInternational ? "Too close to call" : "Most likely outcome"}
         </div>
         <div className="mt-1 flex items-baseline gap-2 flex-wrap">
-          <span className="text-ds-xl font-bold text-ds-fg">{topLabel}</span>
-          <span className="text-ds-lg font-bold tabular-nums text-ds-accent">{pct(topProb)}</span>
+          <span className="text-ds-xl font-bold text-ds-fg">
+            {isCloseInternational ? `Slight lean: ${topLabel}` : topLabel}
+          </span>
+          <span className="text-ds-lg font-bold tabular-nums text-ds-accent">
+            {pct(topProb, probabilityPrecision)}
+          </span>
         </div>
         <p className="mt-1.5 text-ds-xs text-ds-subtle">
-          {/* Spelling out the complement is the single most useful sentence on
-              this screen: it converts a percentage into an expectation. */}
-          That means it does <b>not</b> happen roughly {Math.round((1 - topProb) * 100)} times in 100.
+          {isCloseInternational ? (
+            <>The leading outcome is ahead by only <b>{leadPoints.toFixed(1)} percentage points</b>.</>
+          ) : (
+            <>
+              {/* Spelling out the complement is the single most useful sentence on
+                  this screen: it converts a percentage into an expectation. */}
+              That means it does <b>not</b> happen roughly {Math.round((1 - topProb) * 100)} times in 100.
+            </>
+          )}
         </p>
       </div>
 
@@ -122,16 +173,17 @@ export function PredictionDisplay({
           a={pred.p_away}
           home={pred.home}
           away={pred.away}
+          precision={probabilityPrecision}
         />
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        {/* No Poisson model behind a European tie, so no scoreline and no
+        {/* No Poisson model behind an Elo-only fixture, so no scoreline and no
             expected goals. Saying which part of the model does not apply is
             more useful than an empty card. */}
         <div className="rounded-ds-md border border-ds-border p-3">
           <div className="text-ds-xs font-medium uppercase tracking-wide text-ds-subtle">
-            Most likely scoreline
+            {score ? "Most likely scoreline" : "Scoreline coverage"}
           </div>
           {score ? (
             <>
@@ -149,6 +201,12 @@ export function PredictionDisplay({
                 </div>
               )}
             </>
+          ) : isInternational ? (
+            <p className="mt-1 text-ds-xs text-ds-subtle leading-relaxed">
+              Not modelled for national-team fixtures. These probabilities use
+              a separate national-team Elo model and price the match result,
+              not the scoreline or goals markets.
+            </p>
           ) : (
             <p className="mt-1 text-ds-xs text-ds-subtle leading-relaxed">
               Not modelled for European ties. The two clubs are compared on
@@ -185,6 +243,9 @@ export function PredictionDisplay({
           )}
           <p className="mt-2 text-ds-xs text-ds-subtle">
             Fair odds are 1 ÷ probability. They are not a price you can bet at.
+            {isInternational && (
+              <> They use the exact probabilities, even when displayed percentages look equal after rounding.</>
+            )}
           </p>
         </div>
       </div>

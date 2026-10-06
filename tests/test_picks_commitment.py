@@ -73,3 +73,28 @@ def test_commitment_is_identity_independent_and_stable(api):
     assert identified["canonical_rows"] == anonymous["canonical_rows"]
     assert identified["commitment"] == anonymous["commitment"]
 
+
+def test_paused_international_rows_are_filtered_before_public_cap(api, monkeypatch):
+    """An old future ledger row remains auditable but cannot displace one of
+    the three anonymous recommendations after its model is paused."""
+    from club import international
+    from nigeria.db import record_pick
+
+    monkeypatch.setattr(international, "international_model_status", lambda: {
+        "ready_for_automated_picks": False,
+    })
+    for index in range(3):
+        probability = 0.90 - index / 100
+        record_pick(
+            match_date=_future(1), league="NATIONS",
+            home=f"Nation {index}", away=f"Opponent {index}",
+            pick_label="H", pick_team=f"Nation {index}",
+            pick_prob=probability, confidence=probability,
+            fair_odds=round(1 / probability, 2), market="1X2", selection="H",
+        )
+    _seed_public_slate()
+
+    payload = api[0].get("/picks/commitment").json()
+
+    assert payload["pick_count"] == 3
+    assert {pick["league"] for pick in payload["picks"]} == {"E0"}

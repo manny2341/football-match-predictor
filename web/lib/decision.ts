@@ -13,6 +13,9 @@ export interface DecisionContext {
   probability?: number;
   fairOdds?: number;
   bookmakerOdds?: number;
+  /** Present when an international prediction's two leading 1X2 outcomes
+   *  are within the close-call threshold. */
+  closeCallLeadPoints?: number;
   source: "picks" | "predictor" | "accumulator" | "tracker";
 }
 
@@ -51,6 +54,8 @@ export function decisionFromPrediction(
     { label: "A", selection: `${prediction.away} to win`, probability: prediction.p_away, fairOdds: prediction.odds_away },
   ];
   const top = outcomes.reduce((best, row) => row.probability > best.probability ? row : best);
+  const ranked = [...outcomes].sort((a, b) => b.probability - a.probability);
+  const leadPoints = (ranked[0].probability - ranked[1].probability) * 100;
   return {
     league: prediction.league,
     leagueName,
@@ -62,6 +67,9 @@ export function decisionFromPrediction(
     pickLabel: top.label,
     probability: top.probability,
     fairOdds: top.fairOdds,
+    closeCallLeadPoints: prediction.model_kind === "international_elo" && leadPoints <= 2
+      ? leadPoints
+      : undefined,
     source: "predictor",
   };
 }
@@ -79,6 +87,7 @@ export function decisionSearch(value: DecisionContext): string {
     ["selection", value.selection], ["pickLabel", value.pickLabel],
     ["probability", value.probability], ["fairOdds", value.fairOdds],
     ["bookmakerOdds", value.bookmakerOdds],
+    ["closeCallLeadPoints", value.closeCallLeadPoints],
   ];
   optional.forEach(([key, item]) => {
     if (item !== undefined && item !== "") params.set(key, String(item));
@@ -122,6 +131,7 @@ export function decisionFromSearch(search: URLSearchParams): DecisionContext | n
     probability: number("probability", 0, 1),
     fairOdds: number("fairOdds", 1, 10_000),
     bookmakerOdds: number("bookmakerOdds", 1.01, 10_000),
+    closeCallLeadPoints: number("closeCallLeadPoints", 0, 2),
     source: source === "predictor" || source === "accumulator" || source === "tracker" ? source : "picks",
   };
 }
