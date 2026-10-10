@@ -469,6 +469,30 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
       {/* Stats bar — shows real numbers so users see the model working */}
       <StatsBar />
 
+      {/* AI Picks are the model's published opinion, not the user's only path.
+          Keep the independent Match Predictor visible without suggesting that
+          a reader can rewrite the accountable pick or its ledger record. */}
+      <section
+        aria-labelledby="analyse-your-own-match"
+        className="flex flex-col gap-4 rounded-2xl border border-ng-green/30 bg-ng-green/8 p-4 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <div>
+          <h2 id="analyse-your-own-match" className="font-semibold text-ink-primary">
+            Not convinced by an AI Pick?
+          </h2>
+          <p className="mt-1 text-body-sm leading-relaxed text-ink-secondary">
+            Choose any scheduled fixture, compare all three outcome probabilities and make your own decision.
+          </p>
+        </div>
+        <Link
+          href="/predict"
+          className="motion-press inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-brand px-4 text-body-sm font-semibold text-white shadow-glow-brand transition-[filter] hover:brightness-110"
+        >
+          <Target size={17} aria-hidden="true" />
+          Open Match Predictor
+        </Link>
+      </section>
+
       {/* Feed heading and date window. */}
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="inline-flex min-h-11 items-center rounded-xl bg-gradient-brand px-4 text-body-sm font-semibold text-white shadow-glow-brand">

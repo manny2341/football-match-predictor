@@ -124,6 +124,11 @@ test.describe("Picks", () => {
     await expect(page.getByRole("heading", { name: /Today's AI Picks/i })).toBeVisible();
     await expect(page.getByRole("group", { name: "Minimum confidence" })).toBeVisible();
     await expect(page.getByRole("heading", { name: /Upcoming picks/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Not convinced by an AI Pick?" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open Match Predictor" })).toHaveAttribute("href", "/predict");
+    const analyseLink = page.getByRole("link", { name: /Analyse .* yourself/ }).first();
+    await expect(analyseLink).toBeVisible();
+    await expect(analyseLink).toHaveAttribute("href", /\/predict\?.*home=.*&away=.*/);
   });
 
   test("confidence and market filters are keyboard-operable", async ({ page }) => {

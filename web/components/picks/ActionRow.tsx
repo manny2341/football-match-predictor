@@ -1,8 +1,11 @@
 "use client";
 
+import Link from "next/link";
+import { Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Pick } from "@/lib/api";
 import { AskCoachButton } from "@/components/AskCoachButton";
+import { decisionFromPick, decisionHref } from "@/lib/decision";
 import { encodePickToToken, whatsappShareMessage } from "@/lib/shareLink";
 import { authHeader } from "@/lib/supabase";
 
@@ -87,9 +90,19 @@ export function ActionRow({ pick }: Props) {
   };
 
   const btn = "motion-press inline-flex min-h-11 items-center gap-1.5 px-3 rounded-xl border text-caption font-semibold transition-all duration-200";
+  const predictorHref = decisionHref("/predict", decisionFromPick(pick));
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
+      <Link
+        href={predictorHref}
+        className={`${btn} border-ng-green/40 bg-ng-green/10 text-ds-accent hover:border-ng-green hover:bg-ng-green/15`}
+        aria-label={`Analyse ${pick.home} v ${pick.away} yourself`}
+      >
+        <Search size={16} aria-hidden="true" />
+        <span>Analyse this match yourself</span>
+      </Link>
+
       <button
         onClick={onShare}
         disabled={sharing}
