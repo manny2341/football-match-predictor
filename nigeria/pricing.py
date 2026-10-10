@@ -137,6 +137,21 @@ def to_kobo(naira: int) -> int:
     return int(round(naira * 100))
 
 
+def settled_amount_covers(*, expected_minor: int, settled_minor: int) -> bool:
+    """Whether a provider-confirmed charge covers the server-decided price.
+
+    Paystack can add its processing fee to the customer-facing amount when
+    "pass fees to customers" is enabled.  The verified transaction then
+    reports that larger amount even though the checkout intent and plan still
+    represent the exact product price.  Treat the intent as a floor: paying
+    less is never enough, while a provider-confirmed surcharge must not leave
+    a customer charged and unentitled.
+    """
+    expected = int(expected_minor)
+    settled = int(settled_minor)
+    return expected > 0 and settled >= expected
+
+
 def public_snapshot(snap: dict) -> dict:
     """The same snapshot with the subscriber numbers removed.
 

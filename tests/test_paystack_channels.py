@@ -468,6 +468,54 @@ def test_verify_grants_only_the_verified_paystack_customer(api, monkeypatch):
     assert m.get_user_by_email("buyer@example.com")["tier"] == "gold"
 
 
+def test_verify_accepts_provider_fee_above_server_decided_price(api, monkeypatch):
+    client, m, sign_in = api
+    sign_in("buyer@example.com")
+    monkeypatch.setattr(m, "paystack_configured", lambda: True)
+    _prepare_intent("ref_fee_verify", "diamond")
+    monkeypatch.setattr(m, "verify_transaction", lambda reference: {
+        "status": "success",
+        "reference": reference,
+        "customer": {"email": "buyer@example.com", "customer_code": "CUS_1"},
+        "amount": 1_025_381,
+        "currency": "NGN",
+        "paid_at": "2026-10-10T06:15:51Z",
+    })
+
+    response = client.get(
+        "/subscribe/verify?reference=ref_fee_verify&email=buyer@example.com",
+        headers={"Authorization": "Bearer token"},
+    )
+
+    assert response.status_code == 200
+    user = m.get_user_by_email("buyer@example.com")
+    assert user["tier"] == "diamond"
+    assert user["locked_price_naira"] == 10_000
+
+
+def test_verify_still_rejects_underpayment(api, monkeypatch):
+    client, m, sign_in = api
+    sign_in("buyer@example.com")
+    monkeypatch.setattr(m, "paystack_configured", lambda: True)
+    _prepare_intent("ref_underpaid_verify", "gold")
+    monkeypatch.setattr(m, "verify_transaction", lambda reference: {
+        "status": "success",
+        "reference": reference,
+        "customer": {"email": "buyer@example.com", "customer_code": "CUS_1"},
+        "amount": 349_999,
+        "currency": "NGN",
+        "paid_at": "2026-10-10T06:15:51Z",
+    })
+
+    response = client.get(
+        "/subscribe/verify?reference=ref_underpaid_verify&email=buyer@example.com",
+        headers={"Authorization": "Bearer token"},
+    )
+
+    assert response.status_code == 402
+    assert m.get_user_by_email("buyer@example.com")["tier"] == "free"
+
+
 def test_same_reference_cannot_extend_access_twice(hook):
     client, m, _ = hook
     _prepare_intent("ref_replay")
@@ -507,6 +555,65 @@ def test_checkout_intent_rejects_changed_amount_or_currency(hook):
     }
     _, m, _ = hook
     assert m.get_user_by_email("buyer@example.com")["tier"] == "free"
+
+
+def test_checkout_intent_accepts_provider_fee_without_changing_locked_price(hook):
+    _prepare_intent("ref_fee", "diamond")
+    payload = _charge(
+        "ref_fee",
+        plan={"plan_code": TIER_PLAN_CODE["diamond"]},
+        metadata={},
+        tier="diamond",
+    )
+    payload["data"]["amount"] = 1_025_381
+
+    response = _webhook(hook, payload)
+
+    assert response.status_code == 200
+    assert response.json()["action"] == "tier_extended"
+    _, m, _ = hook
+    user = m.get_user_by_email("buyer@example.com")
+    assert user["tier"] == "diamond"
+    assert user["locked_price_naira"] == 10_000
+
+
+def test_checkout_intent_still_rejects_underpayment_in_ngn(hook):
+    _prepare_intent("ref_underpaid", "gold")
+    payload = _charge("ref_underpaid", plan=None, metadata={}, tier="gold")
+    payload["data"]["amount"] = 349_999
+
+    response = _webhook(hook, payload)
+
+    assert response.status_code == 200
+    assert response.json()["ignored"] == "settled facts did not match checkout intent"
+    _, m, _ = hook
+    assert m.get_user_by_email("buyer@example.com")["tier"] == "free"
+
+
+def test_renewal_accepts_provider_fee_above_configured_plan(hook):
+    _, m, _ = hook
+    from nigeria.db import update_user_tier, upsert_waitlist_user
+
+    upsert_waitlist_user(email="buyer@example.com")
+    update_user_tier(
+        email="buyer@example.com",
+        tier="gold",
+        paystack_subscription_code="SUB_FEE",
+    )
+    payload = _charge(
+        "ref_renewal_fee",
+        plan={"plan_code": TIER_PLAN_CODE["gold"]},
+        metadata={},
+        tier="gold",
+        subscription_code="SUB_FEE",
+    )
+    payload["data"]["amount"] = 365_483
+
+    response = _webhook(hook, payload)
+
+    assert response.status_code == 200
+    assert response.json()["action"] == "tier_extended"
+    assert m.get_user_by_email("buyer@example.com")["tier"] == "gold"
 
 
 def test_provider_cancellation_clears_the_local_recurring_marker(hook):

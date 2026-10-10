@@ -109,6 +109,15 @@ def test_underpayment_is_still_refused():
     assert not is_acceptable_amount("platinum", 7000)
 
 
+def test_provider_fee_can_raise_settled_total_above_checkout_intent():
+    from nigeria.pricing import settled_amount_covers
+
+    assert settled_amount_covers(expected_minor=1_000_000, settled_minor=1_025_381)
+    assert settled_amount_covers(expected_minor=1_000_000, settled_minor=1_000_000)
+    assert not settled_amount_covers(expected_minor=1_000_000, settled_minor=999_999)
+    assert not settled_amount_covers(expected_minor=0, settled_minor=1)
+
+
 def test_kobo_conversion_is_exact():
     assert to_kobo(1500) == 150_000
     assert to_kobo(15000) == 1_500_000

@@ -2824,7 +2824,7 @@ def subscribe_verify(
         return {"paid": False, "status": status, "tier": None}
 
     from nigeria.db import get_payment_intent, fulfill_paystack_payment
-    from nigeria.pricing import plan_def, price_paid_at
+    from nigeria.pricing import plan_def, price_paid_at, settled_amount_covers
 
     intent = get_payment_intent(reference)
     if not intent:
@@ -2844,12 +2844,20 @@ def subscribe_verify(
 
     amount_minor = int(data.get("amount") or 0)
     currency = str(data.get("currency") or "").upper()
-    if amount_minor != int(intent["amount_minor"]) or currency != intent["currency"]:
+    expected_minor = int(intent["amount_minor"])
+    if (
+        not settled_amount_covers(
+            expected_minor=expected_minor,
+            settled_minor=amount_minor,
+        )
+        or currency != intent["currency"]
+    ):
         raise HTTPException(402, detail="settled amount or currency did not match the checkout")
 
     tier = intent["tier"]
-    amount_naira = amount_minor // 100
-    locked = price_paid_at(tier, amount_naira)
+    # Lock the product price from the server-owned intent, not Paystack's
+    # customer-facing total, which may include its processing fee.
+    locked = price_paid_at(tier, expected_minor // 100)
     subscription_code = (
         data.get("subscription_code")
         or (data.get("subscription") or {}).get("subscription_code")
@@ -2964,12 +2972,13 @@ async def subscribe_webhook(request: Request) -> dict:
 
     if event_type == "charge.success":
         from nigeria.db import get_payment_intent, fulfill_paystack_payment
-        from nigeria.pricing import plan_def, price_paid_at
+        from nigeria.pricing import plan_def, price_paid_at, settled_amount_covers
 
         intent = get_payment_intent(reference) if reference else None
         amount_minor = int(data.get("amount") or 0)
         currency = str(data.get("currency") or "").upper()
         tier = intent["tier"] if intent else tier_from_plan
+        expected_minor = int(intent["amount_minor"]) if intent else None
 
         rejection = None
         if not reference or not email or not tier:
@@ -2979,7 +2988,10 @@ async def subscribe_webhook(request: Request) -> dict:
         elif intent:
             if (
                 intent["email"] != email
-                or int(intent["amount_minor"]) != amount_minor
+                or not settled_amount_covers(
+                    expected_minor=expected_minor,
+                    settled_minor=amount_minor,
+                )
                 or intent["currency"] != currency
             ):
                 rejection = "settled facts did not match checkout intent"
@@ -2999,7 +3011,11 @@ async def subscribe_webhook(request: Request) -> dict:
                     if plan_code == TIER_PLAN_CODE.get(tier)
                     else plan["list_price"]
                 )
-                if amount_minor != expected_naira * 100:
+                expected_minor = expected_naira * 100
+                if not settled_amount_covers(
+                    expected_minor=expected_minor,
+                    settled_minor=amount_minor,
+                ):
                     rejection = "renewal amount did not match the configured plan"
 
         if rejection:
@@ -3011,8 +3027,9 @@ async def subscribe_webhook(request: Request) -> dict:
             finish_payment_event(event_key)
             return {"ok": True, "ignored": rejection}
 
-        amount_naira = amount_minor // 100
-        locked = price_paid_at(tier, amount_naira)
+        # Bind grandfathering to the configured product price. The settled
+        # total may be higher solely because Paystack passed its fee through.
+        locked = price_paid_at(tier, int(expected_minor) // 100)
         try:
             result = fulfill_paystack_payment(
                 reference=reference,
