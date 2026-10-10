@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertTriangle, BarChart3, Goal, Lock, Stethoscope } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { api, ApiUnreachableError, PredictLimitReachedError, PredictLoginRequiredError, type League, type Prediction,
          type Fixture, type FixtureList, type TeamForm, type H2H } from "@/lib/api";
@@ -95,6 +95,12 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
   const [elo, setElo] = useState<EloPair | null>(null);
   const [reasonLoading, setReasonLoading] = useState(false);
   const [handoff, setHandoff] = useState<DecisionContext | null>(null);
+  const [handoffChecked, setHandoffChecked] = useState(false);
+  const [handoffError, setHandoffError] = useState<string | null>(null);
+  // League metadata arrives independently from its fixture response. Keep a
+  // stable scope key so a late /leagues response cannot clear a fixture that
+  // the AI Picks handoff has already selected.
+  const fixtureScopeRef = useRef("");
 
   useEffect(() => { api.leagues().then(setLeagues).catch(() => {}); }, []);
 
@@ -114,6 +120,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
       setHandoff(incoming);
       setLeague(incoming.league);
     }
+    setHandoffChecked(true);
     const invited = Boolean(params.get("ref")) || params.get("welcome") === "match-predictor";
     setInvitedWelcome(invited);
     if (invited) track("invited_match_predictor_view", {});
@@ -161,13 +168,21 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
   useEffect(() => {
     if (!league) return;
     let cancelled = false;
+    const scope = `${league}\u0000${teamFilter}`;
+    const scopeChanged = fixtureScopeRef.current !== scope;
+    fixtureScopeRef.current = scope;
     const meta = leagues.find((l) => l.code === league);
     if (meta?.coming_soon) {
       setFixtureList(null);
+      if (scopeChanged) { setFixture(null); setPred(null); }
       return () => { cancelled = true; };
     }
     setFixturesLoading(true);
-    setFixture(null); setPred(null);
+    if (scopeChanged) {
+      setFixtureList(null);
+      setFixture(null);
+      setPred(null);
+    }
     api.fixtures({ league, team: teamFilter || undefined, days: FIXTURE_HORIZON_DAYS })
       .then((next) => { if (!cancelled) setFixtureList(next); })
       .finally(() => { if (!cancelled) setFixturesLoading(false); });
@@ -193,25 +208,37 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
     if (!handoff || handoff.league !== league) return;
     if (fixtureList?.fixtures?.length) {
       const wantedDate = handoff.date?.slice(0, 10);
-      const match = fixtureList.fixtures.find((row) =>
-        row.home === handoff.home
-        && row.away === handoff.away
-        && (!wantedDate || row.date.slice(0, 10) === wantedDate),
+      const sameTeams = fixtureList.fixtures.filter((row) =>
+        row.home === handoff.home && row.away === handoff.away,
       );
+      // Prefer the exact day carried by the pick. If the schedule feed later
+      // adds a kickoff time or shifts its timezone representation, one unique
+      // home/away fixture is still authoritative enough to open directly.
+      const match = sameTeams.find((row) =>
+        !wantedDate || row.date.slice(0, 10) === wantedDate,
+      ) ?? (sameTeams.length === 1 ? sameTeams[0] : undefined);
       if (match) {
         setFixture(match);
         setHome(match.home);
         setAway(match.away);
+        setHandoffError(null);
         setHandoff(null);
+        return;
       }
-      return;
     }
     if (isScheduleless && teams.includes(handoff.home) && teams.includes(handoff.away)) {
       setHome(handoff.home);
       setAway(handoff.away);
+      setHandoffError(null);
       setHandoff(null);
+      return;
     }
-  }, [fixtureList, handoff, isScheduleless, league, teams]);
+    if (!fixturesLoading && fixtureList?.league === league) {
+      setHandoffError(
+        `${handoff.home} v ${handoff.away} is no longer in this competition's upcoming schedule.`,
+      );
+    }
+  }, [fixtureList, fixturesLoading, handoff, isScheduleless, league, teams]);
 
   // Reasoning inputs for whichever pairing is on screen — a chosen fixture, or
   // a hand-picked pair in a league with no schedule. Each settles independently
@@ -408,7 +435,48 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
         </p>
       </header>
 
-      {!fixture && (
+      {!fixture && !handoffChecked && (
+        <div
+          role="status"
+          className="rounded-ds-md border border-ds-border bg-ds-raised px-4 py-4 text-ds-sm text-ds-muted"
+        >
+          Preparing Match Predictor…
+        </div>
+      )}
+
+      {!fixture && handoffChecked && handoff && !handoffError && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="rounded-ds-md border border-ds-accent/35 bg-ds-accent/10 px-4 py-4"
+        >
+          <p className="text-ds-xs font-bold uppercase tracking-widest text-ds-accent">
+            Opening selected match
+          </p>
+          <p className="mt-1 text-ds-base font-semibold text-ds-fg">
+            {handoff.home} <span className="font-normal text-ds-subtle">v</span> {handoff.away}
+          </p>
+        </div>
+      )}
+
+      {!fixture && handoffChecked && handoff && handoffError && (
+        <div
+          role="alert"
+          className="rounded-ds-md border border-ds-warn/40 bg-ds-warn/10 px-4 py-4"
+        >
+          <p className="text-ds-sm text-ds-fg">{handoffError}</p>
+          <Button
+            variant="secondary"
+            size="md"
+            className="mt-3"
+            onClick={() => { setHandoff(null); setHandoffError(null); }}
+          >
+            Choose another fixture
+          </Button>
+        </div>
+      )}
+
+      {!fixture && handoffChecked && !handoff && (
         <FixturePicker
           leagues={availableLeagues}
           league={league}

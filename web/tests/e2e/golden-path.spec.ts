@@ -25,6 +25,50 @@ test.describe("Landing page", () => {
 });
 
 test.describe("Predict", () => {
+  test("AI Picks handoff opens only the selected fixture", async ({ page }) => {
+    await page.route("**/leagues", async (route) => {
+      // Reproduce the production race: fixtures can arrive before league
+      // metadata. A late metadata response must not clear the chosen match.
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await route.fulfill({ json: [
+        { code: "E0", name: "Premier League", country: "England", flag: "🏴", has_fixtures: true, elo_only: false },
+      ] });
+    });
+    await page.route("**/teams?**", (route) => route.fulfill({ json: ["Arsenal", "Leeds"] }));
+    await page.route("**/fixtures?**", (route) => route.fulfill({ json: {
+      league: "E0",
+      league_name: "Premier League",
+      updated: "2026-10-10T08:00:00Z",
+      count: 2,
+      fixtures: [
+        {
+          date: "2026-10-10T12:30:00Z",
+          home: "Arsenal",
+          away: "Leeds",
+          predictable: true,
+        },
+        {
+          date: "2026-10-11T15:00:00Z",
+          home: "Chelsea",
+          away: "Liverpool",
+          predictable: true,
+        },
+      ],
+    } }));
+    await page.route("**/team/form?**", (route) => route.fulfill({ status: 404, json: {} }));
+    await page.route("**/h2h?**", (route) => route.fulfill({ status: 404, json: {} }));
+
+    await page.goto(
+      "/predict?ctx=1&league=E0&leagueName=Premier+League&date=2026-10-10T00%3A00%3A00&home=Arsenal&away=Leeds&source=picks",
+    );
+
+    await expect(page.getByRole("button", { name: "Predict Arsenal v Leeds" })).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(page.getByRole("button", { name: "Predict Arsenal v Leeds" })).toBeVisible();
+    await expect(page.getByRole("list", { name: /Upcoming fixtures/i })).toHaveCount(0);
+    await expect(page.getByRole("combobox", { name: "Competition" })).toHaveCount(0);
+  });
+
   test("league picker distinguishes unavailable schedules", async ({ page }) => {
     await page.goto("/predict");
     await expect(page.getByRole("radiogroup", { name: /Choose a league/i })).toBeVisible();
