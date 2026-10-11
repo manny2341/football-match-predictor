@@ -136,16 +136,16 @@ function FullMarkets({ pred, home, away }: { pred: any; home: string; away: stri
   const H = home, A = away;
 
   const sections: { title: string; options: { name: string; p: number }[]; highlight?: boolean }[] = [
-    { title: "1X2 · Full time", highlight: true, options: [
-      { name: H, p: pred.p_home }, { name: "Draw", p: pred.p_draw }, { name: A, p: pred.p_away },
+    { title: "Full-time result (1X2)", highlight: true, options: [
+      { name: `${H} (1)`, p: pred.p_home }, { name: "Draw (X)", p: pred.p_draw }, { name: `${A} (2)`, p: pred.p_away },
     ]},
-    { title: "Double Chance", options: [
-      { name: `${H} or Draw`, p: pred.p_home + pred.p_draw },
-      { name: `${H} or ${A}`, p: pred.p_home + pred.p_away },
-      { name: `Draw or ${A}`, p: pred.p_draw + pred.p_away },
+    { title: "Double chance (1X / 12 / X2)", options: [
+      { name: `${H} or Draw (1X)`, p: pred.p_home + pred.p_draw },
+      { name: `No draw — ${H} or ${A} (12)`, p: pred.p_home + pred.p_away },
+      { name: `Draw or ${A} (X2)`, p: pred.p_draw + pred.p_away },
     ]},
-    { title: "Both teams to score (GG/NG)", options: [
-      { name: "Yes", p: m.btts_yes }, { name: "No", p: m.btts_no },
+    { title: "Both teams to score (BTTS / GG–NG)", options: [
+      { name: "Yes (GG)", p: m.btts_yes }, { name: "No (NG)", p: m.btts_no },
     ]},
   ];
   if (m.btts_2plus !== undefined) sections.push({
@@ -154,22 +154,22 @@ function FullMarkets({ pred, home, away }: { pred: any; home: string; away: stri
   });
   sections.push({
     title: "Half-time result (HT 1X2)",
-    options: [{ name: H, p: m.ht_home }, { name: "Draw", p: m.ht_draw }, { name: A, p: m.ht_away }],
+    options: [{ name: `${H} (1)`, p: m.ht_home }, { name: "Draw (X)", p: m.ht_draw }, { name: `${A} (2)`, p: m.ht_away }],
   });
   if (m.first_home !== undefined) sections.push({
-    title: "1st goal",
+    title: "First team to score (1st goal)",
     options: [{ name: H, p: m.first_home }, { name: "None", p: m.first_none }, { name: A, p: m.first_away }],
   });
 
   const ouRow = (over?: number) => over === undefined
     ? [] : [{ name: "Over", p: over }, { name: "Under", p: 1 - over }];
 
-  if (m.over_0_5 !== undefined) sections.push({ title: "Over / Under 0.5", options: ouRow(m.over_0_5) });
-  sections.push({ title: "Over / Under 1.5", options: [{ name: "Over 1.5", p: m.over_1_5 }, { name: "Under 1.5", p: m.under_1_5 }]});
-  sections.push({ title: "Over / Under 2.5", highlight: true, options: [{ name: "Over 2.5", p: m.over_2_5 }, { name: "Under 2.5", p: m.under_2_5 }]});
-  sections.push({ title: "Over / Under 3.5", options: [{ name: "Over 3.5", p: m.over_3_5 }, { name: "Under 3.5", p: m.under_3_5 }]});
-  if (m.over_4_5 !== undefined) sections.push({ title: "Over / Under 4.5", options: ouRow(m.over_4_5) });
-  if (m.over_5_5 !== undefined) sections.push({ title: "Over / Under 5.5", options: ouRow(m.over_5_5) });
+  if (m.over_0_5 !== undefined) sections.push({ title: "Total goals — Over/Under 0.5", options: ouRow(m.over_0_5) });
+  sections.push({ title: "Total goals — Over/Under 1.5", options: [{ name: "Over 1.5", p: m.over_1_5 }, { name: "Under 1.5", p: m.under_1_5 }]});
+  sections.push({ title: "Total goals — Over/Under 2.5", highlight: true, options: [{ name: "Over 2.5", p: m.over_2_5 }, { name: "Under 2.5", p: m.under_2_5 }]});
+  sections.push({ title: "Total goals — Over/Under 3.5", options: [{ name: "Over 3.5", p: m.over_3_5 }, { name: "Under 3.5", p: m.under_3_5 }]});
+  if (m.over_4_5 !== undefined) sections.push({ title: "Total goals — Over/Under 4.5", options: ouRow(m.over_4_5) });
+  if (m.over_5_5 !== undefined) sections.push({ title: "Total goals — Over/Under 5.5", options: ouRow(m.over_5_5) });
 
   if (m.early_over_1_5 !== undefined) sections.push({
     title: "Early goals · Over 1.5 (first ~20 min)", options: ouRow(m.early_over_1_5),
@@ -192,7 +192,7 @@ function FullMarkets({ pred, home, away }: { pred: any; home: string; away: stri
   ]});
 
   if (m.handicap_home_minus_1) sections.push({
-    title: `Handicap ${H} −1 (Away start 1-0)`,
+    title: `3-way handicap 0:1 — ${H} −1 (away starts 1–0)`,
     options: [
       { name: H, p: m.handicap_home_minus_1.home },
       { name: "Draw", p: m.handicap_home_minus_1.draw },
@@ -200,7 +200,7 @@ function FullMarkets({ pred, home, away }: { pred: any; home: string; away: stri
     ],
   });
   if (m.handicap_home_plus_1) sections.push({
-    title: `Handicap ${H} +1`,
+    title: `3-way handicap 1:0 — ${H} +1 (home starts 1–0)`,
     options: [
       { name: H, p: m.handicap_home_plus_1.home },
       { name: "Draw", p: m.handicap_home_plus_1.draw },
@@ -249,6 +249,10 @@ function FullMarkets({ pred, home, away }: { pred: any; home: string; away: stri
   return (
     <View style={{ gap: 10, marginTop: 10 }}>
       <Text style={s.section}>📊 All markets · confidence &amp; fair odds</Text>
+      <Text style={s.marketGuide}>
+        Bookmaker guide: 1 = home, X = draw, 2 = away; GG/NG means both teams to score Yes/No.
+        Use the code in brackets when searching Bet9ja, BetKing, SportyBet or 1xBet. Availability varies by match.
+      </Text>
       {sections.filter((sec) => sec.options.length > 0).map((sec, idx) => (
         <MarketSection key={idx} title={sec.title} options={sec.options} highlight={sec.highlight} />
       ))}
@@ -267,7 +271,7 @@ function MarketSection({ title, options, highlight }:
           const isBest = o.p === best;
           return (
             <View key={o.name} style={[s.marketCell, isBest && s.marketCellBest]}>
-              <Text style={s.marketCellName} numberOfLines={1}>{o.name}</Text>
+              <Text style={s.marketCellName}>{o.name}</Text>
               <View>
                 <Text style={[s.marketCellPct, isBest && s.marketCellPctBest]}>
                   {Math.round(o.p * 100)}%
@@ -354,6 +358,11 @@ const s = StyleSheet.create({
     backgroundColor: "#161b22", borderColor: "#30363d", borderWidth: 1,
     borderRadius: 8, padding: 12,
   },
+  marketGuide: {
+    color: "#8b949e", fontSize: 12, lineHeight: 18,
+    backgroundColor: "#161b22", borderColor: "#30363d", borderWidth: 1,
+    borderRadius: 8, padding: 10,
+  },
   marketCardHighlight: {
     borderColor: "rgba(0, 135, 81, 0.5)",
   },
@@ -383,4 +392,3 @@ const s = StyleSheet.create({
   },
   sampleText: { color: "#f0c34a", fontSize: 12, lineHeight: 18 },
 });
-

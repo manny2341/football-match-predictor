@@ -876,25 +876,29 @@ function MarketGrid({ pred }: { pred: Prediction }) {
   return (
     <div className="space-y-3">
       <h2 className="text-lg font-semibold"><BarChart3 size={16} strokeWidth={2} aria-hidden="true" /> All markets · confidence &amp; fair odds</h2>
+      <p className="rounded-ds-md border border-ds-border bg-ds-inset px-3 py-2 text-ds-xs leading-relaxed text-ds-subtle">
+        Bookmaker guide: 1 = home, X = draw, 2 = away; GG/NG means both teams to score Yes/No.
+        Use the code in brackets when searching Bet9ja, BetKing, SportyBet or 1xBet. Market names and availability can vary by match.
+      </p>
 
-      <MarketSection title="1X2 · Full time"
+      <MarketSection title="Full-time result (1X2)"
         options={[
-          { name: `${H}`, p: pred.p_home },
-          { name: "Draw", p: pred.p_draw },
-          { name: `${A}`, p: pred.p_away },
+          { name: `${H} (1)`, p: pred.p_home },
+          { name: "Draw (X)", p: pred.p_draw },
+          { name: `${A} (2)`, p: pred.p_away },
         ]} highlight />
 
-      <MarketSection title="Double Chance"
+      <MarketSection title="Double chance (1X / 12 / X2)"
         options={[
-          { name: `${H} or Draw`, p: pred.p_home + pred.p_draw },
-          { name: `${H} or ${A}`, p: pred.p_home + pred.p_away },
-          { name: `Draw or ${A}`, p: pred.p_draw + pred.p_away },
+          { name: `${H} or Draw (1X)`, p: pred.p_home + pred.p_draw },
+          { name: `No draw — ${H} or ${A} (12)`, p: pred.p_home + pred.p_away },
+          { name: `Draw or ${A} (X2)`, p: pred.p_draw + pred.p_away },
         ]} />
 
-      <MarketSection title="Both teams to score (GG/NG)"
+      <MarketSection title="Both teams to score (BTTS / GG–NG)"
         options={[
-          { name: "Yes", p: m.btts_yes },
-          { name: "No",  p: m.btts_no },
+          { name: "Yes (GG)", p: m.btts_yes },
+          { name: "No (NG)",  p: m.btts_no },
         ]} />
 
       {m.btts_2plus !== undefined && (
@@ -905,15 +909,15 @@ function MarketGrid({ pred }: { pred: Prediction }) {
           ]} />
       )}
 
-      <MarketSection title="Half-time result (1X2 HT)"
+      <MarketSection title="Half-time result (HT 1X2)"
         options={[
-          { name: `${H}`, p: m.ht_home },
-          { name: "Draw", p: m.ht_draw },
-          { name: `${A}`, p: m.ht_away },
+          { name: `${H} (1)`, p: m.ht_home },
+          { name: "Draw (X)", p: m.ht_draw },
+          { name: `${A} (2)`, p: m.ht_away },
         ]} />
 
       {m.first_home !== undefined && (
-        <MarketSection title="1st goal"
+        <MarketSection title="First team to score (1st goal)"
           options={[
             { name: H,      p: m.first_home! },
             { name: "None", p: m.first_none! },
@@ -921,12 +925,12 @@ function MarketGrid({ pred }: { pred: Prediction }) {
           ]} />
       )}
 
-      <MarketSection title="Over / Under 0.5" options={ouRow(m.over_0_5)} />
-      <MarketSection title="Over / Under 1.5" options={[{name: "Over 1.5", p: m.over_1_5}, {name: "Under 1.5", p: m.under_1_5}]} />
-      <MarketSection title="Over / Under 2.5" options={[{name: "Over 2.5", p: m.over_2_5}, {name: "Under 2.5", p: m.under_2_5}]} highlight />
-      <MarketSection title="Over / Under 3.5" options={[{name: "Over 3.5", p: m.over_3_5}, {name: "Under 3.5", p: m.under_3_5}]} />
-      <MarketSection title="Over / Under 4.5" options={ouRow(m.over_4_5)} />
-      <MarketSection title="Over / Under 5.5" options={ouRow(m.over_5_5)} />
+      <MarketSection title="Total goals — Over/Under 0.5" options={ouRow(m.over_0_5)} />
+      <MarketSection title="Total goals — Over/Under 1.5" options={[{name: "Over 1.5", p: m.over_1_5}, {name: "Under 1.5", p: m.under_1_5}]} />
+      <MarketSection title="Total goals — Over/Under 2.5" options={[{name: "Over 2.5", p: m.over_2_5}, {name: "Under 2.5", p: m.under_2_5}]} highlight />
+      <MarketSection title="Total goals — Over/Under 3.5" options={[{name: "Over 3.5", p: m.over_3_5}, {name: "Under 3.5", p: m.under_3_5}]} />
+      <MarketSection title="Total goals — Over/Under 4.5" options={ouRow(m.over_4_5)} />
+      <MarketSection title="Total goals — Over/Under 5.5" options={ouRow(m.over_5_5)} />
 
       {m.early_over_1_5 !== undefined && (
         <>
@@ -957,7 +961,7 @@ function MarketGrid({ pred }: { pred: Prediction }) {
         ]} />
 
       {m.handicap_home_minus_1 && (
-        <MarketSection title={`Handicap ${H} −1 (Away start 1-0)`}
+        <MarketSection title={`3-way handicap 0:1 — ${H} −1 (away starts 1–0)`}
           options={[
             { name: H, p: m.handicap_home_minus_1.home },
             { name: "Draw", p: m.handicap_home_minus_1.draw },
@@ -965,7 +969,7 @@ function MarketGrid({ pred }: { pred: Prediction }) {
           ]} />
       )}
       {m.handicap_home_plus_1 && (
-        <MarketSection title={`Handicap ${H} +1 (Home start 1-0)`}
+        <MarketSection title={`3-way handicap 1:0 — ${H} +1 (home starts 1–0)`}
           options={[
             { name: H, p: m.handicap_home_plus_1.home },
             { name: "Draw", p: m.handicap_home_plus_1.draw },
@@ -1050,7 +1054,7 @@ function MarketSection({ title, options, highlight }:
               className={`p-3 rounded-md flex items-center justify-between gap-2 ${
                 isBest ? "bg-ng-green/15 border border-ng-green/40" : "bg-bg-dark border border-bg-border"
               }`}>
-              <div className="min-w-0 truncate text-sm">{o.name}</div>
+              <div className="min-w-0 break-words text-sm leading-snug">{o.name}</div>
               <div className="text-right shrink-0">
                 <div className={`text-sm font-bold ${isBest ? "text-ds-accent" : ""}`}>
                   {Math.round(o.p * 100)}%

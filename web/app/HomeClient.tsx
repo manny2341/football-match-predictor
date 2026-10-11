@@ -24,6 +24,7 @@ import { SUPPORTED_LEAGUES, TRAINING_MATCHES, TRAINING_SPAN } from "@/lib/trackR
 import { usePricing } from "@/lib/usePricing";
 import { useSession } from "@/lib/useSession";
 import { useTier } from "@/lib/useTier";
+import { displayPickTerms } from "@/lib/pickLabel";
 
 const PLAN_UI: Record<string, { tagline: string; cta: string; highlights: string[] }> = {
   free: {
@@ -243,7 +244,7 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
                 away={pick.away}
                 league={pick.league_name}
                 flag={pick.flag}
-                pickLabel={pick.selection || `${pick.pick_team} to win`}
+                pickLabel={displayPickTerms(pick).selection}
                 pickProb={pick.pick_prob}
                 bookOdds={pick.book_odds}
                 score={pick.actual_score}

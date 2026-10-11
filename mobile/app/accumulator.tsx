@@ -8,6 +8,7 @@ import { loadPreferences, DEFAULT_PREFS, type UserPreferences } from "@/lib/pref
 import {
   buildAccumulators, formatSlipForShare, type AccumulatorSlip,
 } from "@/lib/accumulator";
+import { displayPickTerms } from "@/lib/marketTerms";
 
 const LEG_OPTIONS = [2, 3, 5, 7, 10];
 const STAKE_OPTIONS = [500, 1000, 2000, 5000, 10000];
@@ -149,11 +150,11 @@ export default function Accumulator() {
               <View style={{ flex: 1 }}>
                 <Text style={s.legMatch}>{leg.flag} {leg.home} vs {leg.away}</Text>
                 <Text style={s.legSelection}>
-                  {leg.selection || `${leg.pick_team} to win`}
+                  {displayPickTerms(leg).selection}
                 </Text>
-                {leg.market && (
+                {displayPickTerms(leg).market && (
                   <View style={s.legMarketChip}>
-                    <Text style={s.legMarketText}>{leg.market}</Text>
+                    <Text style={s.legMarketText}>{displayPickTerms(leg).market}</Text>
                   </View>
                 )}
               </View>

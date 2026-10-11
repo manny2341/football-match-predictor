@@ -25,11 +25,11 @@ import { planFrom, formatMonthly } from "@/lib/pricing";
 import { usePricing } from "@/lib/usePricing";
 
 const MARKET_FAMILIES = [
-  { key: "1x2",       label: "Match result",     match: (m: string) => m === "1X2" || m === "" },
-  { key: "dc",        label: "Double chance",    match: (m: string) => m === "Double Chance" },
-  { key: "btts",      label: "BTTS",             match: (m: string) => m.toLowerCase().includes("btts") || m.toLowerCase().includes("both teams") },
-  { key: "totals",    label: "Over / Under",     match: (m: string) => m.startsWith("Over/Under") || m.toLowerCase().includes("over") || m.toLowerCase().includes("under") },
-  { key: "handicap",  label: "Handicap",         match: (m: string) => m.toLowerCase().includes("handicap") || m.toLowerCase().includes("asian") },
+  { key: "1x2",       label: "Full-time (1X2)",   match: (m: string) => m === "1X2" || m === "" },
+  { key: "dc",        label: "Double chance",     match: (m: string) => m === "Double Chance" },
+  { key: "btts",      label: "BTTS / GG–NG",      match: (m: string) => m.toLowerCase().includes("btts") || m.toLowerCase().includes("both teams") },
+  { key: "totals",    label: "Total goals O/U",   match: (m: string) => m.startsWith("Over/Under") || m.toLowerCase().includes("over") || m.toLowerCase().includes("under") },
+  { key: "handicap",  label: "Asian handicap",    match: (m: string) => m.toLowerCase().includes("handicap") || m.toLowerCase().includes("asian") },
   { key: "cs",        label: "Correct score",    match: (m: string) => m === "Correct Score" },
 ];
 

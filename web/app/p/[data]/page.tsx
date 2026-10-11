@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { decodeVerifiedPickParam } from "@/lib/shareSignature";
 import { SITE_URL } from "@/lib/site";
+import { bookmakerMarketLabel, bookmakerSelectionLabel } from "@/lib/marketTerms";
 
 interface Props {
   params: Promise<{ data: string }>;
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const noindex = { robots: { index: false, follow: true } } as const;
   if (!pick) return { title: "BankerAI", ...noindex };
   const conf = Math.round(pick.p * 100);
-  const title = `${pick.h} vs ${pick.a} — ${pick.s || pick.m || "value pick"}`;
+  const title = `${pick.h} vs ${pick.a} — ${bookmakerSelectionLabel(pick.s, pick.m) || bookmakerMarketLabel(pick.m) || "value pick"}`;
   const description = `Verified BankerAI pick snapshot: ${conf}% model confidence · fair odds ${pick.o.toFixed(2)}${pick.b != null ? ` (book ${pick.b.toFixed(2)})` : ""}.`;
   const ogImageUrl = `/p/${data}/opengraph-image`;
   return {
@@ -55,7 +56,7 @@ export default async function SharedPickPage({ params }: Props) {
   if (!pick) notFound();
 
   const conf = Math.round(pick.p * 100);
-  const pickText = pick.s || pick.m || "Value pick";
+  const pickText = bookmakerSelectionLabel(pick.s, pick.m) || bookmakerMarketLabel(pick.m) || "Value pick";
   const dateStr = pick.d
     ? new Date(pick.d).toLocaleString("en-NG", {
         dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos",
@@ -86,7 +87,7 @@ export default async function SharedPickPage({ params }: Props) {
           <div className="flex flex-wrap items-center gap-2">
             {pick.m && (
               <span className="text-caption uppercase tracking-widest bg-surface-hover border border-outline-subtle text-ink-secondary px-2.5 py-1 rounded-full font-semibold">
-                {pick.m}
+                {bookmakerMarketLabel(pick.m)}
               </span>
             )}
             <span className="text-caption bg-gradient-brand text-white px-2.5 py-1 rounded-full font-bold">

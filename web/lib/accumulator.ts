@@ -23,6 +23,12 @@
  */
 import type { Pick } from "@/lib/api";
 import type { UserPreferences, RiskTolerance } from "@/lib/preferences";
+import { describePick } from "@/lib/pickLabel";
+
+function shareSelection(pick: Pick): string {
+  const decoded = describePick(pick.pick_label || "", pick.home, pick.away);
+  return decoded.market ? decoded.selection : pick.selection || `${pick.pick_team} to win`;
+}
 
 export interface AccumulatorSlip {
   legs: Pick[];
@@ -598,7 +604,7 @@ export function formatMegaSlipForShare(slip: MegaSlip, stakeNaira = 1000): strin
   lines.push("");
   slip.legs.forEach((l, i) => {
     lines.push(`${i + 1}. ${l.flag} ${l.home} vs ${l.away}`);
-    lines.push(`   → ${l.selection || `${l.pick_team} to win`} @ ${l.fair_odds.toFixed(2)}`);
+    lines.push(`   → ${shareSelection(l)} @ ${l.fair_odds.toFixed(2)}`);
   });
   lines.push("");
   lines.push("⚠️ Moonshot slip — hit chance is intentionally low, payout is high.");
@@ -657,7 +663,7 @@ export function formatSlipForShare(slip: AccumulatorSlip): string {
   slip.legs.forEach((l, i) => {
     const banker = l.pick_prob >= BANKER_THRESHOLD ? "🔒 " : "";
     lines.push(`${i + 1}. ${l.flag} ${l.home} vs ${l.away}`);
-    lines.push(`   → ${banker}${l.selection || `${l.pick_team} to win`}  @ ${l.fair_odds}  (${Math.round(l.pick_prob * 100)}%)`);
+    lines.push(`   → ${banker}${shareSelection(l)}  @ ${l.fair_odds}  (${Math.round(l.pick_prob * 100)}%)`);
   });
   lines.push("");
   lines.push("Not financial advice · 18+ · Play responsibly");

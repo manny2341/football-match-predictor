@@ -1,3 +1,5 @@
+import { bookmakerMarketLabel } from "@/lib/marketTerms";
+
 /**
  * Human-readable description of a pick_label.
  *
@@ -17,33 +19,33 @@ export function describePick(label: string, home: string, away: string): {
 } {
   const l = (label || "").toUpperCase().trim();
 
-  if (l === "H") return { selection: home, market: "Match result" };
-  if (l === "A") return { selection: away, market: "Match result" };
-  if (l === "D") return { selection: "Draw", market: "Match result" };
+  if (l === "H") return { selection: `${home} to win (1)`, market: "Full-time result (1X2)" };
+  if (l === "A") return { selection: `${away} to win (2)`, market: "Full-time result (1X2)" };
+  if (l === "D") return { selection: "Draw (X)", market: "Full-time result (1X2)" };
 
-  if (l === "1X") return { selection: `${home} or Draw`, market: "Double chance" };
-  if (l === "X2") return { selection: `${away} or Draw`, market: "Double chance" };
-  if (l === "12") return { selection: "Either team", market: "Double chance" };
+  if (l === "1X") return { selection: `${home} or Draw (1X)`, market: "Double chance (1X / 12 / X2)" };
+  if (l === "X2") return { selection: `Draw or ${away} (X2)`, market: "Double chance (1X / 12 / X2)" };
+  if (l === "12") return { selection: "No draw — either team wins (12)", market: "Double chance (1X / 12 / X2)" };
 
-  if (l === "DNB_H" || l === "DNBH") return { selection: home, market: "Draw no bet" };
-  if (l === "DNB_A" || l === "DNBA") return { selection: away, market: "Draw no bet" };
+  if (l === "DNB_H" || l === "DNBH") return { selection: `${home} — stake returned on draw`, market: "Draw no bet (DNB / 2Way)" };
+  if (l === "DNB_A" || l === "DNBA") return { selection: `${away} — stake returned on draw`, market: "Draw no bet (DNB / 2Way)" };
 
-  if (l === "BTTS_Y" || l === "BTTSY") return { selection: "Yes", market: "Both teams to score" };
-  if (l === "BTTS_N" || l === "BTTSN") return { selection: "No", market: "Both teams to score" };
+  if (l === "BTTS_Y" || l === "BTTSY") return { selection: "Yes (GG)", market: "Both teams to score (BTTS / GG–NG)" };
+  if (l === "BTTS_N" || l === "BTTSN") return { selection: "No (NG)", market: "Both teams to score (BTTS / GG–NG)" };
 
   if (l.startsWith("AH_")) {
     const side = l[3];
     const line = l.slice(4);
     const team = side === "H" ? home : away;
     const signed = line.startsWith("+") || line.startsWith("-") ? line : `+${line}`;
-    return { selection: `${team} ${signed}`, market: "Asian handicap" };
+    return { selection: `${team} (${signed})`, market: "Asian handicap" };
   }
 
   if (/^[OU]\d/.test(l)) {
     const n = l.slice(1);
     return {
-      selection: `${l[0] === "O" ? "Over" : "Under"} ${n}`,
-      market: "Total goals",
+      selection: `${l[0] === "O" ? "Over" : "Under"} ${n} goals`,
+      market: "Total goals (Over/Under)",
     };
   }
 
@@ -52,4 +54,21 @@ export function describePick(label: string, home: string, away: string): {
   }
 
   return { selection: label, market: "" };
+}
+
+export function displayPickTerms(pick: {
+  pick_label?: string;
+  home: string;
+  away: string;
+  market?: string;
+  selection?: string;
+  pick_team?: string;
+}): { selection: string; market: string } {
+  const decoded = describePick(pick.pick_label || "", pick.home, pick.away);
+  return {
+    market: decoded.market || bookmakerMarketLabel(pick.market),
+    selection: decoded.market
+      ? decoded.selection
+      : pick.selection || (pick.pick_team ? `${pick.pick_team} to win` : "Selection"),
+  };
 }

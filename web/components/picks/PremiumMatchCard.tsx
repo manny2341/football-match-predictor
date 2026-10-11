@@ -10,6 +10,7 @@ import { AIInsightPanel } from "./AIInsightPanel";
 import { ActionRow } from "./ActionRow";
 import { DecisionPanel } from "@/components/DecisionPanel";
 import { decisionFromPick } from "@/lib/decision";
+import { displayPickTerms } from "@/lib/pickLabel";
 
 interface Props {
   pick: PersonalizedPick;
@@ -20,6 +21,7 @@ export function PremiumMatchCard({ pick: p, rank }: Props) {
   const reasons = deriveReasons(p);
   const band = confidenceBand(p.pick_prob);
   const dateStr = p.date ? formatFixtureDate(p.date) : null;
+  const { market: marketLabel, selection: selectionLabel } = displayPickTerms(p);
 
   return (
     <article
@@ -66,13 +68,13 @@ export function PremiumMatchCard({ pick: p, rank }: Props) {
 
         {/* Prediction + odds badges */}
         <div className="flex flex-wrap items-center gap-1.5">
-          {p.market && (
+          {marketLabel && (
             <span className="text-caption uppercase tracking-widest px-2.5 py-1 rounded-full bg-surface-hover border border-outline-subtle text-ink-tertiary font-semibold">
-              {p.market}
+              {marketLabel}
             </span>
           )}
           <span className={`text-body-sm px-3 py-1 rounded-full font-bold bg-gradient-brand text-white shadow-glow-brand`}>
-            {p.selection || `${p.pick_team} to win`}
+            {selectionLabel}
           </span>
           {/* "@ 2.35" reads as a price you can take. It is the model's own
               fair price — 1 / its probability — and for every league whose

@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { decodeVerifiedPickParam } from "@/lib/shareSignature";
+import { bookmakerMarketLabel, bookmakerSelectionLabel } from "@/lib/marketTerms";
 
 export const runtime = "edge";
 export const alt = "Verified BankerAI pick snapshot";
@@ -33,7 +34,7 @@ export default async function Image({ params }: Props) {
   }
 
   const conf = Math.round(pick.p * 100);
-  const pickText = pick.s || pick.m || "Value pick";
+  const pickText = bookmakerSelectionLabel(pick.s, pick.m) || bookmakerMarketLabel(pick.m) || "Value pick";
   const teamSize = Math.max(pick.h.length, pick.a.length) > 45 ? 40
     : Math.max(pick.h.length, pick.a.length) > 26 ? 52 : 68;
   const selectionSize = pickText.length > 55 ? 28 : pickText.length > 35 ? 36 : 46;
@@ -95,7 +96,7 @@ export default async function Image({ params }: Props) {
           <div style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: 700 }}>
             {pick.m && (
               <div style={{ fontSize: 22, color: "#94a3b8", textTransform: "uppercase", letterSpacing: 2, fontWeight: 700 }}>
-                {pick.m}
+                {bookmakerMarketLabel(pick.m)}
               </div>
             )}
             <div

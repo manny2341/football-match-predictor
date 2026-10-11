@@ -1,4 +1,6 @@
 import type { Pick } from "@/lib/api";
+import { describePick, displayPickTerms } from "@/lib/pickLabel";
+import { bookmakerMarketLabel } from "@/lib/marketTerms";
 
 export interface SharePick {
   h: string;   // home
@@ -44,14 +46,15 @@ function fromBase64Url(input: string): string {
 }
 
 export function pickToSharePick(p: Pick): SharePick {
+  const display = displayPickTerms(p);
   const compact: SharePick = {
     h: p.home,
     a: p.away,
     l: p.league,
     ln: p.league_name,
     f: p.flag,
-    m: p.market || "",
-    s: p.selection || (p.pick_team ? `${p.pick_team} to win` : ""),
+    m: display.market,
+    s: display.selection,
     p: Number(p.pick_prob.toFixed(4)),
     o: Number(p.fair_odds.toFixed(2)),
     ...(p.book_odds != null ? { b: Number(p.book_odds.toFixed(2)) } : {}),
@@ -77,7 +80,10 @@ export function decodePickToken(token: string): SharePick | null {
     const ln = boundedString(parsed.ln, 60);
     const f = boundedString(parsed.f, 16);
     const m = boundedString(parsed.m, 80);
-    const s = boundedString(parsed.s, 80);
+    // Expanded bookmaker aliases (for example a long team name plus the DNB
+    // refund explanation) can exceed the old 80-character display bound.
+    // Keep it tightly bounded while allowing our own generated labels.
+    const s = boundedString(parsed.s, 120);
     const p = boundedNumber(parsed.p, 0.01, 0.9999);
     const o = boundedNumber(parsed.o, 1.01, 1000);
     const b = parsed.b == null ? undefined : boundedNumber(parsed.b, 1.01, 1000);
@@ -97,11 +103,15 @@ export function decodePickToken(token: string): SharePick | null {
 
 export function whatsappShareMessage(p: Pick, verifiedUrl: string): string {
   const conf = Math.round(p.pick_prob * 100);
-  const pickText = p.selection || (p.pick_team ? `${p.pick_team} to win` : p.market || "value pick");
+  const decoded = describePick(p.pick_label || "", p.home, p.away);
+  const market = decoded.market || bookmakerMarketLabel(p.market);
+  const pickText = decoded.market
+    ? decoded.selection
+    : p.selection || (p.pick_team ? `${p.pick_team} to win` : market || "value pick");
   return [
     `🎯 BankerAI Pick — ${p.flag} ${p.league_name}`,
     `${p.home} vs ${p.away}`,
-    `${p.market ? p.market + ": " : ""}${pickText}`,
+    `${market ? market + ": " : ""}${pickText}`,
     `${conf}% confidence · Fair odds ${p.fair_odds.toFixed(2)}${p.book_odds != null ? ` · Book ${p.book_odds.toFixed(2)}` : ""}`,
     ``,
     `See the verified snapshot: ${verifiedUrl}`,

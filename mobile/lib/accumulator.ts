@@ -4,6 +4,7 @@
  */
 import type { Pick } from "@/lib/api";
 import type { UserPreferences, RiskTolerance } from "@/lib/preferences";
+import { displayPickTerms } from "@/lib/marketTerms";
 
 export interface AccumulatorSlip {
   legs: Pick[];
@@ -119,7 +120,7 @@ export function formatSlipForShare(slip: AccumulatorSlip, stake = 1000): string 
   lines.push("");
   slip.legs.forEach((l, i) => {
     lines.push(`${i + 1}. ${l.flag} ${l.home} vs ${l.away}`);
-    lines.push(`   → ${l.selection || `${l.pick_team} to win`} @ ${l.fair_odds} (${Math.round(l.pick_prob * 100)}%)`);
+    lines.push(`   → ${displayPickTerms(l).selection} @ ${l.fair_odds} (${Math.round(l.pick_prob * 100)}%)`);
   });
   lines.push("");
   lines.push("Not financial advice · 18+ · Play responsibly");

@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { api, type Pick } from "@/lib/api";
 import { loadPreferences, hasPreferences, RISK_BANDS, DEFAULT_PREFS, type UserPreferences } from "@/lib/preferences";
 import { personalizePicks, type PersonalizedPick } from "@/lib/personalize";
+import { displayPickTerms } from "@/lib/marketTerms";
 
 export default function Picks() {
   const [rawPicks, setRawPicks] = useState<Pick[]>([]);
@@ -71,13 +72,13 @@ export default function Picks() {
             </View>
             <View style={{ alignItems: "flex-end" }}>
               <Text style={s.pickLabel}>Pick</Text>
-              <Text style={s.pickTeam}>{p.selection || p.pick_team}</Text>
+              <Text style={s.pickTeam}>{displayPickTerms(p).selection}</Text>
               <Text style={s.odds}>@ {p.fair_odds} · {Math.round(p.pick_prob * 100)}%</Text>
             </View>
           </View>
-          {p.market && (
+          {displayPickTerms(p).market && (
             <View style={s.marketChip}>
-              <Text style={s.marketText}>{p.market}</Text>
+              <Text style={s.marketText}>{displayPickTerms(p).market}</Text>
             </View>
           )}
 

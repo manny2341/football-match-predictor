@@ -18,6 +18,7 @@ import Link from "next/link";
 import { auditSlip, dangerColor, type SlipAudit, type LegAudit } from "@/lib/slipAudit";
 import { useSession } from "@/lib/useSession";
 import type { Pick } from "@/lib/api";
+import { displayPickTerms } from "@/lib/pickLabel";
 
 interface SlipAuditModalProps {
   open: boolean;
@@ -176,7 +177,7 @@ export function SlipAuditModal({ open, onClose, legs, totalOdds, stake, onDropLe
                         </span>
                       </div>
                       <div className="text-body-sm font-semibold text-ink-primary mt-0.5">
-                        {la.leg.selection || `${la.leg.pick_team} to win`}
+                        {displayPickTerms(la.leg).selection}
                         <span className="text-ink-tertiary font-normal ml-2 text-caption">
                           @ {la.leg.fair_odds.toFixed(2)} · {Math.round(la.leg.pick_prob * 100)}%
                         </span>
@@ -303,7 +304,7 @@ function AskCoachWhyLink({ audit, onNavigate }: { audit: LegAudit; onNavigate: (
   if (audit.leg.home)   params.set("home",   audit.leg.home);
   if (audit.leg.away)   params.set("away",   audit.leg.away);
   const reason = audit.reasons[0] || "This leg was flagged as risky";
-  const pick = audit.leg.selection || `${audit.leg.pick_team} to win`;
+  const pick = displayPickTerms(audit.leg).selection;
   const q = `The Slip Audit flagged "${pick}" as ${audit.level.toUpperCase()} — reason: "${reason}". Should I trust it? Use the form and H2H tools before deciding.`;
   params.set("q", q);
 

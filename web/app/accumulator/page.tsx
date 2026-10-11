@@ -29,6 +29,7 @@ import { usePricing } from "@/lib/usePricing";
 import { decisionFromPick, decisionFromSearch, decisionHref, fixtureKey, type DecisionContext } from "@/lib/decision";
 import { AskCoachButton } from "@/components/AskCoachButton";
 import { Button } from "@/components/ui/Button";
+import { displayPickTerms } from "@/lib/pickLabel";
 
 const LEG_OPTIONS = [2, 3, 5, 7, 10];
 
@@ -250,9 +251,9 @@ export default function AccumulatorPage() {
                     type="button"
                     onClick={() => setLockedPicks((rows) => rows.filter((row) => row !== pick))}
                     className="min-h-11 rounded-ds-md border border-ds-border-strong px-3 text-left text-ds-sm text-ds-fg hover:border-danger"
-                    aria-label={`Unlock ${pick.selection || pick.pick_team}`}
+                    aria-label={`Unlock ${displayPickTerms(pick).selection}`}
                   >
-                    {pick.home} v {pick.away} · {pick.selection || pick.pick_team} <span aria-hidden="true">×</span>
+                    {pick.home} v {pick.away} · {displayPickTerms(pick).selection} <span aria-hidden="true">×</span>
                   </button>
                 ))}
               </div>
@@ -317,9 +318,9 @@ export default function AccumulatorPage() {
                       </span>
                     </>
                   )}
-                  {b.market && (
+                  {displayPickTerms(b).market && (
                     <span className="ml-auto text-[10px] uppercase tracking-widest bg-surface-hover border border-outline-subtle text-ink-secondary px-2 py-0.5 rounded-full">
-                      {b.market}
+                      {displayPickTerms(b).market}
                     </span>
                   )}
                 </div>
@@ -332,7 +333,7 @@ export default function AccumulatorPage() {
                 </div>
                 <div className="flex items-center justify-between mt-2 pt-2 border-t border-outline-subtle">
                   <div className="text-body-sm text-ink-primary font-semibold truncate">
-                    {b.selection || `${b.pick_team} to win`}
+                    {displayPickTerms(b).selection}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="text-caption bg-ng-green/15 text-ds-accent border border-ng-green/30 px-2 py-0.5 rounded-full font-bold">
@@ -773,9 +774,9 @@ export default function AccumulatorPage() {
                               {formatFixtureDate(leg.date)}
                             </span>
                           )}
-                          {leg.market && (
+                          {displayPickTerms(leg).market && (
                             <span className="text-[10px] uppercase tracking-widest bg-surface-hover border border-outline-subtle text-ink-secondary px-2 py-0.5 rounded-full">
-                              {leg.market}
+                              {displayPickTerms(leg).market}
                             </span>
                           )}
                           {isBanker && (
@@ -785,7 +786,7 @@ export default function AccumulatorPage() {
                           )}
                         </div>
                         <div className="font-semibold mt-1">
-                          {leg.selection || `${leg.pick_team} to win`}
+                          {displayPickTerms(leg).selection}
                         </div>
                       </div>
                       <div className="text-right shrink-0">
@@ -1261,14 +1262,14 @@ function MegaSection({
                         {formatFixtureDate(leg.date)}
                       </span>
                     )}
-                    {leg.market && leg.market !== "1X2" && (
+                    {displayPickTerms(leg).market && (
                       <span className="text-[10px] uppercase tracking-widest bg-gold/15 border border-gold/30 text-ds-warn px-1.5 py-0.5 rounded-full">
-                        {leg.market}
+                        {displayPickTerms(leg).market}
                       </span>
                     )}
                   </div>
                   <div className="text-body-sm font-semibold text-ink-primary truncate">
-                    {leg.selection || `${leg.pick_team} to win`}
+                    {displayPickTerms(leg).selection}
                   </div>
                 </div>
                 <div className="text-right shrink-0">

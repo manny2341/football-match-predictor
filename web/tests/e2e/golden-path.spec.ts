@@ -167,6 +167,9 @@ test.describe("Picks", () => {
     await page.goto("/picks");
     await expect(page.getByRole("heading", { name: /Today's AI Picks/i })).toBeVisible();
     await expect(page.getByRole("group", { name: "Minimum confidence" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Full-time (1X2)" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "BTTS / GG–NG" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Total goals O/U" })).toBeVisible();
     await expect(page.getByRole("heading", { name: /Upcoming picks/i })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Not convinced by an AI Pick?" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Open Match Predictor" })).toHaveAttribute("href", "/predict");

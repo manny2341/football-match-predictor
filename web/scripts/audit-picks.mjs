@@ -70,7 +70,7 @@ await confidenceGroup.getByRole("button", { name: "Reset" }).click();
 check((await confidence80.getAttribute("aria-pressed")) === "false", "Confidence reset clears state", await confidence80.getAttribute("aria-pressed"));
 
 const marketGroup = page.getByRole("group", { name: "Market" });
-await marketGroup.getByRole("button", { name: "Match result" }).click();
+await marketGroup.getByRole("button", { name: "Full-time (1X2)" }).click();
 const filterEmpty = page.getByRole("heading", { name: "No picks match these filters" });
 await filterEmpty.waitFor();
 check(await filterEmpty.isVisible(), "Impossible filter combination explains empty result", await filterEmpty.textContent());

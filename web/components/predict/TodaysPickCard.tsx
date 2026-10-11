@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { Pick } from "@/lib/api";
+import { displayPickTerms } from "@/lib/pickLabel";
 
 /**
  * The compact "Today's pick" card.
@@ -35,6 +36,7 @@ export function TodaysPickCard({ pick }: { pick: Pick | undefined }) {
     );
   }
   const p = pick;
+  const display = displayPickTerms(p);
   const pct = Math.round(p.pick_prob * 100);
   // No book price, no edge. This fell back to a hardcoded "+7", which the
   // template then rendered as "++7% edge" beside a bookmaker column showing
@@ -69,13 +71,13 @@ export function TodaysPickCard({ pick }: { pick: Pick | undefined }) {
 
         {/* Prediction badge row */}
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          {p.market && (
+          {display.market && (
             <span className="text-ds-xs uppercase tracking-wide px-2 py-0.5 rounded-ds-sm bg-ds-inset border border-ds-border text-ds-subtle font-medium">
-              {p.market}
+              {display.market}
             </span>
           )}
           <span className="text-ds-sm px-2.5 py-1 rounded-ds-md font-semibold bg-ds-accent text-ds-accent-fg">
-            {p.selection || `${p.home} to win`}
+            {display.selection}
           </span>
         </div>
 
@@ -140,4 +142,3 @@ export function TodaysPickCard({ pick }: { pick: Pick | undefined }) {
     </div>
   );
 }
-

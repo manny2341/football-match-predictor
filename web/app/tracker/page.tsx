@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/Button";
 import { Pagination } from "@/components/ui/Pagination";
 import { Input } from "@/components/ui";
 import { DecisionPanel } from "@/components/DecisionPanel";
+import { displayPickTerms } from "@/lib/pickLabel";
 
 function trackerId(): string {
   try {
@@ -406,7 +407,7 @@ export default function TrackerPage() {
                   <div className="min-w-0">
                     <div className="text-ds-subtle text-xs">{p.flag} {p.league_name}</div>
                     <div className="font-semibold truncate">
-                      {p.selection || `${p.pick_team} to win`}
+                      {displayPickTerms(p).selection}
                     </div>
                     <div className="text-ds-subtle text-xs truncate">{p.home} vs {p.away}</div>
                   </div>
@@ -691,7 +692,7 @@ function Metric({ label, value, sub, color = "text-white" }:
 
 function AddBetForm({ onSave, picks, initialPick, bankroll }:
   { onSave: (b: Omit<Bet, "id">) => void; picks: Pick[]; initialPick: Pick | null; bankroll: number }) {
-  const [selection, setSelection] = useState(initialPick?.selection || (initialPick ? `${initialPick.pick_team} to win` : ""));
+  const [selection, setSelection] = useState(initialPick ? displayPickTerms(initialPick).selection : "");
   const [odds, setOdds] = useState(initialPick?.book_odds ? String(initialPick.book_odds) : "");
   const [stake, setStake] = useState("");
   const [bookmaker, setBookmaker] = useState("");
@@ -701,7 +702,7 @@ function AddBetForm({ onSave, picks, initialPick, bankroll }:
 
   function selectPick(p: Pick) {
     setLinkedPick(p);
-    setSelection(p.selection || `${p.pick_team} to win`);
+    setSelection(displayPickTerms(p).selection);
     setOdds(p.book_odds && p.book_odds > 1 ? String(p.book_odds) : "");
     setStake("");
     setFormError(null);
@@ -806,7 +807,7 @@ function AddBetForm({ onSave, picks, initialPick, bankroll }:
               <button key={i} type="button"
                 onClick={() => selectPick(p)}
                 className="min-h-11 bg-bg-dark border border-bg-border hover:border-ng-green text-xs px-3 rounded-md">
-                {p.flag} {p.selection || p.pick_team} · fair {p.fair_odds.toFixed(2)}
+                {p.flag} {displayPickTerms(p).selection} · fair {p.fair_odds.toFixed(2)}
               </button>
             ))}
           </div>

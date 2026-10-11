@@ -85,9 +85,9 @@ export const RISK_BANDS: Record<RiskTolerance, { min: number; max: number; label
 
 // Preferred-markets → human labels
 export const MARKET_LABELS: Record<Market, string> = {
-  "1x2":            "Match result (1X2)",
-  "btts":           "Both teams to score",
-  "over_under":     "Over / Under goals",
+  "1x2":            "Full-time result (1X2)",
+  "btts":           "Both teams to score (BTTS / GG–NG)",
+  "over_under":     "Total goals (Over/Under)",
   "correct_score":  "Correct score",
   "accumulators":   "Accumulator suggestions",
 };

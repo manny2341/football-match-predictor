@@ -79,7 +79,7 @@ async function auditSettings(device, label, screenshot) {
   const teamSearch = page.getByRole("textbox", { name: "Search teams" });
   await teamSearch.fill("Ars");
   await page.getByRole("button", { name: /Arsenal/ }).click();
-  await page.getByRole("button", { name: "Both teams to score" }).click();
+  await page.getByRole("button", { name: "Both teams to score (BTTS / GG–NG)" }).click();
   await page.getByRole("button", { name: "Save preferences" }).click();
   check(await page.getByRole("button", { name: "Saved" }).isVisible(), `${label}: save confirmation is visible`, await page.getByRole("button", { name: "Saved" }).textContent());
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("bankerai_preferences") || "{}"));

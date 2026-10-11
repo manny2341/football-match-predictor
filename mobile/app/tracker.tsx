@@ -10,6 +10,7 @@ import {
   computeStats, kellyRecommendation,
   type Bet,
 } from "@/lib/tracker";
+import { displayPickTerms } from "@/lib/marketTerms";
 
 export default function Tracker() {
   const [bets, setBets] = useState<Bet[]>([]);
@@ -58,7 +59,7 @@ export default function Tracker() {
     await saveBet({
       date_placed: new Date().toISOString(),
       league: p.league, home: p.home, away: p.away,
-      selection: p.selection || `${p.pick_team} to win`,
+      selection: displayPickTerms(p).selection,
       odds: p.fair_odds, stake,
       pick_prob: p.pick_prob,
       source: "bankerai", status: "pending",
@@ -147,7 +148,7 @@ export default function Tracker() {
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={s.pickHeader}>{p.flag} {p.league_name}</Text>
                 <Text style={s.pickSelection} numberOfLines={1}>
-                  {p.selection || `${p.pick_team} to win`}
+                  {displayPickTerms(p).selection}
                 </Text>
                 <Text style={s.pickMatch} numberOfLines={1}>{p.home} vs {p.away}</Text>
               </View>
