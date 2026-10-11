@@ -9,9 +9,38 @@ Two failures are being guarded against, and neither announces itself:
     because Elo is zero-sum within a closed division, so an unadjusted
     comparison rates the best team in Portugal above the best in England.
 """
+from datetime import datetime, timedelta, timezone
+
 import pytest
 
 from club import cross_league as cl
+
+
+@pytest.fixture
+def uefa_fixture_feed(monkeypatch):
+    """A deterministic scheduled tie for API tests.
+
+    These tests verify BankerAI's competition scoping and response shape. A
+    live ESPN request made their result depend on provider availability and
+    would turn CI into an upstream-health check instead of a code gate.
+    """
+    fixtures = [{
+        "code": "UCL",
+        "name": "UEFA Champions League",
+        "flag": "🇪🇺",
+        "date": datetime.now(timezone.utc) + timedelta(days=10),
+        "home": "Arsenal",
+        "away": "Barcelona",
+        "home_display": "Arsenal",
+        "away_display": "Barcelona",
+    }]
+    monkeypatch.setattr(
+        cl,
+        "fetch_uefa_qualifier_fixtures",
+        lambda code, days_ahead=cl.UEFA_FIXTURE_HORIZON_DAYS: fixtures
+        if code == "UCL" else [],
+    )
+    return fixtures
 
 
 # ---------------------------------------------------------------- resolution
@@ -210,7 +239,7 @@ def test_unrated_team_is_refused_not_guessed(api, monkeypatch):
     assert r.status_code == 404
 
 
-def test_team_list_is_scoped_to_the_competition(api):
+def test_team_list_is_scoped_to_the_competition(api, uefa_fixture_feed):
     """Returning every calibrated team offered 540 names, including Swedish
     lower-league sides, under a heading reading "Champions League"."""
     client, m, _ = api
@@ -232,7 +261,7 @@ def test_domestic_prediction_is_unchanged(api, monkeypatch):
     assert d.get("elo_only") is False
 
 
-def test_fixtures_endpoint_serves_european_competitions(api):
+def test_fixtures_endpoint_serves_european_competitions(api, uefa_fixture_feed):
     """/fixtures reads a per-league fixtures.csv, which UEFA competitions do
     not have — their schedule is a live ESPN feed. Without a branch for them
     the predictor listed "UEFA Champions League" and then said "no scheduled

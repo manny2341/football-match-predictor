@@ -8,6 +8,22 @@ Do not deploy from an unreviewed dirty tree. Record the commit SHA, environment,
 operator, migration/schema action, and rollback target for every production
 release.
 
+## 0. GitHub CI gate
+
+`.github/workflows/ci.yml` runs on every pull request, every push to `main`, and
+manual dispatch. It is validation-only and has read-only repository permission;
+it does not receive production secrets or deploy either application.
+
+Configure the GitHub `main` branch to require these checks before merge:
+
+- `Backend tests`
+- `Web type-check and build`
+- `Mobile type-check`
+
+Block direct and force pushes to `main`. Railway may continue deploying the
+tested merge commit from `main`; Vercel remains a deliberate manual production
+step until a separate, environment-protected deployment workflow is approved.
+
 ## 1. Pre-deploy gates
 
 ```bash
