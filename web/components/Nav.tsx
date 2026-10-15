@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { BrandLogo } from "@/components/BrandLogo";
 import { useSession } from "@/lib/useSession";
 import { useTier } from "@/lib/useTier";
 import { useUnreadUpdates } from "@/lib/useUnreadUpdates";
@@ -61,12 +62,13 @@ export function Nav() {
   return (
     <nav className="sticky top-0 z-40 bg-surface-base/80 backdrop-blur-xl border-b border-outline-subtle">
       <div className="max-w-6xl mx-auto flex items-center justify-between px-4 py-3">
-        <Link href="/" className="flex min-h-[44px] items-center gap-2 group">
-          <span className="w-8 h-8 rounded-lg bg-gradient-brand grid place-items-center text-white text-sm font-bold shadow-glow-brand group-hover:scale-105 transition-transform">
-            B
-          </span>
-          <span className="font-display font-bold text-lg tracking-tight text-ink-primary">
-            BankerAI
+        <Link
+          href="/"
+          aria-label="BankerAI home"
+          className="group flex min-h-[44px] items-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent focus-visible:ring-offset-2 focus-visible:ring-offset-ds-base"
+        >
+          <span className="transition-transform duration-ds group-hover:scale-[1.02]">
+            <BrandLogo priority />
           </span>
         </Link>
 

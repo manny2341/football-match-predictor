@@ -1,7 +1,8 @@
 "use client";
 
-import { Goal, Mail, MessageSquare, ShieldAlert, Smartphone, type LucideIcon, Users } from "lucide-react";
+import { Mail, MessageSquare, ShieldAlert, Smartphone, type LucideIcon, Users } from "lucide-react";
 import Link from "next/link";
+import { BrandLogo } from "@/components/BrandLogo";
 import { whatsappLink, SUPPORT_EMAIL, WA_TEMPLATES, COMMUNITY_LINK } from "@/lib/whatsapp";
 import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 
@@ -53,13 +54,12 @@ export function Footer() {
         <div className="grid gap-8 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           {/* Brand column */}
           <div className="space-y-4">
-            <Link href="/" className="inline-flex min-h-[44px] items-center gap-2.5">
-              <div className="w-10 h-10 rounded-xl bg-gradient-brand grid place-items-center text-white shadow-glow-brand">
-                <Goal size={20} strokeWidth={2.5} aria-hidden="true" />
-              </div>
-              <div className="font-display font-extrabold text-lg text-ink-primary tracking-tight">
-                BankerAI
-              </div>
+            <Link
+              href="/"
+              aria-label="BankerAI home"
+              className="inline-flex min-h-[44px] items-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent focus-visible:ring-offset-2 focus-visible:ring-offset-ds-base"
+            >
+              <BrandLogo size="footer" />
             </Link>
             <p className="text-body-sm text-ink-secondary leading-relaxed max-w-sm">
               AI-powered football predictions across {SUPPORTED_LEAGUES} leagues. Built in Lagos
