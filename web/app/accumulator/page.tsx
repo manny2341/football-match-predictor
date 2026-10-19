@@ -4,7 +4,7 @@ import { AlertTriangle, Calendar, Gem, Lightbulb, Lock, MessageCircle, Moon, Set
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api, type Pick } from "@/lib/api";
-import { loadPreferences } from "@/lib/preferences";
+import { usePreferences } from "@/lib/usePreferences";
 import { formatFixtureDate, matchesFixtureDateFilter } from "@/lib/format";
 import { FixtureDateFilter, useFixtureDateFilter } from "@/components/FixtureDateFilter";
 import {
@@ -49,7 +49,7 @@ export default function AccumulatorPage() {
   const [customOdds, setCustomOdds] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<TabKey>("aggressive");
+  const [activeTab, setActiveTab] = useState<TabKey>("balanced");
   const [incomingDecision, setIncomingDecision] = useState<DecisionContext | null>(null);
   const [lockedPicks, setLockedPicks] = useState<Pick[]>([]);
   const [excludedPickKeys, setExcludedPickKeys] = useState<Set<string>>(new Set());
@@ -65,6 +65,9 @@ export default function AccumulatorPage() {
   // logged-out user. Fetching the pool early sends no email and returns the
   // free-tier slate, so a paid user's accumulator was built from 3 picks.
   const { user, loading: sessionLoading } = useSession();
+  const preferenceState = usePreferences(
+    sessionLoading ? undefined : (user?.email ?? null),
+  );
   const [savedSlips, setSavedSlips] = useState<SlipsResponse | null>(null);
   const refreshSlips = useCallback(() => {
     if (!user?.email) return;
@@ -77,13 +80,13 @@ export default function AccumulatorPage() {
     // confidence, so its top-N is banker-only — the "Go big" tier can never
     // fill because there are no high-odds picks. /picks/pool mixes bankers
     // (for Safe/Balanced) with high-odds picks (for Go big).
-    if (sessionLoading) return;
+    if (sessionLoading || !preferenceState.ready) return;
     refreshSlips();
     api.picksPool({ mode: "upcoming", email: user?.email })
       .then((r) => setPool(r.picks))
       .catch(() => setPool([]))
       .finally(() => setLoading(false));
-  }, [user?.email, sessionLoading]);
+  }, [user?.email, sessionLoading, preferenceState.ready]);
 
   // Tier comes from the shared hook, which distinguishes "still loading" and
   // "lookup failed" from "not entitled". This page ran its own /me fetch into
@@ -158,7 +161,10 @@ export default function AccumulatorPage() {
     all:      pool.length,
   }), [pool]);
 
-  const prefs = useMemo(() => loadPreferences(), []);
+  const prefs = preferenceState.preferences;
+  useEffect(() => {
+    if (preferenceState.ready) setActiveTab(prefs.risk_tolerance);
+  }, [preferenceState.ready, prefs.risk_tolerance]);
   const tiers: AccumulatorTiers = useMemo(() => {
     if (filteredPool.length === 0) return { aggressive: [], balanced: [], safe: [] };
     return buildAccumulatorTiers(

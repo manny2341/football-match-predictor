@@ -1,100 +1,149 @@
-import { Bell, Mail, MessageCircle, type LucideIcon } from "lucide-react";
+"use client";
+
+import { Bell, Mail, MessageCircle } from "lucide-react";
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Button, Switch } from "@/components/ui";
+import { api, type NotificationPreferences } from "@/lib/api";
+import { useSession } from "@/lib/useSession";
 import { whatsappLink, WA_TEMPLATES } from "@/lib/whatsapp";
 
-const UNAVAILABLE: { label: string; desc: string; icon: LucideIcon }[] = [
-  {
-    label: "Weekly recap email",
-    desc: "Not available. BankerAI currently sends transactional account and payment emails only.",
-    icon: Mail,
-  },
-  {
-    label: "Push notifications",
-    desc: "Not available. The website does not request browser notification permission.",
-    icon: Bell,
-  },
-];
+const EMPTY: NotificationPreferences = {
+  weekly_recap_enabled: false,
+  match_ready_enabled: false,
+  updated_at: null,
+};
 
 export default function NotificationsPage() {
+  const { user, loading: sessionLoading } = useSession();
+  const [settings, setSettings] = useState<NotificationPreferences>(EMPTY);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    if (sessionLoading) return;
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    setLoadFailed(false);
+    setError("");
+    api.notificationPreferences()
+      .then((value) => { if (!cancelled) setSettings(value); })
+      .catch(() => {
+        if (!cancelled) {
+          setLoadFailed(true);
+          setError("Your email preferences could not be loaded. Nothing was changed.");
+        }
+      })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [retry, sessionLoading, user]);
+
+  const change = (key: "weekly_recap_enabled" | "match_ready_enabled", value: boolean) => {
+    setSettings((current) => ({ ...current, [key]: value }));
+    setSaved(false);
+    setError("");
+  };
+
+  const save = async () => {
+    setSaving(true);
+    setSaved(false);
+    setError("");
+    try {
+      const next = await api.saveNotificationPreferences({
+        weekly_recap_enabled: settings.weekly_recap_enabled,
+        match_ready_enabled: settings.match_ready_enabled,
+      });
+      setSettings(next);
+      setSaved(true);
+    } catch {
+      setError("Your choices were not saved. Check your connection and try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8 space-y-8">
+    <div className="mx-auto max-w-3xl space-y-8 px-4 py-8">
       <header>
         <h1 className="flex items-center gap-2 font-display text-3xl font-extrabold text-ink-primary">
-          <Bell size={26} strokeWidth={2} aria-hidden="true" />
-          Notifications
+          <Bell size={26} strokeWidth={2} aria-hidden="true" /> Notifications
         </h1>
-        <p className="text-ink-secondary text-body-sm mt-2 max-w-2xl leading-relaxed">
-          BankerAI does not currently offer self-service match, recap, or push
-          subscriptions. The available contact option and unavailable channels
-          are listed plainly below.
+        <p className="mt-2 max-w-2xl text-body-sm leading-relaxed text-ink-secondary">
+          Choose whether BankerAI may email you about your saved football interests.
+          Payment and account-security messages are separate and cannot be disabled here.
         </p>
       </header>
 
-      <section aria-labelledby="available-channel" className="rounded-2xl border border-ds-accent/35 bg-ds-accent/10 p-5">
-        <div className="flex items-start gap-4">
-          <div className="shrink-0 w-11 h-11 rounded-xl bg-ds-raised border border-ds-border grid place-items-center">
-            <MessageCircle size={20} strokeWidth={2} aria-hidden="true" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 id="available-channel" className="text-ink-primary font-semibold text-body-sm">
-                WhatsApp support chat
-              </h2>
-              <span className="rounded-md border border-ds-accent/40 bg-ds-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ds-accent">
-                Available
-              </span>
+      {!sessionLoading && !user ? (
+        <section className="rounded-2xl border border-ds-border bg-ds-raised p-5">
+          <h2 className="font-display text-ds-lg font-bold text-ds-fg">Sign in to choose</h2>
+          <p className="mt-2 text-ds-sm leading-relaxed text-ds-muted">These choices belong to your account so they work across devices.</p>
+          <Link href="/login?next=/notifications" className="mt-4 inline-flex min-h-11 items-center rounded-ds-md bg-ds-accent px-4 text-ds-sm font-semibold text-ds-accent-fg">Sign in</Link>
+        </section>
+      ) : (
+        <section aria-labelledby="email-reminders" className="rounded-2xl border border-ds-border bg-ds-raised p-5">
+          <div className="flex items-start gap-4">
+            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-ds-border bg-ds-inset"><Mail size={20} strokeWidth={2} aria-hidden="true" /></div>
+            <div className="min-w-0 flex-1">
+              <h2 id="email-reminders" className="font-display text-ds-lg font-bold text-ds-fg">Email reminders</h2>
+              <p className="mt-1 text-ds-sm leading-relaxed text-ds-muted">Both are off until you switch them on. BankerAI sends at most one return email in seven days and only after at least three inactive days.</p>
             </div>
-            <p className="mt-1 text-ink-secondary text-body-sm leading-relaxed">
-              Open a pre-filled support message to ask about the app or current
-              contact options. Opening WhatsApp does not subscribe you or send
-              anything until you choose to send the message.
-            </p>
-            <a
-              href={whatsappLink(WA_TEMPLATES.general)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="motion-press mt-4 inline-flex min-h-11 items-center gap-2 rounded-ds-md bg-ds-accent px-4 text-ds-sm font-semibold text-ds-accent-fg hover:brightness-110 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent/60"
-            >
-              <MessageCircle size={16} strokeWidth={2} aria-hidden="true" />
-              Message support
-            </a>
+          </div>
+
+          {loading || sessionLoading ? (
+            <div className="mt-5 space-y-3" aria-busy="true" aria-label="Loading email preferences">
+              <div className="h-20 animate-pulse rounded-ds-md bg-ds-inset" />
+              <div className="h-20 animate-pulse rounded-ds-md bg-ds-inset" />
+            </div>
+          ) : loadFailed ? (
+            <div className="mt-5 rounded-ds-md border border-ds-loss/40 bg-ds-loss/10 p-4" role="alert">
+              <p className="text-ds-sm text-ds-fg">{error}</p>
+              <Button className="mt-3" onClick={() => setRetry((value) => value + 1)}>Try again</Button>
+            </div>
+          ) : (
+            <div className="mt-5 divide-y divide-ds-border border-y border-ds-border">
+              <div className="flex items-center justify-between gap-4 py-4">
+                <div><h3 className="text-ds-sm font-semibold text-ds-fg">Weekly settled-record recap</h3><p className="mt-1 text-ds-xs leading-relaxed text-ds-muted">Wins and losses from the graded public ledger—never ROI or an unreconstructible claim.</p></div>
+                <Switch aria-label="Weekly settled-record recap email" checked={settings.weekly_recap_enabled} onCheckedChange={(value) => change("weekly_recap_enabled", value)} />
+              </div>
+              <div className="flex items-center justify-between gap-4 py-4">
+                <div><h3 className="text-ds-sm font-semibold text-ds-fg">Favourite match ready</h3><p className="mt-1 text-ds-xs leading-relaxed text-ds-muted">One upcoming accountable fixture from your <Link href="/settings" className="underline underline-offset-2 hover:text-ds-fg">saved leagues</Link>, linked directly to Match Predictor.</p></div>
+                <Switch aria-label="Favourite match ready email" checked={settings.match_ready_enabled} onCheckedChange={(value) => change("match_ready_enabled", value)} />
+              </div>
+            </div>
+          )}
+
+          {!loading && !loadFailed && !sessionLoading && user && (
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <Button variant="primary" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save email choices"}</Button>
+              {saved && <span role="status" className="text-ds-sm text-ds-accent">Choices saved.</span>}
+              {error && <span role="alert" className="text-ds-sm text-ds-loss">{error}</span>}
+            </div>
+          )}
+        </section>
+      )}
+
+      <section aria-labelledby="support-channel" className="rounded-2xl border border-ds-accent/35 bg-ds-accent/10 p-5">
+        <div className="flex items-start gap-4">
+          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-ds-border bg-ds-raised"><MessageCircle size={20} strokeWidth={2} aria-hidden="true" /></div>
+          <div>
+            <h2 id="support-channel" className="text-body-sm font-semibold text-ink-primary">WhatsApp support chat</h2>
+            <p className="mt-1 text-body-sm leading-relaxed text-ink-secondary">This opens a support message. It does not subscribe you to WhatsApp alerts.</p>
+            <a href={whatsappLink(WA_TEMPLATES.general)} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-11 items-center rounded-ds-md border border-ds-border-strong px-4 text-ds-sm font-semibold text-ds-fg hover:border-ds-accent">Message support</a>
           </div>
         </div>
       </section>
 
-      <section aria-labelledby="unavailable-channels">
-        <h2 id="unavailable-channels" className="font-display text-ds-lg font-bold text-ds-fg">
-          Not currently available
-        </h2>
-        <div className="mt-3 space-y-3">
-          {UNAVAILABLE.map((channel) => (
-            <article
-              key={channel.label}
-              className="flex items-start gap-4 rounded-2xl border border-ds-border bg-ds-raised p-4"
-            >
-              <div className="shrink-0 w-11 h-11 rounded-xl bg-surface-hover border border-outline-subtle grid place-items-center">
-                <channel.icon size={18} strokeWidth={2} aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-ink-primary font-semibold text-body-sm">{channel.label}</h3>
-                <p className="mt-1 text-ink-tertiary text-caption leading-relaxed">{channel.desc}</p>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <p className="rounded-ds-md border border-ds-border bg-ds-raised p-4 text-ds-sm text-ds-muted leading-relaxed">
-        Match and kickoff reminders are not configurable in BankerAI today.
-        Check <Link href="/updates" className="text-ds-accent underline underline-offset-4">Product updates</Link>{" "}
-        for features that have actually shipped.
-      </p>
-
-      <div className="text-center">
-        <Link href="/" className="inline-flex min-h-11 items-center text-caption text-ink-tertiary hover:text-ink-primary underline">
-          ← Back to home
-        </Link>
-      </div>
+      <p className="rounded-ds-md border border-ds-border bg-ds-raised p-4 text-ds-sm leading-relaxed text-ds-muted">Browser push notifications are not enabled. BankerAI will not ask for browser notification permission.</p>
+      <div className="text-center"><Link href="/" className="inline-flex min-h-11 items-center text-caption text-ink-tertiary underline hover:text-ink-primary">← Back to home</Link></div>
     </div>
   );
 }

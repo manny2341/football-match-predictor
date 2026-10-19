@@ -68,9 +68,22 @@ export default function PrivacyPage() {
           is never stored.
         </p>
         <p>
-          <strong>In your browser only:</strong> your league, market and risk
-          preferences are saved in your device&apos;s local storage. They are not
-          sent to us and never leave your device.
+          <strong>Signed-in activity:</strong> we record the page path and the time
+          your account was last active. Query strings and raw IP addresses are
+          not stored with this record. We use it to avoid sending an opted-in
+          return email while you are already using BankerAI.
+        </p>
+        <p>
+          <strong>Your personalisation preferences:</strong> league, team, market
+          and risk preferences are saved on your device. When you are signed in,
+          they are also stored with your BankerAI account so the same choices can
+          follow you across devices. Signed-out preferences remain on that device.
+        </p>
+        <p>
+          <strong>Email choices:</strong> weekly settled-record and favourite-match
+          emails are off by default. If you enable either one, we store that choice
+          and the last time a return email was sent. You can turn them off from the
+          Notifications page.
         </p>
         <p>
           We do <strong>not</strong> collect ID cards, BVN, bank account details,
@@ -81,8 +94,9 @@ export default function PrivacyPage() {
 
       <Section id="how-we-use-it" title="How we use your data">
         <p>
-          To deliver the Service, send transactional emails, prevent fraud, and
-          attribute referrals.
+          To deliver the Service, send transactional emails, send optional reminder
+          emails you requested, prevent fraud, personalise the signed-in experience,
+          and attribute referrals.
         </p>
       </Section>
 
@@ -93,7 +107,7 @@ export default function PrivacyPage() {
           your wallet keys, only the public deposit address CryptAPI generates for
           each transaction), <strong>Vercel</strong> and <strong>Railway</strong>
           (hosting), <strong>Supabase</strong> (authentication), <strong>Brevo</strong>
-          (transactional email), <strong>Formspree</strong> (delivers your feedback
+          (transactional email and reminders you choose), <strong>Formspree</strong> (delivers your feedback
           submissions to us by email), and <strong>Anthropic</strong> and{" "}
           <strong>OpenAI</strong> (process the AI inputs described above; your
           BankerAI account identity is not included in those requests). We do not

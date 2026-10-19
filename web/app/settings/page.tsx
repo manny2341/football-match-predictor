@@ -7,10 +7,11 @@ import { useSession } from "@/lib/useSession";
 import Link from "next/link";
 import { api, type League } from "@/lib/api";
 import {
-  DEFAULT_PREFS, loadPreferences, savePreferences,
+  DEFAULT_PREFS,
   RISK_BANDS, MARKET_LABELS,
   type UserPreferences, type RiskTolerance, type Market,
 } from "@/lib/preferences";
+import { usePreferences } from "@/lib/usePreferences";
 import {
   getMyReferralCode, buildReferralLink, buildWhatsAppShare,
 } from "@/lib/referrals";
@@ -19,10 +20,9 @@ import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 
 export default function SettingsPage() {
   // Start from the same value on the server and first client render, then
-  // hydrate local preferences. Reading localStorage in the initializer caused
-  // a different first tree on returning visits.
+  // hydrate the device/account preference cache. Reading localStorage in the
+  // initializer caused a different first tree on returning visits.
   const [prefs, setPrefs] = useState<UserPreferences>(DEFAULT_PREFS);
-  const [prefsReady, setPrefsReady] = useState(false);
   const [leagues, setLeagues] = useState<League[]>([]);
   const [teamsByLeague, setTeamsByLeague] = useState<Record<string, string[]>>({});
   const [leagueState, setLeagueState] = useState<"loading" | "ready" | "error">("loading");
@@ -30,7 +30,10 @@ export default function SettingsPage() {
   const [leagueRetry, setLeagueRetry] = useState(0);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const { user } = useSession();
+  const { user, loading: sessionLoading } = useSession();
+  const accountPreferences = usePreferences(
+    sessionLoading ? undefined : (user?.email ?? null),
+  );
   const router = useRouter();
   // Typed confirmation rather than a checkbox: this is irreversible, and Play
   // reviews the flow. An accidental tap must not be able to reach it.
@@ -43,11 +46,12 @@ export default function SettingsPage() {
   const [myCode, setMyCode] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
+  useEffect(() => { setMyCode(getMyReferralCode()); }, []);
+
   useEffect(() => {
-    setPrefs(loadPreferences());
-    setMyCode(getMyReferralCode());
-    setPrefsReady(true);
-  }, []);
+    if (!accountPreferences.ready || dirty) return;
+    setPrefs(accountPreferences.preferences);
+  }, [accountPreferences.ready, accountPreferences.preferences, dirty]);
 
   useEffect(() => {
     let cancelled = false;
@@ -100,15 +104,17 @@ export default function SettingsPage() {
     return list.includes(val) ? list.filter((x) => x !== val) : [...list, val];
   }
 
-  function submit() {
+  async function submit() {
     setSaveError(null);
     try {
-      savePreferences(prefs);
+      await accountPreferences.persist(prefs);
       setSaved(true);
       setDirty(false);
       setTimeout(() => setSaved(false), 3000);
     } catch {
-      setSaveError("Your browser blocked local storage, so these preferences could not be saved.");
+      setSaveError(user?.email
+        ? "Saved on this device, but account sync failed. Check your connection and try again."
+        : "Your browser blocked local storage, so these preferences could not be saved.");
     }
   }
 
@@ -132,9 +138,18 @@ export default function SettingsPage() {
           </span>
         </div>
         <p className="text-body-sm text-ink-secondary max-w-2xl leading-relaxed">
-          These settings personalise your Top Picks feed. Two users with different preferences
-          see genuinely different picks — this is where you tune the AI to your style.
+          These settings personalise your AI Picks and accumulator options without changing
+          the model&apos;s published prediction for any match.
         </p>
+        {user?.email && (
+          <p className="text-caption text-ink-tertiary" role="status">
+            {accountPreferences.ready
+              ? accountPreferences.syncError
+                ? "Using this device's preferences until account sync is available."
+                : "Synced to your BankerAI account."
+              : "Loading your account preferences…"}
+          </p>
+        )}
       </header>
 
       {/* Live summary */}
@@ -415,7 +430,7 @@ export default function SettingsPage() {
           <button
             type="button"
             onClick={submit}
-            disabled={!prefsReady || (!dirty && !saved)}
+            disabled={!accountPreferences.ready || (!dirty && !saved)}
             className={`motion-press px-4 py-2.5 rounded-xl font-semibold text-body-sm transition-all min-h-[44px] ${
               saved
                 ? "bg-ng-green/15 text-ds-accent"

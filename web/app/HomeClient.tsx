@@ -12,6 +12,7 @@ import { PickListSkeleton } from "@/components/Skeleton";
 import { PaymentMethodChooser } from "@/components/pricing/PaymentMethodChooser";
 import { Predictor } from "@/components/predict/Predictor";
 import { TodaysPrediction } from "@/components/predict/TodaysPrediction";
+import { ReturnHook } from "@/components/retention/ReturnHook";
 import { api, domesticLeagueCount, type Pick } from "@/lib/api";
 import { formatNaira, planFrom, type PlanId } from "@/lib/pricing";
 import {
@@ -181,6 +182,8 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
           <Predictor compact />
         </div>
       </section>
+
+      <ReturnHook identity={sessionLoading ? undefined : user?.email ?? null} />
 
       <section className="grid gap-5 border-t border-ds-border py-12 md:grid-cols-[minmax(0,1.08fr)_minmax(0,.92fr)] md:py-16">
         <div className="min-w-0">

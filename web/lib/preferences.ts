@@ -1,13 +1,11 @@
 /**
- * User preferences — localStorage-backed so the prototype works without an API,
- * and so anonymous testers can experience personalization immediately.
- *
- * When the FastAPI backend is deployed later, the server persists the same
- * shape into the `users` table (see nigeria/db.py) — nothing else changes.
+ * User preferences. localStorage is the immediate/offline cache; signed-in
+ * accounts reconcile this same shape through usePreferences so choices follow
+ * the user across devices. Signed-out preferences never leave the device.
  */
 
 export type RiskTolerance = "safe" | "balanced" | "aggressive";
-export type Market = "1x2" | "btts" | "over_under" | "correct_score" | "accumulators";
+export type Market = "1x2" | "double_chance" | "btts" | "over_under" | "handicap" | "correct_score" | "accumulators";
 
 export interface UserPreferences {
   risk_tolerance: RiskTolerance;
@@ -20,13 +18,13 @@ export const DEFAULT_PREFS: UserPreferences = {
   risk_tolerance: "balanced",
   favourite_leagues: [],
   favourite_teams: [],
-  preferred_markets: ["1x2", "btts", "over_under"],
+  preferred_markets: ["1x2", "double_chance", "btts", "over_under", "handicap"],
 };
 
 const STORAGE_KEY = "bankerai_preferences";
 
 const RISK_VALUES: RiskTolerance[] = ["safe", "balanced", "aggressive"];
-const MARKET_VALUES: Market[] = ["1x2", "btts", "over_under", "correct_score", "accumulators"];
+const MARKET_VALUES: Market[] = ["1x2", "double_chance", "btts", "over_under", "handicap", "correct_score", "accumulators"];
 
 function strings(value: unknown, max = 100): string[] {
   if (!Array.isArray(value)) return [];
@@ -34,7 +32,7 @@ function strings(value: unknown, max = 100): string[] {
     .map((item) => item.trim()).filter(Boolean))].slice(0, max);
 }
 
-function normalisePreferences(value: unknown): UserPreferences {
+export function normalisePreferences(value: unknown): UserPreferences {
   const raw = value && typeof value === "object" ? value as Partial<UserPreferences> : {};
   const risk = RISK_VALUES.includes(raw.risk_tolerance as RiskTolerance)
     ? raw.risk_tolerance as RiskTolerance
@@ -86,8 +84,24 @@ export const RISK_BANDS: Record<RiskTolerance, { min: number; max: number; label
 // Preferred-markets → human labels
 export const MARKET_LABELS: Record<Market, string> = {
   "1x2":            "Full-time result (1X2)",
+  "double_chance":  "Double chance (1X / X2 / 12)",
   "btts":           "Both teams to score (BTTS / GG–NG)",
   "over_under":     "Total goals (Over/Under)",
+  "handicap":       "Handicap",
   "correct_score":  "Correct score",
   "accumulators":   "Accumulator suggestions",
 };
+
+/** Map the engine's market labels to the preference keys shared by Picks and Accumulator. */
+export function preferenceMarket(market: string | undefined): Market | null {
+  if (!market) return "1x2";
+  const value = market.toLowerCase();
+  if (value.includes("1x2")) return "1x2";
+  if (value.includes("double chance")) return "double_chance";
+  if (value.includes("btts") || value.includes("both teams")) return "btts";
+  if (value.includes("over/under") || value.includes("over") || value.includes("under")) return "over_under";
+  if (value.includes("handicap") || value.includes("asian")) return "handicap";
+  if (value.includes("correct score")) return "correct_score";
+  if (value.includes("clean sheet")) return "1x2";
+  return null;
+}

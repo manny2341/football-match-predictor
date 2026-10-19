@@ -5,7 +5,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export type RiskTolerance = "safe" | "balanced" | "aggressive";
-export type Market = "1x2" | "btts" | "over_under" | "correct_score" | "accumulators";
+export type Market = "1x2" | "double_chance" | "btts" | "over_under" | "handicap" | "correct_score" | "accumulators";
 
 export interface UserPreferences {
   risk_tolerance: RiskTolerance;
@@ -18,7 +18,7 @@ export const DEFAULT_PREFS: UserPreferences = {
   risk_tolerance: "balanced",
   favourite_leagues: [],
   favourite_teams: [],
-  preferred_markets: ["1x2", "btts", "over_under"],
+  preferred_markets: ["1x2", "double_chance", "btts", "over_under", "handicap"],
 };
 
 const KEY = "bankerai_preferences";
@@ -55,8 +55,10 @@ export const RISK_BANDS: Record<RiskTolerance, { min: number; max: number; label
 
 export const MARKET_LABELS: Record<Market, string> = {
   "1x2":            "Full-time result (1X2)",
+  "double_chance":  "Double chance (1X / X2 / 12)",
   "btts":           "Both teams to score (BTTS / GG–NG)",
   "over_under":     "Total goals (Over/Under)",
+  "handicap":       "Handicap",
   "correct_score":  "Correct score",
   "accumulators":   "Accumulator suggestions",
 };

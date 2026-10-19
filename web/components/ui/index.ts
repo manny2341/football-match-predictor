@@ -11,6 +11,8 @@ export { Calendar, toISODate, type ISODate } from "./Calendar";
 export { DatePicker, TimePicker } from "./DatePicker";
 export { Pagination, pageWindow } from "./Pagination";
 export { Input, type InputProps } from "./Input";
+export { Button, type ButtonProps } from "./Button";
+export { Switch, type SwitchProps } from "./Switch";
 export {
   controlClass, CONTROL_LABEL, CONTROL_SELECTED, POPOVER_SURFACE,
   CONTROL_SIZE, type ControlSize,

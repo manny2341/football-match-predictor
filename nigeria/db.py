@@ -68,7 +68,13 @@ CREATE TABLE IF NOT EXISTS users (
     risk_tolerance  TEXT DEFAULT 'balanced',
     favourite_leagues TEXT DEFAULT '[]',
     favourite_teams TEXT DEFAULT '[]',
-    preferred_markets TEXT DEFAULT '["1x2","btts","over_under"]',
+    preferred_markets TEXT DEFAULT '["1x2","double_chance","btts","over_under","handicap"]',
+    preferences_updated_at TEXT,
+    weekly_recap_enabled INTEGER DEFAULT 0,
+    match_ready_enabled INTEGER DEFAULT 0,
+    notification_preferences_updated_at TEXT,
+    last_active_at TEXT,
+    last_retention_email_at TEXT,
     predict_limit_exempt_until TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_users_referral_code ON users (referral_code);
@@ -485,7 +491,13 @@ CREATE TABLE IF NOT EXISTS users (
     risk_tolerance  TEXT DEFAULT 'balanced',
     favourite_leagues TEXT DEFAULT '[]',
     favourite_teams TEXT DEFAULT '[]',
-    preferred_markets TEXT DEFAULT '["1x2","btts","over_under"]',
+    preferred_markets TEXT DEFAULT '["1x2","double_chance","btts","over_under","handicap"]',
+    preferences_updated_at TEXT,
+    weekly_recap_enabled INTEGER DEFAULT 0,
+    match_ready_enabled INTEGER DEFAULT 0,
+    notification_preferences_updated_at TEXT,
+    last_active_at TEXT,
+    last_retention_email_at TEXT,
     predict_limit_exempt_until TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_users_referral_code ON users (referral_code);
@@ -1098,7 +1110,15 @@ def _run_migrations() -> None:
             ("risk_tolerance",    "TEXT DEFAULT 'balanced'"),
             ("favourite_leagues", "TEXT DEFAULT '[]'"),
             ("favourite_teams",   "TEXT DEFAULT '[]'"),
-            ("preferred_markets", "TEXT DEFAULT '[\"1x2\",\"btts\",\"over_under\"]'"),
+            ("preferred_markets", "TEXT DEFAULT '[\"1x2\",\"double_chance\",\"btts\",\"over_under\",\"handicap\"]'"),
+            ("preferences_updated_at", "TEXT"),
+            # Explicitly opted-in retention channels. Existing accounts remain
+            # off after migration; transactional payment email is separate.
+            ("weekly_recap_enabled", "INTEGER DEFAULT 0"),
+            ("match_ready_enabled", "INTEGER DEFAULT 0"),
+            ("notification_preferences_updated_at", "TEXT"),
+            ("last_active_at", "TEXT"),
+            ("last_retention_email_at", "TEXT"),
             # Subscription tracking (Paystack)
             ("paystack_customer_code",     "TEXT"),
             ("paystack_subscription_code", "TEXT"),
@@ -1438,6 +1458,86 @@ def get_user_by_email(email: str) -> dict | None:
             "SELECT * FROM users WHERE email = ?", (email.strip().lower(),),
         ).fetchone()
         return (row._d if row and IS_POSTGRES else (dict(row) if row else None))
+
+
+def update_user_preferences(
+    *,
+    email: str,
+    risk_tolerance: str,
+    favourite_leagues: list[str],
+    favourite_teams: list[str],
+    preferred_markets: list[str],
+) -> str:
+    """Persist an authenticated user's normalized personalization settings.
+
+    The API proves ownership before calling this function. JSON is encoded
+    here rather than interpolated into SQL so SQLite and Postgres store the
+    exact same shape and no client-controlled value becomes SQL.
+    """
+    ensure_schema()
+    email_norm = email.strip().lower()
+    updated_at = now_iso()
+    with get_conn() as c:
+        result = c.execute(
+            """UPDATE users
+               SET risk_tolerance = ?, favourite_leagues = ?,
+                   favourite_teams = ?, preferred_markets = ?,
+                   preferences_updated_at = ?
+               WHERE email = ?""",
+            (
+                risk_tolerance,
+                json.dumps(favourite_leagues, separators=(",", ":")),
+                json.dumps(favourite_teams, separators=(",", ":")),
+                json.dumps(preferred_markets, separators=(",", ":")),
+                updated_at,
+                email_norm,
+            ),
+        )
+    if not result.rowcount:
+        raise LookupError("user account does not exist")
+    return updated_at
+
+
+def notification_preferences(email: str) -> dict[str, object] | None:
+    """Return the verified account's opt-in state, never inferred consent."""
+    user = get_user_by_email(email)
+    if not user:
+        return None
+    return {
+        "weekly_recap_enabled": bool(user.get("weekly_recap_enabled")),
+        "match_ready_enabled": bool(user.get("match_ready_enabled")),
+        "updated_at": user.get("notification_preferences_updated_at"),
+    }
+
+
+def update_notification_preferences(
+    *, email: str, weekly_recap_enabled: bool, match_ready_enabled: bool,
+) -> str:
+    """Persist consent for non-transactional email on the owned account."""
+    ensure_schema()
+    updated_at = now_iso()
+    with get_conn() as c:
+        result = c.execute(
+            "UPDATE users SET weekly_recap_enabled = ?, match_ready_enabled = ?, "
+            "notification_preferences_updated_at = ?, last_active_at = ? WHERE email = ?",
+            (
+                int(weekly_recap_enabled), int(match_ready_enabled),
+                updated_at, updated_at, email.strip().lower(),
+            ),
+        )
+    if not result.rowcount:
+        raise LookupError("user account does not exist")
+    return updated_at
+
+
+def touch_user_activity(email: str) -> None:
+    """Record signed-in product activity without storing an IP or URL query."""
+    ensure_schema()
+    with get_conn() as c:
+        c.execute(
+            "UPDATE users SET last_active_at = ? WHERE email = ?",
+            (now_iso(), email.strip().lower()),
+        )
 
 
 def upsert_waitlist_user(*, email: str, name: str = "", whatsapp: str = "") -> str:
@@ -3739,6 +3839,11 @@ def delete_user_account(email: str) -> dict:
             c.execute(
                 "UPDATE users SET email = ?, name = '', whatsapp = '', state = '', "
                 "favourite_team = '', favourite_leagues = '[]', favourite_teams = '[]', "
+                "preferred_markets = '[]', risk_tolerance = 'balanced', "
+                "preferences_updated_at = NULL, "
+                "weekly_recap_enabled = 0, match_ready_enabled = 0, "
+                "notification_preferences_updated_at = NULL, "
+                "last_active_at = NULL, last_retention_email_at = NULL, "
                 # referral_code is NOT NULL and unique, so it cannot simply be
                 # cleared. Derived from the same one-way hash: still unique,
                 # no longer traceable to a person, and any invite already

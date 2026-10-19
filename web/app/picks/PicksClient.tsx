@@ -4,7 +4,8 @@ import { Flame, Lock, Target } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api, type Pick, type PicksEnvelope } from "@/lib/api";
-import { loadPreferences, hasPreferences, RISK_BANDS } from "@/lib/preferences";
+import { RISK_BANDS } from "@/lib/preferences";
+import { usePreferences } from "@/lib/usePreferences";
 import { personalizePicks, type PersonalizedPick } from "@/lib/personalize";
 import { matchesFixtureDateFilter } from "@/lib/format";
 import { FixtureDateFilter, useFixtureDateFilter } from "@/components/FixtureDateFilter";
@@ -84,6 +85,9 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
   // fetched /picks anonymously, got the genuine waitlist payload back, and
   // rendered "Waitlist · 3 picks/day" as a resolved answer.
   const { user, loading: sessionLoading } = useSession();
+  const preferenceState = usePreferences(
+    sessionLoading ? undefined : (user?.email ?? null),
+  );
   const [mode, setMode] = useState<"backtest" | "upcoming">("upcoming");
   const pricing = usePricing();
   const [n, setN] = useState(10);
@@ -97,7 +101,6 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
   /** Everything we cover, fixtures or not — so the line below can explain why
    *  the active number is smaller instead of looking like a contradiction. */
   const [leaguesTotal, setLeaguesTotal] = useState<number | null>(null);
-  const [hasPrefs, setHasPrefs] = useState(false);
   const [minConfidence, setMinConfidence] = useState(0);
   // Same eligibility rule the Accumulator uses — imported, not restated.
   const [riskTier, setRiskTier] = useState<RiskTolerance | null>(null);
@@ -111,8 +114,6 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
   const [meTier, setMeTier] = useState<{ tier: string; label: string } | null>(seed?.tier ?? null);
   const [meFailed, setMeFailed] = useState(false);
 
-  useEffect(() => { setHasPrefs(hasPreferences()); }, []);
-
   // /me had no timeout and no retry, and swallowed failures. One blip — a
   // Railway cold start is 10-15s — left meTier null, the /picks envelope's
   // waitlist value won the fallback chain, and a Diamond member was shown
@@ -124,7 +125,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
     // read the cookie — so the tier page.tsx resolved from a verified token
     // was thrown away every time and refetched after hydration. That is what
     // kept tierResolved false through first paint.
-    if (sessionLoading) return;
+    if (sessionLoading || !preferenceState.ready) return;
     if (!user?.email) { setMeTier(null); setMeFailed(false); return; }
     let cancelled = false;
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
@@ -193,7 +194,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
       // Do NOT blank a server-rendered list because a refetch failed — that
       // replaces real content with an empty state for no reason.
       .catch(() => setRawPicks((prev) => prev ?? []));
-  }, [mode, n, minConfidence, riskTier, user?.email, sessionLoading]);
+  }, [mode, n, minConfidence, riskTier, user?.email, sessionLoading, preferenceState.ready]);
 
   // Re-tick every 30s so the "updated N ago" label stays honest.
   useEffect(() => {
@@ -201,7 +202,8 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
     return () => clearInterval(id);
   }, []);
 
-  const prefs = loadPreferences();
+  const prefs = preferenceState.preferences;
+  const hasPrefs = preferenceState.configured;
   const [dateFilter, setDateFilter] = useFixtureDateFilter("all");
 
   const filteredRaw = useMemo(() => {

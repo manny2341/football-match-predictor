@@ -22,7 +22,7 @@
  *   - League diversity — max 3 legs from the same league.
  */
 import type { Pick } from "@/lib/api";
-import type { UserPreferences, RiskTolerance } from "@/lib/preferences";
+import { preferenceMarket, type UserPreferences, type RiskTolerance, type Market } from "@/lib/preferences";
 import { describePick } from "@/lib/pickLabel";
 
 function shareSelection(pick: Pick): string {
@@ -173,6 +173,16 @@ function combineOdds(legs: Pick[]): number {
   return legs.reduce((o, l) => o * l.fair_odds, 1);
 }
 
+function accumulatorPreferenceScore(pick: Pick, prefs?: UserPreferences): number {
+  let score = pick.pick_prob;
+  if (!prefs || prefs.favourite_teams.length === 0) return score;
+  const featuresFavourite = prefs.favourite_teams.includes(pick.home)
+    || prefs.favourite_teams.includes(pick.away);
+  if (featuresFavourite) score += 0.025;
+  if (prefs.favourite_teams.includes(pick.pick_team)) score += 0.015;
+  return score;
+}
+
 /** v2 leg picker: greedy by PROBABILITY. Accepts an optional anchor leg that
  *  is forced into the slip first — used by v3's anchor-rotation to generate
  *  multiple distinct slips per tier. */
@@ -183,6 +193,7 @@ function pickLegs(
   perLegOddsMin?: number,
   perLegOddsMax?: number,
   anchors: Pick[] = [],
+  prefs?: UserPreferences,
 ): Pick[] {
   const legs: Pick[] = [];
   const usedMatch = new Set<string>();
@@ -199,8 +210,11 @@ function pickLegs(
     leagueCount[anchor.league] = (leagueCount[anchor.league] || 0) + 1;
   }
 
-  // Highest confidence first for the remaining slots.
-  const sorted = [...pool].sort((a, b) => b.pick_prob - a.pick_prob);
+  // Confidence remains the primary signal. Favourite-team boosts only break
+  // close calls inside the same audited pool; they never change a prediction.
+  const sorted = [...pool].sort(
+    (a, b) => accumulatorPreferenceScore(b, prefs) - accumulatorPreferenceScore(a, prefs),
+  );
 
   for (const p of sorted) {
     if (legs.length >= numLegs) break;
@@ -233,6 +247,7 @@ function buildOne(
   cfg: { floor: number; minOdds: number; maxOdds: number; label: string; emoji: string },
   targetTotal?: number,
   anchors: Pick[] = [],
+  prefs?: UserPreferences,
 ): AccumulatorSlip | null {
   // Start with the tier's odds band. If custom target odds are set, tighten
   // toward that total's geometric mean but stay within tier bounds.
@@ -244,15 +259,15 @@ function buildOne(
     maxOdds = Math.min(cfg.maxOdds, geomMean * 1.50);
   }
 
-  let legs = pickLegs(pool, numLegs, cfg.floor, minOdds, maxOdds, anchors);
+  let legs = pickLegs(pool, numLegs, cfg.floor, minOdds, maxOdds, anchors, prefs);
 
   // Graceful fallback: if tier band is too tight to fill (small pool),
   // relax odds bounds a bit, still respecting the prob floor.
   if (legs.length < numLegs) {
-    legs = pickLegs(pool, numLegs, cfg.floor, cfg.minOdds * 0.90, cfg.maxOdds * 1.15, anchors);
+    legs = pickLegs(pool, numLegs, cfg.floor, cfg.minOdds * 0.90, cfg.maxOdds * 1.15, anchors, prefs);
   }
   if (legs.length < numLegs) {
-    legs = pickLegs(pool, numLegs, cfg.floor, undefined, undefined, anchors);
+    legs = pickLegs(pool, numLegs, cfg.floor, undefined, undefined, anchors, prefs);
   }
 
   if (legs.length < numLegs) return null;
@@ -286,10 +301,11 @@ function buildManyForTier(
   cfg: typeof TIER_CONFIG[RiskTolerance],
   targetTotal?: number,
   lockedPicks: Pick[] = [],
+  prefs?: UserPreferences,
 ): AccumulatorSlip[] {
   const qualifying = pool
     .filter((p) => p.pick_prob >= cfg.floor && p.fair_odds >= cfg.minOdds && p.fair_odds <= cfg.maxOdds)
-    .sort((a, b) => b.pick_prob - a.pick_prob);
+    .sort((a, b) => accumulatorPreferenceScore(b, prefs) - accumulatorPreferenceScore(a, prefs));
 
   const results: AccumulatorSlip[] = [];
   const seen = new Set<string>();
@@ -311,7 +327,7 @@ function buildManyForTier(
 
   for (const anchors of anchorSets) {
     if (results.length >= SLIPS_PER_TIER) break;
-    const slip = buildOne(pool, numLegs, tierKey, cfg, targetTotal, anchors);
+    const slip = buildOne(pool, numLegs, tierKey, cfg, targetTotal, anchors, prefs);
     if (!slip) continue;
     const sig = slip.legs.map((l) => `${l.home}-${l.away}-${l.pick_label}`).sort().join("|");
     if (seen.has(sig)) continue;
@@ -354,6 +370,14 @@ export function buildAccumulatorTiers(
   if (prefs?.favourite_leagues.length) {
     filtered = filtered.filter((p) => prefs.favourite_leagues.includes(p.league));
   }
+  const preferredMatchMarkets: Market[] = (prefs?.preferred_markets ?? [])
+    .filter((market) => market !== "accumulators");
+  if (preferredMatchMarkets.length) {
+    filtered = filtered.filter((pick) => {
+      const market = preferenceMarket(pick.market);
+      return market !== null && preferredMatchMarkets.includes(market);
+    });
+  }
   const explicit = lockedPicks.filter((pick) => pool.includes(pick));
   if (explicit.length) {
     filtered = [...explicit, ...filtered.filter((pick) => !explicit.includes(pick))];
@@ -362,9 +386,9 @@ export function buildAccumulatorTiers(
   const { num_legs, target_odds } = input;
 
   return {
-    aggressive: buildManyForTier(filtered, num_legs, "aggressive", TIER_CONFIG.aggressive, target_odds, explicit),
-    balanced:   buildManyForTier(filtered, num_legs, "balanced",   TIER_CONFIG.balanced,   target_odds, explicit),
-    safe:       buildManyForTier(filtered, num_legs, "safe",       TIER_CONFIG.safe,       target_odds, explicit),
+    aggressive: buildManyForTier(filtered, num_legs, "aggressive", TIER_CONFIG.aggressive, target_odds, explicit, prefs),
+    balanced:   buildManyForTier(filtered, num_legs, "balanced",   TIER_CONFIG.balanced,   target_odds, explicit, prefs),
+    safe:       buildManyForTier(filtered, num_legs, "safe",       TIER_CONFIG.safe,       target_odds, explicit, prefs),
   };
 }
 

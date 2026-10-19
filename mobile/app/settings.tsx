@@ -58,7 +58,7 @@ export default function Settings() {
     <ScrollView contentContainerStyle={s.container}>
       <Text style={s.title}>⚙️ Your preferences</Text>
       <Text style={s.subtitle}>
-        Personalises your Top Picks feed — no two testers see the same picks.
+        Personalises which published picks appear first without changing the model prediction.
       </Text>
 
       {/* Risk */}

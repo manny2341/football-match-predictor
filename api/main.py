@@ -55,6 +55,9 @@ from nigeria.db import (
     ensure_schema, log_event, save_feedback, redeem_invite,
     all_picks,
     get_user_by_email, upsert_waitlist_user, update_user_tier,
+    update_user_preferences,
+    notification_preferences, update_notification_preferences,
+    touch_user_activity,
     count_events_today, prediction_usage_status, claim_prediction_usage,
 )
 from nigeria.signups import save_signup
@@ -79,6 +82,9 @@ from nigeria.email import (
     send_renewal_reminder as email_renewal_reminder,
 )
 from nigeria.h2h import team_form, head_to_head
+from nigeria.preferences import (
+    filter_pick_preferences, normalize_preferences, preferences_from_user,
+)
 
 app = FastAPI(
     title=f"{BRAND_NAME} API",
@@ -1415,10 +1421,13 @@ def picks(
     # someone else's paid one.
     who, verified = caller_identity(authorization, email)
     tier = "waitlist"
+    account_preferences = None
     if verified and who:
         u = get_user_by_email(who)
         if u and u.get("tier"):
             tier = u["tier"]
+        if u:
+            account_preferences = preferences_from_user(u)["preferences"]
     limit = TIER_PICK_LIMIT.get(tier, 3)
     # Backtest is historical marketing content — no competitive reason to
     # cap it at 3 for anonymous visitors. Lift to at least 10 so the landing
@@ -1446,7 +1455,7 @@ def picks(
         # covers a set that still exists tomorrow.
         rows = _upcoming_slate_rows(minimum_n=max(actual_n * 4, 40))
     else:
-        rows = rank_top_picks(n=actual_n, mode=mode, edge_filter=edge)
+        rows = rank_top_picks(n=max(actual_n * 4, 40), mode=mode, edge_filter=edge)
     # Confidence floor BEFORE the tier cap.
     #
     # committed_picks() orders by (match_date ASC, confidence DESC), so the cap
@@ -1483,13 +1492,23 @@ def picks(
         rows = [r for r in rows
                 if lo <= float(r.get("fair_odds") or 0) <= hi]
 
+    # Signed-in personalisation also happens before the cap. Filtering the
+    # already-trimmed browser response meant a Silver user with ten picks
+    # could select a favourite league and see one match while qualifying rows
+    # sat just outside the ten-row response. Predictions remain shared; this
+    # only chooses and orders rows from the committed ledger.
+    if account_preferences:
+        rows = filter_pick_preferences(
+            rows, account_preferences, limit=actual_n,
+        )
+
     # Enforce tier cap after ranking. rank_multi_market's per-tier bucket
     # logic can return up to 3× the requested n (3 confidence buckets × n),
     # which surfaces more than the tier's advertised limit — confusing when
     # a Waitlist user sliders to 20 and gets 9 back with no explanation.
     # Clip to `limit` so "3 picks/day" actually means 3.
-    if len(rows) > limit:
-        rows = rows[:limit]
+    if len(rows) > actual_n:
+        rows = rows[:actual_n]
 
     def _norm_expected(v):
         # rank_multi_market returns tuple, rank_top_picks returns dict/tuple
@@ -1716,17 +1735,20 @@ def picks_pool(
     7-leg build has nothing to draw from. This endpoint mixes both flavours.
 
     Tier-capped, same table as /picks: free and waitlist get 3, Silver 10,
-    Gold and Diamond 25. This is the raw ingredient for the accumulator, so
+    Gold 25 and Diamond 40. This is the raw ingredient for the accumulator, so
     the cap has to match — a free user seeing 3 predictions on /picks and 40
     here is the same product leaking through a second door.
     """
     # Same rule as /picks: entitlement only from a verified caller.
     who, verified = caller_identity(authorization, email)
     tier = "waitlist"
+    account_preferences = None
     if verified and who:
         u = get_user_by_email(who)
         if u and u.get("tier"):
             tier = u["tier"]
+        if u:
+            account_preferences = preferences_from_user(u)["preferences"]
 
     # Apply the SAME per-tier cap as /picks.
     #
@@ -1763,11 +1785,15 @@ def picks_pool(
         # before either eligibility checks or the caller's tier cap.
         rows = filter_automated_picks(rows)
     rows = [r for r in rows if _is_eligible_pick(r)]
+    limit = TIER_PICK_LIMIT.get(tier, 3)
+    if account_preferences:
+        rows = filter_pick_preferences(
+            rows, account_preferences, limit=limit,
+        )
     # Counted after filtering, not before: pool_total is what the UI uses to
     # say how much is being withheld, and a number that counts picks the
     # caller could never have used would overstate it.
     pool_total = len(rows)
-    limit = TIER_PICK_LIMIT.get(tier, 3)
     if len(rows) > limit:
         rows = rows[:limit]
     _record_pool_served(rows)
@@ -2162,6 +2188,8 @@ def event(
         raise HTTPException(403, detail="event email does not match the signed-in account")
     log_event(email=who if verified and who else "", event_type=f"client_{req.event_type}",
               event_data=req.event_data)
+    if verified and who:
+        touch_user_activity(who)
     return {"ok": True}
 
 
@@ -2368,6 +2396,111 @@ def me(email: str, authorization: str | None = Header(default=None)) -> dict:
         "predict_limit_exempt_until": grandfathered_until if grandfathered else None,
         "coach_today":       coach_used,
         "coach_daily_limit": coach_limit,
+    }
+
+
+class PreferencesRequest(BaseModel):
+    risk_tolerance: Literal["safe", "balanced", "aggressive"]
+    favourite_leagues: list[str] = Field(default_factory=list, max_length=50)
+    favourite_teams: list[str] = Field(default_factory=list, max_length=100)
+    preferred_markets: list[
+        Literal[
+            "1x2", "double_chance", "btts", "over_under", "handicap",
+            "correct_score", "accumulators",
+        ]
+    ] = Field(default_factory=list, max_length=7)
+
+
+def _preference_owner(authorization: str | None) -> str:
+    owner = verified_email(authorization)
+    if not owner:
+        raise HTTPException(
+            status_code=401,
+            detail={"error": "login_required",
+                    "message": "Sign in to sync your preferences."},
+        )
+    return owner
+
+
+@app.get("/preferences")
+@limiter.limit("30/minute")
+def preferences_get(
+    request: Request,
+    authorization: str | None = Header(default=None),
+) -> dict:
+    """Return only the verified caller's account preferences."""
+    owner = _preference_owner(authorization)
+    return preferences_from_user(get_user_by_email(owner))
+
+
+@app.put("/preferences")
+@limiter.limit("20/minute")
+def preferences_put(
+    request: Request,
+    body: PreferencesRequest,
+    authorization: str | None = Header(default=None),
+) -> dict:
+    """Persist bounded preferences for the verified caller only."""
+    owner = _preference_owner(authorization)
+    if not get_user_by_email(owner):
+        # A newly created Supabase session can beat the asynchronous
+        # /auth/ensure_user call. Create only the verified identity; never a
+        # client-supplied email.
+        upsert_waitlist_user(email=owner, name=owner.split("@", 1)[0])
+    normalized = normalize_preferences(body.model_dump())
+    updated_at = update_user_preferences(email=owner, **normalized)
+    return {"preferences": normalized, "updated_at": updated_at}
+
+
+class NotificationPreferencesRequest(BaseModel):
+    weekly_recap_enabled: bool = False
+    match_ready_enabled: bool = False
+
+
+@app.get("/notification-preferences")
+@limiter.limit("30/minute")
+def notification_preferences_get(
+    request: Request,
+    authorization: str | None = Header(default=None),
+) -> dict:
+    """Return non-transactional email consent for the verified caller."""
+    owner = _preference_owner(authorization)
+    saved = notification_preferences(owner)
+    return saved or {
+        "weekly_recap_enabled": False,
+        "match_ready_enabled": False,
+        "updated_at": None,
+    }
+
+
+@app.put("/notification-preferences")
+@limiter.limit("20/minute")
+def notification_preferences_put(
+    request: Request,
+    body: NotificationPreferencesRequest,
+    authorization: str | None = Header(default=None),
+) -> dict:
+    """Change only the verified account's explicit email choices."""
+    owner = _preference_owner(authorization)
+    if not get_user_by_email(owner):
+        upsert_waitlist_user(email=owner, name=owner.split("@", 1)[0])
+    updated_at = update_notification_preferences(
+        email=owner,
+        weekly_recap_enabled=body.weekly_recap_enabled,
+        match_ready_enabled=body.match_ready_enabled,
+    )
+    log_event(
+        email=owner,
+        event_type="notification_preferences_updated",
+        event_data=json.dumps({
+            "weekly_recap_enabled": body.weekly_recap_enabled,
+            "match_ready_enabled": body.match_ready_enabled,
+        }, separators=(",", ":")),
+    )
+    return {
+        "weekly_recap_enabled": body.weekly_recap_enabled,
+        "match_ready_enabled": body.match_ready_enabled,
+        "updated_at": updated_at,
     }
 
 
@@ -4073,6 +4206,23 @@ def admin_send_renewal_reminders(
                 log_event(email=email, event_type="renewal_reminder_sent",
                           event_data=f'{{"tier":"{tier}","days_remaining":{days_remaining}}}')
     return {"ok": True, "reminded": len(reminded), "emails": reminded[:20]}
+
+
+@app.post("/admin/send_retention_emails")
+@limiter.limit("5/minute")
+def admin_send_retention_emails(
+    request: Request,
+    x_admin_token: str = Header(default=""),
+) -> dict:
+    """Send a bounded opt-in return batch without exposing recipient data."""
+    expected = os.getenv("ADMIN_TOKEN", "").strip()
+    if not expected:
+        raise HTTPException(500, detail="ADMIN_TOKEN not configured")
+    if not hmac.compare_digest(x_admin_token, expected):
+        raise HTTPException(401, detail="invalid admin token")
+    from nigeria.retention import run_retention_email_batch
+
+    return {"ok": True, **run_retention_email_batch(limit=50)}
 
 
 # ---------------------------------------------------------------------------

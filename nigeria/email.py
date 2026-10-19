@@ -18,6 +18,7 @@ payment or signup flow.
 from __future__ import annotations
 
 import os
+from html import escape
 
 import requests
 
@@ -227,6 +228,85 @@ def send_renewal_reminder(*, to_email: str, tier: str, days_remaining: int,
         f"{SITE_URL}/subscribe/{tier}\n\n"
         f"Or switch to Paystack auto-renewal from the same page.\n\n"
         f"— BankerAI"
+    )
+    return _send(to_email, subject, _shell(inner), text)
+
+
+def _email_preferences_footer() -> tuple[str, str]:
+    url = f"{SITE_URL}/notifications"
+    return (
+        '<p style="margin:24px 0 0;color:#7a8e88;font-size:12px;line-height:1.6;">'
+        'You chose these BankerAI emails. '
+        f'<a href="{url}" style="color:#7a8e88;text-decoration:underline;">'
+        'Change or turn them off</a>.</p>',
+        f"\nYou chose these BankerAI emails. Change or turn them off: {url}\n",
+    )
+
+
+def send_weekly_recap(*, to_email: str, settled: int, wins: int, losses: int) -> bool:
+    """Send only reconstructible settled-ledger counts; never inferred ROI."""
+    if settled <= 0 or wins < 0 or losses < 0 or wins + losses != settled:
+        return False
+    subject = f"BankerAI weekly record: {settled} settled picks"
+    manage_html, manage_text = _email_preferences_footer()
+    inner = f"""
+<h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">The last seven days, settled plainly</h1>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  The published ledger contains <b style="color:#e8f0ee;">{settled} settled picks</b>:
+  <b style="color:#22c55e;">{wins} wins</b> and <b style="color:#e8f0ee;">{losses} losses</b>.
+  Only graded picks count in these figures.
+</p>
+<p style="margin:20px 0 0;">
+  <a href="{SITE_URL}/track-record" style="display:inline-block;background:#22c55e;color:#07110d;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px;">
+    Check every result →
+  </a>
+</p>
+{manage_html}
+"""
+    text = (
+        f"BankerAI weekly record\n\n{settled} settled picks: "
+        f"{wins} wins and {losses} losses. Only graded picks count.\n\n"
+        f"Check every result: {SITE_URL}/track-record\n"
+        f"{manage_text}\n— BankerAI"
+    )
+    return _send(to_email, subject, _shell(inner), text)
+
+
+def send_match_ready(
+    *, to_email: str, league: str, home: str, away: str,
+    match_date: str, prediction_path: str,
+) -> bool:
+    """Invite an opted-in customer back to analyse one accountable fixture."""
+    safe_league = escape(league)
+    safe_home = escape(home)
+    safe_away = escape(away)
+    path = prediction_path if prediction_path.startswith("/predict?") else "/predict"
+    url = f"{SITE_URL}{path}"
+    manage_html, manage_text = _email_preferences_footer()
+    subject = f"{home} v {away} is ready to analyse"
+    inner = f"""
+<h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">A match from your favourites is ready</h1>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  <b style="color:#e8f0ee;">{safe_home} v {safe_away}</b><br>
+  {safe_league} · {escape(match_date[:16].replace('T', ' '))} UTC
+</p>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  Open Match Predictor to see the model probabilities, fair odds and risks before kickoff.
+  This is an analysis reminder, not a guaranteed outcome.
+</p>
+<p style="margin:20px 0 0;">
+  <a href="{url}" style="display:inline-block;background:#22c55e;color:#07110d;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px;">
+    Analyse this match →
+  </a>
+</p>
+{manage_html}
+"""
+    text = (
+        f"A match from your favourites is ready\n\n{home} v {away}\n"
+        f"{league} · {match_date[:16].replace('T', ' ')} UTC\n\n"
+        "Open Match Predictor for model probabilities, fair odds and risks. "
+        "This is not a guaranteed outcome.\n\n"
+        f"Analyse this match: {url}\n{manage_text}\n— BankerAI"
     )
     return _send(to_email, subject, _shell(inner), text)
 

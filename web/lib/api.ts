@@ -10,6 +10,7 @@
  */
 import { authHeader } from "@/lib/supabase";
 import type { Bet } from "@/lib/tracker";
+import type { UserPreferences } from "@/lib/preferences";
 
 // .trim() is not defensive padding — NEXT_PUBLIC_API_URL currently carries a
 // trailing newline in production, so every request URL was built as
@@ -596,8 +597,66 @@ export interface Leaderboard {
   source?: "live" | "empty";
 }
 
+export interface PreferencesEnvelope {
+  preferences: UserPreferences;
+  updated_at: string | null;
+}
+
+export interface NotificationPreferences {
+  weekly_recap_enabled: boolean;
+  match_ready_enabled: boolean;
+  updated_at: string | null;
+}
+
 // ---- Endpoints -------------------------------------------------------------
 export const api = {
+  preferences: async (): Promise<PreferencesEnvelope> => {
+                 const r = await fetch(`${API_BASE}/preferences`, {
+                   cache: "no-store",
+                   headers: { ...(await authHeader()) },
+                   signal: AbortSignal.timeout(15_000),
+                 });
+                 if (!r.ok) throw new Error(`Could not load preferences (${r.status}).`);
+                 return await r.json() as PreferencesEnvelope;
+               },
+
+  savePreferences: async (preferences: UserPreferences): Promise<PreferencesEnvelope> => {
+                 const r = await fetch(`${API_BASE}/preferences`, {
+                   method: "PUT",
+                   headers: { "Content-Type": "application/json", ...(await authHeader()) },
+                   body: JSON.stringify(preferences),
+                   signal: AbortSignal.timeout(15_000),
+                 });
+                 if (!r.ok) throw new Error(`Could not sync preferences (${r.status}).`);
+                 return await r.json() as PreferencesEnvelope;
+               },
+
+  notificationPreferences: async (): Promise<NotificationPreferences> => {
+                 const r = await fetch(`${API_BASE}/notification-preferences`, {
+                   cache: "no-store",
+                   headers: { ...(await authHeader()) },
+                   signal: AbortSignal.timeout(15_000),
+                 });
+                 if (!r.ok) throw new Error(`Could not load notification preferences (${r.status}).`);
+                 return await r.json() as NotificationPreferences;
+               },
+
+  saveNotificationPreferences: async (
+                 preferences: {
+                   weekly_recap_enabled: boolean;
+                   match_ready_enabled: boolean;
+                 },
+               ): Promise<NotificationPreferences> => {
+                 const r = await fetch(`${API_BASE}/notification-preferences`, {
+                   method: "PUT",
+                   headers: { "Content-Type": "application/json", ...(await authHeader()) },
+                   body: JSON.stringify(preferences),
+                   signal: AbortSignal.timeout(15_000),
+                 });
+                 if (!r.ok) throw new Error(`Could not save notification preferences (${r.status}).`);
+                 return await r.json() as NotificationPreferences;
+               },
+
   leagues:     () => tryApiThenStatic<League[]>("/leagues", "/data/leagues.json"),
 
   teams:       (league: string) =>

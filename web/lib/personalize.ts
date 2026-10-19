@@ -6,19 +6,7 @@
  * prototype means testers get personalization even before we ship the backend.
  */
 import type { Pick } from "@/lib/api";
-import { RISK_BANDS, type UserPreferences, type Market } from "@/lib/preferences";
-
-// Map the market name emitted by the engine → the preference enum
-function normaliseMarket(m: string | undefined): Market | null {
-  if (!m) return "1x2";
-  const s = m.toLowerCase();
-  if (s.includes("1x2") || s === "double chance") return "1x2";
-  if (s.includes("btts")) return "btts";
-  if (s.includes("over/under") || s.includes("over") || s.includes("under")) return "over_under";
-  if (s.includes("correct score")) return "correct_score";
-  if (s.includes("clean sheet")) return "1x2";  // treat as 1X2-adjacent
-  return null;
-}
+import { preferenceMarket, RISK_BANDS, type UserPreferences } from "@/lib/preferences";
 
 export interface PersonalizedPick extends Pick {
   personal_score: number;
@@ -42,7 +30,7 @@ export function personalizePicks(
     prefs.favourite_leagues.length === 0 || prefs.favourite_leagues.includes(p.league);
   const passesMarkets = (p: Pick) => {
     if (prefs.preferred_markets.length === 0) return true;
-    const marketKey = normaliseMarket(p.market);
+    const marketKey = preferenceMarket(p.market);
     return !marketKey || prefs.preferred_markets.includes(marketKey);
   };
   // Risk tolerance ORDERS picks; it no longer deletes them.
