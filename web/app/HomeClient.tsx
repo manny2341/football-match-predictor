@@ -29,41 +29,41 @@ import { displayPickTerms } from "@/lib/pickLabel";
 
 const PLAN_UI: Record<string, { tagline: string; cta: string; highlights: string[] }> = {
   free: {
-    tagline: "Try the decision tools",
+    tagline: "Start here",
     cta: "Start Free",
     highlights: [
-      `${FREE_PREDICTS_PER_DAY} Match Predictor analyses daily`,
-      "3 published AI picks daily",
-      "Plain-English reasons and fair odds",
-      "Full public track record",
+      `${FREE_PREDICTS_PER_DAY} match checks a day`,
+      "3 published AI picks a day",
+      "Clear reasons and fair odds",
+      "See the full public record",
     ],
   },
   silver: {
-    tagline: "For regular analysis",
+    tagline: "For a few more checks",
     cta: "Upgrade to Silver",
     highlights: [
-      "20 Match Predictor analyses daily",
-      "10 published picks daily",
-      "All prediction markets",
-      "Accumulator builder up to 10 legs",
+      "20 match checks a day",
+      "10 published picks a day",
+      "Every available prediction market",
+      "Build accumulators with up to 10 legs",
     ],
   },
   gold: {
-    tagline: "Best value",
+    tagline: "For regular match research",
     cta: "Choose Gold",
     highlights: [
-      "60 Match Predictor analyses daily",
-      "25 published picks daily",
+      "60 match checks a day",
+      "25 published picks a day",
       "AI Coach — 30 questions daily",
       "Correlation-adjusted hit chance",
     ],
   },
   diamond: {
-    tagline: "Maximum access",
+    tagline: "For heavy daily use",
     cta: "Go Diamond",
     highlights: [
-      "Unlimited Match Predictor analyses",
-      "40 published picks daily",
+      "Unlimited match checks",
+      "40 published picks a day",
       "Top 5 daily performance report",
       "Everything in Gold",
     ],
@@ -133,18 +133,18 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
           <div className="hero-glow min-w-0 max-w-xl md:py-4">
             <div className="flex items-center gap-2 text-ds-xs font-medium uppercase tracking-wide text-white/70">
               <span className="h-1.5 w-1.5 rounded-ds-full bg-ds-accent" aria-hidden="true" />
-              Your second opinion before kickoff
+              Before you make your pick
             </div>
 
             <h1 className="mt-4 font-serif text-[46px] font-normal leading-[1.02] tracking-[-0.02em] text-white md:text-[64px]">
-              Pick any match.
+              Got a match in mind?
               <br />
-              <span className="text-white/72">See what the model sees.</span>
+              <span className="text-white/72">Let&apos;s check the numbers.</span>
             </h1>
 
             <p className="mt-5 max-w-xl text-body-lg leading-relaxed text-white/80">
-              Choose the teams. BankerAI shows probabilities, fair odds, supporting evidence and the
-              biggest risks—so you can make your own decision instead of blindly following a tip.
+              Choose the fixture and we&apos;ll show you how the model rates each result, what the fair
+              odds look like and where the prediction could go wrong. The final call is yours.
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -153,7 +153,7 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
                 onClick={() => track("landing_primary_cta", { signed_in: signedIn })}
                 className="inline-flex min-h-[48px] items-center rounded-ds-md bg-ds-accent px-5 text-ds-sm font-semibold text-ds-accent-fg shadow-ds-glow transition-[filter] hover:brightness-[1.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent/60"
               >
-                {signedIn ? "Predict a match" : "Predict a match free"}
+                {signedIn ? "Check a match" : "Check a match free"}
                 <span className="ml-2" aria-hidden="true">↓</span>
               </a>
               <Link
@@ -161,14 +161,14 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
                 onClick={() => track("landing_proof_cta", {})}
                 className="inline-flex min-h-[48px] items-center rounded-ds-md border border-white/30 px-5 text-ds-sm font-semibold text-white transition-colors hover:border-ds-accent hover:bg-white/10"
               >
-                See verified results
+                See our results
               </Link>
             </div>
 
             <p className="mt-3 text-ds-xs leading-relaxed text-white/65">
               {signedIn
-                ? "Your plan allowance applies. Reopening the same fixture does not use another analysis."
-                : `${ANONYMOUS_PREDICTS_PER_DAY} analyses without an account · ${FREE_PREDICTS_PER_DAY} daily with a free account · no card required · 18+`}
+                ? "Your plan's daily limit applies. Checking the same match again will not use another slot."
+                : `Try ${ANONYMOUS_PREDICTS_PER_DAY} matches now without signing up. A free account gives you ${FREE_PREDICTS_PER_DAY} checks a day. No card. 18+.`}
             </p>
           </div>
 
@@ -178,17 +178,17 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
 
       <section aria-label="Why people trust BankerAI" className="grid gap-6 border-b border-ds-border py-6 md:grid-cols-[minmax(0,1.05fr)_minmax(0,.95fr)] md:items-center md:py-8">
         <ul className="grid gap-2 text-body-sm text-ds-fg">
-          <TrustCheck>Every published pick is stored before kickoff</TrustCheck>
-          <TrustCheck>Wins and losses remain on the public record</TrustCheck>
-          <TrustCheck>BankerAI informs your decision—it never places a bet</TrustCheck>
+          <TrustCheck>Every published pick is saved before kickoff</TrustCheck>
+          <TrustCheck>Every win and loss stays on the public record</TrustCheck>
+          <TrustCheck>We explain the numbers. We never take bets.</TrustCheck>
         </ul>
 
         <dl className="grid grid-cols-3 divide-x divide-ds-border border-y border-ds-border">
-          <Metric value={String(leagueCount)} label="leagues covered" />
-          <Metric value={`${Math.round(TRAINING_MATCHES / 1000)}k`} label="matches analysed" />
+          <Metric value={String(leagueCount)} label="leagues" />
+          <Metric value={`${Math.round(TRAINING_MATCHES / 1000)}k`} label="matches used for training" />
           <Metric
             value={signedIn ? (tierState.limit != null ? String(tierState.limit) : "—") : String(FREE_PREDICTS_PER_DAY)}
-            label={signedIn ? "your analyses daily" : "free analyses daily"}
+            label={signedIn ? "your checks a day" : "free checks a day"}
           />
         </dl>
       </section>
@@ -207,19 +207,18 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
         </div>
         <div className="rounded-ds-lg border border-ds-border bg-ds-raised p-5 sm:p-6">
           <div className="text-ds-xs font-medium uppercase tracking-wide text-ds-subtle">
-            Why use Match Predictor?
+            What you get
           </div>
           <h2 className="mt-2 font-display text-ds-xl font-bold text-ds-fg">
-            A second opinion—not a command
+            A quick check before you commit
           </h2>
           <p className="mt-2 text-ds-sm leading-relaxed text-ds-muted">
-            Start with the match you already care about. BankerAI helps you question your first
-            instinct before you make a decision.
+            You already have an opinion. BankerAI lets you test it against the numbers before kickoff.
           </p>
           <div className="mt-6 grid gap-3">
-            <Benefit number="01" title="Check your selection" body="Compare your view with the model's win, draw and loss probabilities." />
-            <Benefit number="02" title="Understand the price" body="Use fair odds to judge whether the market price matches the model's probability." />
-            <Benefit number="03" title="See what could go wrong" body="Read the evidence and risks instead of treating one confidence score as certainty." />
+            <Benefit number="01" title="See if the model agrees" body="Compare your pick with the model's home, draw and away chances." />
+            <Benefit number="02" title="Check whether the odds make sense" body="Compare the model's fair odds with the price you have been offered." />
+            <Benefit number="03" title="Know the weak spots" body="Read the evidence and risks behind the prediction, not just one percentage." />
           </div>
         </div>
       </section>
@@ -227,16 +226,16 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
       <section className="border-t border-ds-border py-12 md:py-16">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <div className="text-ds-xs font-medium uppercase tracking-wide text-ds-subtle">Verifiable proof</div>
+            <div className="text-ds-xs font-medium uppercase tracking-wide text-ds-subtle">Nothing hidden</div>
             <h2 className="mt-2 flex items-center gap-2 font-display text-ds-xl font-bold text-ds-fg">
-              <BarChart3 size={20} strokeWidth={2} aria-hidden="true" /> Recent settled picks
+              <BarChart3 size={20} strokeWidth={2} aria-hidden="true" /> How our recent picks finished
             </h2>
             <p className="mt-2 max-w-xl text-ds-sm leading-relaxed text-ds-muted">
-              Results come from the published ledger. Losses stay visible, and only settled picks count toward this sample.
+              These picks come straight from our public record. Once a match is settled, the result stays here whether it won or lost.
             </p>
           </div>
           <Link href="/track-record" className="inline-flex min-h-11 items-center gap-2 text-ds-sm font-semibold text-ds-accent hover:underline">
-            <Search size={16} strokeWidth={2} aria-hidden="true" /> See full track record
+            <Search size={16} strokeWidth={2} aria-hidden="true" /> See every result
           </Link>
         </div>
 
@@ -244,11 +243,11 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
           <div className="mt-7"><PickListSkeleton count={3} /></div>
         ) : historyFailed ? (
           <div className="mt-7">
-            <EmptyState kind="general" title="The settled record is temporarily unavailable" subtitle="We could not load it, so no performance claim is shown. Open the Track Record to try again." />
+            <EmptyState kind="general" title="We could not load the record just now" subtitle="We will not show a performance figure without the data. Open the Track Record to try again." />
           </div>
         ) : picks.length === 0 ? (
           <div className="mt-7">
-            <EmptyState kind="picks" title="No settled picks yet" subtitle="Results appear here after published picks have kicked off and been graded." />
+            <EmptyState kind="picks" title="No results to show yet" subtitle="Results will appear here after published picks have finished and been graded." />
           </div>
         ) : (
           <NotificationFeed className="mt-7 space-y-3">
@@ -278,14 +277,14 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
         <section className="border-t border-ds-border py-12 md:py-16">
           <div className="mx-auto max-w-2xl text-center">
             <div className="text-ds-xs font-medium uppercase tracking-wide text-ds-subtle">Plans</div>
-            <h2 className="mt-2 font-display text-ds-xl font-bold text-ds-fg">Start free. Upgrade when you need more analysis.</h2>
+            <h2 className="mt-2 font-display text-ds-xl font-bold text-ds-fg">Use it free. Pay only when you need more.</h2>
             <p className="mt-2 text-ds-sm leading-relaxed text-ds-muted">
-              Every plan uses the same model. Paid plans increase Match Predictor access and unlock more published picks and decision tools.
+              Every plan uses the same model. A paid plan simply gives you more daily match checks, more published picks and extra tools.
             </p>
             {pricing.founding_open && (
               <p className="mt-4 inline-flex flex-wrap items-center justify-center gap-x-2 rounded-ds-lg border border-ds-accent/40 bg-ds-accent/10 px-4 py-2">
                 <span className="rounded-ds-sm bg-ds-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ds-accent-fg">Founding members</span>
-                <span className="text-ds-sm font-semibold text-ds-fg">Introductory rate for the first {pricing.cap.toLocaleString("en-NG")} members</span>
+                <span className="text-ds-sm font-semibold text-ds-fg">Early-member price for the first {pricing.cap.toLocaleString("en-NG")} members</span>
               </p>
             )}
           </div>
@@ -368,10 +367,10 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
       <section className="border-t border-ds-border py-12 md:py-16">
         <div className="rounded-ds-xl border border-ds-accent/35 bg-gradient-glow p-6 text-center sm:p-8">
           <ShieldCheck size={28} strokeWidth={2} aria-hidden="true" className="mx-auto text-ds-accent" />
-          <h2 className="mt-3 font-display text-ds-xl font-bold text-ds-fg">Try the match you already have in mind</h2>
-          <p className="mx-auto mt-2 max-w-xl text-ds-sm leading-relaxed text-ds-muted">Start with the evidence, compare it with your own view, and make your own decision.</p>
+          <h2 className="mt-3 font-display text-ds-xl font-bold text-ds-fg">Still have a match to check?</h2>
+          <p className="mx-auto mt-2 max-w-xl text-ds-sm leading-relaxed text-ds-muted">Choose it, see what the numbers say and decide for yourself.</p>
           <a href="#match-predictor-tool" className="mt-5 inline-flex min-h-[48px] items-center rounded-ds-md bg-ds-accent px-5 text-ds-sm font-semibold text-ds-accent-fg shadow-ds-glow transition-[filter] hover:brightness-[1.08]">
-            {signedIn ? "Choose another match" : "Predict a match free"}
+            {signedIn ? "Check another match" : "Check a match free"}
           </a>
           <p className="mt-3 text-ds-xs text-ds-subtle">Informational analysis only. No guaranteed outcomes. 18+.</p>
         </div>

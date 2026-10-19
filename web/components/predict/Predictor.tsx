@@ -416,19 +416,19 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           beside the tool it actually governs rather than at the top of a page. */}
       <header id="match-predictor-tool" className="scroll-mt-24">
         {compact ? (
-          <h2 className="text-ds-lg font-bold text-ds-fg">Predict any fixture</h2>
+          <h2 className="text-ds-lg font-bold text-ds-fg">Choose the match you want to check</h2>
         ) : (
           <h1 className="text-ds-xl font-bold text-ds-fg">Match predictor</h1>
         )}
         <p className="mt-1 text-ds-sm text-ds-muted">
           {isScheduleless
-            ? "Choose two teams and see what the model makes of it."
-            : "Pick a scheduled fixture and see what the model makes of it."}
+            ? "Choose two teams and we'll run the numbers."
+            : "Pick a scheduled match and we'll run the numbers."}
           {compact && !user?.email && (
             <>
               {" "}
               <span className="text-ds-accent font-medium">
-                {ANONYMOUS_PREDICTS_PER_DAY} free, no account needed.
+                Try {ANONYMOUS_PREDICTS_PER_DAY} without signing up.
               </span>
             </>
           )}

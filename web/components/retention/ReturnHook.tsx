@@ -70,11 +70,11 @@ export function ReturnHook({ identity }: { identity: string | null | undefined }
       <section className="border-t border-ds-border py-5" aria-labelledby="personalise-return">
         <div className="flex flex-col justify-between gap-4 rounded-ds-lg border border-ds-border bg-ds-raised p-5 sm:flex-row sm:items-center">
           <div>
-            <div className="flex items-center gap-2 text-ds-xs font-medium uppercase tracking-wide text-ds-subtle"><Settings2 size={15} aria-hidden="true" /> Make your return screen useful</div>
-            <h2 id="personalise-return" className="mt-2 font-display text-ds-lg font-bold text-ds-fg">Save the leagues and teams you follow</h2>
-            <p className="mt-1 text-ds-sm text-ds-muted">BankerAI can bring the next relevant fixture straight to Match Predictor.</p>
+            <div className="flex items-center gap-2 text-ds-xs font-medium uppercase tracking-wide text-ds-subtle"><Settings2 size={15} aria-hidden="true" /> Make BankerAI yours</div>
+            <h2 id="personalise-return" className="mt-2 font-display text-ds-lg font-bold text-ds-fg">Follow the teams and leagues you care about</h2>
+            <p className="mt-1 text-ds-sm text-ds-muted">We&apos;ll put their next match here when you come back.</p>
           </div>
-          <Link href="/settings" className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-ds-md border border-ds-border-strong px-4 text-ds-sm font-semibold text-ds-fg hover:border-ds-accent">Choose favourites <ChevronRight size={16} aria-hidden="true" /></Link>
+          <Link href="/settings" className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-ds-md border border-ds-border-strong px-4 text-ds-sm font-semibold text-ds-fg hover:border-ds-accent">Choose your favourites <ChevronRight size={16} aria-hidden="true" /></Link>
         </div>
       </section>
     );

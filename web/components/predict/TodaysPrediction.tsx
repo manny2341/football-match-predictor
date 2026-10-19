@@ -67,7 +67,7 @@ export function TodaysPrediction({ seed }: { seed?: Pick | null }) {
           /picks on one screen is a choice the reader should not have to make. */}
       <div className="flex items-baseline justify-between gap-3 mb-3">
         <h2 id="todays-prediction" className="font-display text-ds-lg font-bold text-ds-fg">
-          Today&apos;s AI picks
+          One of today&apos;s published picks
         </h2>
       </div>
 
@@ -79,9 +79,9 @@ export function TodaysPrediction({ seed }: { seed?: Pick | null }) {
       <TodaysPickCard pick={pick ?? undefined} />
 
       <p className="mt-3 text-ds-xs text-ds-muted">
-        Published before kickoff and graded from the same stored slate — win or lose.{" "}
+        We saved this pick before kickoff. Once it settles, the result stays on our record, win or lose.{" "}
         <Link href="/track-record" className="underline underline-offset-2 hover:text-ds-fg">
-          See the record
+          View the record
         </Link>
         .
       </p>

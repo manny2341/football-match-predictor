@@ -9,11 +9,11 @@ import { test, expect } from "playwright/test";
 test.describe("Landing page", () => {
   test("predictor-led hero + accountable picks preview render", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: /Pick any match.*See what the model sees/i })).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Predict any fixture/i })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Predict a match free/i }).first()).toHaveAttribute("href", "#match-predictor-tool");
-    await expect(page.getByRole("region", { name: /Today's AI picks/i })).toBeVisible();
-    await expect(page.getByRole("link", { name: /See verified results/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Got a match in mind.*Let's check the numbers/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Choose the match you want to check/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Check a match free/i }).first()).toHaveAttribute("href", "#match-predictor-tool");
+    await expect(page.getByRole("region", { name: /One of today's published picks/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /See our results/i })).toBeVisible();
 
     const hero = page.getByRole("region", { name: "BankerAI introduction" });
     const predictor = page.getByRole("region", { name: "Match Predictor" });
