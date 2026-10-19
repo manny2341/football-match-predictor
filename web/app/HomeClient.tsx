@@ -1,6 +1,7 @@
 "use client";
 
 import { Banknote, BarChart3, Check, Search, ShieldCheck, Target, Undo2 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { track } from "@vercel/analytics";
@@ -120,20 +121,33 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
 
   return (
     <div className="mx-auto max-w-6xl px-4">
-      <section className="grid gap-8 pb-12 pt-10 md:grid-cols-[minmax(0,.82fr)_minmax(0,1.18fr)] md:items-start md:gap-10 md:pb-16 md:pt-14">
+      <section className="relative isolate grid gap-8 overflow-hidden rounded-ds-xl border border-white/10 bg-[#06111a] px-5 pb-8 pt-8 shadow-ds-card sm:px-7 sm:pb-10 sm:pt-10 md:grid-cols-[minmax(0,.82fr)_minmax(0,1.18fr)] md:items-start md:gap-10 md:px-9 md:pb-12 md:pt-12">
+        <Image
+          src="/bankerai-football-hero.webp"
+          alt=""
+          fill
+          priority
+          sizes="(max-width: 768px) 100vw, 1152px"
+          className="-z-20 object-cover object-[72%_center] md:object-center"
+          aria-hidden="true"
+        />
+        <div
+          className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(3,8,13,0.97)_0%,rgba(3,8,13,0.90)_42%,rgba(3,8,13,0.72)_100%)] md:bg-[linear-gradient(90deg,rgba(3,8,13,0.98)_0%,rgba(3,8,13,0.88)_44%,rgba(3,8,13,0.58)_100%)]"
+          aria-hidden="true"
+        />
         <div className="hero-glow min-w-0">
-          <div className="flex items-center gap-2 text-ds-xs font-medium uppercase tracking-wide text-ds-subtle">
+          <div className="flex items-center gap-2 text-ds-xs font-medium uppercase tracking-wide text-white/70">
             <span className="h-1.5 w-1.5 rounded-ds-full bg-ds-accent" aria-hidden="true" />
             Your second opinion before kickoff
           </div>
 
-          <h1 className="mt-4 font-serif text-[46px] font-normal leading-[1.02] tracking-[-0.02em] text-ds-fg md:text-[64px]">
+          <h1 className="mt-4 font-serif text-[46px] font-normal leading-[1.02] tracking-[-0.02em] text-white md:text-[64px]">
             Pick any match.
             <br />
-            <span className="text-ds-muted">See what the model sees.</span>
+            <span className="text-white/72">See what the model sees.</span>
           </h1>
 
-          <p className="mt-5 max-w-xl text-body-lg leading-relaxed text-ink-secondary">
+          <p className="mt-5 max-w-xl text-body-lg leading-relaxed text-white/80">
             Choose the teams. BankerAI shows probabilities, fair odds, supporting evidence and the
             biggest risks—so you can make your own decision instead of blindly following a tip.
           </p>
@@ -150,25 +164,25 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
             <Link
               href="/track-record"
               onClick={() => track("landing_proof_cta", {})}
-              className="inline-flex min-h-[48px] items-center rounded-ds-md border border-ds-border-strong px-5 text-ds-sm font-semibold text-ds-fg transition-colors hover:border-ds-accent hover:bg-ds-hover"
+              className="inline-flex min-h-[48px] items-center rounded-ds-md border border-white/30 px-5 text-ds-sm font-semibold text-white transition-colors hover:border-ds-accent hover:bg-white/10"
             >
               See verified results
             </Link>
           </div>
 
-          <p className="mt-3 text-ds-xs leading-relaxed text-ds-subtle">
+          <p className="mt-3 text-ds-xs leading-relaxed text-white/65">
             {signedIn
               ? "Your plan allowance applies. Reopening the same fixture does not use another analysis."
               : `${ANONYMOUS_PREDICTS_PER_DAY} analyses without an account · ${FREE_PREDICTS_PER_DAY} daily with a free account · no card required · 18+`}
           </p>
 
-          <ul className="mt-7 grid gap-2 text-body-sm text-ink-primary">
+          <ul className="mt-7 grid gap-2 text-body-sm text-white/90">
             <TrustCheck>Every published pick is stored before kickoff</TrustCheck>
             <TrustCheck>Wins and losses remain on the public record</TrustCheck>
             <TrustCheck>BankerAI informs your decision—it never places a bet</TrustCheck>
           </ul>
 
-          <dl className="mt-8 grid max-w-xl grid-cols-3 divide-x divide-ds-border border-y border-ds-border">
+          <dl className="mt-8 grid max-w-xl grid-cols-3 divide-x divide-white/15 border-y border-white/15">
             <Metric value={String(leagueCount)} label="leagues covered" />
             <Metric value={`${Math.round(TRAINING_MATCHES / 1000)}k`} label="matches analysed" />
             <Metric
@@ -381,8 +395,8 @@ function TrustCheck({ children }: { children: React.ReactNode }) {
 function Metric({ value, label }: { value: string; label: string }) {
   return (
     <div className="px-3 py-4 first:pl-0 sm:px-4">
-      <dd className="font-display text-ds-xl font-bold tabular-nums text-ds-fg">{value}</dd>
-      <dt className="mt-0.5 text-ds-xs text-ds-subtle">{label}</dt>
+      <dd className="font-display text-ds-xl font-bold tabular-nums text-white">{value}</dd>
+      <dt className="mt-0.5 text-ds-xs text-white/65">{label}</dt>
     </div>
   );
 }
