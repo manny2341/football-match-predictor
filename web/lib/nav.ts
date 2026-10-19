@@ -52,7 +52,7 @@ export const ROUTES = {
                  desc: "New competitions, model changes and fixes — newest first.",
                  badge: "NEW" as NavBadge },
   notifications: { href: "/notifications", label: "Notifications",
-                   desc: "See available contact channels and notification status." },
+                   desc: "Choose optional email reminders and see delivery status." },
   help:        { href: "/help",         label: "Help Centre",
                  desc: "FAQs, tutorials and customer support." },
   // The 16-page explainer deck. New users otherwise only meet it in the Help

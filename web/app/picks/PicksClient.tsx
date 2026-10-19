@@ -1,7 +1,7 @@
 "use client";
 
 import { Flame, Lock, Target } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api, type Pick, type PicksEnvelope } from "@/lib/api";
 import { RISK_BANDS } from "@/lib/preferences";
@@ -25,6 +25,7 @@ import { groupPicksByFixture } from "@/lib/groupPicks";
 import { limitForTier } from "@/lib/useTier";
 import { planFrom, formatMonthly } from "@/lib/pricing";
 import { usePricing } from "@/lib/usePricing";
+import { NotificationOptInPrompt } from "@/components/notifications/NotificationOptInPrompt";
 
 const MARKET_FAMILIES = [
   { key: "1x2",       label: "Full-time (1X2)",   match: (m: string) => m === "1X2" || m === "" },
@@ -717,12 +718,19 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
       ) : (
         <div className="space-y-3">
           {fixtureGroups.map((group, i) => (
-            <PremiumMatchCard
-              key={group.fixtureId}
-              fixtureId={group.fixtureId}
-              picks={group.picks}
-              rank={i + 1}
-            />
+            <Fragment key={group.fixtureId}>
+              <PremiumMatchCard
+                fixtureId={group.fixtureId}
+                picks={group.picks}
+                rank={i + 1}
+              />
+              {i === 0 && mode === "upcoming" && (
+                <NotificationOptInPrompt
+                  identity={user?.email}
+                  sessionLoading={sessionLoading}
+                />
+              )}
+            </Fragment>
           ))}
 
           {/* Paywall CTA */}

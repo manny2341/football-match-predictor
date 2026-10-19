@@ -1,6 +1,6 @@
 "use client";
 
-import { Flame, Gift, MessageCircle, Scale, Settings, Shield, X, type LucideIcon } from "lucide-react";
+import { Bell, Flame, Gift, MessageCircle, Scale, Settings, Shield, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/useSession";
@@ -170,6 +170,25 @@ export default function SettingsPage() {
           hint="boosted"
         />
       </div>
+
+      <section aria-labelledby="notification-settings" className="rounded-2xl border border-ds-border bg-ds-raised p-5">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-ds-border bg-ds-inset text-ds-accent">
+              <Bell size={20} strokeWidth={2} aria-hidden="true" />
+            </div>
+            <div>
+              <h2 id="notification-settings" className="font-display text-ds-lg font-bold text-ds-fg">Notifications</h2>
+              <p className="mt-1 text-ds-sm leading-relaxed text-ds-muted">
+                Choose optional favourite-match and weekly settled-record email reminders.
+              </p>
+            </div>
+          </div>
+          <Link href="/notifications" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-ds-md border border-ds-border-strong px-4 text-ds-sm font-semibold text-ds-fg hover:border-ds-accent">
+            Manage notifications
+          </Link>
+        </div>
+      </section>
 
       {/* Risk tolerance */}
       <section className="space-y-3">

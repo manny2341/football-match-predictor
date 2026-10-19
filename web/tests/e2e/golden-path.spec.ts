@@ -227,11 +227,19 @@ test.describe("Picks", () => {
     await expect(page.getByText("Match ID fx_arsenal_chelsea", { exact: true })).toBeVisible();
     await expect(page.getByText(/kickoff time unavailable \(WAT\)/i).first()).toBeVisible();
     await expect(page.getByText("Pending", { exact: true })).toHaveCount(3);
+    await expect(page.getByRole("heading", { name: "Don't miss the next relevant match" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Sign in and choose/i })).toHaveAttribute("href", "/login?next=/notifications");
+    await expect(page.getByRole("button", { name: "Maybe later" })).toBeVisible();
 
     const details = page.locator("summary").filter({ hasText: "Show prediction details" }).first();
     await details.focus();
     await page.keyboard.press("Enter");
     await expect(page.getByText("AI Insight", { exact: true }).first()).toBeVisible();
+
+    await page.getByRole("button", { name: "Maybe later" }).click();
+    await expect(page.getByRole("heading", { name: "Don't miss the next relevant match" })).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Don't miss the next relevant match" })).toHaveCount(0);
   });
 
   test("shows current filters and honest load state", async ({ page }) => {

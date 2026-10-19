@@ -77,8 +77,9 @@ export default function NotificationsPage() {
           <Bell size={26} strokeWidth={2} aria-hidden="true" /> Notifications
         </h1>
         <p className="mt-2 max-w-2xl text-body-sm leading-relaxed text-ink-secondary">
-          Choose whether BankerAI may email you about your saved football interests.
-          Payment and account-security messages are separate and cannot be disabled here.
+          Turn on only the optional email reminders you want: a favourite upcoming match or a
+          weekly recap of the settled public record. Payment and account-security messages are
+          separate and cannot be disabled here.
         </p>
       </header>
 
@@ -142,7 +143,10 @@ export default function NotificationsPage() {
         </div>
       </section>
 
-      <p className="rounded-ds-md border border-ds-border bg-ds-raised p-4 text-ds-sm leading-relaxed text-ds-muted">Browser push notifications are not enabled. BankerAI will not ask for browser notification permission.</p>
+      <p className="rounded-ds-md border border-ds-border bg-ds-raised p-4 text-ds-sm leading-relaxed text-ds-muted">
+        These are email notifications. Browser push is not currently available, so BankerAI will
+        not ask for browser notification permission or pretend that permission alone can deliver alerts.
+      </p>
       <div className="text-center"><Link href="/" className="inline-flex min-h-11 items-center text-caption text-ink-tertiary underline hover:text-ink-primary">← Back to home</Link></div>
     </div>
   );

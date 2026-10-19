@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Notifications",
   description:
-    "Choose optional BankerAI weekly record and favourite-match email reminders.",
+    "Turn on optional BankerAI favourite-match and weekly settled-record email reminders.",
   alternates: { canonical: "/notifications" },
 };
 

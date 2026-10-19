@@ -45,8 +45,8 @@ async function audit(device, label) {
   check((await page.title()) === "Notifications · BankerAI", `${label}: specific metadata`, await page.title());
   check((await page.locator("h1").count()) === 1, `${label}: exactly one H1`, await page.locator("h1").allTextContents());
   const body = (await page.locator("main").textContent()) || "";
-  check(body.includes("does not currently offer self-service") && body.includes("not configurable"), `${label}: unavailable subscriptions are explicit`, body);
-  check(body.includes("transactional account and payment emails only") && body.includes("does not request browser notification permission"), `${label}: email and push status are accurate`, body);
+  check(body.includes("Sign in to choose") && body.includes("work across devices"), `${label}: account ownership is explicit`, body);
+  check(body.includes("These are email notifications") && body.includes("Browser push is not currently available"), `${label}: email and push status are accurate`, body);
   check(!/daily broadcast|fastest way|never spam|kickoff nudges|high-confidence picks and Coach replies/i.test(body), `${label}: unsupported delivery promises are absent`, body.match(/daily broadcast|fastest way|never spam|kickoff nudges|high-confidence picks and Coach replies/ig));
   check((await page.locator('input[type="checkbox"]').count()) === 0, `${label}: no fake preference toggles render`, await page.locator('input[type="checkbox"]').count());
   const stored = await page.evaluate(() => localStorage.getItem("bankerai_notif_prefs"));
