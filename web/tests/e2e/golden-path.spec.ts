@@ -14,6 +14,18 @@ test.describe("Landing page", () => {
     await expect(page.getByRole("link", { name: /Predict a match free/i }).first()).toHaveAttribute("href", "#match-predictor-tool");
     await expect(page.getByRole("region", { name: /Today's AI picks/i })).toBeVisible();
     await expect(page.getByRole("link", { name: /See verified results/i })).toBeVisible();
+
+    const hero = page.getByRole("region", { name: "BankerAI introduction" });
+    const predictor = page.getByRole("region", { name: "Match Predictor" });
+    const [heroBox, predictorBox, heroImage] = await Promise.all([
+      hero.boundingBox(),
+      predictor.boundingBox(),
+      hero.locator(".landing-hero-picture").evaluate((node) => getComputedStyle(node).backgroundImage),
+    ]);
+    expect(heroBox).not.toBeNull();
+    expect(predictorBox).not.toBeNull();
+    expect(predictorBox!.y).toBeGreaterThanOrEqual(heroBox!.y + heroBox!.height);
+    expect(heroImage).toContain("bankerai-football-hero");
   });
 
   test("start-free CTA opens login", async ({ page }) => {
