@@ -46,6 +46,39 @@ test.describe("Landing page", () => {
 });
 
 test.describe("Predict", () => {
+  test("uses an animated stadium backdrop without moving the predictor", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/predict");
+
+    const picture = page.locator(".predict-page-picture");
+    const heading = page.getByRole("heading", { name: "Match predictor" });
+    const [style, headingBefore] = await Promise.all([
+      picture.evaluate((node) => ({
+        animationName: getComputedStyle(node).animationName,
+        backgroundImage: getComputedStyle(node).backgroundImage,
+      })),
+      heading.boundingBox(),
+    ]);
+    expect(style.backgroundImage).toContain("bankerai-predict-stadium.webp");
+    expect(style.animationName).toBe("predict-page-camera");
+
+    const transforms = await picture.evaluate((node) => {
+      const animation = node.getAnimations()[0];
+      if (!animation) return null;
+      animation.pause();
+      animation.currentTime = 0;
+      const start = getComputedStyle(node).transform;
+      animation.currentTime = 10000;
+      return { start, middle: getComputedStyle(node).transform };
+    });
+    expect(transforms).not.toBeNull();
+    expect(transforms!.start).not.toBe(transforms!.middle);
+    expect(await heading.boundingBox()).toEqual(headingBefore);
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect.poll(() => picture.evaluate((node) => getComputedStyle(node).animationName)).toBe("none");
+  });
+
   test("AI Picks handoff opens only the selected fixture", async ({ page }) => {
     await page.route("**/leagues", async (route) => {
       // Reproduce the production race: fixtures can arrive before league

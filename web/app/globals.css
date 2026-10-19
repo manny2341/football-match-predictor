@@ -228,6 +228,73 @@ a { color: inherit; text-decoration: none; }
   }
 }
 
+/* Match Predictor backdrop. The interface sits on its own opaque surface, so
+   the photograph can move without reducing control contrast or legibility. */
+.predict-page-picture,
+.predict-page-atmosphere,
+.predict-page-scrim {
+  height: clamp(42rem, 88vh, 56rem);
+  pointer-events: none;
+}
+
+.predict-page-picture {
+  animation: predict-page-camera 20s cubic-bezier(0.45, 0, 0.25, 1) infinite alternate;
+  background-image: url("/bankerai-predict-stadium.webp");
+  background-position: 68% center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  transform-origin: 70% 52%;
+  will-change: transform;
+}
+
+.predict-page-atmosphere {
+  animation: predict-page-lights 8s ease-in-out infinite alternate;
+  background:
+    radial-gradient(ellipse at 73% 43%, rgba(255, 184, 78, 0.20), transparent 27%),
+    radial-gradient(ellipse at 53% 68%, rgba(20, 196, 111, 0.20), transparent 38%);
+  mix-blend-mode: screen;
+  opacity: 0.32;
+  transform: translate3d(-1.5%, 0.5%, 0) scale(0.99);
+  will-change: opacity, transform;
+}
+
+.predict-page-scrim {
+  background:
+    linear-gradient(180deg, rgba(2, 8, 14, 0.42) 0%, rgba(2, 8, 14, 0.62) 58%, rgb(var(--surface-base-rgb)) 100%),
+    linear-gradient(90deg, rgba(2, 8, 14, 0.48) 0%, rgba(2, 8, 14, 0.10) 72%);
+}
+
+@keyframes predict-page-camera {
+  from { transform: scale(1.02) translate3d(0, 0, 0); }
+  to { transform: scale(1.07) translate3d(-0.65%, -0.35%, 0); }
+}
+
+@keyframes predict-page-lights {
+  from { opacity: 0.24; transform: translate3d(-1.5%, 0.5%, 0) scale(0.99); }
+  to { opacity: 0.43; transform: translate3d(1.5%, -0.8%, 0) scale(1.04); }
+}
+
+@media (max-width: 767px) {
+  .predict-page-picture {
+    background-position: 66% center;
+    transform-origin: 67% 50%;
+  }
+
+  .predict-page-scrim {
+    background:
+      linear-gradient(180deg, rgba(2, 8, 14, 0.38) 0%, rgba(2, 8, 14, 0.68) 60%, rgb(var(--surface-base-rgb)) 100%),
+      linear-gradient(90deg, rgba(2, 8, 14, 0.38), rgba(2, 8, 14, 0.08));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .predict-page-picture,
+  .predict-page-atmosphere {
+    animation: none;
+    transform: none;
+  }
+}
+
 /* .hero-gradient (green gradient-fill headline text) removed. It was unused —
    the redesign replaced the gradient headline with two weights of one colour,
    because the gradient was the clearest AI-landing-page tell on the screen and
