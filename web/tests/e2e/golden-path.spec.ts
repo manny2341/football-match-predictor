@@ -163,6 +163,77 @@ test.describe("Predict", () => {
 });
 
 test.describe("Picks", () => {
+  test("groups allowed markets into one accessible card per fixture", async ({ page }) => {
+    const common = {
+      league: "E0",
+      league_name: "Premier League",
+      flag: "🏴",
+      home: "Arsenal",
+      away: "Chelsea",
+      pick_prob: 0.72,
+      fair_odds: 1.39,
+      book_odds: null,
+      edge: 0,
+      confidence: 0.8,
+      expected_score: { home: 2, away: 1 },
+      actual_score: null,
+      correct: null,
+      status: "pending",
+      reasons: ["Published before kickoff."],
+      kickoff_precision: "date",
+    };
+    await page.route("**/picks?**", (route) => route.fulfill({ json: {
+      tier: "waitlist",
+      tier_label: "Free",
+      tier_limit: 3,
+      asked: 20,
+      returned: 3,
+      picks: [
+        {
+          ...common,
+          fixture_id: "fx_arsenal_chelsea",
+          date: "2027-02-11",
+          pick_team: "Arsenal",
+          pick_label: "H",
+          market: "1X2",
+          selection: "Arsenal to win",
+        },
+        {
+          ...common,
+          fixture_id: "fx_arsenal_chelsea",
+          date: "2027-02-11",
+          pick_team: "Both teams",
+          pick_label: "BTTS_Y",
+          market: "BTTS",
+          selection: "Both teams to score",
+        },
+        {
+          ...common,
+          fixture_id: "fx_rematch",
+          date: "2027-05-19",
+          pick_team: "Chelsea",
+          pick_label: "A",
+          market: "1X2",
+          selection: "Chelsea to win",
+        },
+      ],
+    } }));
+
+    await page.goto("/picks");
+
+    await expect(page.getByRole("heading", { name: "Arsenal v Chelsea" })).toHaveCount(2);
+    await expect(page.getByText("2 predictions", { exact: true })).toBeVisible();
+    await expect(page.getByText("1 prediction", { exact: true })).toBeVisible();
+    await expect(page.getByText("Match ID fx_arsenal_chelsea", { exact: true })).toBeVisible();
+    await expect(page.getByText(/kickoff time unavailable \(WAT\)/i).first()).toBeVisible();
+    await expect(page.getByText("Pending", { exact: true })).toHaveCount(3);
+
+    const details = page.locator("summary").filter({ hasText: "Show prediction details" }).first();
+    await details.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("AI Insight", { exact: true }).first()).toBeVisible();
+  });
+
   test("shows current filters and honest load state", async ({ page }) => {
     await page.goto("/picks");
     await expect(page.getByRole("heading", { name: /Today's AI Picks/i })).toBeVisible();

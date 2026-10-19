@@ -85,6 +85,7 @@ from nigeria.h2h import team_form, head_to_head
 from nigeria.preferences import (
     filter_pick_preferences, normalize_preferences, preferences_from_user,
 )
+from nigeria.pick_identity import kickoff_precision, public_fixture_id, published_pick_status
 
 app = FastAPI(
     title=f"{BRAND_NAME} API",
@@ -1193,6 +1194,12 @@ def _committed_rows(limit: int = 200) -> list[dict]:
             "expected_score": (r.get("expected_h"), r.get("expected_a")),
             "actual_score": None,
             "correct": r.get("correct"),
+            "voided": r.get("voided", 0),
+            "void_reason": r.get("void_reason"),
+            # picks_history deliberately preserves only the calendar date.
+            # pd.Timestamp below is an internal compatibility shape, not proof
+            # that midnight was the real kickoff.
+            "kickoff_precision": "date",
             "reasons": reasons,
         })
     return out
@@ -1530,8 +1537,15 @@ def picks(
         "returned":   len(rows),
         "picks": [
             {
+                "fixture_id": public_fixture_id(
+                    league=p["league"], match_date=p.get("date"),
+                    home=p["home"], away=p["away"],
+                ),
                 "league": p["league"], "league_name": p["league_name"], "flag": p["flag"],
                 "date": p["date"].isoformat() if p.get("date") is not None and pd.notna(p["date"]) else None,
+                "kickoff_precision": kickoff_precision(
+                    p.get("date"), p.get("kickoff_precision"),
+                ),
                 "home": p["home"], "away": p["away"],
                 "pick_team": p["pick_team"], "pick_label": p["pick_label"],
                 "market": p.get("market", "1X2"),
@@ -1543,6 +1557,10 @@ def picks(
                 "expected_score": _norm_expected(p.get("expected_score")),
                 "actual_score":   _norm_actual(p.get("actual_score")),
                 "correct": p.get("correct"),
+                "status": published_pick_status(
+                    correct=p.get("correct"), voided=p.get("voided", False),
+                ),
+                "void_reason": p.get("void_reason") if p.get("voided") else None,
                 "reasons": p.get("reasons", []),
             }
             for p in rows

@@ -108,3 +108,35 @@ export function formatFixtureDate(iso: string | null | undefined): string {
     weekday: "short", day: "numeric", month: "short",
   });
 }
+
+/** Format the actual kickoff in the market's timezone when the feed preserved
+ * one. The accountable picks ledger currently stores some fixtures as a date
+ * only; calling midnight a kickoff would be invented precision, so those rows
+ * say plainly that the time is unavailable. */
+export function formatFixtureKickoff(
+  iso: string | null | undefined,
+  precision?: "date" | "datetime",
+): string {
+  if (!iso) return "Kickoff time unavailable (WAT)";
+  const dateOnly = precision === "date" || /^\d{4}-\d{2}-\d{2}$/.test(iso.trim());
+  const { t } = parsePickDate(iso);
+  const date = new Date(t);
+  if (isNaN(date.getTime())) return "Kickoff time unavailable (WAT)";
+
+  const day = new Intl.DateTimeFormat("en-NG", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Africa/Lagos",
+  }).format(date);
+  if (dateOnly) return `${day} · kickoff time unavailable (WAT)`;
+
+  const time = new Intl.DateTimeFormat("en-NG", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Africa/Lagos",
+  }).format(date);
+  return `${day} · ${time} WAT`;
+}

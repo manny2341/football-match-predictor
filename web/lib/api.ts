@@ -467,7 +467,11 @@ export class PredictLimitReachedError extends Error {
   }
 }
 export interface Pick {
+  /** Stable public fixture identity shared by every market for one match. */
+  fixture_id?: string;
   league: string; league_name: string; flag: string; date: string | null;
+  /** `date` means the source did not preserve a trustworthy kickoff time. */
+  kickoff_precision?: "date" | "datetime";
   home: string; away: string;
   // New multi-market fields — old picks kept `pick_label: "H" | "D" | "A"`
   // but the new engine may put "BTTS_Y", "O2.5", "1X", etc. here.
@@ -479,6 +483,8 @@ export interface Pick {
   expected_score: { home: number; away: number };
   actual_score: { home: number; away: number } | null;
   correct: boolean | null;
+  status?: "pending" | "won" | "lost" | "void";
+  void_reason?: string | null;
   reasons: string[];
 }
 export interface PicksEnvelope {

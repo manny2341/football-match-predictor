@@ -21,6 +21,7 @@ import { StatsBar } from "@/components/picks/StatsBar";
 import { PreferencesCard } from "@/components/picks/PreferencesCard";
 import { PremiumMatchCard } from "@/components/picks/PremiumMatchCard";
 import { FilterChip, ChipRow } from "@/components/picks/FilterChips";
+import { groupPicksByFixture } from "@/lib/groupPicks";
 import { limitForTier } from "@/lib/useTier";
 import { planFrom, formatMonthly } from "@/lib/pricing";
 import { usePricing } from "@/lib/usePricing";
@@ -251,6 +252,10 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
   }, [rawPicks]);
 
   const picks: PersonalizedPick[] = personalizePicks(filteredRaw ?? [], prefs, n);
+  // Entitlement and the prediction cap have already been enforced by the API.
+  // Group only those allowed rows; grouping must never become a way to reveal
+  // additional markets that the browser did not receive.
+  const fixtureGroups = useMemo(() => groupPicksByFixture(picks), [picks]);
   const filtersActive = minConfidence > 0 || riskTier !== null || activeMarkets.length > 0 || activeLeagues.length > 0;
   const visibleConfidenceScores = picks
     .map((pick) => Math.round(pick.pick_prob * 100))
@@ -571,7 +576,10 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
         <div className="flex flex-wrap items-center gap-2 text-caption text-ink-tertiary">
           <div className="flex flex-wrap items-center gap-2" role="status" aria-live="polite">
             <span>
-              Showing <b className="text-ink-primary tabular-nums">{picks.length}</b> of
+              Showing <b className="text-ink-primary tabular-nums">{fixtureGroups.length}</b>{" "}
+              match{fixtureGroups.length === 1 ? "" : "es"} with{" "}
+              <b className="text-ink-primary tabular-nums">{picks.length}</b>{" "}
+              prediction{picks.length === 1 ? "" : "s"} from
               <b className="text-ink-secondary tabular-nums"> {rawPicks.length}</b> in your pool
               {filtersActive && (
                 <span> · <b className="text-ink-tertiary tabular-nums">{rawPicks.length - (filteredRaw?.length ?? 0)}</b> hidden by filters</span>
@@ -708,8 +716,13 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
         )
       ) : (
         <div className="space-y-3">
-          {picks.map((p, i) => (
-            <PremiumMatchCard key={`${p.home}-${p.away}-${i}`} pick={p} rank={i + 1} />
+          {fixtureGroups.map((group, i) => (
+            <PremiumMatchCard
+              key={group.fixtureId}
+              fixtureId={group.fixtureId}
+              picks={group.picks}
+              rank={i + 1}
+            />
           ))}
 
           {/* Paywall CTA */}
