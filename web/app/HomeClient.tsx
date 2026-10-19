@@ -125,6 +125,7 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
         className="relative isolate overflow-hidden rounded-ds-xl border border-white/10 bg-[#06111a] px-5 pt-8 shadow-ds-card sm:px-7 sm:pt-10 md:px-9 md:py-12"
       >
         <div className="landing-hero-picture absolute inset-0 -z-20" aria-hidden="true" />
+        <div className="landing-hero-atmosphere absolute inset-0" aria-hidden="true" />
         <div
           className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(3,8,13,0.99)_0%,rgba(3,8,13,0.96)_52%,rgba(3,8,13,0.56)_72%,rgba(3,8,13,0.16)_100%)] md:bg-[linear-gradient(90deg,rgba(3,8,13,0.98)_0%,rgba(3,8,13,0.90)_40%,rgba(3,8,13,0.36)_61%,rgba(3,8,13,0.08)_100%)]"
           aria-hidden="true"

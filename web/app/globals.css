@@ -166,16 +166,65 @@ a { color: inherit; text-decoration: none; }
    unobstructed visual half. Both files are already compressed WebP assets, so
    the media query also prevents downloading the unused composition. */
 .landing-hero-picture {
+  animation: landing-hero-camera-mobile 18s cubic-bezier(0.45, 0, 0.25, 1) infinite alternate;
   background-image: url("/bankerai-football-hero-mobile.webp");
   background-position: 75% center;
   background-repeat: no-repeat;
   background-size: cover;
+  transform-origin: 68% 72%;
+  will-change: transform;
+}
+
+/* A separate light layer makes the stadium breathe without moving the copy.
+   It remains deliberately faint: the player is still the focus, not the effect. */
+.landing-hero-atmosphere {
+  animation: landing-hero-haze 9s ease-in-out infinite alternate;
+  background:
+    radial-gradient(ellipse at 67% 73%, rgba(47, 204, 127, 0.22), transparent 34%),
+    radial-gradient(ellipse at 44% 62%, rgba(176, 225, 255, 0.16), transparent 38%);
+  mix-blend-mode: screen;
+  opacity: 0.35;
+  pointer-events: none;
+  transform: translate3d(-2%, 1%, 0);
+  will-change: opacity, transform;
+  z-index: -15;
+}
+
+@keyframes landing-hero-camera-mobile {
+  from { transform: scale(1.025) translate3d(0, 0, 0); }
+  to { transform: scale(1.075) translate3d(-0.7%, -0.5%, 0); }
+}
+
+@keyframes landing-hero-camera-desktop {
+  from { transform: scale(1.015) translate3d(0, 0, 0); }
+  to { transform: scale(1.055) translate3d(-0.55%, -0.2%, 0); }
+}
+
+@keyframes landing-hero-haze {
+  from { opacity: 0.22; transform: translate3d(-2%, 1%, 0) scale(0.98); }
+  to { opacity: 0.42; transform: translate3d(2%, -1%, 0) scale(1.05); }
 }
 
 @media (min-width: 768px) {
   .landing-hero-picture {
+    animation-name: landing-hero-camera-desktop;
     background-image: url("/bankerai-football-hero.webp");
     background-position: center;
+    transform-origin: 76% 56%;
+  }
+
+  .landing-hero-atmosphere {
+    background:
+      radial-gradient(ellipse at 82% 58%, rgba(47, 204, 127, 0.18), transparent 31%),
+      radial-gradient(ellipse at 64% 45%, rgba(176, 225, 255, 0.14), transparent 40%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-hero-picture,
+  .landing-hero-atmosphere {
+    animation: none;
+    transform: none;
   }
 }
 
