@@ -109,7 +109,7 @@ export function Nav() {
               </svg>
             </button>
             {moreOpen && (
-              <div id="desktop-more-navigation" className="absolute right-0 mt-2 w-48 bg-surface-raised border border-outline-strong rounded-lg shadow-card-hover py-1 z-50">
+              <div id="desktop-more-navigation" className="more-menu-surface absolute right-0 mt-2 w-64 border border-outline-strong rounded-xl shadow-card-hover py-1.5 z-50">
                 {MORE_LINKS.map((l) => {
                   const active = path === l.href;
                   const cls = `flex min-h-11 items-center px-4 py-2 text-body-sm transition-colors ${

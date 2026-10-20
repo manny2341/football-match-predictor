@@ -30,6 +30,7 @@ import { decisionFromPick, decisionFromSearch, decisionHref, fixtureKey, type De
 import { AskCoachButton } from "@/components/AskCoachButton";
 import { Button } from "@/components/ui/Button";
 import { displayPickTerms } from "@/lib/pickLabel";
+import { CinematicPageShell } from "@/components/CinematicPageShell";
 
 const LEG_OPTIONS = [2, 3, 5, 7, 10];
 
@@ -209,7 +210,7 @@ export default function AccumulatorPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8 sm:py-10 space-y-8">
+    <CinematicPageShell variant="accumulator" contentClassName="space-y-8">
       {/* Premium hero — glass surface, matches account/settings/coach language */}
       <header className="relative overflow-hidden rounded-3xl border border-gold/25 bg-gradient-to-br from-gold/10 via-surface-raised to-surface-hover p-5 shadow-xl">
         <div className="absolute -top-16 -right-12 w-52 h-52 rounded-full bg-gold opacity-15 blur-3xl pointer-events-none" aria-hidden="true" />
@@ -913,7 +914,7 @@ export default function AccumulatorPage() {
       )}
       </>
       )}
-    </div>
+    </CinematicPageShell>
   );
 }
 

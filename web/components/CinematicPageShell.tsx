@@ -1,0 +1,44 @@
+import type { ReactNode } from "react";
+
+type CinematicPageVariant = "picks" | "accumulator";
+
+interface CinematicPageShellProps {
+  children: ReactNode;
+  variant: CinematicPageVariant;
+  contentClassName?: string;
+}
+
+/**
+ * Shared full-page stadium treatment. The image, light pass and contrast veil
+ * stay fixed while the glass content panel scrolls over them.
+ */
+export function CinematicPageShell({
+  children,
+  variant,
+  contentClassName = "",
+}: CinematicPageShellProps) {
+  return (
+    <div
+      className={`cinematic-page-scene cinematic-page-scene--${variant} relative isolate min-h-screen bg-surface-base`}
+      data-cinematic-page={variant}
+    >
+      <div
+        className={`cinematic-page-picture cinematic-page-picture--${variant} fixed inset-0 z-0`}
+        aria-hidden="true"
+      />
+      <div
+        className={`cinematic-page-atmosphere cinematic-page-atmosphere--${variant} fixed inset-0 z-[1]`}
+        aria-hidden="true"
+      />
+      <div className="cinematic-page-scrim fixed inset-0 z-[2]" aria-hidden="true" />
+
+      <div className="relative z-10 mx-auto max-w-5xl px-3 py-6 sm:px-4 sm:py-10">
+        <div
+          className={`cinematic-page-panel relative overflow-hidden rounded-3xl border p-4 shadow-card sm:p-6 ${contentClassName}`}
+        >
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}

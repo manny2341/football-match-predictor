@@ -26,6 +26,7 @@ import { limitForTier } from "@/lib/useTier";
 import { planFrom, formatMonthly } from "@/lib/pricing";
 import { usePricing } from "@/lib/usePricing";
 import { NotificationOptInPrompt } from "@/components/notifications/NotificationOptInPrompt";
+import { CinematicPageShell } from "@/components/CinematicPageShell";
 
 const MARKET_FAMILIES = [
   { key: "1x2",       label: "Full-time (1X2)",   match: (m: string) => m === "1X2" || m === "" },
@@ -360,7 +361,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
   const modeLabel = mode === "upcoming" ? "Today's AI Picks" : "Recent Results";
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-6 sm:py-8 space-y-6">
+    <CinematicPageShell variant="picks" contentClassName="space-y-6">
       {/* Hero — premium glass header */}
       <header className="relative overflow-hidden rounded-3xl border border-ng-green/20 bg-gradient-to-br from-ng-green/8 via-surface-raised to-surface-hover p-5 sm:p-6 shadow-xl">
         <div className="absolute -top-12 -right-8 w-44 h-44 rounded-full bg-ng-green opacity-10 blur-3xl pointer-events-none" aria-hidden="true" />
@@ -774,6 +775,6 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
         </label>
       </div>
       )}
-    </div>
+    </CinematicPageShell>
   );
 }

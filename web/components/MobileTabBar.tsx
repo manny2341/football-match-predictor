@@ -166,7 +166,7 @@ export function MobileTabBar() {
         >
           <div
             ref={sheetRef}
-            className="absolute bottom-0 left-0 right-0 bg-surface-raised/95 backdrop-blur-2xl border-t border-outline-strong rounded-t-3xl pb-[calc(84px+env(safe-area-inset-bottom))] max-h-[94vh] flex flex-col shadow-2xl animate-slide-up"
+            className="more-menu-surface absolute bottom-0 left-0 right-0 backdrop-blur-2xl border-t border-outline-strong rounded-t-3xl pb-[calc(84px+env(safe-area-inset-bottom))] max-h-[94vh] flex flex-col shadow-2xl animate-slide-up"
             style={{
               transform: dragOffset ? `translateY(${dragOffset}px)` : undefined,
               transition: dragOffset ? "none" : "transform 220ms cubic-bezier(0.2, 0.9, 0.2, 1)",

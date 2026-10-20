@@ -246,6 +246,34 @@ test.describe("Predict", () => {
 });
 
 test.describe("Picks", () => {
+  test("uses the full-page AI Picks stadium with reduced-motion support", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/picks");
+
+    const picture = page.locator(".cinematic-page-picture--picks");
+    const panel = page.locator(".cinematic-page-panel");
+    const [pictureStyle, panelStyle] = await Promise.all([
+      picture.evaluate((node) => ({
+        animationName: getComputedStyle(node).animationName,
+        backgroundImage: getComputedStyle(node).backgroundImage,
+        position: getComputedStyle(node).position,
+      })),
+      panel.evaluate((node) => ({
+        backdropFilter: getComputedStyle(node).backdropFilter,
+        backgroundImage: getComputedStyle(node).backgroundImage,
+      })),
+    ]);
+
+    expect(pictureStyle.backgroundImage).toContain("bankerai-picks-stadium.webp");
+    expect(pictureStyle.animationName).toBe("cinematic-page-camera");
+    expect(pictureStyle.position).toBe("fixed");
+    expect(panelStyle.backgroundImage).toContain("linear-gradient");
+    expect(panelStyle.backdropFilter).not.toBe("none");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect.poll(() => picture.evaluate((node) => getComputedStyle(node).animationName)).toBe("none");
+  });
+
   test("groups allowed markets into one accessible card per fixture", async ({ page }) => {
     const common = {
       league: "E0",
@@ -351,12 +379,68 @@ test.describe("Picks", () => {
 });
 
 test.describe("Accumulator", () => {
+  test("uses the full-page accumulator stadium with reduced-motion support", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/accumulator");
+
+    const picture = page.locator(".cinematic-page-picture--accumulator");
+    const panel = page.locator(".cinematic-page-panel");
+    const [pictureStyle, panelStyle] = await Promise.all([
+      picture.evaluate((node) => ({
+        animationName: getComputedStyle(node).animationName,
+        backgroundImage: getComputedStyle(node).backgroundImage,
+        position: getComputedStyle(node).position,
+      })),
+      panel.evaluate((node) => ({
+        backdropFilter: getComputedStyle(node).backdropFilter,
+        backgroundImage: getComputedStyle(node).backgroundImage,
+      })),
+    ]);
+
+    expect(pictureStyle.backgroundImage).toContain("bankerai-accumulator-stadium.webp");
+    expect(pictureStyle.animationName).toBe("cinematic-page-camera");
+    expect(pictureStyle.position).toBe("fixed");
+    expect(panelStyle.backgroundImage).toContain("linear-gradient");
+    expect(panelStyle.backdropFilter).not.toBe("none");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect.poll(() => picture.evaluate((node) => getComputedStyle(node).animationName)).toBe("none");
+  });
+
   test("signed-out users see the paid-feature gate and risk explanation", async ({ page }) => {
     await page.goto("/accumulator");
     await expect(page.getByRole("heading", { name: /Accumulator builder/i })).toBeVisible();
     await expect(page.getByRole("heading", { name: /Before you build one/i })).toBeVisible();
     await expect(page.getByRole("heading", { name: /Sign in to build accumulators/i })).toBeVisible();
     await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
+  });
+});
+
+test.describe("More navigation", () => {
+  test("uses the animated More stadium in both navigation layouts", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/");
+
+    const isMobile = (page.viewportSize()?.width ?? 1280) < 768;
+    if (isMobile) {
+      await page.getByRole("button", { name: "More options" }).click();
+    } else {
+      await page.getByRole("button", { name: "More", exact: true }).click();
+    }
+
+    const surface = page.locator(".more-menu-surface").filter({ visible: true });
+    await expect(surface).toBeVisible();
+    const style = await surface.evaluate((node) => ({
+      backdropFilter: getComputedStyle(node).backdropFilter,
+      backgroundImage: getComputedStyle(node, "::before").backgroundImage,
+      animationName: getComputedStyle(node, "::before").animationName,
+    }));
+    expect(style.backgroundImage).toContain("bankerai-more-stadium.webp");
+    expect(style.animationName).toBe("more-menu-camera");
+    expect(style.backdropFilter).not.toBe("none");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect.poll(() => surface.evaluate((node) => getComputedStyle(node, "::before").animationName)).toBe("none");
   });
 });
 

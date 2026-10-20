@@ -60,7 +60,7 @@ export function PremiumMatchCard({ fixtureId, picks, rank }: Props) {
   return (
     <article
       aria-labelledby={headingId}
-      className="group motion-rise motion-card relative overflow-hidden rounded-3xl border border-outline-subtle bg-surface-raised/70 shadow-md backdrop-blur-sm"
+      className="cinematic-glass-card group motion-rise motion-card relative overflow-hidden rounded-3xl border border-outline-subtle bg-surface-raised/70 shadow-md backdrop-blur-sm"
       style={{
         animationDelay: `calc(var(--motion-stagger) * ${Math.min(rank - 1, 8)})`,
       }}
