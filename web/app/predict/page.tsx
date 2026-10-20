@@ -10,7 +10,7 @@ import { Predictor } from "@/components/predict/Predictor";
  */
 export const metadata = {
   title: "Match predictor",
-  description: "Pick a scheduled fixture and see what the model makes of it.",
+  description: "Pick a scheduled fixture and compare the estimated chances for each result.",
 };
 
 export default function PredictPage() {

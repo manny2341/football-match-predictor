@@ -139,6 +139,7 @@ def refresh_upcoming_picks(n: int = 20) -> int:
     from club.leagues import all_codes
     from club.scrape_data import scrape_league
     from club.top_picks import invalidate_picks_cache
+    from nigeria.h2h import invalidate_h2h_cache
 
     ensure_schema()
 
@@ -173,6 +174,7 @@ def refresh_upcoming_picks(n: int = 20) -> int:
     print(f"→ results refreshed for {moved} leagues ({failed} failed)")
 
     invalidate_picks_cache()
+    invalidate_h2h_cache()
 
     # Keep the Diamond Top-5 report current. It is precomputed because it
     # trains a model per league (~21s), and it used to be a file committed

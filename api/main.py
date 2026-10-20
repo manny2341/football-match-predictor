@@ -56,7 +56,7 @@ from nigeria.db import (
     all_picks,
     get_user_by_email, upsert_waitlist_user, update_user_tier,
     update_user_preferences,
-    notification_preferences, update_notification_preferences,
+    notification_preferences,
     touch_user_activity,
     count_events_today, prediction_usage_status, claim_prediction_usage,
 )
@@ -2277,8 +2277,10 @@ def _perform_admin_refresh(only: str, n: int) -> dict:
     # surface. warm_pick_caches itself starts a daemon and returns promptly.
     from club.top_picks import invalidate_picks_cache
     from club.multi_market_picks import invalidate_multi_market_cache
+    from nigeria.h2h import invalidate_h2h_cache
     invalidate_picks_cache()
     invalidate_multi_market_cache()
+    invalidate_h2h_cache()
     result["cache_cleared"] = True
     warm_pick_caches("admin_refresh")
     result["cache_warming"] = True
@@ -2502,24 +2504,13 @@ def notification_preferences_put(
     owner = _preference_owner(authorization)
     if not get_user_by_email(owner):
         upsert_waitlist_user(email=owner, name=owner.split("@", 1)[0])
-    updated_at = update_notification_preferences(
+    from nigeria.retention import save_notification_preferences
+
+    return save_notification_preferences(
         email=owner,
         weekly_recap_enabled=body.weekly_recap_enabled,
         match_ready_enabled=body.match_ready_enabled,
     )
-    log_event(
-        email=owner,
-        event_type="notification_preferences_updated",
-        event_data=json.dumps({
-            "weekly_recap_enabled": body.weekly_recap_enabled,
-            "match_ready_enabled": body.match_ready_enabled,
-        }, separators=(",", ":")),
-    )
-    return {
-        "weekly_recap_enabled": body.weekly_recap_enabled,
-        "match_ready_enabled": body.match_ready_enabled,
-        "updated_at": updated_at,
-    }
 
 
 # ---------------------------------------------------------------------------
@@ -4232,7 +4223,7 @@ def admin_send_retention_emails(
     request: Request,
     x_admin_token: str = Header(default=""),
 ) -> dict:
-    """Send a bounded opt-in return batch without exposing recipient data."""
+    """Send a bounded opt-in notification batch without exposing recipients."""
     expected = os.getenv("ADMIN_TOKEN", "").strip()
     if not expected:
         raise HTTPException(500, detail="ADMIN_TOKEN not configured")

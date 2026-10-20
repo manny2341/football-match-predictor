@@ -95,7 +95,7 @@ export default function NotificationsPage() {
             <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-ds-border bg-ds-inset"><Mail size={20} strokeWidth={2} aria-hidden="true" /></div>
             <div className="min-w-0 flex-1">
               <h2 id="email-reminders" className="font-display text-ds-lg font-bold text-ds-fg">Email reminders</h2>
-              <p className="mt-1 text-ds-sm leading-relaxed text-ds-muted">Both are off until you switch them on. BankerAI sends at most one return email in seven days and only after at least three inactive days.</p>
+              <p className="mt-1 text-ds-sm leading-relaxed text-ds-muted">Both are off until you switch them on. After you save, BankerAI sends a confirmation email so you can verify delivery.</p>
             </div>
           </div>
 
@@ -112,11 +112,11 @@ export default function NotificationsPage() {
           ) : (
             <div className="mt-5 divide-y divide-ds-border border-y border-ds-border">
               <div className="flex items-center justify-between gap-4 py-4">
-                <div><h3 className="text-ds-sm font-semibold text-ds-fg">Weekly settled-record recap</h3><p className="mt-1 text-ds-xs leading-relaxed text-ds-muted">Wins and losses from the graded public ledger—never ROI or an unreconstructible claim.</p></div>
+                <div><h3 className="text-ds-sm font-semibold text-ds-fg">Weekly settled-record recap</h3><p className="mt-1 text-ds-xs leading-relaxed text-ds-muted">Sent on Mondays with wins and losses from the graded public ledger—never ROI or an unreconstructible claim.</p></div>
                 <Switch aria-label="Weekly settled-record recap email" checked={settings.weekly_recap_enabled} onCheckedChange={(value) => change("weekly_recap_enabled", value)} />
               </div>
               <div className="flex items-center justify-between gap-4 py-4">
-                <div><h3 className="text-ds-sm font-semibold text-ds-fg">Favourite match ready</h3><p className="mt-1 text-ds-xs leading-relaxed text-ds-muted">One upcoming accountable fixture from your <Link href="/settings" className="underline underline-offset-2 hover:text-ds-fg">saved leagues</Link>, linked directly to Match Predictor.</p></div>
+                <div><h3 className="text-ds-sm font-semibold text-ds-fg">Favourite match ready</h3><p className="mt-1 text-ds-xs leading-relaxed text-ds-muted">One accountable fixture in the next 24 hours from your <Link href="/settings" className="underline underline-offset-2 hover:text-ds-fg">saved leagues</Link>, linked directly to Match Predictor. Each fixture is emailed only once.</p></div>
                 <Switch aria-label="Favourite match ready email" checked={settings.match_ready_enabled} onCheckedChange={(value) => change("match_ready_enabled", value)} />
               </div>
             </div>
@@ -125,7 +125,7 @@ export default function NotificationsPage() {
           {!loading && !loadFailed && !sessionLoading && user && (
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <Button variant="primary" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save email choices"}</Button>
-              {saved && <span role="status" className="text-ds-sm text-ds-accent">Choices saved.</span>}
+              {saved && <span role="status" className="text-ds-sm text-ds-accent">{settings.confirmation_sent ? "Choices saved. A confirmation email was sent." : "Choices saved."}</span>}
               {error && <span role="alert" className="text-ds-sm text-ds-loss">{error}</span>}
             </div>
           )}

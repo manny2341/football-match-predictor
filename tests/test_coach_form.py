@@ -7,8 +7,9 @@ prediction was made. For an upcoming fixture the two answers are identical,
 which is why the bug sits unnoticed until someone asks about a settled pick.
 """
 import pytest
+import pandas as pd
 
-from nigeria.h2h import team_form
+from nigeria.h2h import head_to_head, invalidate_h2h_cache, team_form
 
 TEAM, LEAGUE = "Arsenal", "E0"
 
@@ -62,6 +63,40 @@ def test_cutoff_is_echoed_back():
     """So the model can state the window, and a missing bound is visible."""
     assert team_form(LEAGUE, TEAM, 5, before="2025-09-01")["before"] == "2025-09-01"
     assert team_form(LEAGUE, TEAM, 5)["before"] is None
+
+
+def test_form_and_h2h_report_source_freshness():
+    form = team_form(LEAGUE, TEAM, 5)
+    meetings = head_to_head(LEAGUE, "Arsenal", "Chelsea", 5)
+    assert form["data_through"] >= form["latest_match_date"]
+    assert meetings["data_through"] >= meetings["latest_meeting_date"]
+
+
+def test_refresh_can_invalidate_cached_coach_results(monkeypatch):
+    import nigeria.h2h as h2h
+
+    version = {"day": 1}
+
+    def fake_load_raw(_league):
+        day = version["day"]
+        return pd.DataFrame([{
+            "Date": pd.Timestamp(f"2030-01-0{day}"),
+            "HomeTeam": "Arsenal",
+            "AwayTeam": "Chelsea",
+            "FTHG": day,
+            "FTAG": 0,
+            "FTR": "H",
+        }])
+
+    monkeypatch.setattr(h2h, "load_raw", fake_load_raw)
+    invalidate_h2h_cache()
+    assert team_form(LEAGUE, TEAM, 1)["latest_match_date"] == "2030-01-01"
+
+    version["day"] = 2
+    # Cached until the refresh pipeline explicitly invalidates it.
+    assert team_form(LEAGUE, TEAM, 1)["latest_match_date"] == "2030-01-01"
+    invalidate_h2h_cache()
+    assert team_form(LEAGUE, TEAM, 1)["latest_match_date"] == "2030-01-02"
 
 
 def test_unknown_team_returns_empty_not_invented():

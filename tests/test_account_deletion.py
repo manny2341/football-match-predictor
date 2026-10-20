@@ -78,12 +78,20 @@ def test_nothing_left_behind_still_names_the_user(api, monkeypatch):
     _enable_auth_deletion(monkeypatch, "trace@example.com")
     client.post("/predict", json={"league": "E0", "home": "Arsenal",
                                   "away": "Chelsea"}, headers=h)
+    with get_conn() as c:
+        c.execute(
+            "INSERT INTO notification_deliveries "
+            "(user_email, kind, dedupe_key, status, attempted_at, sent_at) "
+            "VALUES (?, 'weekly', '2030-W01', 'sent', ?, ?)",
+            ("trace@example.com", "2030-01-01T00:00:00+00:00", "2030-01-01T00:00:00+00:00"),
+        )
     client.request("DELETE", "/account", headers=h)
     with get_conn() as c:
         for table, col in (("users", "email"), ("analytics_events", "user_email"),
                            ("feedback", "user_email"), ("accumulator_slips", "email"),
                            ("tracked_bets", "email"), ("tracked_bet_events", "email"),
-                           ("tracker_profiles", "email"), ("coach_conversations", "email")):
+                           ("tracker_profiles", "email"), ("coach_conversations", "email"),
+                           ("notification_deliveries", "user_email")):
             n = c.execute(f"SELECT count(*) FROM {table} WHERE {col}=?",
                           ("trace@example.com",)).fetchone()[0]
             assert n == 0, f"{table}.{col} still names the deleted user"

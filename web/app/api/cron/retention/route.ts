@@ -1,4 +1,4 @@
-/** Daily bounded opt-in customer return email job. */
+/** Daily bounded opt-in customer notification job. */
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";

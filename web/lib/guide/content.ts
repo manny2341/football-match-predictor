@@ -92,7 +92,7 @@ export const GUIDE_NODES: Record<string, GuideNode> = {
     body: ["What brings you to BankerAI?"],
     actions: [
       { label: "Today's predictions", next: "i-picks" },
-      { label: "Understanding the AI", next: "i-model" },
+      { label: "Check a match myself", route: "predict" },
       { label: "Track record", next: "i-record" },
       { label: "Accumulator", next: "i-acca" },
       { label: "Plans and access", next: "i-plans" },
@@ -240,7 +240,7 @@ export const GUIDE_NODES: Record<string, GuideNode> = {
       "No prediction is certain. The model estimates how often an outcome would occur, and the decision stays yours.",
     ],
     actions: [
-      { label: "How does the model work?", next: "i-model" },
+      { label: "How do I read a prediction?", next: "explain-pick" },
       { label: "See the record", route: "trackRecord" },
     ],
   },
@@ -259,7 +259,7 @@ export const GUIDE_NODES: Record<string, GuideNode> = {
   "tour-2": {
     id: "tour-2",
     body: [
-      "Predict lets you choose a scheduled fixture yourself and see what the model makes of it.",
+      "Predict lets you choose a scheduled fixture yourself and compare the estimated home, draw and away chances.",
       "The free tier includes 3 a day.",
     ],
     actions: [
@@ -314,7 +314,7 @@ export const GUIDE_NODES: Record<string, GuideNode> = {
       "I can help with Picks, Predict, the Accumulator, the Track Record, plans, or how the platform works.",
     ],
     actions: [
-      { label: "How it works", next: "i-model" },
+      { label: "How to read a pick", next: "explain-pick" },
       { label: "Open Picks", route: "picks" },
       { label: "Compare plans", route: "plans" },
     ],
@@ -342,9 +342,9 @@ const CONTEXTS: Record<string, GuideContext> = {
   },
   "/predict": {
     title: "You're in the predictor",
-    body: "Choose a scheduled fixture and the model will show you its read on it.",
+    body: "Choose a scheduled fixture and BankerAI will show the estimated chances for each result.",
     actions: [
-      { label: "How does it work?", next: "i-model", primary: true },
+      { label: "How do I read the result?", next: "explain-pick", primary: true },
       { label: "What's free?", next: "explain-free" },
     ],
   },
@@ -369,14 +369,14 @@ const CONTEXTS: Record<string, GuideContext> = {
     body: "Coach answers questions about form and head-to-head data. It's part of the paid plans.",
     actions: [
       { label: "Compare plans", route: "plans", primary: true },
-      { label: "How the model works", next: "i-model" },
+      { label: "How do I read a pick?", next: "explain-pick" },
     ],
   },
   "/handbook": {
     title: "You're in the handbook",
     body: "This is the long version. I can give you the short one.",
     actions: [
-      { label: "How the model works", next: "i-model", primary: true },
+      { label: "How to read confidence", next: "explain-pick", primary: true },
       { label: "What it can't do", next: "explain-limits" },
     ],
   },

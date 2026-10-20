@@ -1,8 +1,8 @@
-"""Opt-in customer return emails built from accountable BankerAI data.
+"""Opt-in customer notifications built from accountable BankerAI data.
 
-This module deliberately keeps promotional consent separate from payment
-email. Existing accounts default to no retention email, and a successful send
-is rate-limited per account before it can be selected again.
+Notification consent is separate from transactional payment email. Weekly
+recaps and match-ready alerts follow their own schedules and duplicate guards;
+they are not withheld merely because a customer recently used BankerAI.
 """
 from __future__ import annotations
 
@@ -11,8 +11,21 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 from urllib.parse import urlencode
 
-from nigeria.db import IS_POSTGRES, ensure_schema, get_conn, log_event
-from nigeria.email import send_match_ready, send_weekly_recap
+from nigeria.db import (
+    IS_POSTGRES,
+    claim_notification_delivery,
+    ensure_schema,
+    finish_notification_delivery,
+    get_conn,
+    log_event,
+    update_notification_preferences,
+)
+from nigeria.email import (
+    send_match_ready,
+    send_notification_confirmation,
+    send_weekly_recap,
+)
+from nigeria.pick_identity import public_fixture_id
 from nigeria.preferences import preferences_from_user
 
 
@@ -48,18 +61,14 @@ def weekly_settled_summary(*, now: datetime | None = None) -> dict[str, int]:
     }
 
 
-def _eligible_users(*, now: datetime, limit: int) -> list[dict[str, Any]]:
-    """Select only active, opted-in, recently inactive accounts."""
-    inactive_before = _iso(now - timedelta(days=3))
-    email_before = _iso(now - timedelta(days=7))
+def _eligible_users(*, limit: int) -> list[dict[str, Any]]:
+    """Select active accounts that explicitly enabled a notification."""
     with get_conn() as c:
         rows = c.execute(
             "SELECT * FROM users WHERE active = 1 "
             "AND (weekly_recap_enabled = 1 OR match_ready_enabled = 1) "
-            "AND (last_active_at IS NULL OR last_active_at <= ?) "
-            "AND (last_retention_email_at IS NULL OR last_retention_email_at <= ?) "
-            "ORDER BY COALESCE(last_active_at, created_at) ASC LIMIT ?",
-            (inactive_before, email_before, max(1, min(limit, 200))),
+            "ORDER BY created_at ASC LIMIT ?",
+            (max(1, min(limit, 200)),),
         ).fetchall()
     return [_row_dict(row) for row in rows]
 
@@ -69,11 +78,13 @@ def _fixture_for_user(user: dict[str, Any], *, now: datetime) -> dict[str, Any] 
     leagues = set(prefs.get("favourite_leagues") or [])
     if not leagues:
         return None
-    end = now + timedelta(days=7)
+    # The job runs daily. A 24-hour window makes the message genuinely timely
+    # and avoids emailing a match that may still be a week away.
+    end = now + timedelta(hours=24)
     placeholders = ",".join("?" for _ in leagues)
     with get_conn() as c:
         rows = c.execute(
-            f"SELECT match_date, league, home, away FROM picks_history "
+            f"SELECT DISTINCT match_date, league, home, away FROM picks_history "
             f"WHERE league IN ({placeholders}) AND correct IS NULL "
             f"AND COALESCE(voided, 0) = 0 AND match_date > ? AND match_date <= ? "
             f"AND created_at <= ? AND created_at < match_date "
@@ -106,18 +117,87 @@ def _prediction_url(fixture: dict[str, Any]) -> str:
     return f"/predict?{query}"
 
 
-def _mark_sent(*, email: str, now: datetime, kind: str) -> None:
-    sent_at = _iso(now)
-    with get_conn() as c:
-        c.execute(
-            "UPDATE users SET last_retention_email_at = ? WHERE email = ?",
-            (sent_at, email),
-        )
+def _send_once(
+    *, email: str, kind: str, dedupe_key: str, now: datetime,
+    sender: Callable[[], bool],
+) -> str:
+    """Return sent, failed, or skipped for one duplicate-safe delivery."""
+    if not claim_notification_delivery(
+        email=email, kind=kind, dedupe_key=dedupe_key, now=now,
+    ):
+        return "skipped"
+    error = ""
+    try:
+        sent = bool(sender())
+    except Exception as exc:
+        sent = False
+        error = type(exc).__name__
+    finish_notification_delivery(
+        email=email,
+        kind=kind,
+        dedupe_key=dedupe_key,
+        sent=sent,
+        error=error or "provider_rejected",
+        now=now,
+    )
+    if not sent:
+        return "failed"
     log_event(
         email=email,
-        event_type="retention_email_sent",
-        event_data=json.dumps({"kind": kind}, separators=(",", ":")),
+        event_type="notification_email_sent",
+        event_data=json.dumps(
+            {"kind": kind, "dedupe_key": dedupe_key}, separators=(",", ":"),
+        ),
     )
+    return "sent"
+
+
+def save_notification_preferences(
+    *, email: str, weekly_recap_enabled: bool, match_ready_enabled: bool,
+    confirmation_sender: Callable[..., bool] = send_notification_confirmation,
+) -> dict[str, Any]:
+    """Save consent and send one observable confirmation for this account."""
+    updated_at = update_notification_preferences(
+        email=email,
+        weekly_recap_enabled=weekly_recap_enabled,
+        match_ready_enabled=match_ready_enabled,
+    )
+    log_event(
+        email=email,
+        event_type="notification_preferences_updated",
+        event_data=json.dumps(
+            {
+                "weekly_recap_enabled": weekly_recap_enabled,
+                "match_ready_enabled": match_ready_enabled,
+            },
+            separators=(",", ":"),
+        ),
+    )
+    enabled = weekly_recap_enabled or match_ready_enabled
+    confirmation_sent = False
+    # Existing opted-in customers also receive the confirmation on their next
+    # save after launch because the delivery ledger, not the old preference
+    # value, is the source of truth for whether it has been sent.
+    if enabled:
+        current = datetime.now(timezone.utc)
+        result = _send_once(
+            email=email,
+            kind="preferences_confirmation",
+            dedupe_key="v1",
+            now=current,
+            sender=lambda: confirmation_sender(
+                to_email=email,
+                weekly_recap_enabled=weekly_recap_enabled,
+                match_ready_enabled=match_ready_enabled,
+            ),
+        )
+        confirmation_sent = result == "sent"
+    return {
+        "weekly_recap_enabled": weekly_recap_enabled,
+        "match_ready_enabled": match_ready_enabled,
+        "updated_at": updated_at,
+        "confirmation_sent": confirmation_sent,
+    }
 
 
 def run_retention_email_batch(
@@ -127,41 +207,66 @@ def run_retention_email_batch(
     weekly_sender: Callable[..., bool] = send_weekly_recap,
     match_sender: Callable[..., bool] = send_match_ready,
 ) -> dict[str, int]:
-    """Send one consented email at most once per seven days per account."""
+    """Send scheduled notifications with per-message duplicate protection."""
     ensure_schema()
     current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     summary = weekly_settled_summary(now=current)
     result = {"eligible": 0, "sent": 0, "weekly": 0, "match_ready": 0, "failed": 0}
-    users = _eligible_users(now=current, limit=limit)
+    users = _eligible_users(limit=limit)
     result["eligible"] = len(users)
 
     for user in users:
         email = str(user.get("email") or "").strip().lower()
         if not email:
             continue
-        sent = False
-        kind = ""
-        # The weekly recap runs only on Monday and only when a real settled
-        # denominator exists. No inferred hit rate or ROI is ever emailed.
-        if current.weekday() == 0 and bool(user.get("weekly_recap_enabled")) and summary["settled"]:
-            sent = weekly_sender(to_email=email, **summary)
-            kind = "weekly"
-        elif bool(user.get("match_ready_enabled")):
+        if bool(user.get("match_ready_enabled")):
             fixture = _fixture_for_user(user, now=current)
             if fixture:
-                sent = match_sender(
-                    to_email=email,
+                fixture_key = public_fixture_id(
                     league=str(fixture["league"]),
+                    match_date=fixture["match_date"],
                     home=str(fixture["home"]),
                     away=str(fixture["away"]),
-                    match_date=str(fixture["match_date"]),
-                    prediction_path=_prediction_url(fixture),
                 )
-                kind = "match_ready"
-        if sent:
-            _mark_sent(email=email, now=current, kind=kind)
-            result["sent"] += 1
-            result[kind] += 1
-        elif kind:
-            result["failed"] += 1
+                outcome = _send_once(
+                    email=email,
+                    kind="match_ready",
+                    dedupe_key=fixture_key,
+                    now=current,
+                    sender=lambda fixture=fixture: match_sender(
+                        to_email=email,
+                        league=str(fixture["league"]),
+                        home=str(fixture["home"]),
+                        away=str(fixture["away"]),
+                        match_date=str(fixture["match_date"]),
+                        prediction_path=_prediction_url(fixture),
+                    ),
+                )
+                if outcome == "sent":
+                    result["sent"] += 1
+                    result["match_ready"] += 1
+                elif outcome == "failed":
+                    result["failed"] += 1
+
+        # Weekly recap is independent of match-ready delivery. It runs on
+        # Monday for every opted-in account and contains only reconstructible
+        # settled-ledger counts.
+        if (
+            current.weekday() == 0
+            and bool(user.get("weekly_recap_enabled"))
+            and summary["settled"]
+        ):
+            iso_year, iso_week, _ = current.isocalendar()
+            outcome = _send_once(
+                email=email,
+                kind="weekly",
+                dedupe_key=f"{iso_year}-W{iso_week:02d}",
+                now=current,
+                sender=lambda: weekly_sender(to_email=email, **summary),
+            )
+            if outcome == "sent":
+                result["sent"] += 1
+                result["weekly"] += 1
+            elif outcome == "failed":
+                result["failed"] += 1
     return result

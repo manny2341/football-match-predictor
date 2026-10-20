@@ -244,7 +244,7 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
             You already have an opinion. BankerAI lets you test it against the numbers before kickoff.
           </p>
           <div className="mt-6 grid gap-3">
-            <Benefit number="01" title="See if the model agrees" body="Compare your pick with the model's home, draw and away chances." />
+            <Benefit number="01" title="Get a second opinion" body="Compare your choice with BankerAI's home, draw and away chances." />
             <Benefit number="02" title="Check whether the odds make sense" body="Compare the model's fair odds with the price you have been offered." />
             <Benefit number="03" title="Know the weak spots" body="Read the evidence and risks behind the prediction, not just one percentage." />
           </div>

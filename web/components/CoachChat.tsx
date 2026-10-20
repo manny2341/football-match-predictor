@@ -784,6 +784,8 @@ interface FormPayload {
   goals_against?: number;
   streak?: string;
   form_string?: string;
+  data_through?: string;
+  latest_match_date?: string;
   matches?: { date: string; opponent: string; venue: string; score: string; result: string }[];
 }
 
@@ -796,6 +798,8 @@ interface H2HPayload {
   draws?: number;
   avg_goals?: number;
   btts_pct?: number;
+  data_through?: string;
+  latest_meeting_date?: string;
   meetings?: { date: string; home: string; away: string; score: string }[];
 }
 
@@ -845,7 +849,7 @@ function FormSummary({ d }: { d: FormPayload }) {
         </ul>
       ) : null}
       <p className="text-[10px] uppercase tracking-widest text-ink-tertiary">
-        Source: BankerAI team-form record{d.matches?.[0]?.date ? ` · newest listed match ${d.matches[0].date}` : ""}
+        Source: BankerAI team-form record{d.matches?.[0]?.date ? ` · newest listed match ${d.matches[0].date}` : ""}{d.data_through ? ` · league feed through ${d.data_through}` : ""}
       </p>
     </div>
   );
@@ -877,7 +881,7 @@ function H2HSummary({ d }: { d: H2HPayload }) {
         </ul>
       ) : null}
       <p className="text-[10px] uppercase tracking-widest text-ink-tertiary">
-        Source: BankerAI H2H record{d.meetings?.[0]?.date ? ` · newest listed meeting ${d.meetings[0].date}` : ""}
+        Source: BankerAI H2H record{d.meetings?.[0]?.date ? ` · newest listed meeting ${d.meetings[0].date}` : ""}{d.data_through ? ` · league feed through ${d.data_through}` : ""}
       </p>
     </div>
   );

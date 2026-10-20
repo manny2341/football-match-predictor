@@ -17,10 +17,10 @@ import { localCallsToday, noteCall } from "@/lib/guide/state";
  */
 
 const SUGGESTIONS = [
-  "What is BankerAI?",
-  "How does the model work?",
-  "What is the accumulator?",
-  "What does the free plan include?",
+  "How do I check a match myself?",
+  "How do I read confidence and fair odds?",
+  "Where can I see every win and loss?",
+  "Which plan fits how I use BankerAI?",
 ];
 
 interface Turn {
@@ -99,8 +99,8 @@ export function GuideChat({ onBack }: { onBack: () => void }) {
               cannot answer — live fixtures and odds — and the first thing a
               new visitor should learn is where those actually live. */}
           <p className="text-ds-sm text-ds-fg leading-relaxed">
-            Ask me how BankerAI works — the model, the picks, the plans, or what any
-            number on the site means.
+            Ask me how to check a match, read a prediction, compare plans, or verify
+            BankerAI&apos;s published results.
           </p>
           <p className="mt-2 text-ds-xs text-ds-muted leading-relaxed">
             I can&apos;t see today&apos;s fixtures, odds or results. Those live on the

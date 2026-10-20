@@ -27,6 +27,11 @@ def _matches(league: str) -> pd.DataFrame:
     return df[["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR"]].copy()
 
 
+def invalidate_h2h_cache() -> None:
+    """Make the next Coach lookup read the freshly downloaded result files."""
+    _matches.cache_clear()
+
+
 def _match_result(team: str, home: str, away: str, hg: int, ag: int) -> str:
     """W / D / L from `team`'s perspective."""
     if hg == ag:
@@ -58,6 +63,9 @@ def team_form(league: str, team: str, last_n: int = 5,
         raise ValueError(f"Unknown league '{league}'")
 
     df = _matches(league)
+    data_through = (
+        df["Date"].max().strftime("%Y-%m-%d") if not df.empty else None
+    )
     if before:
         cutoff = pd.Timestamp(before)
         df = df[df["Date"] < cutoff]
@@ -67,6 +75,7 @@ def team_form(league: str, team: str, last_n: int = 5,
             "team": team, "league": league, "last_n": last_n, "before": before,
             "matches": [], "record": {"W": 0, "D": 0, "L": 0},
             "goals_for": 0, "goals_against": 0, "streak": "",
+            "data_through": data_through,
         }
 
     recent = team_matches.sort_values("Date", ascending=False).head(last_n)
@@ -113,6 +122,8 @@ def team_form(league: str, team: str, last_n: int = 5,
         "streak":          f"{streak_len}{streak_result}" if streak_len else "",
         "form_string":     "".join(results),   # e.g. "WWDLW"
         "matches":         matches_out,
+        "latest_match_date": matches_out[0]["date"],
+        "data_through":    data_through,
     }
 
 
@@ -122,6 +133,9 @@ def head_to_head(league: str, home: str, away: str, last_n: int = 10) -> dict:
         raise ValueError(f"Unknown league '{league}'")
 
     df = _matches(league)
+    data_through = (
+        df["Date"].max().strftime("%Y-%m-%d") if not df.empty else None
+    )
     mask = (
         ((df["HomeTeam"] == home) & (df["AwayTeam"] == away))
         | ((df["HomeTeam"] == away) & (df["AwayTeam"] == home))
@@ -134,6 +148,7 @@ def head_to_head(league: str, home: str, away: str, last_n: int = 10) -> dict:
             "meetings": [], "total": 0,
             "home_team_wins": 0, "away_team_wins": 0, "draws": 0,
             "avg_goals": 0.0, "btts_pct": 0.0,
+            "data_through": data_through,
         }
 
     home_wins = away_wins = draws = 0
@@ -172,4 +187,6 @@ def head_to_head(league: str, home: str, away: str, last_n: int = 10) -> dict:
         "avg_goals":      round(total_goals / n, 2),
         "btts_pct":       round(100 * btts_count / n, 1),
         "meetings":       out,
+        "latest_meeting_date": out[0]["date"],
+        "data_through":   data_through,
     }

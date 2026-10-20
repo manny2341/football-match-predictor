@@ -96,7 +96,7 @@ def test_retention_batch_is_opt_in_capped_and_ledger_based(api):
     now = datetime(2030, 1, 8, 9, tzinfo=timezone.utc)  # Tuesday
     _insert_pick(match_date=(now - timedelta(days=2)).isoformat(), correct=1, suffix="win")
     _insert_pick(match_date=(now - timedelta(days=1)).isoformat(), correct=0, suffix="loss")
-    _insert_pick(match_date=(now + timedelta(days=2)).isoformat(), correct=None, suffix="future")
+    _insert_pick(match_date=(now + timedelta(hours=12)).isoformat(), correct=None, suffix="future")
 
     summary = weekly_settled_summary(now=now)
     assert summary == {"settled": 2, "wins": 1, "losses": 1}
@@ -114,10 +114,11 @@ def test_retention_batch_is_opt_in_capped_and_ledger_based(api):
         weekly_recap_enabled=False,
         match_ready_enabled=True,
     )
+    # Recent activity must not suppress an explicitly requested notification.
     with db.get_conn() as c:
         c.execute(
             "UPDATE users SET last_active_at = ? WHERE email = ?",
-            ((now - timedelta(days=4)).isoformat(), "opted@example.com"),
+            (now.isoformat(), "opted@example.com"),
         )
 
     sent: list[dict] = []
@@ -131,11 +132,76 @@ def test_retention_batch_is_opt_in_capped_and_ledger_based(api):
     assert sent[0]["home"] == "Home future"
     assert "/predict?" in sent[0]["prediction_path"]
 
-    # A second run inside seven days cannot send again.
+    # A second run cannot send the same fixture again.
     again = run_retention_email_batch(
-        now=now + timedelta(days=1),
+        now=now + timedelta(hours=1),
         match_sender=lambda **kwargs: sent.append(kwargs) is None or True,
         weekly_sender=lambda **_kwargs: True,
     )
     assert again["sent"] == 0
     assert len(sent) == 1
+
+
+def test_weekly_recap_reaches_active_opted_in_user_once_per_week(api):
+    _client, _module, _sign_in = api
+    from nigeria.retention import run_retention_email_batch
+
+    now = datetime(2030, 1, 7, 9, tzinfo=timezone.utc)  # Monday
+    _insert_pick(match_date=(now - timedelta(days=1)).isoformat(), correct=1, suffix="weekly")
+    db.upsert_waitlist_user(email="weekly@example.com", name="Weekly")
+    db.update_notification_preferences(
+        email="weekly@example.com",
+        weekly_recap_enabled=True,
+        match_ready_enabled=False,
+    )
+    with db.get_conn() as c:
+        c.execute(
+            "UPDATE users SET last_active_at = ? WHERE email = ?",
+            (now.isoformat(), "weekly@example.com"),
+        )
+
+    sent: list[dict] = []
+    first = run_retention_email_batch(
+        now=now,
+        weekly_sender=lambda **kwargs: sent.append(kwargs) is None or True,
+    )
+    again = run_retention_email_batch(
+        now=now + timedelta(hours=1),
+        weekly_sender=lambda **kwargs: sent.append(kwargs) is None or True,
+    )
+
+    assert first["weekly"] == 1
+    assert first["sent"] == 1
+    assert again["sent"] == 0
+    assert sent == [{"to_email": "weekly@example.com", "settled": 1, "wins": 1, "losses": 0}]
+
+
+def test_enabling_notifications_sends_one_confirmation_and_retries_failures(api):
+    _client, _module, _sign_in = api
+    from nigeria.retention import save_notification_preferences
+
+    db.upsert_waitlist_user(email="confirm@example.com", name="Confirm")
+    sends: list[dict] = []
+    first = save_notification_preferences(
+        email="confirm@example.com",
+        weekly_recap_enabled=True,
+        match_ready_enabled=True,
+        confirmation_sender=lambda **kwargs: sends.append(kwargs) is None or True,
+    )
+    second = save_notification_preferences(
+        email="confirm@example.com",
+        weekly_recap_enabled=True,
+        match_ready_enabled=True,
+        confirmation_sender=lambda **kwargs: sends.append(kwargs) is None or True,
+    )
+
+    assert first["confirmation_sent"] is True
+    assert second["confirmation_sent"] is False
+    assert len(sends) == 1
+    with db.get_conn() as c:
+        row = c.execute(
+            "SELECT status FROM notification_deliveries WHERE user_email = ? "
+            "AND kind = 'preferences_confirmation' AND dedupe_key = 'v1'",
+            ("confirm@example.com",),
+        ).fetchone()
+    assert row["status"] == "sent"

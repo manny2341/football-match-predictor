@@ -612,6 +612,7 @@ export interface NotificationPreferences {
   weekly_recap_enabled: boolean;
   match_ready_enabled: boolean;
   updated_at: string | null;
+  confirmation_sent?: boolean;
 }
 
 // ---- Endpoints -------------------------------------------------------------

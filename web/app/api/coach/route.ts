@@ -52,6 +52,7 @@ RULES (non-negotiable):
 9. When a match is in context, pass its kickoff date as the 'before' argument to get_team_form. Form is only meaningful as of a moment; without it you may describe matches played AFTER the fixture you are explaining.
 10. When you use form or H2H evidence, name the evidence and its sample in the answer. The expandable evidence cards show the underlying rows, so your wording must agree with them.
 11. If the user asks you to challenge a pick, give the strongest case for it, the strongest case against it, missing evidence, and the bookmaker price at which the stated model probability would merely break even. Do not pretend the model probability guarantees the outcome.
+12. Tool results include data_through. Use it to state how current the underlying league results are. A head-to-head's latest meeting can be older than data_through simply because the clubs have not met recently; do not call the feed stale unless data_through itself is old.
 
 Supported league codes (use these when calling tools):
 European top flights:
@@ -253,7 +254,8 @@ export async function POST(req: Request) {
     tools: {
       get_team_form: tool({
         description:
-          "Fetch a team's recent form (W-D-L record, goals, streak, last N matches). " +
+          "Fetch a team's recent form (W-D-L record, goals, streak, last N matches) " +
+          "plus data_through, the newest completed result in that league's feed. " +
           "Use this to talk about how a team is playing right now.",
         inputSchema: z.object({
           league: z.string().optional().describe(
@@ -281,7 +283,8 @@ export async function POST(req: Request) {
       get_h2h: tool({
         description:
           "Fetch head-to-head history between two teams. Returns total meetings, wins per side, " +
-          "draws, average goals, BTTS %, and the last N meetings with scores.",
+          "draws, average goals, BTTS %, the last N meetings with scores, and data_through so " +
+          "an old last meeting is not confused with a stale results feed.",
         inputSchema: z.object({
           league: z.string().optional().describe(
             "League code, e.g. 'E0' for EPL. OMIT IT unless the user named a "

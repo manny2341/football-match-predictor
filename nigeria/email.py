@@ -243,6 +243,51 @@ def _email_preferences_footer() -> tuple[str, str]:
     )
 
 
+def send_notification_confirmation(
+    *, to_email: str, weekly_recap_enabled: bool, match_ready_enabled: bool,
+) -> bool:
+    """Confirm that optional email choices are active.
+
+    This is deliberately separate from the scheduled messages: saving a
+    preference should give the customer immediate, observable evidence that
+    the email channel works.
+    """
+    enabled: list[str] = []
+    if weekly_recap_enabled:
+        enabled.append("Weekly settled-record recap")
+    if match_ready_enabled:
+        enabled.append("Favourite match ready")
+    if not enabled:
+        return False
+    manage_html, manage_text = _email_preferences_footer()
+    items_html = "".join(
+        f'<li style="margin:6px 0;color:#c8d5d0;">{escape(label)}</li>'
+        for label in enabled
+    )
+    items_text = "\n".join(f"- {label}" for label in enabled)
+    subject = "Your BankerAI email notifications are on"
+    inner = f"""
+<h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">Notifications enabled</h1>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  BankerAI will now send the email choices below when their content is ready.
+</p>
+<ul style="margin:0 0 12px;padding-left:20px;">{items_html}</ul>
+<p style="margin:0;color:#c8d5d0;font-size:14px;line-height:1.5;">
+  Match alerts are sent for accountable fixtures in your saved competitions.
+  Weekly recaps contain only settled picks from the public record.
+</p>
+{manage_html}
+"""
+    text = (
+        "Your BankerAI email notifications are on\n\n"
+        f"{items_text}\n\n"
+        "Match alerts use accountable fixtures from your saved competitions. "
+        "Weekly recaps use only settled picks from the public record.\n"
+        f"{manage_text}\n— BankerAI"
+    )
+    return _send(to_email, subject, _shell(inner), text)
+
+
 def send_weekly_recap(*, to_email: str, settled: int, wins: int, losses: int) -> bool:
     """Send only reconstructible settled-ledger counts; never inferred ROI."""
     if settled <= 0 or wins < 0 or losses < 0 or wins + losses != settled:

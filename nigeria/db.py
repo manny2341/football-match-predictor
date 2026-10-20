@@ -359,6 +359,19 @@ CREATE TABLE IF NOT EXISTS analytics_events (
 CREATE INDEX IF NOT EXISTS idx_events_email ON analytics_events (user_email);
 CREATE INDEX IF NOT EXISTS idx_events_type ON analytics_events (event_type);
 
+CREATE TABLE IF NOT EXISTS notification_deliveries (
+    user_email     TEXT NOT NULL,
+    kind           TEXT NOT NULL,
+    dedupe_key     TEXT NOT NULL,
+    status         TEXT NOT NULL DEFAULT 'pending',
+    attempted_at   TEXT NOT NULL,
+    sent_at        TEXT,
+    error          TEXT,
+    PRIMARY KEY (user_email, kind, dedupe_key)
+);
+CREATE INDEX IF NOT EXISTS idx_notification_deliveries_status
+    ON notification_deliveries (status, attempted_at);
+
 CREATE TABLE IF NOT EXISTS prediction_usage_days (
     identity        TEXT NOT NULL,
     usage_date      TEXT NOT NULL,
@@ -780,6 +793,19 @@ CREATE TABLE IF NOT EXISTS analytics_events (
 );
 CREATE INDEX IF NOT EXISTS idx_events_email ON analytics_events (user_email);
 CREATE INDEX IF NOT EXISTS idx_events_type ON analytics_events (event_type);
+
+CREATE TABLE IF NOT EXISTS notification_deliveries (
+    user_email     TEXT NOT NULL,
+    kind           TEXT NOT NULL,
+    dedupe_key     TEXT NOT NULL,
+    status         TEXT NOT NULL DEFAULT 'pending',
+    attempted_at   TEXT NOT NULL,
+    sent_at        TEXT,
+    error          TEXT,
+    PRIMARY KEY (user_email, kind, dedupe_key)
+);
+CREATE INDEX IF NOT EXISTS idx_notification_deliveries_status
+    ON notification_deliveries (status, attempted_at);
 
 CREATE TABLE IF NOT EXISTS prediction_usage_days (
     identity        TEXT NOT NULL,
@@ -1528,6 +1554,86 @@ def update_notification_preferences(
     if not result.rowcount:
         raise LookupError("user account does not exist")
     return updated_at
+
+
+def claim_notification_delivery(
+    *, email: str, kind: str, dedupe_key: str, now: datetime | None = None,
+) -> bool:
+    """Atomically reserve one logical notification delivery.
+
+    Sent rows are permanent duplicate guards. Failed attempts may be retried,
+    while a pending attempt is retried only after two hours so a crashed job
+    cannot block the notification forever.
+    """
+    ensure_schema()
+    email_norm = email.strip().lower()
+    kind_norm = kind.strip().lower()
+    key_norm = dedupe_key.strip()
+    if not email_norm or not kind_norm or not key_norm:
+        raise ValueError("email, kind and dedupe_key are required")
+    current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    attempted_at = current.isoformat(timespec="seconds")
+    stale_before = (current - timedelta(hours=2)).isoformat(timespec="seconds")
+
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT status, attempted_at FROM notification_deliveries "
+            "WHERE user_email = ? AND kind = ? AND dedupe_key = ?",
+            (email_norm, kind_norm, key_norm),
+        ).fetchone()
+        if row is None:
+            # Let the unique key arbitrate two cron workers racing to claim
+            # the same message. ON CONFLICT keeps the Postgres transaction
+            # usable after the losing insert, unlike catching UniqueViolation.
+            inserted = c.execute(
+                "INSERT INTO notification_deliveries "
+                "(user_email, kind, dedupe_key, status, attempted_at) "
+                "VALUES (?, ?, ?, 'pending', ?) ON CONFLICT DO NOTHING",
+                (email_norm, kind_norm, key_norm, attempted_at),
+            )
+            return bool(inserted.rowcount)
+
+        saved = row._d if IS_POSTGRES else dict(row)
+        status = str(saved.get("status") or "")
+        previous_attempt = str(saved.get("attempted_at") or "")
+        retryable = status == "failed" or (
+            status == "pending" and previous_attempt <= stale_before
+        )
+        if not retryable:
+            return False
+        result = c.execute(
+            "UPDATE notification_deliveries SET status = 'pending', attempted_at = ?, "
+            "sent_at = NULL, error = NULL WHERE user_email = ? AND kind = ? "
+            "AND dedupe_key = ? AND status = ? AND attempted_at = ?",
+            (
+                attempted_at, email_norm, kind_norm, key_norm,
+                status, previous_attempt,
+            ),
+        )
+        return bool(result.rowcount)
+
+
+def finish_notification_delivery(
+    *, email: str, kind: str, dedupe_key: str, sent: bool,
+    error: str = "", now: datetime | None = None,
+) -> None:
+    """Finish a reserved delivery without exposing recipient data in logs."""
+    ensure_schema()
+    completed_at = (now or datetime.now(timezone.utc)).astimezone(timezone.utc).isoformat(
+        timespec="seconds"
+    )
+    with get_conn() as c:
+        c.execute(
+            "UPDATE notification_deliveries SET status = ?, sent_at = ?, error = ? "
+            "WHERE user_email = ? AND kind = ? AND dedupe_key = ? "
+            "AND status = 'pending'",
+            (
+                "sent" if sent else "failed",
+                completed_at if sent else None,
+                None if sent else (error or "send_failed")[:200],
+                email.strip().lower(), kind.strip().lower(), dedupe_key.strip(),
+            ),
+        )
 
 
 def touch_user_activity(email: str) -> None:
@@ -3806,10 +3912,12 @@ def delete_user_account(email: str) -> dict:
         c.execute("DELETE FROM prediction_usage_days WHERE identity = ?", (addr,))
         c.execute("DELETE FROM prediction_usage_scope_fixtures WHERE identity = ?", (addr,))
         c.execute("DELETE FROM prediction_usage_scope_days WHERE identity = ?", (addr,))
+        c.execute("DELETE FROM notification_deliveries WHERE user_email = ?", (addr,))
         out["accumulator_slips"] = "deleted"
         out["tracker_data"] = "deleted"
         out["coach_conversations"] = "deleted"
         out["prediction_usage"] = "deleted"
+        out["notification_deliveries"] = "deleted"
 
         # Kept as rows, stripped of identity: removing them would silently
         # rewrite the conversion funnel and the feedback record.

@@ -26,7 +26,7 @@ export const ROUTES = {
   // logged bets), which was previously "My Bets".
   picks:       { href: "/picks",        label: "Today's Picks", short: "Picks" },
   predict:     { href: "/predict",      label: "Predict",
-                 desc: "Generate AI-powered football predictions for any matchup.",
+                 desc: "Choose a scheduled match and compare every result chance.",
                  badge: "POPULAR" as NavBadge },
   accumulator: { href: "/accumulator",  label: "Accumulator",   short: "Acca" },
   pricing:     { href: "/pricing",      label: "Plans & pricing", short: "Plans",
@@ -41,9 +41,9 @@ export const ROUTES = {
                  desc: "Monitor prediction accuracy, profit and performance over time.",
                  badge: "LIVE" as NavBadge },
   leaderboard: { href: "/leaderboard",  label: "Leaderboard",
-                 desc: "See which leagues the model is winning in this month." },
+                 desc: "See which leagues have the strongest recent published record." },
   about:       { href: "/about",        label: "About",
-                 desc: "Learn about BankerAI, our AI models and responsible-prediction principles." },
+                 desc: "Learn how BankerAI creates, records and grades predictions responsibly." },
   settings:    { href: "/settings",     label: "Preferences",
                  desc: "Risk profile, favourite teams and league selection." },
   // Content, not settings. /notifications explains current channel
@@ -59,7 +59,7 @@ export const ROUTES = {
   // Centre or the footer — i.e. after they're already lost — so it earns a
   // permanent slot in both navs.
   handbook:    { href: "/handbook", label: "Handbook",
-                 desc: "How the model works, what it can't do, and how to read it." },
+                 desc: "How to read probabilities and fair odds, plus their limits." },
 } satisfies Record<string, NavRoute>;
 
 // Desktop: the logo links Home, so primary tabs skip it. Capped at 5 to avoid
