@@ -55,11 +55,13 @@ test.describe("Predict", () => {
     const fixtureCard = page.locator(".predict-glass-card").first();
     const heading = page.getByRole("heading", { name: "Match predictor" });
     await expect(fixtureCard).toBeVisible();
-    const [style, panelStyle, fixtureCardStyle, headingBefore] = await Promise.all([
+    const [style, pictureBox, panelStyle, fixtureCardStyle, headingBefore] = await Promise.all([
       picture.evaluate((node) => ({
         animationName: getComputedStyle(node).animationName,
         backgroundImage: getComputedStyle(node).backgroundImage,
+        position: getComputedStyle(node).position,
       })),
+      picture.boundingBox(),
       panel.evaluate((node) => ({
         backdropFilter: getComputedStyle(node).backdropFilter,
         backgroundImage: getComputedStyle(node).backgroundImage,
@@ -73,6 +75,9 @@ test.describe("Predict", () => {
     ]);
     expect(style.backgroundImage).toContain("bankerai-predict-stadium.webp");
     expect(style.animationName).toBe("predict-page-camera");
+    expect(style.position).toBe("fixed");
+    expect(pictureBox).not.toBeNull();
+    expect(pictureBox!.height).toBeGreaterThanOrEqual(await page.evaluate(() => innerHeight));
     expect(panelStyle.backgroundImage).toContain("linear-gradient");
     expect(panelStyle.backdropFilter).not.toBe("none");
     expect(panelStyle.glowAnimation).toBe("predict-panel-glow");
@@ -91,6 +96,12 @@ test.describe("Predict", () => {
     expect(transforms).not.toBeNull();
     expect(transforms!.start).not.toBe(transforms!.middle);
     expect(await heading.boundingBox()).toEqual(headingBefore);
+
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(() => picture.evaluate((node) => getComputedStyle(node).position)).toBe("fixed");
+    expect((await picture.boundingBox())!.height).toBeGreaterThanOrEqual(await page.evaluate(() => innerHeight));
+    await expect(page.locator("footer")).toBeVisible();
+    expect(await page.locator("footer").evaluate((node) => getComputedStyle(node).backdropFilter)).not.toBe("none");
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect.poll(() => picture.evaluate((node) => getComputedStyle(node).animationName)).toBe("none");
