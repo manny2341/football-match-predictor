@@ -1044,17 +1044,28 @@ function MarketSection({ title, options, highlight }:
   if (options.length === 0) return null;
   const best = Math.max(...options.map((o) => o.p));
   return (
-    <div className={`card p-3 ${highlight ? "border-ng-green/40" : ""}`}>
+    <section
+      aria-label={title}
+      className={`card p-3 ${highlight ? "border-ng-green/40" : ""}`}
+    >
       <div className="text-ds-muted text-xs uppercase tracking-wider mb-2">{title}</div>
-      <div className={`grid gap-2 ${options.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
+      <div
+        data-market-options={options.length}
+        className={`grid gap-2 ${
+          options.length === 2
+            ? "grid-cols-1 min-[360px]:grid-cols-2"
+            : "grid-cols-1 sm:grid-cols-3"
+        }`}
+      >
         {options.map((o) => {
           const isBest = o.p === best;
           return (
             <div key={o.name}
-              className={`p-3 rounded-md flex items-center justify-between gap-2 ${
+              data-market-selection
+              className={`min-h-16 p-3 rounded-md flex items-center justify-between gap-3 ${
                 isBest ? "bg-ng-green/15 border border-ng-green/40" : "bg-bg-dark border border-bg-border"
               }`}>
-              <div className="min-w-0 break-words text-sm leading-snug">{o.name}</div>
+              <div className="min-w-0 break-words text-sm leading-snug [text-wrap:pretty]">{o.name}</div>
               <div className="text-right shrink-0">
                 <div className={`text-sm font-bold ${isBest ? "text-ds-accent" : ""}`}>
                   {Math.round(o.p * 100)}%
@@ -1067,7 +1078,7 @@ function MarketSection({ title, options, highlight }:
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }
 

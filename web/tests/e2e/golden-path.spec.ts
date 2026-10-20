@@ -270,6 +270,98 @@ test.describe("Predict", () => {
     await expect(page.getByText(/separate national-team Elo model/i).first()).toBeVisible();
     await expect(page.getByText(/two clubs are compared/i)).toHaveCount(0);
   });
+
+  test("all-market selections stay readable on phone widths", async ({ page }) => {
+    await page.route("**/leagues", (route) => route.fulfill({ json: [
+      { code: "E0", name: "Premier League", country: "England", flag: "🏴", has_fixtures: true, elo_only: false },
+    ] }));
+    await page.route("**/teams?**", (route) => route.fulfill({ json: ["Ipswich", "Nottingham Forest"] }));
+    await page.route("**/fixtures?**", (route) => route.fulfill({ json: {
+      league: "E0",
+      league_name: "Premier League",
+      updated: "2026-10-20T12:00:00Z",
+      count: 1,
+      fixtures: [{
+        date: "2026-10-21T19:45:00Z",
+        home: "Ipswich",
+        away: "Nottingham Forest",
+        predictable: true,
+      }],
+    } }));
+    await page.route("**/team/form?**", (route) => route.fulfill({ status: 404, json: {} }));
+    await page.route("**/h2h?**", (route) => route.fulfill({ status: 404, json: {} }));
+    await page.route("**/predict", (route) => route.request().method() === "POST" ? route.fulfill({ json: {
+      home: "Ipswich",
+      away: "Nottingham Forest",
+      league: "E0",
+      model_kind: "domestic_model",
+      calibrated: true,
+      p_home: 0.13,
+      p_draw: 0.20,
+      p_away: 0.67,
+      odds_home: 7.69,
+      odds_draw: 5,
+      odds_away: 1.49,
+      lambda_home: 0.7,
+      lambda_away: 1.8,
+      most_likely_score: { home: 0, away: 1 },
+      top_scores: [{ h: 0, a: 1, p: 0.15 }],
+      markets_locked: false,
+      markets: {
+        btts_yes: 0.49,
+        btts_no: 0.51,
+        over_1_5: 0.71,
+        under_1_5: 0.29,
+        over_2_5: 0.46,
+        under_2_5: 0.54,
+        over_3_5: 0.24,
+        under_3_5: 0.76,
+        draw_at_90: 0.20,
+        clean_sheet_home: 0.17,
+        clean_sheet_away: 0.50,
+        home_margin_1: 0.08,
+        home_margin_2: 0.03,
+        home_margin_3plus: 0.02,
+        away_margin_1: 0.28,
+        away_margin_2: 0.21,
+        away_margin_3plus: 0.18,
+        ht_home: 0.17,
+        ht_draw: 0.36,
+        ht_away: 0.47,
+      },
+      used_today: 1,
+      daily_limit: 10,
+      anonymous: false,
+      already_counted: false,
+      allowance_scope: "per_league",
+      allowance_league: "E0",
+    } }) : route.continue());
+
+    await page.goto(
+      "/predict?ctx=1&league=E0&leagueName=Premier+League&date=2026-10-21T19%3A45%3A00Z&home=Ipswich&away=Nottingham+Forest&source=picks",
+    );
+    await page.getByRole("button", { name: "Predict Ipswich v Nottingham Forest" }).click();
+
+    const market = page.getByRole("region", { name: "Full-time result (1X2)" });
+    await expect(market).toBeVisible();
+    const grid = market.locator('[data-market-options="3"]');
+    const selections = grid.locator("[data-market-selection]");
+    await expect(selections).toHaveCount(3);
+
+    const layout = await selections.evaluateAll((nodes) => nodes.map((node) => {
+      const box = node.getBoundingClientRect();
+      return { x: Math.round(box.x), y: Math.round(box.y), width: Math.round(box.width) };
+    }));
+    if ((page.viewportSize()?.width ?? 1280) < 640) {
+      expect(new Set(layout.map((item) => item.y)).size).toBe(3);
+      expect(new Set(layout.map((item) => item.x)).size).toBe(1);
+    } else {
+      expect(new Set(layout.map((item) => item.y)).size).toBe(1);
+      expect(new Set(layout.map((item) => item.x)).size).toBe(3);
+    }
+    await expect(market.getByText("Nottingham Forest (2)", { exact: true })).toBeVisible();
+    expect(await market.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+  });
 });
 
 test.describe("Picks", () => {
