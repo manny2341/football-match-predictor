@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { matchesPublishedPick, type SharePickIdentity } from "../../lib/shareIdentity.ts";
+import {
+  canonicalShareDate,
+  matchesPublishedPick,
+  type SharePickIdentity,
+} from "../../lib/shareIdentity.ts";
 
 function identity(overrides: Partial<SharePickIdentity> = {}): SharePickIdentity {
   return {
@@ -25,6 +29,18 @@ test("stable fixture and pick identities survive refreshed odds", () => {
   const refreshedServerRow = identity({ p: 0.6519, o: 1.53, b: 1.58 });
 
   assert.equal(matchesPublishedPick(candidate, refreshedServerRow), true);
+});
+
+test("stable fixture identity survives a legacy local-time date shift", () => {
+  const browserCandidate = identity({ d: "2026-10-20T23:00:00.000Z" });
+  const utcServerRow = identity({ d: "2026-10-21T00:00:00.000Z" });
+
+  assert.equal(matchesPublishedPick(browserCandidate, utcServerRow), true);
+});
+
+test("timezone-naive API dates are canonicalized as UTC", () => {
+  assert.equal(canonicalShareDate("2026-10-21T00:00:00"), "2026-10-21T00:00:00.000Z");
+  assert.equal(canonicalShareDate("2026-10-21"), "2026-10-21T00:00:00.000Z");
 });
 
 test("another market on the same fixture cannot be substituted", () => {

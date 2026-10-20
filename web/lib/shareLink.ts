@@ -1,7 +1,7 @@
 import type { Pick } from "@/lib/api";
 import { describePick, displayPickTerms } from "@/lib/pickLabel";
 import { bookmakerMarketLabel } from "@/lib/marketTerms";
-import type { SharePickIdentity } from "@/lib/shareIdentity";
+import { canonicalShareDate, type SharePickIdentity } from "@/lib/shareIdentity";
 
 export interface SharePick extends SharePickIdentity {
   i?: string;  // stable public fixture ID
@@ -63,7 +63,7 @@ export function pickToSharePick(p: Pick): SharePick {
     p: Number(p.pick_prob.toFixed(4)),
     o: Number(p.fair_odds.toFixed(2)),
     ...(p.book_odds != null ? { b: Number(p.book_odds.toFixed(2)) } : {}),
-    ...(p.date ? { d: new Date(p.date).toISOString() } : {}),
+    ...(p.date ? { d: canonicalShareDate(p.date) } : {}),
   };
   return compact;
 }
@@ -100,7 +100,7 @@ export function decodePickToken(token: string): SharePick | null {
     if (parsed.d != null) {
       const value = boundedString(parsed.d, 40, true);
       if (value == null || Number.isNaN(Date.parse(value))) return null;
-      d = new Date(value).toISOString();
+      d = canonicalShareDate(value);
     }
     return {
       ...(i ? { i } : {}),
