@@ -416,6 +416,56 @@ test.describe("Accumulator", () => {
   });
 });
 
+test.describe("Extended cinematic page themes", () => {
+  const routes = [
+    { path: "/coach", variant: "coach", asset: "bankerai-coach-stadium.webp" },
+    { path: "/tracker", variant: "tracker", asset: "bankerai-tracker-stadium.webp" },
+    { path: "/track-record", variant: "performance", asset: "bankerai-performance-stadium.webp" },
+    { path: "/pricing", variant: "conversion", asset: "bankerai-conversion-stadium.webp" },
+  ] as const;
+
+  for (const route of routes) {
+    test(`${route.path} uses its animated, accessible background`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.goto(route.path);
+
+      const scene = page.locator(`[data-cinematic-page="${route.variant}"]`);
+      const picture = scene.locator(`.cinematic-page-picture--${route.variant}`);
+      const panel = scene.locator(".cinematic-page-panel");
+      await expect(scene).toBeVisible();
+
+      const [pictureStyle, panelStyle] = await Promise.all([
+        picture.evaluate((node) => ({
+          animationName: getComputedStyle(node).animationName,
+          backgroundImage: getComputedStyle(node).backgroundImage,
+          position: getComputedStyle(node).position,
+        })),
+        panel.evaluate((node) => ({
+          backdropFilter: getComputedStyle(node).backdropFilter,
+          backgroundImage: getComputedStyle(node).backgroundImage,
+        })),
+      ]);
+
+      expect(pictureStyle.backgroundImage).toContain(route.asset);
+      expect(pictureStyle.animationName).toBe("cinematic-page-camera");
+      expect(pictureStyle.position).toBe("fixed");
+      expect(panelStyle.backgroundImage).toContain("linear-gradient");
+      expect(panelStyle.backdropFilter).not.toBe("none");
+
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await expect.poll(() => picture.evaluate((node) => getComputedStyle(node).animationName)).toBe("none");
+    });
+  }
+
+  test("shared routes reuse the intended performance and conversion themes", async ({ page }) => {
+    await page.goto("/leaderboard");
+    await expect(page.locator('[data-cinematic-page="performance"]')).toBeVisible();
+
+    await page.goto("/login");
+    await expect(page.locator('[data-cinematic-page="conversion"]')).toBeVisible();
+  });
+});
+
 test.describe("More navigation", () => {
   test("uses the animated More stadium in both navigation layouts", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });

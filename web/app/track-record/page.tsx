@@ -1,6 +1,7 @@
 import TrackRecordClient, { type TrackRecordSeed } from "./TrackRecordClient";
 import { serverPicksHistory, serverLeagues } from "@/lib/serverApi";
 import type { Pick, League } from "@/lib/api";
+import { CinematicPageShell } from "@/components/CinematicPageShell";
 
 import type { Metadata } from "next";
 
@@ -51,5 +52,9 @@ export default async function TrackRecordPage() {
       }
     : null;
 
-  return <TrackRecordClient seed={seed} />;
+  return (
+    <CinematicPageShell variant="performance" maxWidthClassName="max-w-6xl">
+      <TrackRecordClient seed={seed} />
+    </CinematicPageShell>
+  );
 }

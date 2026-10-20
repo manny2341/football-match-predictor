@@ -1,5 +1,6 @@
 import LeaderboardClient from "./LeaderboardClient";
 import { serverLeaderboard } from "@/lib/serverApi";
+import { CinematicPageShell } from "@/components/CinematicPageShell";
 
 import type { Metadata } from "next";
 
@@ -25,5 +26,9 @@ export const revalidate = 60;
 
 export default async function LeaderboardPage() {
   const initial = await serverLeaderboard<never>();
-  return <LeaderboardClient initial={initial} />;
+  return (
+    <CinematicPageShell variant="performance" maxWidthClassName="max-w-6xl">
+      <LeaderboardClient initial={initial} />
+    </CinematicPageShell>
+  );
 }

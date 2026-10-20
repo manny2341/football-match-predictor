@@ -21,6 +21,7 @@ import { Pagination } from "@/components/ui/Pagination";
 import { Input } from "@/components/ui";
 import { DecisionPanel } from "@/components/DecisionPanel";
 import { displayPickTerms } from "@/lib/pickLabel";
+import { CinematicPageShell } from "@/components/CinematicPageShell";
 
 function trackerId(): string {
   try {
@@ -237,7 +238,7 @@ export default function TrackerPage() {
   const you_vs_model_delta = stats.profit - shadow.profit;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8 space-y-10">
+    <CinematicPageShell variant="tracker" maxWidthClassName="max-w-6xl" contentClassName="space-y-10">
       <div>
         <h1 className="text-3xl font-bold"><span className="inline-flex items-center gap-2.5"><ClipboardList size={26} strokeWidth={2} aria-hidden="true" className="text-ink-tertiary" />Personal bet tracker</span></h1>
         <p className="text-ds-muted mt-2 max-w-3xl">
@@ -578,7 +579,7 @@ export default function TrackerPage() {
         {syncState === "account" ? "Account-synced personal record." : "Signed-out records stay in this browser."}{" "}
         Not financial advice · 18+ · Play responsibly.
       </div>
-    </div>
+    </CinematicPageShell>
   );
 }
 

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
 import { useSession } from "@/lib/useSession";
 import { consumeReferralWelcome, getReferredBy } from "@/lib/referrals";
+import { CinematicPageShell } from "@/components/CinematicPageShell";
 
 /**
  * Read ?next= without useSearchParams().
@@ -122,11 +123,15 @@ export default function LoginPage() {
   }
 
   if (!sessionLoading && user) {
-    return <div className="max-w-md mx-auto px-4 py-16 text-center text-ink-tertiary" role="status">Taking you to your account…</div>;
+    return (
+      <CinematicPageShell variant="conversion" maxWidthClassName="max-w-lg">
+        <div className="py-10 text-center text-ink-tertiary" role="status">Taking you to your account…</div>
+      </CinematicPageShell>
+    );
   }
 
   return (
-    <div className="max-w-md mx-auto px-4 py-16">
+    <CinematicPageShell variant="conversion" maxWidthClassName="max-w-lg">
       <div className="card p-8 space-y-6">
         <div>
           <h1 className="font-display text-h1 font-bold text-ink-primary">
@@ -241,7 +246,7 @@ export default function LoginPage() {
           <Link href="/privacy" className="inline-flex min-h-[44px] items-center text-ink-secondary hover:text-ink-primary underline">Privacy Policy</Link>. 18+ · For entertainment only.
         </div>
       </div>
-    </div>
+    </CinematicPageShell>
   );
 }
 

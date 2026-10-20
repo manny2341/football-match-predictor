@@ -1,11 +1,18 @@
 import type { ReactNode } from "react";
 
-type CinematicPageVariant = "picks" | "accumulator";
+type CinematicPageVariant =
+  | "picks"
+  | "accumulator"
+  | "coach"
+  | "tracker"
+  | "performance"
+  | "conversion";
 
 interface CinematicPageShellProps {
   children: ReactNode;
   variant: CinematicPageVariant;
   contentClassName?: string;
+  maxWidthClassName?: string;
 }
 
 /**
@@ -16,6 +23,7 @@ export function CinematicPageShell({
   children,
   variant,
   contentClassName = "",
+  maxWidthClassName = "max-w-5xl",
 }: CinematicPageShellProps) {
   return (
     <div
@@ -32,7 +40,7 @@ export function CinematicPageShell({
       />
       <div className="cinematic-page-scrim fixed inset-0 z-[2]" aria-hidden="true" />
 
-      <div className="relative z-10 mx-auto max-w-5xl px-3 py-6 sm:px-4 sm:py-10">
+      <div className={`relative z-10 mx-auto w-full px-3 py-6 sm:px-4 sm:py-10 ${maxWidthClassName}`}>
         <div
           className={`cinematic-page-panel relative overflow-hidden rounded-3xl border p-4 shadow-card sm:p-6 ${contentClassName}`}
         >

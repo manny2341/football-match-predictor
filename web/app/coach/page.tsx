@@ -11,19 +11,22 @@ import { api, type CoachConversation, type CoachConversationSummary } from "@/li
 import { useSession } from "@/lib/useSession";
 import { safeValidateUIMessages, type UIMessage } from "ai";
 import { Button } from "@/components/ui/Button";
+import { CinematicPageShell } from "@/components/CinematicPageShell";
 
 export default function CoachPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="max-w-3xl mx-auto px-4 py-16 space-y-4">
-          <div className="h-8 w-48 bg-surface-hover/60 rounded-lg animate-pulse" />
-          <div className="h-96 bg-surface-hover/60 rounded-3xl animate-pulse" />
-        </div>
-      }
-    >
-      <CoachInner />
-    </Suspense>
+    <CinematicPageShell variant="coach" maxWidthClassName="max-w-4xl">
+      <Suspense
+        fallback={
+          <div className="mx-auto max-w-3xl space-y-4 px-2 py-8" role="status" aria-label="Loading AI Coach">
+            <div className="h-8 w-48 animate-pulse rounded-lg bg-surface-hover/60" />
+            <div className="h-96 animate-pulse rounded-3xl bg-surface-hover/60" />
+          </div>
+        }
+      >
+        <CoachInner />
+      </Suspense>
+    </CinematicPageShell>
   );
 }
 
@@ -107,7 +110,7 @@ function CoachInner() {
   const matchContext = savedMatchContext || routeMatchContext;
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8 sm:py-10 space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       {/* Hero — glass surface, matches account/settings language */}
       <header className="relative overflow-hidden rounded-3xl border border-info/25 bg-gradient-to-br from-info/12 via-surface-raised to-surface-hover p-5 shadow-xl">
         <div className="absolute -top-16 -right-14 w-52 h-52 rounded-full bg-info opacity-15 blur-3xl pointer-events-none" aria-hidden="true" />

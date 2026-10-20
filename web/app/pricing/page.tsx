@@ -3,6 +3,7 @@ import { Check, ArrowRight } from "lucide-react";
 import { TIERS } from "@/lib/tiers";
 import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 import { fetchPricing, fetchUsdtPricing, formatNaira, planFrom, type PlanId } from "@/lib/pricing";
+import { CinematicPageShell } from "@/components/CinematicPageShell";
 
 /**
  * A real pricing page, because "/#pricing" was not one.
@@ -58,8 +59,8 @@ export default async function PricingPage() {
   const pricingAvailable = snap.available !== false;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-10 md:py-14">
-      <header className="max-w-2xl">
+    <CinematicPageShell variant="conversion" maxWidthClassName="max-w-6xl">
+      <header className="cinematic-glass-card max-w-2xl rounded-2xl border p-5">
         <h1 className="font-display text-ds-xl font-bold text-ds-fg">Plans &amp; pricing</h1>
         <p className="mt-3 text-ds-sm text-ds-muted leading-relaxed">
           Every plan covers all {SUPPORTED_LEAGUES} leagues and the full public track
@@ -254,6 +255,6 @@ export default async function PricingPage() {
         </Link>{" "}
         before you decide.
       </p>
-    </div>
+    </CinematicPageShell>
   );
 }

@@ -430,6 +430,30 @@ main:has(.predict-page-scene) + footer {
   transform-origin: 72% 54%;
 }
 
+.cinematic-page-picture--coach {
+  background-image: url("/bankerai-coach-stadium.webp");
+  background-position: 72% center;
+  transform-origin: 74% 54%;
+}
+
+.cinematic-page-picture--tracker {
+  background-image: url("/bankerai-tracker-stadium.webp");
+  background-position: 64% center;
+  transform-origin: 68% 52%;
+}
+
+.cinematic-page-picture--performance {
+  background-image: url("/bankerai-performance-stadium.webp");
+  background-position: 72% center;
+  transform-origin: 75% 54%;
+}
+
+.cinematic-page-picture--conversion {
+  background-image: url("/bankerai-conversion-stadium.webp");
+  background-position: 72% center;
+  transform-origin: 74% 52%;
+}
+
 .cinematic-page-atmosphere {
   animation: cinematic-page-lights 9s ease-in-out infinite alternate;
   mix-blend-mode: screen;
@@ -448,6 +472,30 @@ main:has(.predict-page-scene) + footer {
   background:
     radial-gradient(ellipse at 72% 32%, rgba(255, 174, 64, 0.30), transparent 34%),
     radial-gradient(ellipse at 28% 72%, rgba(20, 196, 111, 0.22), transparent 42%);
+}
+
+.cinematic-page-atmosphere--coach {
+  background:
+    radial-gradient(ellipse at 77% 42%, rgba(68, 166, 255, 0.28), transparent 32%),
+    radial-gradient(ellipse at 28% 72%, rgba(20, 196, 111, 0.22), transparent 42%);
+}
+
+.cinematic-page-atmosphere--tracker {
+  background:
+    radial-gradient(ellipse at 78% 24%, rgba(255, 151, 54, 0.30), transparent 36%),
+    radial-gradient(ellipse at 18% 62%, rgba(20, 196, 111, 0.18), transparent 40%);
+}
+
+.cinematic-page-atmosphere--performance {
+  background:
+    radial-gradient(ellipse at 77% 22%, rgba(255, 142, 52, 0.24), transparent 36%),
+    radial-gradient(ellipse at 30% 72%, rgba(60, 139, 184, 0.18), transparent 42%);
+}
+
+.cinematic-page-atmosphere--conversion {
+  background:
+    radial-gradient(ellipse at 80% 24%, rgba(255, 177, 66, 0.30), transparent 36%),
+    radial-gradient(ellipse at 24% 68%, rgba(20, 196, 111, 0.24), transparent 43%);
 }
 
 .cinematic-page-scrim {
@@ -612,6 +660,22 @@ main:has(.cinematic-page-scene) + footer {
   .cinematic-page-picture--accumulator {
     background-position: 73% center;
     transform-origin: 74% 50%;
+  }
+
+  .cinematic-page-picture--coach {
+    background-position: 74% center;
+    transform-origin: 76% 50%;
+  }
+
+  .cinematic-page-picture--tracker {
+    background-position: 68% center;
+    transform-origin: 70% 50%;
+  }
+
+  .cinematic-page-picture--performance,
+  .cinematic-page-picture--conversion {
+    background-position: 76% center;
+    transform-origin: 78% 50%;
   }
 
   .cinematic-page-scrim {
