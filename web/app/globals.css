@@ -543,6 +543,55 @@ main:has(.predict-page-scene) + footer {
   z-index: 1;
 }
 
+/* AI Picks workspace. Stitch's useful idea is the information architecture:
+   thin structural borders, dense metrics and one emerald action hierarchy.
+   The real app keeps its own tokens and responsive component tree so the
+   mobile view cannot drift from desktop or invent a separate data slate. */
+.picks-workspace {
+  font-feature-settings: "tnum" 1;
+}
+
+.picks-workspace .picks-command-card,
+.picks-workspace .picks-filter-panel,
+.picks-workspace .picks-coverage-strip,
+.picks-workspace .picks-match-card {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(0, 166, 95, 0.055), transparent 62%),
+    rgb(var(--surface-raised-rgb) / 0.88);
+  border-color: rgb(var(--outline-subtle-rgb) / 0.92);
+  backdrop-filter: blur(14px) saturate(1.06);
+  -webkit-backdrop-filter: blur(14px) saturate(1.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+}
+
+.picks-workspace .picks-match-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 520px;
+}
+
+.picks-workspace .picks-filter-panel {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 20;
+}
+
+:root.light .picks-workspace .picks-command-card,
+:root.light .picks-workspace .picks-filter-panel,
+:root.light .picks-workspace .picks-coverage-strip,
+:root.light .picks-workspace .picks-match-card {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(0, 166, 95, 0.07), transparent 62%),
+    rgb(var(--surface-raised-rgb) / 0.92);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.64);
+}
+
+@media (max-width: 767px) {
+  .picks-workspace .picks-filter-panel {
+    position: relative;
+    top: auto;
+  }
+}
+
 /* Keep individual pieces distinct without turning them back into opaque
    islands. These selectors are intentionally scoped to the two page shells. */
 .cinematic-page-panel > header,

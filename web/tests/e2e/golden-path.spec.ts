@@ -341,6 +341,8 @@ test.describe("Picks", () => {
     await expect(page.getByRole("heading", { name: "Don't miss the next relevant match" })).toBeVisible();
     await expect(page.getByRole("link", { name: /Sign in and choose/i })).toHaveAttribute("href", "/login?next=/notifications");
     await expect(page.getByRole("button", { name: "Maybe later" })).toBeVisible();
+    const accumulatorLink = page.getByRole("link", { name: /Add Arsenal to win.*Accumulator/i });
+    await expect(accumulatorLink).toHaveAttribute("href", /\/accumulator\?.*home=Arsenal&away=Chelsea.*pickLabel=H/);
 
     const details = page.locator("summary").filter({ hasText: "Show prediction details" }).first();
     await details.focus();
@@ -356,6 +358,8 @@ test.describe("Picks", () => {
   test("shows current filters and honest load state", async ({ page }) => {
     await page.goto("/picks");
     await expect(page.getByRole("heading", { name: /Today's AI Picks/i })).toBeVisible();
+    const mobileFilters = page.getByRole("button", { name: /More filters|Adjust active filters/i });
+    if (await mobileFilters.isVisible()) await mobileFilters.click();
     await expect(page.getByRole("group", { name: "Minimum confidence" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Full-time (1X2)" })).toBeVisible();
     await expect(page.getByRole("button", { name: "BTTS / GG–NG" })).toBeVisible();
@@ -363,6 +367,7 @@ test.describe("Picks", () => {
     await expect(page.getByRole("heading", { name: /Upcoming picks/i })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Not convinced by an AI Pick?" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Open Match Predictor" })).toHaveAttribute("href", "/predict");
+    await expect(page.getByRole("searchbox", { name: "Search picks" })).toBeVisible();
     const analyseLink = page.getByRole("link", { name: /Analyse .* yourself/ }).first();
     await expect(analyseLink).toBeVisible();
     await expect(analyseLink).toHaveAttribute("href", /\/predict\?.*home=.*&away=.*/);
@@ -370,6 +375,8 @@ test.describe("Picks", () => {
 
   test("confidence and market filters are keyboard-operable", async ({ page }) => {
     await page.goto("/picks");
+    const mobileFilters = page.getByRole("button", { name: /More filters|Adjust active filters/i });
+    if (await mobileFilters.isVisible()) await mobileFilters.click();
     const confidence = page.getByRole("button", { name: "65%+" });
     await confidence.focus();
     await page.keyboard.press("Enter");

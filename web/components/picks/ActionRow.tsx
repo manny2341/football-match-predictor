@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { Bookmark, Plus, Search, Share2, Star } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Pick } from "@/lib/api";
 import { AskCoachButton } from "@/components/AskCoachButton";
@@ -89,27 +89,37 @@ export function ActionRow({ pick }: Props) {
     }
   };
 
-  const btn = "motion-press inline-flex min-h-11 items-center gap-1.5 px-3 rounded-xl border text-caption font-semibold transition-all duration-200";
+  const btn = "motion-press inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border px-3 text-caption font-semibold transition-colors duration-200";
   const predictorHref = decisionHref("/predict", decisionFromPick(pick));
+  const accumulatorHref = decisionHref("/accumulator", decisionFromPick(pick));
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-2 border-t border-outline-subtle pt-3">
       <Link
         href={predictorHref}
-        className={`${btn} border-ng-green/40 bg-ng-green/10 text-ds-accent hover:border-ng-green hover:bg-ng-green/15`}
+        className={`${btn} border-outline-strong bg-transparent text-ink-primary hover:border-ng-green/50 hover:bg-surface-hover`}
         aria-label={`Analyse ${pick.home} v ${pick.away} yourself`}
       >
         <Search size={16} aria-hidden="true" />
-        <span>Analyse this match yourself</span>
+        <span>Analyse match</span>
+      </Link>
+
+      <Link
+        href={accumulatorHref}
+        className={`${btn} border-transparent bg-ds-accent text-ds-accent-fg hover:brightness-110`}
+        aria-label={`Add ${pick.selection || pick.pick_label} for ${pick.home} v ${pick.away} to Accumulator`}
+      >
+        <Plus size={16} aria-hidden="true" />
+        <span>Add to Accumulator</span>
       </Link>
 
       <button
         onClick={onShare}
         disabled={sharing}
-        className={`${btn} bg-surface-hover border-outline-subtle text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary`}
+        className={`${btn} border-outline-subtle bg-transparent text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary`}
         aria-label="Share prediction"
       >
-        <span aria-hidden="true">{copied ? "✓" : sharing ? "…" : "📱"}</span>
+        {copied || sharing ? <span aria-hidden="true">{copied ? "✓" : "…"}</span> : <Share2 size={15} aria-hidden="true" />}
         <span>{copied ? "Copied" : sharing ? "Verifying…" : "Share"}</span>
       </button>
 
@@ -136,13 +146,13 @@ export function ActionRow({ pick }: Props) {
         onClick={() => toggleSet(SAVED_KEY, !saved, setSaved)}
         className={`${btn} ${
           saved
-            ? "bg-ng-green/15 border-ng-green/40 text-ds-accent"
-            : "bg-surface-hover border-outline-subtle text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary"
+            ? "border-ng-green/40 bg-ng-green/10 text-ds-accent"
+            : "border-outline-subtle bg-transparent text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary"
         }`}
         aria-pressed={saved}
         aria-label={saved ? "Unsave pick" : "Save pick"}
       >
-        <span aria-hidden="true" className="transition-transform duration-200">{saved ? "🔖" : "📑"}</span>
+        <Bookmark size={15} fill={saved ? "currentColor" : "none"} aria-hidden="true" />
         <span>{saved ? "Saved" : "Save"}</span>
       </button>
 
@@ -150,19 +160,14 @@ export function ActionRow({ pick }: Props) {
         onClick={() => toggleSet(FAV_KEY, !fav, setFav)}
         className={`${btn} ${
           fav
-            ? "bg-gold/15 border-gold/40 text-ds-warn"
-            : "bg-surface-hover border-outline-subtle text-ink-secondary hover:border-gold/40 hover:text-ink-primary"
+            ? "border-gold/40 bg-gold/10 text-ds-warn"
+            : "border-outline-subtle bg-transparent text-ink-secondary hover:border-gold/40 hover:text-ink-primary"
         }`}
         aria-pressed={fav}
         aria-label={fav ? "Unfavourite pick" : "Favourite pick"}
       >
-        <span
-          aria-hidden="true"
-          className={`transition-transform duration-300 ease-out ${fav ? "scale-110 rotate-6" : "scale-100"}`}
-        >
-          {fav ? "⭐" : "☆"}
-        </span>
-        <span>{fav ? "Favourite" : "Favourite"}</span>
+        <Star size={15} fill={fav ? "currentColor" : "none"} aria-hidden="true" />
+        <span>Favourite</span>
       </button>
     </div>
   );

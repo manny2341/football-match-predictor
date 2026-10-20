@@ -37,7 +37,7 @@ function computeFixtureWindow(live: LiveLeague[]): string | null {
   return `${fmt(min)} → ${fmt(max)}`;
 }
 
-export function LiveCoverageCard() {
+export function LiveCoverageCard({ compact = false }: { compact?: boolean }) {
   const [data, setData] = useState<LiveLeaguesResponse | null>(null);
   const [expanded, setExpanded] = useState(false);
 
@@ -59,7 +59,7 @@ export function LiveCoverageCard() {
   // The skeleton mirrors the real layout row for row rather than hard-coding a
   // height, so the reserved box tracks the card at every breakpoint instead of
   // being right at 393px and wrong at 1280px.
-  if (!data) return <CoverageSkeleton />;
+  if (!data) return compact ? <CompactCoverageSkeleton /> : <CoverageSkeleton />;
   if (data.live_count === data.total_count) return null;   // nothing to explain
 
   const live = data.live;
@@ -67,6 +67,35 @@ export function LiveCoverageCard() {
   const progress = data.total_count ? (data.live_count / data.total_count) * 100 : 0;
   const totalFixtures = live.reduce((s, l) => s + (l.fixture_count || 0), 0);
   const window = computeFixtureWindow(live);
+
+  if (compact) {
+    return (
+      <section className="picks-coverage-strip rounded-lg border px-4 py-3" aria-label="Live fixture coverage">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-ng-green/30 bg-ng-green/10 text-ds-accent">
+              <Radio size={17} aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-body-sm font-semibold text-ink-primary">Live fixture coverage</h2>
+                <span className="inline-flex items-center gap-1 rounded border border-ng-green/25 bg-ng-green/8 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ds-accent">
+                  <span className="h-1.5 w-1.5 rounded-full bg-ng-green-light" aria-hidden="true" />
+                  Active
+                </span>
+              </div>
+              <p className="mt-0.5 truncate text-caption text-ink-tertiary">
+                {data.live_count} of {data.total_count} competitions · {totalFixtures} scheduled fixtures{window ? ` · ${window}` : ""}
+              </p>
+            </div>
+          </div>
+          <div className="h-1.5 w-full overflow-hidden rounded-sm bg-outline-subtle sm:w-40" aria-label={`${Math.round(progress)}% of competitions currently have fixtures`} role="img">
+            <div className="h-full bg-ds-accent" style={{ width: `${progress}%` }} />
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <div className="relative overflow-hidden min-w-0 rounded-3xl border border-ng-green/25 bg-gradient-to-br from-ng-green/12 via-surface-raised to-surface-hover p-5 shadow-xl">
@@ -159,6 +188,21 @@ export function LiveCoverageCard() {
             We display <b className="text-ink-primary">scheduled fixtures from the live feed</b>, never synthetic pairings.
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function CompactCoverageSkeleton() {
+  return (
+    <div aria-hidden="true" className="picks-coverage-strip animate-pulse rounded-lg border px-4 py-3">
+      <div className="flex items-center gap-3">
+        <div className="h-9 w-9 shrink-0 rounded-md bg-outline-subtle" />
+        <div className="flex-1 space-y-2">
+          <div className="h-3 w-40 rounded bg-outline-subtle" />
+          <div className="h-2.5 w-64 max-w-full rounded bg-outline-subtle" />
+        </div>
+        <div className="hidden h-1.5 w-40 rounded-sm bg-outline-subtle sm:block" />
       </div>
     </div>
   );

@@ -57,7 +57,7 @@ export function FixtureDateFilter({ value, onChange, counts, className }: Props)
             disabled={disabled}
             aria-pressed={active}
             className={
-              "inline-flex min-h-11 items-center px-3 rounded-full text-caption font-semibold transition-colors " +
+              "inline-flex min-h-11 items-center rounded-md px-3 text-caption font-semibold transition-colors " +
               (active
                 ? "bg-ds-accent text-ds-accent-fg"
                 : disabled

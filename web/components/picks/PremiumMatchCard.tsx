@@ -6,13 +6,14 @@ import { deriveReasons } from "@/lib/reasons";
 import { confidenceBand } from "@/lib/trackRecord";
 import { formatFixtureKickoff } from "@/lib/format";
 import { TeamLogo } from "@/components/TeamLogo";
-import { RadialConfidence } from "./RadialConfidence";
 import { AIInsightPanel } from "./AIInsightPanel";
 import { ActionRow } from "./ActionRow";
 import { DecisionPanel } from "@/components/DecisionPanel";
-import { decisionFromPick } from "@/lib/decision";
+import { decisionFromPick, decisionHref } from "@/lib/decision";
 import { displayPickTerms } from "@/lib/pickLabel";
 import { auditGroupedPredictions } from "@/lib/groupPicks";
+import Link from "next/link";
+import { Search } from "lucide-react";
 
 interface Props {
   fixtureId: string;
@@ -31,7 +32,7 @@ function statusFor(pick: Pick): PickStatus {
 function statusPresentation(status: PickStatus): { label: string; className: string } {
   switch (status) {
     case "won":
-      return { label: "Won", className: "border-ng-green/40 bg-ng-green/12 text-ds-accent" };
+      return { label: "Won", className: "border-ng-green/35 bg-ng-green/10 text-ds-accent" };
     case "lost":
       return { label: "Lost", className: "border-danger/40 bg-danger/12 text-danger" };
     case "void":
@@ -56,29 +57,27 @@ export function PremiumMatchCard({ fixtureId, picks, rank }: Props) {
   const fixtureBand = confidenceBand(Math.max(...picks.map((pick) => pick.pick_prob)));
   const headingId = `fixture-${fixtureId.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
   const audit = auditGroupedPredictions(picks);
+  const predictorHref = decisionHref("/predict", decisionFromPick(fixture));
 
   return (
     <article
       aria-labelledby={headingId}
-      className="cinematic-glass-card group motion-rise motion-card relative overflow-hidden rounded-3xl border border-outline-subtle bg-surface-raised/70 shadow-md backdrop-blur-sm"
+      className="picks-match-card group motion-rise relative overflow-hidden rounded-xl border"
       style={{
         animationDelay: `calc(var(--motion-stagger) * ${Math.min(rank - 1, 8)})`,
       }}
     >
-      <div
-        className={`absolute inset-y-0 left-0 w-1 ${fixtureBand.bg.replace("/15", "").replace("/20", "")} opacity-80`}
-        aria-hidden="true"
-      />
+      <div className="h-0.5 w-full bg-ds-accent/70" aria-hidden="true" />
 
       <header className="space-y-4 border-b border-outline-subtle p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2 text-caption text-ink-tertiary">
-          <span className={`inline-flex h-[26px] min-w-[26px] items-center justify-center rounded-md border px-1.5 font-display text-body-sm font-extrabold tabular-nums ${fixtureBand.fg} ${fixtureBand.bg} ${fixtureBand.border}`}>
+          <span className={`inline-flex h-7 min-w-7 items-center justify-center rounded border px-1.5 font-display text-body-sm font-bold tabular-nums ${fixtureBand.fg} ${fixtureBand.bg} ${fixtureBand.border}`}>
             #{rank}
           </span>
           <span aria-hidden="true">{fixture.flag}</span>
           <span className="font-medium text-ink-secondary">{fixture.league_name}</span>
           <span className="opacity-40" aria-hidden="true">·</span>
-          <span className="rounded-full border border-outline-subtle bg-surface-hover px-2 py-0.5 font-semibold text-ink-secondary">
+          <span className="rounded border border-outline-subtle bg-surface-hover px-2 py-1 font-semibold text-ink-secondary">
             {fixtureStatus(picks)}
           </span>
           <span className="font-mono text-ds-xs text-ink-muted sm:ml-auto">
@@ -86,18 +85,33 @@ export function PremiumMatchCard({ fixtureId, picks, rank }: Props) {
           </span>
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 space-y-2">
+        <div className="grid gap-4 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
+          <div className="flex min-w-0 items-center gap-3 sm:justify-start">
+            <TeamLogo team={fixture.home} size={40} />
+            <div className="min-w-0">
+              <p className="text-caption uppercase tracking-widest text-ink-tertiary">Home</p>
+              <p className="truncate font-display text-h3 font-bold text-ink-primary">{fixture.home}</p>
+            </div>
+          </div>
+          <div className="hidden text-center sm:block">
+            <span className="text-caption font-bold uppercase tracking-widest text-ink-muted">vs</span>
+          </div>
+          <div className="flex min-w-0 items-center gap-3 sm:flex-row-reverse sm:justify-start sm:text-right">
+            <TeamLogo team={fixture.away} size={40} />
+            <div className="min-w-0">
+              <p className="text-caption uppercase tracking-widest text-ink-tertiary">Away</p>
+              <p className="truncate font-display text-h3 font-bold text-ink-primary">{fixture.away}</p>
+            </div>
+          </div>
+          <div className="sm:col-span-3 sm:text-center">
             <h3
               id={headingId}
               aria-label={`${fixture.home} v ${fixture.away}`}
-              className="font-display text-h2 font-extrabold text-ink-primary"
+              className="sr-only"
             >
-              <span>{fixture.home}</span>
-              <span className="mx-2 font-medium text-ink-tertiary">v</span>
-              <span>{fixture.away}</span>
+              {fixture.home} v {fixture.away}
             </h3>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-ink-secondary">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-ink-secondary sm:justify-center">
               <time dateTime={fixture.date || undefined}>
                 Kickoff · {formatFixtureKickoff(fixture.date, fixture.kickoff_precision)}
               </time>
@@ -106,11 +120,6 @@ export function PremiumMatchCard({ fixtureId, picks, rank }: Props) {
                 {picks.length} prediction{picks.length === 1 ? "" : "s"}
               </span>
             </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-3" aria-hidden="true">
-            <TeamLogo team={fixture.home} size={38} />
-            <span className="text-caption font-bold uppercase tracking-widest text-ink-tertiary">vs</span>
-            <TeamLogo team={fixture.away} size={38} />
           </div>
         </div>
 
@@ -126,13 +135,25 @@ export function PremiumMatchCard({ fixtureId, picks, rank }: Props) {
         )}
       </header>
 
-      <ol className="divide-y divide-outline-subtle" aria-label={`Predictions for ${fixture.home} v ${fixture.away}`}>
+      <ol className="space-y-2 p-3 sm:p-4" aria-label={`Predictions for ${fixture.home} v ${fixture.away}`}>
         {picks.map((pick, index) => (
-          <li key={`${pick.pick_label}-${pick.market || "market"}-${index}`} className="p-4 sm:p-5">
+          <li key={`${pick.pick_label}-${pick.market || "market"}-${index}`} className="rounded-lg border border-outline-subtle bg-surface-base/45 p-3 sm:p-4">
             <PredictionRow pick={pick} number={index + 1} />
           </li>
         ))}
       </ol>
+
+      <footer className="flex flex-col gap-3 border-t border-outline-subtle px-4 py-3 text-caption text-ink-tertiary sm:flex-row sm:items-center sm:justify-between">
+        <span>Published before kickoff · Every result remains on the track record.</span>
+        <Link
+          href={predictorHref}
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 font-semibold text-ds-accent hover:underline"
+          aria-label={`Make my own prediction for ${fixture.home} v ${fixture.away}`}
+        >
+          <Search size={15} aria-hidden="true" />
+          Make my own prediction
+        </Link>
+      </footer>
     </article>
   );
 }
@@ -145,52 +166,49 @@ function PredictionRow({ pick, number }: { pick: PersonalizedPick; number: numbe
 
   return (
     <section aria-label={`Prediction ${number}: ${marketLabel || "Market"} — ${selectionLabel}`} className="space-y-3">
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {marketLabel && (
-              <span className="rounded-full border border-outline-subtle bg-surface-hover px-2.5 py-1 text-caption font-semibold uppercase tracking-widest text-ink-tertiary">
-                {marketLabel}
-              </span>
-            )}
-            <span className="rounded-full bg-gradient-brand px-3 py-1 text-body-sm font-bold text-white shadow-glow-brand">
-              {selectionLabel}
-            </span>
-            <span className={`rounded-full border px-2.5 py-1 text-caption font-bold ${statusView.className}`}>
-              {statusView.label}
-            </span>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(11rem,1.35fr)_minmax(9rem,1fr)_8rem_auto] lg:items-center">
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-ink-tertiary">{marketLabel || "Market"}</p>
+          <p className="mt-1 font-display text-body font-bold text-ds-accent">{selectionLabel}</p>
+        </div>
+        <div className="min-w-0">
+          <div className="flex items-center justify-between gap-2 text-caption">
+            <span className="text-ink-tertiary">Model confidence</span>
+            <strong className="tabular-nums text-ink-primary">{Math.round(pick.pick_prob * 100)}%</strong>
           </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span
-              className="rounded-full border border-gold/40 bg-gold/15 px-2.5 py-1 text-caption font-bold tabular-nums text-ds-warn"
-              title={pick.book_odds == null
-                ? "Model's own fair price (1 ÷ probability). No bookmaker market available for this league."
-                : "Model's fair price, shown next to the bookmaker's."}
-            >
-              {pick.book_odds == null ? "Fair " : "Model fair "}{pick.fair_odds.toFixed(2)}
-            </span>
-            {pick.book_odds != null && (
-              <span className="rounded-full border border-outline-subtle bg-surface-hover px-2.5 py-1 text-caption font-semibold tabular-nums text-ink-secondary">
-                Book {pick.book_odds.toFixed(2)}
-              </span>
-            )}
-            {pick.actual_score && (
-              <span className="text-caption font-semibold text-ink-secondary">
-                Final score: {pick.home} {pick.actual_score.home}–{pick.actual_score.away} {pick.away}
-              </span>
-            )}
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-sm bg-outline-subtle" role="img" aria-label={`${Math.round(pick.pick_prob * 100)}% model confidence`}>
+            <div className="h-full bg-ds-accent" style={{ width: `${Math.max(0, Math.min(100, pick.pick_prob * 100))}%` }} />
           </div>
         </div>
-        <RadialConfidence value={pick.pick_prob} size={62} stroke={6} showLabel />
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-ink-tertiary">Fair odds</p>
+          <p
+            className="mt-1 font-display text-body font-bold tabular-nums text-ink-primary"
+            title={pick.book_odds == null
+              ? "Model's own fair price (1 ÷ probability). No bookmaker market available for this league."
+              : "Model's fair price, shown next to the bookmaker's."}
+          >
+            {pick.fair_odds.toFixed(2)}
+          </p>
+          {pick.book_odds != null ? <p className="text-caption text-ink-tertiary">Book {pick.book_odds.toFixed(2)}</p> : null}
+        </div>
+        <span className={`w-fit rounded border px-2.5 py-1 text-caption font-bold ${statusView.className}`}>
+          {statusView.label}
+        </span>
       </div>
+
+      {pick.actual_score ? (
+        <p className="text-caption font-semibold text-ink-secondary">
+          Final score: {pick.home} {pick.actual_score.home}–{pick.actual_score.away} {pick.away}
+        </p>
+      ) : null}
 
       {pick.personal_reasons.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {pick.personal_reasons.map((reason, index) => (
             <span
               key={index}
-              className="rounded-full border border-ng-green/30 bg-ng-green/12 px-2 py-0.5 text-caption text-ds-accent"
+              className="rounded border border-ng-green/25 bg-ng-green/8 px-2 py-1 text-caption text-ds-accent"
             >
               <span aria-hidden="true">★ </span>{reason}
             </span>

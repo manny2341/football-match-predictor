@@ -1,10 +1,9 @@
 "use client";
 
-import { Flame, Lock, Target } from "lucide-react";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Activity, Lock, Search, ShieldCheck, SlidersHorizontal, Target } from "lucide-react";
+import { Fragment, useDeferredValue, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api, type Pick, type PicksEnvelope } from "@/lib/api";
-import { RISK_BANDS } from "@/lib/preferences";
 import { usePreferences } from "@/lib/usePreferences";
 import { personalizePicks, type PersonalizedPick } from "@/lib/personalize";
 import { matchesFixtureDateFilter } from "@/lib/format";
@@ -27,6 +26,8 @@ import { planFrom, formatMonthly } from "@/lib/pricing";
 import { usePricing } from "@/lib/usePricing";
 import { NotificationOptInPrompt } from "@/components/notifications/NotificationOptInPrompt";
 import { CinematicPageShell } from "@/components/CinematicPageShell";
+import { Input } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
 
 const MARKET_FAMILIES = [
   { key: "1x2",       label: "Full-time (1X2)",   match: (m: string) => m === "1X2" || m === "" },
@@ -109,6 +110,9 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
   const [riskTier, setRiskTier] = useState<RiskTolerance | null>(null);
   const [activeMarkets, setActiveMarkets] = useState<string[]>([]);
   const [activeLeagues, setActiveLeagues] = useState<string[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filtersExpanded, setFiltersExpanded] = useState(false);
+  const deferredSearchQuery = useDeferredValue(searchQuery.trim().toLocaleLowerCase("en"));
   const [fetchedAt, setFetchedAt] = useState<Date | null>(null);
   const [freshnessTick, setFreshnessTick] = useState(0);
   // Tier is fetched separately via /me so we never fall through to the
@@ -191,8 +195,11 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
     })
       .then((env) => {
         setEnvelope(env);
-        setRawPicks(env.picks);
-        setFetchedAt(new Date());
+        // A failed refresh must not erase an accountable server-rendered
+        // slate that is already on screen. Keep it and expose the failure only
+        // when there was no usable seed to begin with.
+        setRawPicks((previous) => env.unavailable ? (previous ?? []) : env.picks);
+        if (!env.unavailable) setFetchedAt(new Date());
       })
       // Do NOT blank a server-rendered list because a refetch failed — that
       // replaces real content with an empty state for no reason.
@@ -217,9 +224,16 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
       if (riskTier && !qualifiesForTier(p, riskTier)) return false;
       if (!matchesMarketFamilies(p, activeMarkets)) return false;
       if (activeLeagues.length > 0 && !activeLeagues.includes(p.league)) return false;
+      if (deferredSearchQuery) {
+        const searchable = [p.home, p.away, p.league, p.league_name, p.market, p.selection, p.pick_team]
+          .filter(Boolean)
+          .join(" ")
+          .toLocaleLowerCase("en");
+        if (!searchable.includes(deferredSearchQuery)) return false;
+      }
       return true;
     });
-  }, [rawPicks, mode, dateFilter, minConfidence, riskTier, activeMarkets, activeLeagues]);
+  }, [rawPicks, mode, dateFilter, minConfidence, riskTier, activeMarkets, activeLeagues, deferredSearchQuery]);
 
   // Counted AFTER the confidence, market and league filters, so each chip says
   // how many picks you'd actually get by clicking it.
@@ -233,8 +247,14 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
     if (rawPicks == null) return {};
     const passesNonDateFilters = (p: Pick) =>
       p.pick_prob * 100 >= minConfidence
+      && (!riskTier || qualifiesForTier(p, riskTier))
       && matchesMarketFamilies(p, activeMarkets)
-      && (activeLeagues.length === 0 || activeLeagues.includes(p.league));
+      && (activeLeagues.length === 0 || activeLeagues.includes(p.league))
+      && (!deferredSearchQuery || [p.home, p.away, p.league, p.league_name, p.market, p.selection, p.pick_team]
+        .filter(Boolean)
+        .join(" ")
+        .toLocaleLowerCase("en")
+        .includes(deferredSearchQuery));
     const base = rawPicks.filter(passesNonDateFilters);
     return {
       today:    base.filter((p) => matchesFixtureDateFilter(p.date, "today")).length,
@@ -242,7 +262,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
       weekend:  base.filter((p) => matchesFixtureDateFilter(p.date, "weekend")).length,
       all:      base.length,
     };
-  }, [rawPicks, minConfidence, activeMarkets, activeLeagues]);
+  }, [rawPicks, minConfidence, riskTier, activeMarkets, activeLeagues, deferredSearchQuery]);
 
   const availableLeagues = useMemo(() => {
     if (rawPicks == null) return [];
@@ -258,7 +278,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
   // Group only those allowed rows; grouping must never become a way to reveal
   // additional markets that the browser did not receive.
   const fixtureGroups = useMemo(() => groupPicksByFixture(picks), [picks]);
-  const filtersActive = minConfidence > 0 || riskTier !== null || activeMarkets.length > 0 || activeLeagues.length > 0;
+  const filtersActive = searchQuery.trim().length > 0 || minConfidence > 0 || riskTier !== null || activeMarkets.length > 0 || activeLeagues.length > 0;
   const visibleConfidenceScores = picks
     .map((pick) => Math.round(pick.pick_prob * 100))
     .filter((score) => Number.isFinite(score));
@@ -308,6 +328,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
     (filteredRaw?.length ?? 0) - picks.length - Math.max(0, (filteredRaw?.length ?? 0) - n),
   );
   function clearFilters() {
+    setSearchQuery("");
     setMinConfidence(0);
     setActiveMarkets([]);
     setActiveLeagues([]);
@@ -359,115 +380,97 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
 
   const freshness = formatFreshness(fetchedAt);
   const modeLabel = mode === "upcoming" ? "Today's AI Picks" : "Recent Results";
+  const allowanceLabel = tierResolved ? `Up to ${tierLimit} picks a day` : "Confirming allowance";
 
   return (
-    <CinematicPageShell variant="picks" contentClassName="space-y-6">
-      {/* Hero — premium glass header */}
-      <header className="relative overflow-hidden rounded-3xl border border-ng-green/20 bg-gradient-to-br from-ng-green/8 via-surface-raised to-surface-hover p-5 sm:p-6 shadow-xl">
-        <div className="absolute -top-12 -right-8 w-44 h-44 rounded-full bg-ng-green opacity-10 blur-3xl pointer-events-none" aria-hidden="true" />
-        <div className="relative flex items-center gap-4">
-          <div className="shrink-0 w-12 h-12 rounded-2xl bg-gradient-brand grid place-items-center text-white text-2xl shadow-glow-brand"><Flame size={16} strokeWidth={2} aria-hidden="true" /></div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="font-display text-hero font-extrabold text-ink-primary leading-tight">
-                {modeLabel}
-              </h1>
-              {freshness && (
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-ng-green/10 border border-ng-green/30 text-ds-accent text-caption font-semibold">
-                  <span className="w-1.5 h-1.5 rounded-full bg-ng-green-light animate-pulse" aria-hidden="true" />
-                  Updated {freshness}
-                  <span className="sr-only" data-tick={freshnessTick} />
+    <CinematicPageShell variant="picks" contentClassName="picks-workspace space-y-5" maxWidthClassName="max-w-7xl">
+      <section className="grid gap-3 lg:grid-cols-[minmax(0,1.65fr)_minmax(19rem,0.85fr)]" aria-label="AI Picks overview">
+        <header className="picks-command-card relative overflow-hidden rounded-xl border p-5 sm:p-6">
+          <div className="flex items-start gap-3">
+            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-ng-green/30 bg-ng-green/10 text-ds-accent">
+              <Activity size={20} aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="font-display text-h1 font-bold leading-tight text-ink-primary sm:text-[38px]">
+                  {modeLabel}
+                </h1>
+                <span className="inline-flex items-center gap-1.5 rounded border border-ng-green/30 bg-ng-green/10 px-2 py-1 text-caption font-semibold text-ds-accent">
+                  <span className="h-1.5 w-1.5 rounded-full bg-ng-green-light" aria-hidden="true" />
+                  Live slate
                 </span>
-              )}
-            </div>
-            <p className="text-body-sm text-ink-secondary mt-1 leading-relaxed">
-              Personalised predictions based on your risk profile, favourite leagues and AI confidence scores.
-            </p>
-          </div>
-        </div>
-      </header>
-
-      {/* Tier + Live Coverage cards */}
-      <div className="grid items-start gap-3 md:grid-cols-2 [&>*]:min-w-0">
-        <div className="rounded-2xl border border-outline-subtle bg-surface-raised/70 backdrop-blur-sm p-4 flex items-center gap-3 min-w-0">
-          <div className={`shrink-0 w-11 h-11 rounded-xl grid place-items-center font-bold text-lg transition-colors ${
-            !tierResolved
-              ? "bg-surface-hover text-ink-tertiary animate-pulse"
-              : tier === "diamond"
-                ? "bg-gradient-to-br from-cyan-200 via-cyan-300 to-cyan-500 text-white shadow-[0_0_28px_-4px_rgba(103,232,249,0.35)]"
-                : tier === "gold"
-                  ? "bg-gradient-to-br from-amber-300 via-gold to-amber-500 text-white shadow-glow-gold"
-                  : tier === "silver"
-                    ? "bg-gradient-to-br from-slate-300 via-slate-400 to-slate-600 text-white shadow-lg"
-                    : "bg-surface-hover text-ink-secondary border border-outline-subtle"
-          }`}>
-            {!tierResolved ? "…" : tier === "diamond" ? "" : tier === "gold" ? "" : tier === "silver" ? "" : "○"}
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold">
-              Current plan
-            </div>
-            <div className="font-semibold text-ink-primary truncate">
-              {!tierResolved ? (
-                meFailed ? (
-                  // Unresolved, not downgraded. Silently showing the free tier
-                  // to a paying member is the failure this replaces.
-                  <span className="text-caption font-normal text-ink-secondary">
-                    Couldn&apos;t confirm your plan just now — reload in a moment.
-                    Your access hasn&apos;t changed.
+              </div>
+              <p className="mt-2 max-w-2xl text-body-sm leading-relaxed text-ink-secondary">
+                Model-published football picks with a confidence estimate and calculated fair odds for every selection.
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-outline-subtle pt-4 text-caption text-ink-tertiary">
+                <span className="inline-flex items-center gap-1.5">
+                  <ShieldCheck size={14} className="text-ds-accent" aria-hidden="true" />
+                  Recorded before kickoff
+                </span>
+                {freshness ? (
+                  <span>
+                    Updated {freshness}
+                    <span className="sr-only" data-tick={freshnessTick} />
                   </span>
-                ) : (
-                  <span className="inline-block w-40 h-4 bg-surface-hover rounded animate-pulse align-middle" />
-                )
-              ) : (
-                <>{tierLabel} · {tierLimit} picks/day</>
-              )}
+                ) : null}
+              </div>
             </div>
           </div>
-          {tierResolved && nextTierUp && (
-            <Link
-              href={`/subscribe/${nextTierUp.key}`}
-              className="motion-press shrink-0 inline-flex min-h-11 items-center text-caption bg-gradient-brand text-white font-semibold px-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
-            >
-              Upgrade →
-            </Link>
-          )}
-          {tierResolved && !nextTierUp && isPaid && (
-            <Link
-              href="/account"
-              className="motion-press shrink-0 inline-flex min-h-11 items-center text-caption border border-outline-subtle hover:border-ng-green/40 text-ink-primary font-semibold px-3 rounded-lg transition-all"
-            >
-              Manage →
-            </Link>
-          )}
-        </div>
-        <div className="md:col-start-2 md:row-start-1 md:row-span-3">
-          <LiveCoverageCard />
-        </div>
+        </header>
 
-      {/* Prompts — only if user needs them */}
-      {!user && (
-        <div className="md:col-start-1 rounded-2xl border border-info/30 bg-info/8 p-4 flex flex-wrap items-center gap-3">
-          <div className="flex-1 min-w-0">
-            <div className="font-semibold text-ink-primary text-body-sm"><Lock size={16} strokeWidth={2} aria-hidden="true" /> Log in to sync across devices</div>
-            <div className="text-ink-tertiary text-caption mt-0.5">
-              Your subscription tier + bet history stay anonymous until you log in.
+        <aside className="picks-command-card rounded-xl border p-5" aria-label="Subscription and allowance">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-caption font-semibold uppercase tracking-widest text-ink-tertiary">Current plan</p>
+              <p className="mt-1 font-display text-h2 font-bold text-ink-primary">
+                {tierResolved ? tierLabel : "Confirming…"}
+              </p>
+            </div>
+            <div className={`grid h-10 w-10 place-items-center rounded-lg border ${tier === "gold" || tier === "diamond" ? "border-gold/35 bg-gold/10 text-ds-warn" : "border-outline-subtle bg-surface-hover text-ink-secondary"}`}>
+              {tierResolved ? <ShieldCheck size={18} aria-hidden="true" /> : <span className="animate-pulse">…</span>}
             </div>
           </div>
-          <Link
-            href="/login?next=/picks"
-            className="motion-press shrink-0 inline-flex min-h-11 items-center border border-outline-strong text-ink-primary px-3.5 rounded-lg text-caption font-semibold hover:bg-surface-hover transition-all"
-          >
-            Log in →
-          </Link>
-        </div>
-      )}
-
-        {!hasPrefs && (
-          <div className="md:col-start-1">
-            <PreferencesCard />
+          <div className="mt-5 border-t border-outline-subtle pt-4">
+            <p className="text-caption uppercase tracking-widest text-ink-tertiary">Daily plan allowance</p>
+            <p className="mt-1 text-body-sm font-semibold text-ink-primary">{allowanceLabel}</p>
+            {meFailed ? (
+              <p className="mt-2 text-caption leading-relaxed text-ds-warn">
+                We couldn&apos;t confirm your plan just now. Your access has not changed.
+              </p>
+            ) : null}
           </div>
-        )}
+          <div className="mt-4 flex flex-wrap gap-2">
+            {tierResolved && nextTierUp ? (
+              <Link href={`/subscribe/${nextTierUp.key}`} className="inline-flex min-h-11 items-center rounded-md bg-ds-accent px-4 text-caption font-semibold text-ds-accent-fg hover:brightness-110">
+                Upgrade plan
+              </Link>
+            ) : null}
+            {tierResolved && !nextTierUp && isPaid ? (
+              <Link href="/account" className="inline-flex min-h-11 items-center rounded-md border border-outline-strong px-4 text-caption font-semibold text-ink-primary hover:border-ng-green/50 hover:bg-surface-hover">
+                Manage plan
+              </Link>
+            ) : null}
+          </div>
+        </aside>
+      </section>
+
+      <LiveCoverageCard compact />
+
+      <div className="grid gap-3 md:grid-cols-2">
+        {!user ? (
+          <div className="rounded-lg border border-info/30 bg-info/8 p-4">
+            <div className="flex items-start gap-3">
+              <Lock size={18} className="mt-0.5 shrink-0 text-info" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-ink-primary">Log in to sync across devices</p>
+                <p className="mt-1 text-caption leading-relaxed text-ink-tertiary">Keep your plan and saved picks with your account.</p>
+              </div>
+              <Link href="/login?next=/picks" className="inline-flex min-h-11 shrink-0 items-center text-caption font-semibold text-ds-accent hover:underline">Log in →</Link>
+            </div>
+          </div>
+        ) : null}
+        {!hasPrefs ? <PreferencesCard /> : null}
       </div>
 
       {/* Diamond perk: how the daily Top 5 has actually performed. Gated on the
@@ -483,7 +486,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
           a reader can rewrite the accountable pick or its ledger record. */}
       <section
         aria-labelledby="analyse-your-own-match"
-        className="flex flex-col gap-4 rounded-2xl border border-ng-green/30 bg-ng-green/8 p-4 sm:flex-row sm:items-center sm:justify-between"
+        className="flex flex-col gap-4 rounded-lg border border-ng-green/25 bg-ng-green/8 p-4 sm:flex-row sm:items-center sm:justify-between"
       >
         <div>
           <h2 id="analyse-your-own-match" className="font-semibold text-ink-primary">
@@ -495,16 +498,16 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
         </div>
         <Link
           href="/predict"
-          className="motion-press inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-brand px-4 text-body-sm font-semibold text-white shadow-glow-brand transition-[filter] hover:brightness-110"
+          className="motion-press inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-ds-accent px-4 text-body-sm font-semibold text-ds-accent-fg transition-[filter] hover:brightness-110"
         >
           <Target size={17} aria-hidden="true" />
           Open Match Predictor
         </Link>
       </section>
 
-      {/* Feed heading and date window. */}
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="inline-flex min-h-11 items-center rounded-xl bg-gradient-brand px-4 text-body-sm font-semibold text-white shadow-glow-brand">
+      <section className="picks-filter-panel space-y-4 rounded-xl border p-3 sm:p-4" aria-labelledby="upcoming-picks-heading">
+        <div className="flex flex-wrap items-center gap-2">
+        <h2 id="upcoming-picks-heading" className="mr-auto font-display text-h3 font-semibold text-ink-primary">
           Upcoming picks
         </h2>
         {mode === "upcoming" && (
@@ -520,10 +523,36 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
             {correct}/{scored} correct
           </span>
         )}
-      </div>
+        </div>
+
+        <label className="relative block">
+          <span className="sr-only">Search picks</span>
+          <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-tertiary" aria-hidden="true" />
+          <Input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search team, competition or market"
+            className="pl-10"
+          />
+        </label>
+
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          icon={SlidersHorizontal}
+          aria-expanded={filtersExpanded}
+          aria-controls="advanced-pick-filters"
+          onClick={() => setFiltersExpanded((expanded) => !expanded)}
+          className="sm:hidden"
+          fullWidth
+        >
+          {filtersExpanded ? "Hide filters" : filtersActive ? "Adjust active filters" : "More filters"}
+        </Button>
 
       {/* Filter chips — inline, no dropdowns */}
-      <div className="space-y-3">
+      <div id="advanced-pick-filters" className={`${filtersExpanded ? "block" : "hidden"} space-y-3 sm:block`}>
         <ChipRow label="Risk" active={riskTier !== null} onClear={() => setRiskTier(null)}>
           {RISK_TIERS.map((t) => (
             <FilterChip key={t.key} active={riskTier === t.key}
@@ -570,6 +599,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
           </ChipRow>
         )}
       </div>
+      </section>
 
       {/* Transparency strip — raw pool vs personalised count. Answers 'is the
           model struggling?' with real numbers: whether the low count is a

@@ -14,10 +14,10 @@ export function FilterChip({ active, onClick, children, count }: ChipProps) {
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={`motion-press inline-flex min-h-11 items-center gap-1.5 px-3 rounded-full border text-body-sm font-semibold transition-all duration-200 ${
+      className={`motion-press inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-body-sm font-semibold transition-colors duration-200 ${
         active
-          ? "bg-ng-green-dark text-white border-ng-green-dark"
-          : "bg-surface-base/60 text-ink-secondary border-outline-subtle hover:border-ng-green/40 hover:text-ink-primary"
+          ? "border-ds-accent bg-ds-accent text-ds-accent-fg"
+          : "border-outline-subtle bg-surface-base/60 text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary"
       }`}
     >
       {children}
