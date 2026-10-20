@@ -50,6 +50,26 @@ test.describe("Landing page", () => {
     await expect(page).toHaveURL(/\/login/);
     await expect(page.getByRole("heading", { name: /Log in or sign up/i })).toBeVisible();
   });
+
+  test("supporting scenes are lazy, animated and respect reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/");
+
+    const predictorScene = page.getByRole("region", { name: "Match Predictor" });
+    const recordScene = page.getByRole("region", { name: "Recent track record" });
+    const predictorImage = predictorScene.locator(".home-feature-image");
+    const recordImage = recordScene.locator(".home-feature-image");
+
+    await expect(predictorImage).toHaveAttribute("src", "/bankerai-home-predictor.webp");
+    await expect(recordImage).toHaveAttribute("src", "/bankerai-home-record.webp");
+    await expect(predictorImage).toHaveAttribute("loading", "lazy");
+    await expect(recordImage).toHaveAttribute("loading", "lazy");
+    await expect.poll(() => predictorImage.evaluate((node) => getComputedStyle(node).animationName)).toBe("home-feature-camera");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect.poll(() => predictorImage.evaluate((node) => getComputedStyle(node).animationName)).toBe("none");
+    await expect.poll(() => recordImage.evaluate((node) => getComputedStyle(node).animationName)).toBe("none");
+  });
 });
 
 test.describe("Predict", () => {

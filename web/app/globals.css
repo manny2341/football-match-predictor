@@ -236,6 +236,104 @@ a { color: inherit; text-decoration: none; }
   }
 }
 
+/* Supporting homepage scenes use the Predictor page's cinematic language,
+   but remain section-scoped. Both images are below the fold and lazy-loaded
+   so they do not compete with the hero for the LCP network slot. */
+.home-feature-image,
+.home-feature-atmosphere,
+.home-feature-scrim {
+  pointer-events: none;
+}
+
+.home-feature-image {
+  animation: home-feature-camera 20s cubic-bezier(0.45, 0, 0.25, 1) infinite alternate;
+  will-change: transform;
+}
+
+.home-feature-scene--predictor .home-feature-image {
+  object-position: 72% center;
+  transform-origin: 74% 48%;
+}
+
+.home-feature-scene--record .home-feature-image {
+  object-position: center 54%;
+  transform-origin: 50% 58%;
+}
+
+.home-feature-atmosphere {
+  animation: home-feature-lights 8s ease-in-out infinite alternate;
+  mix-blend-mode: screen;
+  opacity: 0.38;
+  will-change: opacity, transform;
+}
+
+.home-feature-atmosphere--predictor {
+  background:
+    radial-gradient(ellipse at 78% 28%, rgba(118, 204, 255, 0.34), transparent 34%),
+    radial-gradient(ellipse at 32% 76%, rgba(20, 196, 111, 0.24), transparent 42%);
+}
+
+.home-feature-atmosphere--record {
+  background:
+    radial-gradient(ellipse at 50% 18%, rgba(118, 204, 255, 0.30), transparent 38%),
+    radial-gradient(ellipse at 52% 82%, rgba(20, 196, 111, 0.22), transparent 46%);
+}
+
+.home-feature-scrim {
+  background:
+    linear-gradient(180deg, rgba(2, 8, 14, 0.50), rgba(2, 8, 14, 0.72)),
+    linear-gradient(90deg, rgba(2, 8, 14, 0.46), rgba(2, 8, 14, 0.14));
+}
+
+.home-feature-panel {
+  background:
+    linear-gradient(145deg,
+      rgb(var(--surface-base-rgb) / 0.72),
+      rgb(var(--surface-raised-rgb) / 0.82));
+  border-color: rgba(255, 255, 255, 0.20);
+  backdrop-filter: blur(10px) saturate(1.14);
+  -webkit-backdrop-filter: blur(10px) saturate(1.14);
+  box-shadow:
+    0 20px 62px rgba(0, 0, 0, 0.34),
+    0 0 70px -30px rgba(20, 196, 111, 0.46);
+}
+
+:root.light .home-feature-scrim {
+  background:
+    linear-gradient(180deg, rgba(244, 246, 240, 0.34), rgba(244, 246, 240, 0.64)),
+    linear-gradient(90deg, rgba(244, 246, 240, 0.42), rgba(244, 246, 240, 0.14));
+}
+
+:root.light .home-feature-panel {
+  border-color: rgba(255, 255, 255, 0.62);
+  box-shadow:
+    0 20px 62px rgba(15, 25, 40, 0.16),
+    0 0 70px -30px rgba(20, 166, 95, 0.34);
+}
+
+@keyframes home-feature-camera {
+  from { transform: scale(1.02) translate3d(0, 0, 0); }
+  to { transform: scale(1.08) translate3d(-0.8%, -0.4%, 0); }
+}
+
+@keyframes home-feature-lights {
+  from { opacity: 0.24; transform: translate3d(-1.2%, 0.6%, 0) scale(0.99); }
+  to { opacity: 0.46; transform: translate3d(1.2%, -0.7%, 0) scale(1.04); }
+}
+
+@media (max-width: 767px) {
+  .home-feature-scene--predictor .home-feature-image { object-position: 70% center; }
+  .home-feature-scene--record .home-feature-image { object-position: 54% center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-feature-image,
+  .home-feature-atmosphere {
+    animation: none;
+    transform: none;
+  }
+}
+
 /* Match Predictor backdrop. The three fixed layers stay anchored while a
    longer result page scrolls, so the scene does not stop below the picker. */
 .predict-page-picture,

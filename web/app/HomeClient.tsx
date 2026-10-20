@@ -206,8 +206,23 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
         </dl>
       </section>
 
-      <section className="py-8 md:py-10" aria-label="Match Predictor">
-        <div className="mx-auto min-w-0 max-w-5xl rounded-ds-xl border border-ds-border bg-ds-raised p-4 shadow-ds-card sm:p-5">
+      <section
+        className="home-feature-scene home-feature-scene--predictor relative isolate my-8 overflow-hidden rounded-ds-xl border border-white/15 px-4 py-8 shadow-ds-card sm:px-6 md:my-10 md:px-8 md:py-10"
+        aria-label="Match Predictor"
+      >
+        <img
+          src="/bankerai-home-predictor.webp"
+          alt=""
+          width={1016}
+          height={545}
+          loading="lazy"
+          decoding="async"
+          className="home-feature-image absolute inset-0 z-0 h-full w-full object-cover"
+          aria-hidden="true"
+        />
+        <div className="home-feature-atmosphere home-feature-atmosphere--predictor absolute inset-0 z-[1]" aria-hidden="true" />
+        <div className="home-feature-scrim absolute inset-0 z-[2]" aria-hidden="true" />
+        <div className="home-feature-panel relative z-10 mx-auto min-w-0 max-w-5xl rounded-ds-xl border p-4 shadow-ds-card sm:p-5">
           <Predictor compact />
         </div>
       </section>
@@ -236,8 +251,24 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
         </div>
       </section>
 
-      <section className="border-t border-ds-border py-12 md:py-16">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+      <section
+        className="home-feature-scene home-feature-scene--record relative isolate my-8 overflow-hidden rounded-ds-xl border border-white/15 px-4 py-8 shadow-ds-card sm:px-6 md:my-12 md:px-8 md:py-12"
+        aria-label="Recent track record"
+      >
+        <img
+          src="/bankerai-home-record.webp"
+          alt=""
+          width={1030}
+          height={551}
+          loading="lazy"
+          decoding="async"
+          className="home-feature-image absolute inset-0 z-0 h-full w-full object-cover"
+          aria-hidden="true"
+        />
+        <div className="home-feature-atmosphere home-feature-atmosphere--record absolute inset-0 z-[1]" aria-hidden="true" />
+        <div className="home-feature-scrim absolute inset-0 z-[2]" aria-hidden="true" />
+        <div className="home-feature-panel relative z-10 rounded-ds-xl border p-5 sm:p-6 md:p-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="text-ds-xs font-medium uppercase tracking-wide text-ds-subtle">Nothing hidden</div>
             <h2 className="mt-2 flex items-center gap-2 font-display text-ds-xl font-bold text-ds-fg">
@@ -250,9 +281,9 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
           <Link href="/track-record" className="inline-flex min-h-11 items-center gap-2 text-ds-sm font-semibold text-ds-accent hover:underline">
             <Search size={16} strokeWidth={2} aria-hidden="true" /> See every result
           </Link>
-        </div>
+          </div>
 
-        {picks === null ? (
+          {picks === null ? (
           <div className="mt-7"><PickListSkeleton count={3} /></div>
         ) : historyFailed ? (
           <div className="mt-7">
@@ -283,7 +314,8 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
               />
             ))}
           </NotificationFeed>
-        )}
+          )}
+        </div>
       </section>
 
       {showPricing && (
