@@ -109,7 +109,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               "@type": ["Organization", "WebSite"],
               "name": "BankerAI",
               "url": SITE_URL,
-              "logo": `${SITE_URL}/bankerai-logo-concept-v1.png`,
+              "logo": `${SITE_URL}/bankerai-logo-light.png`,
               "description": "AI-powered football prediction subscription service for Nigerian sports fans.",
               "founder": {
                 "@type": "Person",

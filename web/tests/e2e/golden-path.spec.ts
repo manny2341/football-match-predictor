@@ -51,16 +51,33 @@ test.describe("Predict", () => {
     await page.goto("/predict");
 
     const picture = page.locator(".predict-page-picture");
+    const panel = page.locator(".predict-page-panel");
+    const fixtureCard = page.locator(".predict-glass-card").first();
     const heading = page.getByRole("heading", { name: "Match predictor" });
-    const [style, headingBefore] = await Promise.all([
+    await expect(fixtureCard).toBeVisible();
+    const [style, panelStyle, fixtureCardStyle, headingBefore] = await Promise.all([
       picture.evaluate((node) => ({
         animationName: getComputedStyle(node).animationName,
+        backgroundImage: getComputedStyle(node).backgroundImage,
+      })),
+      panel.evaluate((node) => ({
+        backdropFilter: getComputedStyle(node).backdropFilter,
+        backgroundImage: getComputedStyle(node).backgroundImage,
+        glowAnimation: getComputedStyle(node, "::before").animationName,
+      })),
+      fixtureCard.evaluate((node) => ({
+        backdropFilter: getComputedStyle(node).backdropFilter,
         backgroundImage: getComputedStyle(node).backgroundImage,
       })),
       heading.boundingBox(),
     ]);
     expect(style.backgroundImage).toContain("bankerai-predict-stadium.webp");
     expect(style.animationName).toBe("predict-page-camera");
+    expect(panelStyle.backgroundImage).toContain("linear-gradient");
+    expect(panelStyle.backdropFilter).not.toBe("none");
+    expect(panelStyle.glowAnimation).toBe("predict-panel-glow");
+    expect(fixtureCardStyle.backgroundImage).toContain("linear-gradient");
+    expect(fixtureCardStyle.backdropFilter).not.toBe("none");
 
     const transforms = await picture.evaluate((node) => {
       const animation = node.getAnimations()[0];
@@ -77,6 +94,7 @@ test.describe("Predict", () => {
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect.poll(() => picture.evaluate((node) => getComputedStyle(node).animationName)).toBe("none");
+    await expect.poll(() => panel.evaluate((node) => getComputedStyle(node, "::before").animationName)).toBe("none");
   });
 
   test("AI Picks handoff opens only the selected fixture", async ({ page }) => {
@@ -365,12 +383,19 @@ test.describe("Decision tools", () => {
 });
 
 test.describe("Theme toggle", () => {
-  test("switching theme adds/removes .light on <html>", async ({ page }) => {
+  test("switching theme swaps the transparent token-coloured logo", async ({ page }) => {
     await page.goto("/");
+    const lightLogo = page.locator(".brand-logo-light").first();
+    const darkLogo = page.locator(".brand-logo-dark").first();
     const before = await page.evaluate(() => document.documentElement.classList.contains("light"));
+    await expect(before ? lightLogo : darkLogo).toBeVisible();
+    await expect(before ? darkLogo : lightLogo).toBeHidden();
+    await expect(page.locator(".brand-logo").first()).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await page.getByRole("button", { name: /Switch to (light|dark) mode/i }).click();
     await expect.poll(async () => page.evaluate(() => document.documentElement.classList.contains("light")))
       .toBe(!before);
+    await expect(before ? darkLogo : lightLogo).toBeVisible();
+    await expect(before ? lightLogo : darkLogo).toBeHidden();
     await page.getByRole("button", { name: /Switch to (light|dark) mode/i }).click();
     await expect.poll(async () => page.evaluate(() => document.documentElement.classList.contains("light")))
       .toBe(before);

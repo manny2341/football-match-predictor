@@ -5,24 +5,29 @@ type BrandLogoProps = {
   size?: "nav" | "footer";
 };
 
-/**
- * The supplied wordmark uses deep-green lettering intended for a light field.
- * Keeping that field inside the component preserves contrast in both site
- * themes and gives every rendered brand surface the same treatment.
- */
+/** The same brand lockup, token-coloured for each surface theme. */
 export function BrandLogo({ priority = false, size = "nav" }: BrandLogoProps) {
   const imageSize = size === "footer" ? "h-9" : "h-8";
 
   return (
-    <span className="inline-flex shrink-0 items-center rounded-xl bg-[#f3f1e8] px-2 py-1 ring-1 ring-black/10 shadow-sm">
+    <span className="brand-logo inline-flex shrink-0 items-center px-1 py-1" role="img" aria-label="BankerAI">
       <Image
-        src="/bankerai-logo-concept-v1.png"
-        alt="BankerAI"
+        src="/bankerai-logo-dark.png"
+        alt=""
         width={287}
         height={100}
         priority={priority}
         sizes={size === "footer" ? "104px" : "92px"}
-        className={`${imageSize} w-auto object-contain`}
+        className={`brand-logo-dark ${imageSize} w-auto object-contain`}
+      />
+      <Image
+        src="/bankerai-logo-light.png"
+        alt=""
+        width={287}
+        height={100}
+        priority={priority}
+        sizes={size === "footer" ? "104px" : "92px"}
+        className={`brand-logo-light ${imageSize} w-auto object-contain`}
       />
     </span>
   );

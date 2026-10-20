@@ -72,6 +72,14 @@
 }
 
 html, body { padding: 0; margin: 0; }
+
+/* Transparent, token-coloured brand assets avoid the light sticker treatment
+   while keeping the deep wordmark readable in both themes. */
+.brand-logo-light { display: none; }
+.brand-logo-dark { display: block; }
+:root.light .brand-logo-light { display: block; }
+:root.light .brand-logo-dark { display: none; }
+
 /* Stray horizontal overflow guard.
    Decorative blur orbs and a few offset containers push a handful of pages
    18-39px past a 375px viewport, so the whole page scrolled sideways on a
@@ -250,18 +258,86 @@ a { color: inherit; text-decoration: none; }
 .predict-page-atmosphere {
   animation: predict-page-lights 8s ease-in-out infinite alternate;
   background:
-    radial-gradient(ellipse at 73% 43%, rgba(255, 184, 78, 0.20), transparent 27%),
-    radial-gradient(ellipse at 53% 68%, rgba(20, 196, 111, 0.20), transparent 38%);
+    radial-gradient(ellipse at 73% 43%, rgba(255, 184, 78, 0.28), transparent 29%),
+    radial-gradient(ellipse at 53% 68%, rgba(20, 196, 111, 0.26), transparent 40%);
   mix-blend-mode: screen;
-  opacity: 0.32;
+  opacity: 0.42;
   transform: translate3d(-1.5%, 0.5%, 0) scale(0.99);
   will-change: opacity, transform;
 }
 
 .predict-page-scrim {
   background:
-    linear-gradient(180deg, rgba(2, 8, 14, 0.42) 0%, rgba(2, 8, 14, 0.62) 58%, rgb(var(--surface-base-rgb)) 100%),
-    linear-gradient(90deg, rgba(2, 8, 14, 0.48) 0%, rgba(2, 8, 14, 0.10) 72%);
+    linear-gradient(180deg, rgba(2, 8, 14, 0.24) 0%, rgba(2, 8, 14, 0.46) 58%, rgb(var(--surface-base-rgb)) 100%),
+    linear-gradient(90deg, rgba(2, 8, 14, 0.32) 0%, rgba(2, 8, 14, 0.05) 72%);
+}
+
+/* The stadium now reads through the tool instead of only around it. This is
+   intentionally one controlled glass layer, not a site-wide surface change. */
+.predict-page-panel {
+  isolation: isolate;
+  background:
+    linear-gradient(145deg,
+      rgb(var(--surface-base-rgb) / 0.70) 0%,
+      rgb(var(--surface-base-rgb) / 0.82) 52%,
+      rgb(var(--surface-base-rgb) / 0.68) 100%);
+  border-color: rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(10px) saturate(1.16);
+  -webkit-backdrop-filter: blur(10px) saturate(1.16);
+  box-shadow:
+    0 22px 70px rgba(0, 0, 0, 0.36),
+    0 0 72px -24px rgba(255, 184, 78, 0.40),
+    0 0 82px -28px rgba(20, 196, 111, 0.38);
+}
+
+.predict-page-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 82% 20%, rgba(255, 190, 92, 0.18), transparent 34%),
+    radial-gradient(ellipse at 18% 82%, rgba(20, 196, 111, 0.15), transparent 42%);
+  mix-blend-mode: screen;
+  animation: predict-panel-glow 8s ease-in-out infinite alternate;
+}
+
+.predict-page-panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+.predict-page-panel .predict-glass-card {
+  background:
+    linear-gradient(145deg,
+      rgb(var(--surface-raised-rgb) / 0.64),
+      rgb(var(--surface-raised-rgb) / 0.78));
+  border-color: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(12px) saturate(1.1);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.predict-page-panel .predict-glass-card [data-fixture]:not([aria-current="true"]) {
+  background-color: rgb(var(--surface-raised-rgb) / 0.70);
+}
+
+.predict-page-panel .predict-glass-card [data-fixture]:not(:disabled):not([aria-current="true"]):hover {
+  background-color: rgb(var(--surface-hover-rgb) / 0.88);
+}
+
+:root.light .predict-page-panel {
+  border-color: rgba(255, 255, 255, 0.58);
+  box-shadow:
+    0 22px 70px rgba(15, 25, 40, 0.18),
+    0 0 72px -26px rgba(255, 184, 78, 0.38),
+    0 0 82px -30px rgba(20, 166, 95, 0.34);
+}
+
+:root.light .predict-page-panel .predict-glass-card {
+  border-color: rgba(255, 255, 255, 0.68);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.54);
 }
 
 @keyframes predict-page-camera {
@@ -274,6 +350,11 @@ a { color: inherit; text-decoration: none; }
   to { opacity: 0.43; transform: translate3d(1.5%, -0.8%, 0) scale(1.04); }
 }
 
+@keyframes predict-panel-glow {
+  from { opacity: 0.52; transform: translate3d(-1.5%, 0.8%, 0) scale(0.98); }
+  to { opacity: 0.92; transform: translate3d(1.5%, -0.8%, 0) scale(1.04); }
+}
+
 @media (max-width: 767px) {
   .predict-page-picture {
     background-position: 66% center;
@@ -282,14 +363,15 @@ a { color: inherit; text-decoration: none; }
 
   .predict-page-scrim {
     background:
-      linear-gradient(180deg, rgba(2, 8, 14, 0.38) 0%, rgba(2, 8, 14, 0.68) 60%, rgb(var(--surface-base-rgb)) 100%),
-      linear-gradient(90deg, rgba(2, 8, 14, 0.38), rgba(2, 8, 14, 0.08));
+      linear-gradient(180deg, rgba(2, 8, 14, 0.20) 0%, rgba(2, 8, 14, 0.50) 60%, rgb(var(--surface-base-rgb)) 100%),
+      linear-gradient(90deg, rgba(2, 8, 14, 0.26), rgba(2, 8, 14, 0.04));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .predict-page-picture,
-  .predict-page-atmosphere {
+  .predict-page-atmosphere,
+  .predict-page-panel::before {
     animation: none;
     transform: none;
   }

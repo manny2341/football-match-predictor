@@ -119,7 +119,7 @@ export function FixturePicker({
   // exactly what the fixture-first flow was built to stop.
   if (scheduleless) {
     return (
-      <Card as="section">
+      <Card as="section" className="predict-glass-card">
         <div className="grid gap-3 sm:grid-cols-2">
           {competition}
           <div className="flex items-end">
@@ -161,7 +161,7 @@ export function FixturePicker({
   }
 
   return (
-    <Card as="section">
+    <Card as="section" className="predict-glass-card">
       {rail}
       <div className="grid gap-3 sm:grid-cols-2">
         {competition}
