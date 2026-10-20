@@ -1,8 +1,11 @@
 import type { Pick } from "@/lib/api";
 import { describePick, displayPickTerms } from "@/lib/pickLabel";
 import { bookmakerMarketLabel } from "@/lib/marketTerms";
+import type { SharePickIdentity } from "@/lib/shareIdentity";
 
-export interface SharePick {
+export interface SharePick extends SharePickIdentity {
+  i?: string;  // stable public fixture ID
+  k?: string;  // raw, gradable pick_label
   h: string;   // home
   a: string;   // away
   l: string;   // league code
@@ -48,6 +51,8 @@ function fromBase64Url(input: string): string {
 export function pickToSharePick(p: Pick): SharePick {
   const display = displayPickTerms(p);
   const compact: SharePick = {
+    ...(p.fixture_id?.trim() ? { i: p.fixture_id.trim() } : {}),
+    ...(p.pick_label?.trim() ? { k: p.pick_label.trim() } : {}),
     h: p.home,
     a: p.away,
     l: p.league,
@@ -74,6 +79,8 @@ export function decodePickToken(token: string): SharePick | null {
     if (raw.length > TOKEN_MAX_LENGTH) return null;
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const i = parsed.i == null ? undefined : boundedString(parsed.i, 96, true);
+    const k = parsed.k == null ? undefined : boundedString(parsed.k, 80, true);
     const h = boundedString(parsed.h, 60, true);
     const a = boundedString(parsed.a, 60, true);
     const l = boundedString(parsed.l, 16);
@@ -87,7 +94,7 @@ export function decodePickToken(token: string): SharePick | null {
     const p = boundedNumber(parsed.p, 0.01, 0.9999);
     const o = boundedNumber(parsed.o, 1.01, 1000);
     const b = parsed.b == null ? undefined : boundedNumber(parsed.b, 1.01, 1000);
-    if (h == null || a == null || l == null || ln == null || f == null
+    if (i === null || k === null || h == null || a == null || l == null || ln == null || f == null
         || m == null || s == null || p == null || o == null || b === null) return null;
     let d: string | undefined;
     if (parsed.d != null) {
@@ -95,7 +102,13 @@ export function decodePickToken(token: string): SharePick | null {
       if (value == null || Number.isNaN(Date.parse(value))) return null;
       d = new Date(value).toISOString();
     }
-    return { h, a, l, ln, f, m, s, p, o, ...(b == null ? {} : { b }), ...(d ? { d } : {}) };
+    return {
+      ...(i ? { i } : {}),
+      ...(k ? { k } : {}),
+      h, a, l, ln, f, m, s, p, o,
+      ...(b == null ? {} : { b }),
+      ...(d ? { d } : {}),
+    };
   } catch {
     return null;
   }

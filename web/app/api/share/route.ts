@@ -7,6 +7,7 @@ import {
   type SharePick,
 } from "@/lib/shareLink";
 import { signPickToken } from "@/lib/shareSignature";
+import { matchesPublishedPick } from "@/lib/shareIdentity";
 
 export const dynamic = "force-dynamic";
 
@@ -16,15 +17,7 @@ const API_BASE = (process.env.NEXT_PUBLIC_API_URL
 function samePick(candidate: SharePick, source: Pick): boolean {
   try {
     const canonical = pickToSharePick(source);
-    return canonical.h === candidate.h
-      && canonical.a === candidate.a
-      && canonical.l === candidate.l
-      && canonical.m === candidate.m
-      && canonical.s === candidate.s
-      && canonical.p === candidate.p
-      && canonical.o === candidate.o
-      && canonical.b === candidate.b
-      && canonical.d === candidate.d;
+    return matchesPublishedPick(candidate, canonical);
   } catch {
     return false;
   }
@@ -60,7 +53,11 @@ export async function POST(request: NextRequest) {
         ...(forwardedAuthorization ? { Authorization: forwardedAuthorization } : {}),
       },
       cache: "no-store",
-      signal: AbortSignal.timeout(5000),
+      // Railway cold starts regularly exceed five seconds. The Picks page
+      // already gives authenticated reads 15 seconds; sharing the same
+      // accountable row should not fail merely because this server-to-server
+      // verification used a much shorter budget.
+      signal: AbortSignal.timeout(15_000),
     });
   } catch {
     return NextResponse.json({ error: "verification_unavailable" }, { status: 503 });
