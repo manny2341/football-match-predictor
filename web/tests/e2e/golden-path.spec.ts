@@ -19,22 +19,29 @@ test.describe("Landing page", () => {
     const hero = page.getByRole("region", { name: "BankerAI introduction" });
     const predictor = page.getByRole("region", { name: "Match Predictor" });
     const heroPicture = hero.locator(".landing-hero-picture");
-    const [heroBox, predictorBox, heroStyle] = await Promise.all([
+    const heroImage = heroPicture.locator(".landing-hero-image");
+    const [heroBox, predictorBox, heroImageState] = await Promise.all([
       hero.boundingBox(),
       predictor.boundingBox(),
-      heroPicture.evaluate((node) => ({
+      heroImage.evaluate((node) => ({
         animationName: getComputedStyle(node).animationName,
-        backgroundImage: getComputedStyle(node).backgroundImage,
+        currentSrc: (node as HTMLImageElement).currentSrc,
+        fetchPriority: (node as HTMLImageElement).fetchPriority,
       })),
     ]);
     expect(heroBox).not.toBeNull();
     expect(predictorBox).not.toBeNull();
     expect(predictorBox!.y).toBeGreaterThanOrEqual(heroBox!.y + heroBox!.height);
-    expect(heroStyle.backgroundImage).toContain("bankerai-football-hero");
-    expect(heroStyle.animationName).toContain("landing-hero-camera");
+    expect(heroImageState.currentSrc).toContain(
+      page.viewportSize()!.width >= 768
+        ? "bankerai-football-hero.webp"
+        : "bankerai-football-hero-mobile.webp",
+    );
+    expect(heroImageState.fetchPriority).toBe("high");
+    expect(heroImageState.animationName).toContain("landing-hero-camera");
 
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect.poll(() => heroPicture.evaluate((node) => getComputedStyle(node).animationName)).toBe("none");
+    await expect.poll(() => heroImage.evaluate((node) => getComputedStyle(node).animationName)).toBe("none");
   });
 
   test("start-free CTA opens login", async ({ page }) => {
