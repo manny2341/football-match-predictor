@@ -20,6 +20,7 @@ import hmac
 import os
 import time
 from typing import Literal
+from urllib.parse import urlparse
 
 import requests
 
@@ -382,6 +383,33 @@ def fetch_subscription(subscription_code: str) -> dict:
     if not j.get("status"):
         raise RuntimeError(f"Paystack fetch_subscription failed: {j.get('message')}")
     return j["data"]
+
+
+def subscription_manage_link(subscription_code: str) -> str:
+    """Return Paystack's hosted page for updating a subscription payment method.
+
+    The URL is provider-returned data, so validate it before handing it to a
+    browser.  Only HTTPS pages on Paystack's own domain are accepted.
+    """
+    code = subscription_code.strip()
+    if not code:
+        raise ValueError("subscription code is required")
+    r = requests.get(
+        f"{PAYSTACK_BASE}/subscription/{code}/manage/link",
+        headers=_headers(), timeout=15,
+    )
+    r.raise_for_status()
+    j = r.json()
+    link = str((j.get("data") or {}).get("link") or "").strip()
+    parsed = urlparse(link)
+    host = (parsed.hostname or "").lower()
+    if (
+        not j.get("status")
+        or parsed.scheme != "https"
+        or not (host == "paystack.com" or host.endswith(".paystack.com"))
+    ):
+        raise RuntimeError("Paystack returned an invalid subscription management link")
+    return link
 
 
 def list_subscriptions(customer_id: str | int) -> list[dict]:

@@ -26,6 +26,8 @@ interface MeResponse {
   tier_label?: string;
   tier_expires_at: string | null;
   auto_renews?: boolean;
+  billing_status?: string | null;
+  subscription_tier?: string | null;
   referral_code: string | null;
 }
 
@@ -84,6 +86,8 @@ export default function AccountPage() {
   const [me, setMe] = useState<MeResponse | null>(null);
   const [cancelState, setCancelState] = useState<"idle" | "working" | "done">("idle");
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const [paymentState, setPaymentState] = useState<"idle" | "working">("idle");
+  const [paymentError, setPaymentError] = useState<string | null>(null);
   // "pending" → /me still in flight, "ok" → resolved, "error" → fetch failed.
   // Gating the dashboard on this prevents the Free/waitlist skeleton from
   // rendering under a paid user while their tier is still loading.
@@ -199,6 +203,28 @@ export default function AccountPage() {
     }
   }
 
+  async function managePayment() {
+    if (!user?.email || paymentState === "working") return;
+    setPaymentState("working");
+    setPaymentError(null);
+    try {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
+      const response = await fetch(`${apiUrl.replace(/\/$/, "")}/subscribe/manage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(await authHeader()) },
+        body: JSON.stringify({ email: user.email }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || typeof body.url !== "string") {
+        throw new Error(typeof body.detail === "string" ? body.detail : "Could not open payment management.");
+      }
+      window.location.assign(body.url);
+    } catch (error) {
+      setPaymentState("idle");
+      setPaymentError(error instanceof Error ? error.message : "Could not open payment management.");
+    }
+  }
+
   if (loading || !user) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-16 space-y-4" role="status" aria-label="Loading account">
@@ -301,6 +327,12 @@ export default function AccountPage() {
   const tierConfig = tierByKey(tierKey === "waitlist" ? "free" : tierKey);
   const isPaid = tierKey === "silver" || tierKey === "gold" || tierKey === "diamond";
   const isDiamond = tierKey === "diamond";
+  const paymentNeedsAction = me?.billing_status === "past_due";
+  const subscriptionTier = (
+    ["silver", "gold", "diamond"].includes(me?.subscription_tier || "")
+      ? me?.subscription_tier
+      : (isPaid ? tierKey : null)
+  ) as "silver" | "gold" | "diamond" | null;
   const memberSince = created?.toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" }) ?? null;
   const accessUntil = me?.tier_expires_at
     ? new Date(me.tier_expires_at).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" })
@@ -355,13 +387,48 @@ export default function AccountPage() {
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-ink-tertiary mt-1">
             {memberSince && (<span>Member since <span className="text-ink-secondary font-semibold">{memberSince}</span></span>)}
             {accessUntil && (
-              <span>{me?.auto_renews ? "Renews" : "Access until"}{" "}
+              <span>{me?.auto_renews && !paymentNeedsAction ? "Renews" : "Access until"}{" "}
                 <span className="text-ink-secondary font-semibold">{accessUntil}</span>
               </span>
             )}
           </div>
         )}
       </header>
+
+      {paymentNeedsAction && (
+        <section
+          role="alert"
+          className="rounded-2xl border border-danger/50 bg-danger/10 p-5 space-y-3"
+        >
+          <div>
+            <h2 className="font-display text-xl font-bold text-ink-primary">Your renewal needs attention</h2>
+            <p className="text-body-sm text-ink-secondary mt-1 leading-relaxed">
+              Paystack could not complete the monthly payment. BankerAI will not make extra
+              charge attempts this billing cycle. Your existing paid access remains available
+              {accessUntil ? ` until ${accessUntil}` : " until the current paid period ends"}.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <button
+              type="button"
+              onClick={managePayment}
+              disabled={paymentState === "working"}
+              className="motion-press min-h-11 rounded-xl bg-gradient-brand px-5 py-2.5 font-semibold text-white disabled:opacity-50"
+            >
+              {paymentState === "working" ? "Opening Paystack…" : "Update payment method"}
+            </button>
+            {subscriptionTier && (
+              <Link
+                href={`/subscribe/${subscriptionTier}`}
+                className="motion-press inline-flex min-h-11 items-center justify-center rounded-xl border border-outline-strong px-5 py-2.5 font-semibold text-ink-primary hover:bg-surface-hover"
+              >
+                Renew now
+              </Link>
+            )}
+          </div>
+          {paymentError && <p role="alert" className="text-caption text-danger">{paymentError}</p>}
+        </section>
+      )}
 
       {/* First-run pointer to the handbook. This is the landing screen after a
           magic-link signin, so it's the last moment before someone starts
@@ -401,8 +468,10 @@ export default function AccountPage() {
         emoji={hero.emoji}
         isActive={isPaid}
         accessUntil={accessUntil}
-        autoRenews={Boolean(me?.auto_renews)}
-        billingCycle={me?.auto_renews ? "Monthly" : isPaid ? "Current access" : undefined}
+        autoRenews={Boolean(me?.auto_renews && !paymentNeedsAction)}
+        billingCycle={paymentNeedsAction
+          ? "Payment action required"
+          : me?.auto_renews ? "Monthly" : isPaid ? "Current access" : undefined}
         benefits={hero.benefits}
         usageLabel={tierConfig ? `${tierConfig.picks_per_day}` : undefined}
         variant={(tierKey === "waitlist" ? "free" : tierKey) as TierVariant}
@@ -463,16 +532,24 @@ export default function AccountPage() {
         </div>
       </section>
 
-      {/* Membership actions (paid only) */}
-      {isPaid && (
+      {/* Keep recovery and cancellation available after a failed renewal even
+          when the paid entitlement itself has already expired. */}
+      {(isPaid || Boolean(me?.auto_renews) || paymentNeedsAction) && (
         <section className="space-y-3">
           <AccountActionButtons
             onChangePlan={() => router.push("/pricing")}
-            onUpdatePayment={() => window.open(whatsappLink(`Hi BankerAI — ${user.email}. I need to update my payment method.`), "_blank")}
+            onUpdatePayment={me?.auto_renews
+              ? managePayment
+              : () => window.open(whatsappLink(`Hi BankerAI — ${user.email}. I need payment help.`), "_blank")}
             onBillingHistory={() => window.open(whatsappLink(`Hi BankerAI — ${user.email}. Please send my billing history / invoices.`), "_blank")}
             onCancel={me?.auto_renews ? cancelRenewal : undefined}
             cancelling={cancelState === "working"}
             cancelled={cancelState === "done"}
+            paymentLabel={me?.auto_renews ? "Manage payment method" : "Payment help"}
+            paymentDescription={me?.auto_renews
+              ? "Open Paystack securely to update your card"
+              : "Contact support about a payment method"}
+            paymentWorking={paymentState === "working"}
           />
           {cancelState === "done" && (
             <p role="status" className="text-caption text-ds-accent text-center">
@@ -480,6 +557,9 @@ export default function AccountPage() {
             </p>
           )}
           {cancelError && <p role="alert" className="text-caption text-danger text-center">{cancelError}</p>}
+          {!paymentNeedsAction && paymentError && (
+            <p role="alert" className="text-caption text-danger text-center">{paymentError}</p>
+          )}
           {!me?.auto_renews && cancelState !== "done" && (
             <p className="text-caption text-ink-tertiary text-center">
               No recurring renewal is attached to this account.

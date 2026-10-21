@@ -80,6 +80,7 @@ from nigeria.email import (
     send_welcome as email_welcome,
     send_payment_confirmed as email_payment_confirmed,
     send_renewal_reminder as email_renewal_reminder,
+    send_subscription_payment_failed as email_subscription_payment_failed,
 )
 from nigeria.h2h import team_form, head_to_head
 from nigeria.preferences import (
@@ -2397,6 +2398,17 @@ def me(email: str, authorization: str | None = Header(default=None)) -> dict:
     predict_limit = None if grandfathered else _predict_limit(str(tier).lower())
     coach_limit = LLM_QUOTAS.get("coach_call", {}).get(tier, 0)
     coach_used = count_events_today(email=email, event_type="coach_call")
+    subscription_status = str(
+        (u or {}).get("paystack_subscription_status") or ""
+    ).strip().lower()
+    has_recurring_subscription = bool(
+        u
+        and u.get("paystack_subscription_code")
+        and subscription_status not in {
+            "non-renewing", "cancelled", "canceled", "complete",
+            "completed", "disabled",
+        }
+    )
     return {
         "exists":            u is not None,
         "tier":              tier,
@@ -2405,7 +2417,12 @@ def me(email: str, authorization: str | None = Header(default=None)) -> dict:
         # Owner-only account metadata. The client uses this to avoid offering
         # "cancel renewal" to one-off/crypto customers who have no recurring
         # Paystack subscription to cancel.
-        "auto_renews":       bool(u and u.get("paystack_subscription_code")),
+        "auto_renews":       has_recurring_subscription,
+        "billing_status":    (
+            "past_due" if subscription_status == "attention"
+            else (subscription_status or None)
+        ),
+        "subscription_tier": u.get("paystack_subscription_tier") if u else None,
         "referral_code":     u.get("referral_code") if u else None,
         "predicts_today":    used_today,
         "predicts_daily_limit": predict_limit,
@@ -2798,7 +2815,7 @@ def subscribe_checkout(
         try:
             from nigeria.subscriptions import (
                 customer_subscriptions, customer_subscriptions_by_customer,
-                subscription_code, will_charge_again,
+                subscription_code, subscription_status, will_charge_again,
             )
             provider_subscriptions = (
                 customer_subscriptions(current_code, expected_email=owner)
@@ -2837,7 +2854,12 @@ def subscribe_checkout(
                     409,
                     detail="Cancel your current renewal before starting a one-off payment.",
                 )
-            if active_tier == req.tier:
+            # A healthy same-tier subscription must not be duplicated. An
+            # `attention` subscription is different: Paystack will not retry
+            # its failed invoice this cycle, so a customer-initiated checkout
+            # is the immediate recovery path. The old code is retired only
+            # after the replacement payment succeeds.
+            if active_tier == req.tier and subscription_status(active) != "attention":
                 raise HTTPException(
                     409,
                     detail=f"Your {req.tier.title()} subscription already renews automatically.",
@@ -3044,11 +3066,10 @@ async def subscribe_webhook(request: Request) -> dict:
       charge.success           → extend tier + set expiry to now + 32 days
       subscription.create      → log the sub code so we can cancel later
       subscription.not_renew   → user cancelled — access lives until expiry
-      subscription.disable     → Paystack gave up retrying — same treatment,
-                                 access lives until expiry then auto-downgrade
-      invoice.payment_failed   → log only. Paystack retries automatically for
-                                 ~7 days; premature revert would punish users
-                                 for a temporary card decline / network hiccup
+      subscription.disable     → provider stopped future billing; paid access
+                                 lives until expiry then auto-downgrades
+      invoice.payment_failed   → mark the renewal as needing action, retain the
+                                 recovery code and notify the customer once
       invoice.create           → new renewal invoice — log for observability
     """
     import json
@@ -3089,8 +3110,21 @@ async def subscribe_webhook(request: Request) -> dict:
 
     from nigeria.db import record_payment_event, finish_payment_event
     payload_hash = hashlib.sha256(body).hexdigest()
-    event_identity = reference or sub_code or payload_hash[:32]
+    invoice_object = data.get("invoice") or {}
+    invoice_code = str(
+        data.get("invoice_code")
+        or (invoice_object.get("invoice_code") if isinstance(invoice_object, dict) else "")
+        or ""
+    ).strip()
+    event_identity = (
+        reference
+        or invoice_code
+        or (sub_code if event_type.startswith("subscription.") else "")
+        or payload_hash[:32]
+    )
     event_key = f"paystack:{event_type}:{event_identity}"
+    from nigeria.db import payment_event_processed
+    already_processed = payment_event_processed(event_key)
     record_payment_event(
         event_key=event_key,
         provider="paystack",
@@ -3144,7 +3178,13 @@ async def subscribe_webhook(request: Request) -> dict:
             user = get_user_by_email(email)
             if not user or not sub_code or user.get("paystack_subscription_code") != sub_code:
                 rejection = "renewal did not match the active subscription"
-            elif user.get("tier") != tier:
+            elif not (
+                user.get("tier") == tier
+                or (
+                    str(user.get("tier") or "") in {"free", "waitlist"}
+                    and user.get("paystack_subscription_tier") == tier
+                )
+            ):
                 rejection = "renewal tier did not match the active account tier"
             else:
                 plan = plan_def(tier)
@@ -3242,6 +3282,9 @@ async def subscribe_webhook(request: Request) -> dict:
                     tier=str(account.get("tier") or "free"),
                     paystack_customer_code=customer.get("customer_code"),
                     paystack_subscription_code=sub_code,
+                    paystack_subscription_status="active",
+                    paystack_subscription_tier=tier_from_plan,
+                    clear_paystack_failure=True,
                 )
                 if intent:
                     _process_subscription_replacement(
@@ -3258,7 +3301,7 @@ async def subscribe_webhook(request: Request) -> dict:
         finish_payment_event(event_key)
         return {"ok": True, "action": "subscription_recorded", "sub_code": sub_code}
 
-    # Cancellation / final failure. Access persists until `tier_expires_at`;
+    # Cancellation or completed subscription. Access persists until `tier_expires_at`;
     # the /admin/sweep_expired_subs cron does the actual downgrade later so
     # users keep what they've paid for.
     if event_type in ("subscription.not_renew", "subscription.disable"):
@@ -3268,14 +3311,54 @@ async def subscribe_webhook(request: Request) -> dict:
                 email=email,
                 tier=str(user.get("tier") or "free"),
                 clear_subscription_code=True,
+                paystack_subscription_status=(
+                    "non-renewing" if event_type == "subscription.not_renew" else "disabled"
+                ),
+                clear_subscription_tier=True,
+                clear_paystack_failure=True,
             )
         finish_payment_event(event_key)
         return {"ok": True, "action": "cancellation_noted", "email": email}
 
-    # Renewal payment failed. DO NOT revert — Paystack retries automatically.
+    # A failed invoice is not retried in the same billing cycle. Preserve the
+    # paid entitlement until its existing expiry, retain the subscription code
+    # for secure card management/cancellation, and ask the customer to act.
     if event_type == "invoice.payment_failed":
+        user = get_user_by_email(email) if email else None
+        matches_current_subscription = bool(
+            user
+            and sub_code
+            and user.get("paystack_subscription_code") == sub_code
+        )
+        if matches_current_subscription:
+            failure_tier = tier_from_plan or str(user.get("tier") or "")
+            if failure_tier not in PAID_TIERS:
+                failure_tier = str(user.get("paystack_subscription_tier") or "")
+            update_user_tier(
+                email=email,
+                tier=str(user.get("tier") or "free"),
+                paystack_subscription_status="attention",
+                paystack_subscription_tier=(failure_tier if failure_tier in PAID_TIERS else None),
+                paystack_last_failure_at=datetime.now(timezone.utc).isoformat(),
+            )
+            if not already_processed and failure_tier in PAID_TIERS:
+                try:
+                    email_subscription_payment_failed(
+                        to_email=email,
+                        tier=failure_tier,
+                        access_until=user.get("tier_expires_at"),
+                    )
+                except Exception as exc:
+                    print(f"[webhook] payment-failed email failed: {type(exc).__name__}")
+            finish_payment_event(event_key)
+            return {"ok": True, "action": "payment_action_required", "email": email}
+        log_event(
+            email=email,
+            event_type="paystack_payment_failure_ignored",
+            event_data=f"event={event_key};reason=subscription_mismatch",
+        )
         finish_payment_event(event_key)
-        return {"ok": True, "action": "failure_logged_for_retry", "email": email}
+        return {"ok": True, "action": "failure_ignored", "email": email}
 
     finish_payment_event(event_key)
     return {"ok": True, "action": "no_op", "event": event_type}
@@ -3588,6 +3671,42 @@ class CancelSubRequest(BaseModel):
     email: EmailStr
 
 
+@app.post("/subscribe/manage")
+@limiter.limit("10/minute")
+def subscribe_manage(
+    request: Request,
+    req: CancelSubRequest,
+    authorization: str | None = Header(default=None),
+) -> dict:
+    """Create Paystack's short-lived hosted card-management link for its owner."""
+    owner = _require_payment_owner(authorization, str(req.email))
+    user = get_user_by_email(owner)
+    code = str((user or {}).get("paystack_subscription_code") or "").strip()
+    if not user or not code:
+        raise HTTPException(400, detail="no recurring subscription on file")
+    try:
+        from nigeria.paystack import fetch_subscription, subscription_manage_link
+        subscription = fetch_subscription(code)
+        customer = subscription.get("customer") or {}
+        provider_email = str(customer.get("email") or "").strip().lower()
+        provider_code = str(
+            subscription.get("subscription_code") or subscription.get("code") or ""
+        ).strip()
+        if provider_email != owner or provider_code != code:
+            raise HTTPException(403, detail="subscription does not belong to this account")
+        url = subscription_manage_link(code)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        print(f"[subscribe_manage] Paystack link failed: {type(exc).__name__}")
+        raise HTTPException(
+            502,
+            detail="Paystack could not open payment management right now. Please try again.",
+        )
+    log_event(email=owner, event_type="subscription_management_opened")
+    return {"url": url}
+
+
 @app.post("/subscribe/cancel")
 @limiter.limit("10/minute")
 def subscribe_cancel(
@@ -3632,6 +3751,9 @@ def subscribe_cancel(
         email=owner,
         tier=str(u.get("tier") or "free"),
         clear_subscription_code=True,
+        paystack_subscription_status="cancelled",
+        clear_subscription_tier=True,
+        clear_paystack_failure=True,
     )
     log_event(email=owner, event_type="subscription_cancelled",
               event_data=f"count={len(cancelled_codes)}")
@@ -3680,7 +3802,12 @@ def admin_sweep_expired_subs(
                 # rejoined a queue, they have dropped to the free plan. Sending
                 # them back to 'waitlist' would recreate the label this release
                 # removes, once per expiring trial.
-                f"UPDATE users SET tier = 'free', paystack_subscription_code = NULL "
+                # Keep a chargeable subscription reference after entitlement
+                # expires. An `attention` subscription can then be updated,
+                # cancelled or safely replaced, and a later verified renewal
+                # can restore the intended tier. Cancellation webhooks clear
+                # the reference separately.
+                f"UPDATE users SET tier = 'free' "
                 f"WHERE email = {placeholder}",
                 (email,),
             )
@@ -3690,8 +3817,12 @@ def admin_sweep_expired_subs(
                 (now_iso, email),
             )
             downgraded.append(email)
-            log_event(email=email, event_type="tier_expired_downgrade",
-                      event_data=f"expired_at={now_iso}")
+
+    # SQLite cannot open a second writer while the sweep transaction is still
+    # active. Record audit events only after the entitlement updates commit.
+    for email in downgraded:
+        log_event(email=email, event_type="tier_expired_downgrade",
+                  event_data=f"expired_at={now_iso}")
 
     # A plan replacement is financially complete only after the prior
     # subscription is disabled.  Retry transient Paystack failures here; both

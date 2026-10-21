@@ -46,6 +46,9 @@ interface Props {
   onCancel?: () => void;
   cancelling?: boolean;
   cancelled?: boolean;
+  paymentLabel?: string;
+  paymentDescription?: string;
+  paymentWorking?: boolean;
 }
 
 /**
@@ -55,6 +58,9 @@ interface Props {
  */
 export function AccountActionButtons({
   onChangePlan, onUpdatePayment, onBillingHistory, onCancel, cancelling, cancelled,
+  paymentLabel = "Payment help",
+  paymentDescription = "Contact support about a payment method",
+  paymentWorking = false,
 }: Props) {
   return (
     <div className="rounded-2xl border border-outline-subtle bg-surface-raised/60 backdrop-blur-sm p-4 space-y-3">
@@ -63,7 +69,13 @@ export function AccountActionButtons({
       </div>
       <div className="grid gap-1.5">
         <ActionRow icon="⚙️" label="Change plan" desc="Compare current plans and prices" onClick={onChangePlan} />
-        <ActionRow icon="💳" label="Payment help" desc="Contact support about a payment method" onClick={onUpdatePayment} />
+        <ActionRow
+          icon="💳"
+          label={paymentWorking ? "Opening Paystack…" : paymentLabel}
+          desc={paymentDescription}
+          onClick={onUpdatePayment}
+          disabled={paymentWorking}
+        />
         <ActionRow icon="📄" label="Request billing records" desc="Ask support for available receipts" onClick={onBillingHistory} />
       </div>
       {(onCancel || cancelled) && (

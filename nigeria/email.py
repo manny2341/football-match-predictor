@@ -232,6 +232,44 @@ def send_renewal_reminder(*, to_email: str, tier: str, days_remaining: int,
     return _send(to_email, subject, _shell(inner), text)
 
 
+def send_subscription_payment_failed(*, to_email: str, tier: str,
+                                     access_until: str | None) -> bool:
+    """Tell a recurring subscriber how to recover after one failed charge.
+
+    Paystack does not retry the failed invoice during the same billing cycle.
+    The account page generates the provider-hosted card-update link only after
+    the signed-in owner asks for it, so no reusable management URL is emailed.
+    """
+    tier_label = tier.capitalize()
+    date_label = access_until[:10] if access_until else "the date shown in your account"
+    subject = f"Action needed: your {tier_label} renewal did not go through"
+    account_url = f"{SITE_URL}/account"
+    inner = f"""
+<h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">Payment did not go through</h1>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  Paystack could not complete the monthly payment for your
+  <b style="color:#22c55e;">{escape(tier_label)}</b> subscription.
+</p>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  Your existing paid access remains available until <b style="color:#e8f0ee;">{escape(date_label)}</b>.
+  We will not make extra charge attempts during this billing cycle.
+</p>
+<p style="margin:20px 0 0;">
+  <a href="{account_url}" style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px;">
+    Fix payment →
+  </a>
+</p>
+"""
+    text = (
+        f"Your {tier_label} renewal did not go through.\n\n"
+        f"Your existing paid access remains available until {date_label}. "
+        "We will not make extra charge attempts during this billing cycle.\n\n"
+        f"Update your payment method or renew from: {account_url}\n\n"
+        "— BankerAI"
+    )
+    return _send(to_email, subject, _shell(inner), text)
+
+
 def _email_preferences_footer() -> tuple[str, str]:
     url = f"{SITE_URL}/notifications"
     return (

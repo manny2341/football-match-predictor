@@ -75,7 +75,10 @@ CREATE TABLE IF NOT EXISTS users (
     notification_preferences_updated_at TEXT,
     last_active_at TEXT,
     last_retention_email_at TEXT,
-    predict_limit_exempt_until TEXT
+    predict_limit_exempt_until TEXT,
+    paystack_subscription_status TEXT,
+    paystack_subscription_tier TEXT,
+    paystack_last_failure_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_users_referral_code ON users (referral_code);
 CREATE INDEX IF NOT EXISTS idx_users_referred_by ON users (referred_by);
@@ -511,7 +514,10 @@ CREATE TABLE IF NOT EXISTS users (
     notification_preferences_updated_at TEXT,
     last_active_at TEXT,
     last_retention_email_at TEXT,
-    predict_limit_exempt_until TEXT
+    predict_limit_exempt_until TEXT,
+    paystack_subscription_status TEXT,
+    paystack_subscription_tier TEXT,
+    paystack_last_failure_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_users_referral_code ON users (referral_code);
 CREATE INDEX IF NOT EXISTS idx_users_referred_by ON users (referred_by);
@@ -1149,6 +1155,9 @@ def _run_migrations() -> None:
             ("paystack_customer_code",     "TEXT"),
             ("paystack_subscription_code", "TEXT"),
             ("paystack_last_reference",    "TEXT"),
+            ("paystack_subscription_status", "TEXT"),
+            ("paystack_subscription_tier", "TEXT"),
+            ("paystack_last_failure_at", "TEXT"),
             ("tier_expires_at",            "TEXT"),
             ("predict_limit_exempt_until", "TEXT"),
             # Founding-member pricing.
@@ -1170,6 +1179,17 @@ def _run_migrations() -> None:
         for col, ddl in migrations:
             if col not in _columns(c, "users"):
                 c.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
+
+        # Existing recurring customers predate the explicit billing-state
+        # columns. Preserve their current subscription and tier so a verified
+        # renewal can still restore access after an expiry sweep.
+        c.execute(
+            "UPDATE users SET "
+            "paystack_subscription_status = COALESCE(paystack_subscription_status, 'active'), "
+            "paystack_subscription_tier = COALESCE(paystack_subscription_tier, tier) "
+            "WHERE paystack_subscription_code IS NOT NULL "
+            "AND tier IN ('silver','gold','diamond')"
+        )
 
         if grandfather_existing_paid:
             now = datetime.now(timezone.utc)
@@ -1677,7 +1697,12 @@ def update_user_tier(
     paystack_customer_code: str | None = None,
     paystack_subscription_code: str | None = None,
     paystack_last_reference: str | None = None,
+    paystack_subscription_status: str | None = None,
+    paystack_subscription_tier: str | None = None,
+    paystack_last_failure_at: str | None = None,
     clear_subscription_code: bool = False,
+    clear_subscription_tier: bool = False,
+    clear_paystack_failure: bool = False,
 ) -> bool:
     """Flip a user's tier after a successful Paystack payment or webhook.
     Only writes the columns that were provided so partial updates are safe.
@@ -1702,6 +1727,16 @@ def update_user_tier(
         sets.append("paystack_subscription_code = NULL")
     if paystack_last_reference is not None:
         sets.append("paystack_last_reference = ?"); args.append(paystack_last_reference)
+    if paystack_subscription_status is not None:
+        sets.append("paystack_subscription_status = ?"); args.append(paystack_subscription_status)
+    if paystack_subscription_tier is not None:
+        sets.append("paystack_subscription_tier = ?"); args.append(paystack_subscription_tier)
+    elif clear_subscription_tier:
+        sets.append("paystack_subscription_tier = NULL")
+    if paystack_last_failure_at is not None:
+        sets.append("paystack_last_failure_at = ?"); args.append(paystack_last_failure_at)
+    elif clear_paystack_failure:
+        sets.append("paystack_last_failure_at = NULL")
     args.append(email_norm)
 
     # Create the row if it does not exist, then update.
@@ -2560,6 +2595,20 @@ def record_payment_event(*, event_key: str, provider: str, event_type: str,
         )
 
 
+def payment_event_processed(event_key: str) -> bool:
+    """Whether this exact signed provider event already completed handling."""
+    ensure_schema()
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT status FROM payment_events WHERE event_key = ?",
+            (event_key,),
+        ).fetchone()
+    if not row:
+        return False
+    value = row["status"] if isinstance(row, dict) or hasattr(row, "keys") else row[0]
+    return value == "processed"
+
+
 def finish_payment_event(event_key: str, *, error: str | None = None) -> None:
     ensure_schema()
     with get_conn() as c:
@@ -2655,9 +2704,11 @@ def fulfill_paystack_payment(*, reference: str, email: str, tier: str,
             c.execute(
                 "UPDATE users SET tier = ?, tier_expires_at = ?, "
                 "paystack_customer_code = COALESCE(?, paystack_customer_code), "
-                "paystack_subscription_code = ?, paystack_last_reference = ? "
+                "paystack_subscription_code = ?, paystack_last_reference = ?, "
+                "paystack_subscription_status = 'active', "
+                "paystack_subscription_tier = ?, paystack_last_failure_at = NULL "
                 "WHERE email = ?",
-                (tier, expires_at, customer_code, subscription_code, ref, addr),
+                (tier, expires_at, customer_code, subscription_code, ref, tier, addr),
             )
         else:
             c.execute(

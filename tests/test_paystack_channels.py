@@ -191,6 +191,52 @@ def test_same_active_plan_cannot_create_second_subscription(api, monkeypatch):
     assert "already renews" in response.json()["detail"]
 
 
+def test_attention_subscription_can_be_replaced_after_customer_starts_checkout(api, monkeypatch):
+    client, m, sign_in = api
+    sign_in("buyer@example.com")
+    monkeypatch.setattr(m, "paystack_configured", lambda: True)
+    from nigeria.db import get_payment_intent, update_user_tier, upsert_waitlist_user
+    import nigeria.subscriptions as subscriptions
+
+    upsert_waitlist_user(email="buyer@example.com")
+    update_user_tier(
+        email="buyer@example.com",
+        tier="gold",
+        paystack_subscription_code="SUB_FAILED",
+        paystack_subscription_status="attention",
+        paystack_subscription_tier="gold",
+    )
+    monkeypatch.setattr(
+        subscriptions,
+        "customer_subscriptions",
+        lambda code, expected_email: [{
+            "subscription_code": code,
+            "status": "attention",
+            "plan": {"plan_code": TIER_PLAN_CODE["gold"]},
+        }],
+    )
+    monkeypatch.setattr(m, "initialize_transaction", lambda **kwargs: {
+        "authorization_url": "https://checkout.test/recover",
+        "reference": kwargs["reference"],
+        "access_code": "recover-one",
+    })
+
+    response = client.post(
+        "/subscribe/checkout",
+        headers={"Authorization": "Bearer token"},
+        json={
+            "email": "buyer@example.com",
+            "tier": "gold",
+            "callback_url": "https://bankerai.ng/subscribe/callback",
+            "recurring": True,
+        },
+    )
+
+    assert response.status_code == 200
+    intent = get_payment_intent(response.json()["reference"])
+    assert intent["replaces_subscription_code"] == "SUB_FAILED"
+
+
 # --------------------------------------------------------------------------
 # What we do with Paystack's answer
 # --------------------------------------------------------------------------
@@ -616,6 +662,36 @@ def test_renewal_accepts_provider_fee_above_configured_plan(hook):
     assert m.get_user_by_email("buyer@example.com")["tier"] == "gold"
 
 
+def test_verified_renewal_restores_expired_matching_subscription(hook):
+    _, m, _ = hook
+    from nigeria.db import update_user_tier, upsert_waitlist_user
+
+    upsert_waitlist_user(email="buyer@example.com")
+    update_user_tier(
+        email="buyer@example.com",
+        tier="free",
+        paystack_subscription_code="SUB_LAPSED",
+        paystack_subscription_status="attention",
+        paystack_subscription_tier="gold",
+    )
+    payload = _charge(
+        "ref_lapsed_renewal",
+        plan={"plan_code": TIER_PLAN_CODE["gold"]},
+        metadata={},
+        tier="gold",
+        subscription_code="SUB_LAPSED",
+    )
+
+    response = _webhook(hook, payload)
+
+    assert response.status_code == 200
+    assert response.json()["action"] == "tier_extended"
+    user = m.get_user_by_email("buyer@example.com")
+    assert user["tier"] == "gold"
+    assert user["paystack_subscription_status"] == "active"
+    assert user["paystack_last_failure_at"] is None
+
+
 def test_provider_cancellation_clears_the_local_recurring_marker(hook):
     _, m, _ = hook
     from nigeria.db import update_user_tier, upsert_waitlist_user
@@ -639,3 +715,107 @@ def test_provider_cancellation_clears_the_local_recurring_marker(hook):
     user = m.get_user_by_email("buyer@example.com")
     assert user["tier"] == "gold"
     assert user["paystack_subscription_code"] is None
+
+
+def test_failed_renewal_marks_attention_keeps_access_and_emails_once(hook, monkeypatch):
+    _, m, _ = hook
+    from nigeria.db import update_user_tier, upsert_waitlist_user
+
+    upsert_waitlist_user(email="buyer@example.com")
+    update_user_tier(
+        email="buyer@example.com",
+        tier="gold",
+        tier_expires_at="2026-11-01T00:00:00+00:00",
+        paystack_subscription_code="SUB_FAILED",
+        paystack_subscription_status="active",
+        paystack_subscription_tier="gold",
+    )
+    sent = []
+    monkeypatch.setattr(
+        m, "email_subscription_payment_failed",
+        lambda **kwargs: sent.append(kwargs) or True,
+    )
+    payload = {
+        "event": "invoice.payment_failed",
+        "data": {
+            "invoice_code": "INV_FAILED_1",
+            "subscription": {"subscription_code": "SUB_FAILED"},
+            "plan": {"plan_code": TIER_PLAN_CODE["gold"]},
+            "customer": {"email": "buyer@example.com", "customer_code": "CUS_1"},
+        },
+    }
+
+    first = _webhook(hook, payload)
+    second = _webhook(hook, payload)
+
+    assert first.json()["action"] == "payment_action_required"
+    assert second.json()["action"] == "payment_action_required"
+    user = m.get_user_by_email("buyer@example.com")
+    assert user["tier"] == "gold"
+    assert user["tier_expires_at"] == "2026-11-01T00:00:00+00:00"
+    assert user["paystack_subscription_code"] == "SUB_FAILED"
+    assert user["paystack_subscription_status"] == "attention"
+    assert user["paystack_subscription_tier"] == "gold"
+    assert len(sent) == 1
+
+
+def test_manage_subscription_link_is_owner_only(api, monkeypatch):
+    client, m, sign_in = api
+    sign_in("buyer@example.com")
+    from nigeria.db import update_user_tier, upsert_waitlist_user
+    import nigeria.paystack as paystack
+
+    upsert_waitlist_user(email="buyer@example.com")
+    update_user_tier(
+        email="buyer@example.com",
+        tier="gold",
+        paystack_subscription_code="SUB_MANAGE",
+        paystack_subscription_status="attention",
+        paystack_subscription_tier="gold",
+    )
+    monkeypatch.setattr(paystack, "fetch_subscription", lambda code: {
+        "subscription_code": code,
+        "customer": {"email": "buyer@example.com"},
+    })
+    monkeypatch.setattr(
+        paystack,
+        "subscription_manage_link",
+        lambda code: "https://paystack.com/manage/subscriptions/safe",
+    )
+
+    response = client.post(
+        "/subscribe/manage",
+        headers={"Authorization": "Bearer token"},
+        json={"email": "buyer@example.com"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["url"].startswith("https://paystack.com/")
+
+
+def test_expiry_downgrades_access_but_keeps_failed_subscription_recoverable(api, monkeypatch):
+    client, _, _ = api
+    from nigeria.db import get_user_by_email, update_user_tier, upsert_waitlist_user
+
+    upsert_waitlist_user(email="buyer@example.com")
+    update_user_tier(
+        email="buyer@example.com",
+        tier="gold",
+        tier_expires_at="2020-01-01T00:00:00+00:00",
+        paystack_subscription_code="SUB_FAILED",
+        paystack_subscription_status="attention",
+        paystack_subscription_tier="gold",
+    )
+    monkeypatch.setenv("ADMIN_TOKEN", "admin-test")
+
+    response = client.post(
+        "/admin/sweep_expired_subs",
+        headers={"x-admin-token": "admin-test"},
+    )
+
+    assert response.status_code == 200
+    user = get_user_by_email("buyer@example.com")
+    assert user["tier"] == "free"
+    assert user["paystack_subscription_code"] == "SUB_FAILED"
+    assert user["paystack_subscription_status"] == "attention"
+    assert user["paystack_subscription_tier"] == "gold"
