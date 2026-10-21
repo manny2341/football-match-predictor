@@ -2,10 +2,14 @@
 
 import { Bell, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { track } from "@vercel/analytics";
 import { Button } from "@/components/ui";
 import { api } from "@/lib/api";
+import {
+  FAVOURITE_PICK_NOTIFICATION_PROMPT,
+  type FavouritePickNotificationDetail,
+} from "@/lib/notificationPrompt";
 
 const DISMISSED_UNTIL_KEY = "bankerai_notification_prompt_dismissed_until";
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -38,6 +42,23 @@ export function NotificationOptInPrompt({
   sessionLoading: boolean;
 }) {
   const [state, setState] = useState<PromptState>("checking");
+  const [favourite, setFavourite] = useState<FavouritePickNotificationDetail | null>(null);
+  const promptRef = useRef<HTMLElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const onFavourite = (event: Event) => {
+      const detail = (event as CustomEvent<FavouritePickNotificationDetail>).detail;
+      if (!detail || typeof detail.home !== "string" || typeof detail.away !== "string") return;
+      previousFocusRef.current = document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+      setFavourite({ home: detail.home, away: detail.away });
+      setState("checking");
+    };
+    window.addEventListener(FAVOURITE_PICK_NOTIFICATION_PROMPT, onFavourite);
+    return () => window.removeEventListener(FAVOURITE_PICK_NOTIFICATION_PROMPT, onFavourite);
+  }, []);
 
   useEffect(() => {
     if (sessionLoading) return;
@@ -55,26 +76,40 @@ export function NotificationOptInPrompt({
       .then((preferences) => {
         if (cancelled) return;
         setState(
-          preferences.weekly_recap_enabled || preferences.match_ready_enabled
-            ? "hidden"
-            : "visible",
+          favourite
+            ? preferences.match_ready_enabled ? "hidden" : "visible"
+            : preferences.weekly_recap_enabled || preferences.match_ready_enabled
+              ? "hidden"
+              : "visible",
         );
       })
       // A failed preference check must not produce an inaccurate opt-in
       // prompt for somebody whose choices are merely unavailable.
       .catch(() => { if (!cancelled) setState("hidden"); });
     return () => { cancelled = true; };
-  }, [identity, sessionLoading]);
+  }, [favourite, identity, sessionLoading]);
+
+  useEffect(() => {
+    if (state !== "visible" || !favourite) return;
+    const frame = window.requestAnimationFrame(() => promptRef.current?.focus());
+    return () => window.cancelAnimationFrame(frame);
+  }, [favourite, state]);
 
   const dismiss = () => {
     snoozePrompt();
     setState("hidden");
-    track("notification_prompt_deferred", { surface: "ai_picks" });
+    setFavourite(null);
+    track("notification_prompt_deferred", {
+      surface: favourite ? "favourite_pick" : "ai_picks",
+    });
+    const previousFocus = previousFocusRef.current;
+    previousFocusRef.current = null;
+    window.requestAnimationFrame(() => previousFocus?.focus());
   };
 
   const openChoices = () => {
     track("notification_prompt_opened", {
-      surface: "ai_picks",
+      surface: favourite ? "favourite_pick" : "ai_picks",
       signed_in: Boolean(identity),
     });
   };
@@ -85,8 +120,15 @@ export function NotificationOptInPrompt({
 
   return (
     <section
+      ref={promptRef}
+      tabIndex={favourite ? -1 : undefined}
       aria-labelledby="notification-opt-in-title"
-      className="motion-rise rounded-2xl border border-ds-accent/35 bg-ds-accent/10 p-4 sm:p-5"
+      aria-live={favourite ? "polite" : undefined}
+      className={`motion-rise rounded-2xl border border-ds-accent/35 bg-ds-raised p-4 shadow-xl sm:p-5 ${
+        favourite
+          ? "fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+6rem)] z-50 mx-auto max-w-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent sm:bottom-6"
+          : "bg-ds-accent/10 shadow-none"
+      }`}
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-ds-accent/35 bg-ds-raised text-ds-accent">
@@ -94,11 +136,20 @@ export function NotificationOptInPrompt({
         </div>
         <div className="min-w-0 flex-1">
           <h2 id="notification-opt-in-title" className="font-display text-ds-lg font-bold text-ds-fg">
-            Don&apos;t miss the next relevant match
+            {favourite ? "Pick saved as a favourite" : "Don&apos;t miss the next relevant match"}
           </h2>
           <p className="mt-1 text-ds-sm leading-relaxed text-ds-muted">
-            Choose optional email reminders for a favourite upcoming fixture or a weekly recap
-            of settled wins and losses. BankerAI sends at most one return email in seven days.
+            {favourite ? (
+              <>
+                You favourited {favourite.home} v {favourite.away}. Turn on favourite-match email
+                reminders to hear when one accountable fixture from your saved leagues is ready.
+              </>
+            ) : (
+              <>
+                Choose optional email reminders for a favourite upcoming fixture or a weekly recap
+                of settled wins and losses. BankerAI sends at most one return email in seven days.
+              </>
+            )}
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:items-end">
@@ -107,11 +158,13 @@ export function NotificationOptInPrompt({
             onClick={openChoices}
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-ds-md bg-ds-accent px-4 text-ds-sm font-semibold text-ds-accent-fg hover:brightness-110"
           >
-            {identity ? "Choose notifications" : "Sign in and choose"}
+            {identity
+              ? favourite ? "Turn on email alerts" : "Choose email reminders"
+              : favourite ? "Sign in to turn on alerts" : "Sign in and choose"}
             <ChevronRight size={16} aria-hidden="true" />
           </Link>
           <Button type="button" variant="ghost" size="sm" onClick={dismiss}>
-            Maybe later
+            {favourite ? "Not now" : "Maybe later"}
           </Button>
         </div>
       </div>

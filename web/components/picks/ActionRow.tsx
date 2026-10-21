@@ -8,6 +8,7 @@ import { AskCoachButton } from "@/components/AskCoachButton";
 import { decisionFromPick, decisionHref } from "@/lib/decision";
 import { encodePickToToken, whatsappShareMessage } from "@/lib/shareLink";
 import { authHeader } from "@/lib/supabase";
+import { requestFavouritePickNotificationPrompt } from "@/lib/notificationPrompt";
 
 const SAVED_KEY = "bankerai_saved_picks";
 const FAV_KEY = "bankerai_fav_picks";
@@ -89,6 +90,14 @@ export function ActionRow({ pick }: Props) {
     }
   };
 
+  const onFavourite = () => {
+    const next = !fav;
+    toggleSet(FAV_KEY, next, setFav);
+    if (next) {
+      requestFavouritePickNotificationPrompt({ home: pick.home, away: pick.away });
+    }
+  };
+
   const btn = "motion-press inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border px-3 text-caption font-semibold transition-colors duration-200";
   const predictorHref = decisionHref("/predict", decisionFromPick(pick));
   const accumulatorHref = decisionHref("/accumulator", decisionFromPick(pick));
@@ -157,7 +166,7 @@ export function ActionRow({ pick }: Props) {
       </button>
 
       <button
-        onClick={() => toggleSet(FAV_KEY, !fav, setFav)}
+        onClick={onFavourite}
         className={`${btn} ${
           fav
             ? "border-gold/40 bg-gold/10 text-ds-warn"
