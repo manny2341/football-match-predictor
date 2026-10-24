@@ -129,8 +129,8 @@ def test_retention_batch_is_opt_in_capped_and_ledger_based(api):
     )
     assert result["sent"] == 1
     assert result["match_ready"] == 1
-    assert sent[0]["home"] == "Home future"
-    assert "/predict?" in sent[0]["prediction_path"]
+    assert sent[0]["fixtures"][0]["home"] == "Home future"
+    assert "/predict?" in sent[0]["fixtures"][0]["prediction_path"]
 
     # A second run cannot send the same fixture again.
     again = run_retention_email_batch(
@@ -140,6 +140,89 @@ def test_retention_batch_is_opt_in_capped_and_ledger_based(api):
     )
     assert again["sent"] == 0
     assert len(sent) == 1
+
+
+def test_favourite_team_alerts_are_strict_and_combined(api):
+    _client, _module, _sign_in = api
+    from nigeria.retention import run_retention_email_batch
+
+    now = datetime(2030, 1, 9, 9, tzinfo=timezone.utc)
+    created = (now - timedelta(days=1)).isoformat()
+    fixtures = [
+        ("E0", "Arsenal", "Brighton", now + timedelta(hours=4)),
+        ("SP1", "Real Madrid", "Barcelona", now + timedelta(hours=7)),
+        ("E0", "Ipswich", "Leeds", now + timedelta(hours=2)),
+    ]
+    with db.get_conn() as c:
+        for league, home, away, kickoff in fixtures:
+            c.execute(
+                "INSERT INTO picks_history "
+                "(match_date, league, home, away, pick_label, pick_team, pick_prob, "
+                "confidence, fair_odds, correct, created_at, voided) "
+                "VALUES (?, ?, ?, ?, 'H', ?, 0.6, 0.6, 1.67, NULL, ?, 0)",
+                (kickoff.isoformat(), league, home, away, home, created),
+            )
+
+    db.upsert_waitlist_user(email="teams@example.com", name="Teams")
+    db.update_user_preferences(
+        email="teams@example.com",
+        risk_tolerance="balanced",
+        favourite_leagues=[],
+        favourite_teams=["Arsenal", "Barcelona"],
+        preferred_markets=["1x2"],
+    )
+    db.update_notification_preferences(
+        email="teams@example.com",
+        weekly_recap_enabled=False,
+        match_ready_enabled=True,
+    )
+
+    sent: list[dict] = []
+    result = run_retention_email_batch(
+        now=now,
+        match_sender=lambda **kwargs: sent.append(kwargs) is None or True,
+    )
+
+    assert result["match_ready"] == 1
+    assert len(sent) == 1
+    assert [(item["home"], item["away"]) for item in sent[0]["fixtures"]] == [
+        ("Arsenal", "Brighton"),
+        ("Real Madrid", "Barcelona"),
+    ]
+
+
+def test_favourite_team_alert_does_not_fall_back_to_unrelated_league_match(api):
+    _client, _module, _sign_in = api
+    from nigeria.retention import run_retention_email_batch
+
+    now = datetime(2030, 1, 9, 9, tzinfo=timezone.utc)
+    _insert_pick(
+        match_date=(now + timedelta(hours=4)).isoformat(),
+        correct=None,
+        suffix="unrelated",
+    )
+    db.upsert_waitlist_user(email="strict@example.com", name="Strict")
+    db.update_user_preferences(
+        email="strict@example.com",
+        risk_tolerance="balanced",
+        favourite_leagues=["E0"],
+        favourite_teams=["Arsenal"],
+        preferred_markets=["1x2"],
+    )
+    db.update_notification_preferences(
+        email="strict@example.com",
+        weekly_recap_enabled=False,
+        match_ready_enabled=True,
+    )
+
+    sent: list[dict] = []
+    result = run_retention_email_batch(
+        now=now,
+        match_sender=lambda **kwargs: sent.append(kwargs) is None or True,
+    )
+
+    assert result["sent"] == 0
+    assert sent == []
 
 
 def test_weekly_recap_reaches_active_opted_in_user_once_per_week(api):

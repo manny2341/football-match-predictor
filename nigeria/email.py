@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import os
 from html import escape
+from typing import Any
 
 import requests
 
@@ -311,7 +312,8 @@ def send_notification_confirmation(
 </p>
 <ul style="margin:0 0 12px;padding-left:20px;">{items_html}</ul>
 <p style="margin:0;color:#c8d5d0;font-size:14px;line-height:1.5;">
-  Match alerts are sent for accountable fixtures in your saved competitions.
+  Match alerts use accountable fixtures from your saved teams. If no team is saved,
+  BankerAI uses your saved competitions.
   Weekly recaps contain only settled picks from the public record.
 </p>
 {manage_html}
@@ -319,7 +321,8 @@ def send_notification_confirmation(
     text = (
         "Your BankerAI email notifications are on\n\n"
         f"{items_text}\n\n"
-        "Match alerts use accountable fixtures from your saved competitions. "
+        "Match alerts use accountable fixtures from your saved teams, or your saved "
+        "competitions when no team is saved. "
         "Weekly recaps use only settled picks from the public record.\n"
         f"{manage_text}\n— BankerAI"
     )
@@ -355,43 +358,74 @@ def send_weekly_recap(*, to_email: str, settled: int, wins: int, losses: int) ->
     return _send(to_email, subject, _shell(inner), text)
 
 
+def send_match_ready_digest(*, to_email: str, fixtures: list[dict[str, Any]]) -> bool:
+    """Send one email containing every newly ready favourite-team fixture."""
+    if not fixtures:
+        return False
+    rows_html: list[str] = []
+    rows_text: list[str] = []
+    for fixture in fixtures:
+        league = str(fixture.get("league") or "")
+        home = str(fixture.get("home") or "")
+        away = str(fixture.get("away") or "")
+        match_date = str(fixture.get("match_date") or "")
+        prediction_path = str(fixture.get("prediction_path") or "")
+        if not league or not home or not away or not match_date:
+            return False
+        path = prediction_path if prediction_path.startswith("/predict?") else "/predict"
+        url = f"{SITE_URL}{path}"
+        kickoff = escape(match_date[:16].replace("T", " "))
+        rows_html.append(
+            '<li style="margin:0 0 14px;color:#c8d5d0;line-height:1.5;">'
+            f'<b style="color:#e8f0ee;">{escape(home)} v {escape(away)}</b><br>'
+            f'{escape(league)} · {kickoff} UTC<br>'
+            f'<a href="{escape(url, quote=True)}" style="color:#22c55e;font-weight:600;">'
+            'Analyse this match →</a></li>'
+        )
+        rows_text.append(
+            f"{home} v {away}\n{league} · {match_date[:16].replace('T', ' ')} UTC\n"
+            f"Analyse: {url}"
+        )
+    manage_html, manage_text = _email_preferences_footer()
+    subject = (
+        f"{fixtures[0]['home']} v {fixtures[0]['away']} is ready to analyse"
+        if len(fixtures) == 1
+        else f"{len(fixtures)} favourite matches are ready to analyse"
+    )
+    inner = f"""
+<h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">Your favourite matches are ready</h1>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  Open Match Predictor to see the probabilities, fair odds and risks before kickoff.
+  These are analysis reminders, not guaranteed outcomes.
+</p>
+<ul style="margin:16px 0 0;padding-left:20px;">{''.join(rows_html)}</ul>
+{manage_html}
+"""
+    text = (
+        "Your favourite matches are ready\n\n"
+        + "\n\n".join(rows_text)
+        + "\n\nOpen Match Predictor for probabilities, fair odds and risks. "
+        "These are not guaranteed outcomes.\n"
+        f"{manage_text}\n— BankerAI"
+    )
+    return _send(to_email, subject, _shell(inner), text)
+
+
 def send_match_ready(
     *, to_email: str, league: str, home: str, away: str,
     match_date: str, prediction_path: str,
 ) -> bool:
-    """Invite an opted-in customer back to analyse one accountable fixture."""
-    safe_league = escape(league)
-    safe_home = escape(home)
-    safe_away = escape(away)
-    path = prediction_path if prediction_path.startswith("/predict?") else "/predict"
-    url = f"{SITE_URL}{path}"
-    manage_html, manage_text = _email_preferences_footer()
-    subject = f"{home} v {away} is ready to analyse"
-    inner = f"""
-<h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">A match from your favourites is ready</h1>
-<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
-  <b style="color:#e8f0ee;">{safe_home} v {safe_away}</b><br>
-  {safe_league} · {escape(match_date[:16].replace('T', ' '))} UTC
-</p>
-<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
-  Open Match Predictor to see the model probabilities, fair odds and risks before kickoff.
-  This is an analysis reminder, not a guaranteed outcome.
-</p>
-<p style="margin:20px 0 0;">
-  <a href="{url}" style="display:inline-block;background:#22c55e;color:#07110d;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px;">
-    Analyse this match →
-  </a>
-</p>
-{manage_html}
-"""
-    text = (
-        f"A match from your favourites is ready\n\n{home} v {away}\n"
-        f"{league} · {match_date[:16].replace('T', ' ')} UTC\n\n"
-        "Open Match Predictor for model probabilities, fair odds and risks. "
-        "This is not a guaranteed outcome.\n\n"
-        f"Analyse this match: {url}\n{manage_text}\n— BankerAI"
+    """Backward-compatible single-fixture wrapper."""
+    return send_match_ready_digest(
+        to_email=to_email,
+        fixtures=[{
+            "league": league,
+            "home": home,
+            "away": away,
+            "match_date": match_date,
+            "prediction_path": prediction_path,
+        }],
     )
-    return _send(to_email, subject, _shell(inner), text)
 
 
 #: Where owner alerts go. Not a customer address — these carry subscriber

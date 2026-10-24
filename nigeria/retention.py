@@ -21,7 +21,7 @@ from nigeria.db import (
     update_notification_preferences,
 )
 from nigeria.email import (
-    send_match_ready,
+    send_match_ready_digest,
     send_notification_confirmation,
     send_weekly_recap,
 )
@@ -73,36 +73,40 @@ def _eligible_users(*, limit: int) -> list[dict[str, Any]]:
     return [_row_dict(row) for row in rows]
 
 
-def _fixture_for_user(user: dict[str, Any], *, now: datetime) -> dict[str, Any] | None:
+def _fixtures_for_user(user: dict[str, Any], *, now: datetime) -> list[dict[str, Any]]:
+    """Return accountable fixtures that match the customer's saved choices.
+
+    Favourite teams are strict: once at least one team is saved, an unrelated
+    match from the same league must never be used as a fallback. Accounts that
+    have only saved leagues keep the original one-fixture reminder behaviour.
+    """
     prefs = preferences_from_user(user)["preferences"]
     leagues = set(prefs.get("favourite_leagues") or [])
-    if not leagues:
-        return None
+    teams = set(prefs.get("favourite_teams") or [])
+    if not leagues and not teams:
+        return []
     # The job runs daily. A 24-hour window makes the message genuinely timely
     # and avoids emailing a match that may still be a week away.
     end = now + timedelta(hours=24)
-    placeholders = ",".join("?" for _ in leagues)
+    if teams:
+        placeholders = ",".join("?" for _ in teams)
+        preference_clause = f"(home IN ({placeholders}) OR away IN ({placeholders}))"
+        preference_params = (*sorted(teams), *sorted(teams))
+    else:
+        placeholders = ",".join("?" for _ in leagues)
+        preference_clause = f"league IN ({placeholders})"
+        preference_params = tuple(sorted(leagues))
     with get_conn() as c:
         rows = c.execute(
             f"SELECT DISTINCT match_date, league, home, away FROM picks_history "
-            f"WHERE league IN ({placeholders}) AND correct IS NULL "
+            f"WHERE {preference_clause} AND correct IS NULL "
             f"AND COALESCE(voided, 0) = 0 AND match_date > ? AND match_date <= ? "
             f"AND created_at <= ? AND created_at < match_date "
             f"ORDER BY match_date ASC LIMIT 100",
-            (*sorted(leagues), _iso(now), _iso(end), _iso(now)),
+            (*preference_params, _iso(now), _iso(end), _iso(now)),
         ).fetchall()
     fixtures = [_row_dict(row) for row in rows]
-    if not fixtures:
-        return None
-    teams = set(prefs.get("favourite_teams") or [])
-    if teams:
-        preferred = next(
-            (row for row in fixtures if row["home"] in teams or row["away"] in teams),
-            None,
-        )
-        if preferred:
-            return preferred
-    return fixtures[0]
+    return fixtures if teams else fixtures[:1]
 
 
 def _prediction_url(fixture: dict[str, Any]) -> str:
@@ -205,7 +209,7 @@ def run_retention_email_batch(
     now: datetime | None = None,
     limit: int = 50,
     weekly_sender: Callable[..., bool] = send_weekly_recap,
-    match_sender: Callable[..., bool] = send_match_ready,
+    match_sender: Callable[..., bool] = send_match_ready_digest,
 ) -> dict[str, int]:
     """Send scheduled notifications with per-message duplicate protection."""
     ensure_schema()
@@ -220,32 +224,60 @@ def run_retention_email_batch(
         if not email:
             continue
         if bool(user.get("match_ready_enabled")):
-            fixture = _fixture_for_user(user, now=current)
-            if fixture:
+            fixtures = _fixtures_for_user(user, now=current)
+            claimed: list[tuple[str, dict[str, Any]]] = []
+            for fixture in fixtures:
                 fixture_key = public_fixture_id(
                     league=str(fixture["league"]),
                     match_date=fixture["match_date"],
                     home=str(fixture["home"]),
                     away=str(fixture["away"]),
                 )
-                outcome = _send_once(
+                if claim_notification_delivery(
                     email=email,
                     kind="match_ready",
                     dedupe_key=fixture_key,
                     now=current,
-                    sender=lambda fixture=fixture: match_sender(
-                        to_email=email,
-                        league=str(fixture["league"]),
-                        home=str(fixture["home"]),
-                        away=str(fixture["away"]),
-                        match_date=str(fixture["match_date"]),
-                        prediction_path=_prediction_url(fixture),
-                    ),
-                )
-                if outcome == "sent":
+                ):
+                    claimed.append((fixture_key, fixture))
+            if claimed:
+                delivery_error = ""
+                email_fixtures = [
+                    {
+                        "league": str(fixture["league"]),
+                        "home": str(fixture["home"]),
+                        "away": str(fixture["away"]),
+                        "match_date": str(fixture["match_date"]),
+                        "prediction_path": _prediction_url(fixture),
+                    }
+                    for _fixture_key, fixture in claimed
+                ]
+                try:
+                    sent = bool(match_sender(to_email=email, fixtures=email_fixtures))
+                except Exception as exc:
+                    sent = False
+                    delivery_error = type(exc).__name__
+                for fixture_key, _fixture in claimed:
+                    finish_notification_delivery(
+                        email=email,
+                        kind="match_ready",
+                        dedupe_key=fixture_key,
+                        sent=sent,
+                        error=delivery_error or "provider_rejected",
+                        now=current,
+                    )
+                if sent:
+                    log_event(
+                        email=email,
+                        event_type="notification_email_sent",
+                        event_data=json.dumps(
+                            {"kind": "match_ready", "fixture_count": len(claimed)},
+                            separators=(",", ":"),
+                        ),
+                    )
                     result["sent"] += 1
                     result["match_ready"] += 1
-                elif outcome == "failed":
+                else:
                     result["failed"] += 1
 
         # Weekly recap is independent of match-ready delivery. It runs on

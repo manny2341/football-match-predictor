@@ -118,6 +118,20 @@ export default function SettingsPage() {
     }
   }
 
+  async function saveAndOpenNotifications() {
+    setSaveError(null);
+    try {
+      await accountPreferences.persist(prefs);
+      setSaved(true);
+      setDirty(false);
+      router.push("/notifications");
+    } catch {
+      setSaveError(user?.email
+        ? "Your favourite teams could not be synced. Check your connection and try again."
+        : "Your browser blocked local storage, so these preferences could not be saved.");
+    }
+  }
+
   const allTeams = Object.entries(teamsByLeague)
     .flatMap(([lg, ts]) => ts.map((t) => ({ league: lg, name: t })))
     .filter((t) => !teamQuery || t.name.toLowerCase().includes(teamQuery.toLowerCase()))
@@ -303,20 +317,36 @@ export default function SettingsPage() {
             )}
           </div>
           {prefs.favourite_teams.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {prefs.favourite_teams.map((t) => (
+            <div className="space-y-3">
+              <div className="flex flex-wrap gap-1.5">
+                {prefs.favourite_teams.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    aria-label={`Remove ${t} from favourite teams`}
+                    onClick={() => update("favourite_teams",
+                                         prefs.favourite_teams.filter((x) => x !== t))}
+                    className="motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-ds-accent text-ds-accent-fg text-body-sm font-semibold hover:brightness-110 transition-all min-h-11"
+                  >
+                    <span>{t}</span>
+                    <span aria-hidden="true">×</span>
+                  </button>
+                ))}
+              </div>
+              <div className="rounded-xl border border-ds-accent/35 bg-ds-accent/10 p-3 text-body-sm text-ink-secondary">
+                <p>
+                  Want an email when {prefs.favourite_teams.length === 1
+                    ? `${prefs.favourite_teams[0]} has an accountable match`
+                    : "your favourite teams have accountable matches"}?
+                </p>
                 <button
-                  key={t}
                   type="button"
-                  aria-label={`Remove ${t} from favourite teams`}
-                  onClick={() => update("favourite_teams",
-                                       prefs.favourite_teams.filter((x) => x !== t))}
-                  className="motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-ds-accent text-ds-accent-fg text-body-sm font-semibold hover:brightness-110 transition-all min-h-11"
+                  onClick={saveAndOpenNotifications}
+                  className="mt-2 inline-flex min-h-11 items-center font-semibold text-ds-accent underline underline-offset-4 hover:text-ink-primary"
                 >
-                  <span>{t}</span>
-                  <span aria-hidden="true">×</span>
+                  {dirty ? "Save teams and turn on alerts" : "Turn on favourite-match alerts"}
                 </button>
-              ))}
+              </div>
             </div>
           )}
           {teamQuery && (

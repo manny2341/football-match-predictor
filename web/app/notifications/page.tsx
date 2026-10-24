@@ -116,7 +116,7 @@ export default function NotificationsPage() {
                 <Switch aria-label="Weekly settled-record recap email" checked={settings.weekly_recap_enabled} onCheckedChange={(value) => change("weekly_recap_enabled", value)} />
               </div>
               <div className="flex items-center justify-between gap-4 py-4">
-                <div><h3 className="text-ds-sm font-semibold text-ds-fg">Favourite match ready</h3><p className="mt-1 text-ds-xs leading-relaxed text-ds-muted">One accountable fixture in the next 24 hours from your <Link href="/settings" className="underline underline-offset-2 hover:text-ds-fg">saved leagues</Link>, linked directly to Match Predictor. Each fixture is emailed only once.</p></div>
+                <div><h3 className="text-ds-sm font-semibold text-ds-fg">Favourite match ready</h3><p className="mt-1 text-ds-xs leading-relaxed text-ds-muted">When you save favourite teams, only their accountable fixtures in the next 24 hours are included. Several matches are combined into one email, each linked directly to Match Predictor and sent only once. Without a saved team, the earliest fixture from your <Link href="/settings" className="underline underline-offset-2 hover:text-ds-fg">saved leagues</Link> is used.</p></div>
                 <Switch aria-label="Favourite match ready email" checked={settings.match_ready_enabled} onCheckedChange={(value) => change("match_ready_enabled", value)} />
               </div>
             </div>
