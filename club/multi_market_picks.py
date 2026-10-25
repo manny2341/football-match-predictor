@@ -347,24 +347,12 @@ def _extract_markets(pred: dict, home: str, away: str) -> list[dict]:
     # is suppressed until we improve the underlying regressor.
 
     # ---- Cards Over/Under ------------------------------------------------
-    for line in (3.5, 4.5):
-        key = f"cards_over_{str(line).replace('.', '_')}"
-        if key in pred:
-            p_over = float(pred[key])
-            out.append({
-                "market": f"Cards O/U {line}",
-                "selection": f"Over {line} bookings",
-                "prob": p_over,
-                "pick_team": f"Cards Over {line}", "pick_label": f"YO{line}",
-                "check": None,
-            })
-            out.append({
-                "market": f"Cards O/U {line}",
-                "selection": f"Under {line} bookings",
-                "prob": 1.0 - p_over,
-                "pick_team": f"Cards Under {line}", "pick_label": f"YU{line}",
-                "check": None,
-            })
+    # Held back from the ranked pool. A leak-free, time-ordered audit of
+    # 15,722 held-out fixtures found that 60%+ cards probabilities overstate
+    # the result frequency by roughly 5–9 percentage points. The settled
+    # production ledger shows the same direction. Keep cards in /predict for
+    # informational display, but do not promote them into AI Picks or the
+    # accumulator pool until a later holdout validates improved calibration.
 
     # Filter by minimum probability threshold
     return [x for x in out if x["prob"] >= MIN_PROB]

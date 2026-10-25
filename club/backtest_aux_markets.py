@@ -1,9 +1,10 @@
 """
-Backtest report for every market surfaced by predict_match().
+Leak-free audit for every market surfaced by the prediction engine.
 
-Runs the last 2 seasons of each league through predict_match() and compares
-the emitted probabilities to the historical actuals stored in
-processed.parquet (FTR, FTHG/FTAG, HTHG/HTAG, HC/AC, HY/AY).
+Runs the last 2 held-out seasons of each league through the stored pre-match
+feature rows and compares the emitted probabilities to the historical actuals
+in processed.parquet (FTR, FTHG/FTAG, HTHG/HTAG, HC/AC, HY/AY). It must never
+use the latest team snapshot for a past fixture.
 
 For each market we report:
   - N     : matches scored
@@ -26,7 +27,7 @@ import numpy as np
 import pandas as pd
 
 from club.leagues import LEAGUES, all_codes, league_data_dir
-from club.predict import predict_match
+from club.predict import predict_from_row
 
 ROOT = Path(__file__).resolve().parent
 
@@ -130,12 +131,24 @@ def _score_league(code: str, n_seasons: int) -> pd.DataFrame:
     seasons_sorted = sorted(df["season"].astype(str).unique(),
                             key=lambda s: (s[:4], len(s)))
     test_seasons = seasons_sorted[-n_seasons:]
-    sub = df[df["season"].astype(str).isin(test_seasons)].copy()
+    sub = (df[df["season"].astype(str).isin(test_seasons)]
+           .sort_values("Date")
+           .copy())
 
     rows = []
     for r in sub.itertuples(index=False):
         try:
-            pred = predict_match(r.HomeTeam, r.AwayTeam, league=code)
+            # Historical scoring must use the feature row that existed before
+            # this kickoff. predict_match() reads each team's latest snapshot,
+            # which has already absorbed the result and every match after it.
+            # The trained model itself excludes these test seasons; pairing it
+            # with the stored, shifted feature row keeps this audit out-of-time.
+            pred = predict_from_row(
+                pd.Series(r._asdict()),
+                code,
+                home=r.HomeTeam,
+                away=r.AwayTeam,
+            )
         except Exception:
             continue
         row_dict = {"HomeTeam": r.HomeTeam, "AwayTeam": r.AwayTeam,
@@ -147,7 +160,12 @@ def _score_league(code: str, n_seasons: int) -> pd.DataFrame:
                     "HY":   getattr(r, "HY",   np.nan),
                     "AY":   getattr(r, "AY",   np.nan)}
         row_series = row_dict   # dict access (r.get) is what the outcome_fns expect
-        entry = {"league": code}
+        entry = {
+            "league": code,
+            "date": str(getattr(r, "Date", ""))[:10],
+            "home": r.HomeTeam,
+            "away": r.AwayTeam,
+        }
         for market, (prob_fn, outcome_fn, _fam) in MARKETS.items():
             try:
                 p = prob_fn(pred)
