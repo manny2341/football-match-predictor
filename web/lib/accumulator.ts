@@ -50,6 +50,15 @@ export interface AccumulatorTiers {
   safe:       AccumulatorSlip[];
 }
 
+export interface ManualAccumulatorSummary {
+  legs: Pick[];
+  combined_fair_odds: number;
+  combined_prob: number;
+  combined_prob_naive: number;
+  correlation_penalty: number;
+  banker_legs: number;
+}
+
 const SLIPS_PER_TIER = 5;
 
 export interface AccumulatorInput {
@@ -58,15 +67,19 @@ export interface AccumulatorInput {
   risk: RiskTolerance;
 }
 
+/** Stable fixture identity for the one-selection-per-match accumulator rule. */
+export function accumulatorFixtureKey(pick: Pick): string {
+  return pick.fixture_id?.trim()
+    || [pick.date?.slice(0, 10) || "", pick.league, pick.home, pick.away]
+      .map((part) => part.trim().toLowerCase())
+      .join("|");
+}
+
 /** Stable selection identity used when a Diamond member asks the server to
  * replace one leg. Prefer the provider fixture id when it exists; otherwise
  * include the dated fixture identity so repeat meetings never collapse. */
 export function accumulatorPickKey(pick: Pick): string {
-  const fixture = pick.fixture_id?.trim()
-    || [pick.date?.slice(0, 10) || "", pick.league, pick.home, pick.away]
-      .map((part) => part.trim().toLowerCase())
-      .join("|");
-  return `${fixture}|${pick.pick_label.trim().toLowerCase()}`;
+  return `${accumulatorFixtureKey(pick)}|${pick.pick_label.trim().toLowerCase()}`;
 }
 
 /**
@@ -178,6 +191,30 @@ function adjustedProb(legs: Pick[]): { prob: number; penalty: number } {
 
   penalty = Math.min(0.30, penalty);   // cap correlation discount at 30%
   return { prob: naive * (1 - penalty), penalty };
+}
+
+/** Summarise selections a reader chose themselves. Invalid or duplicate-match
+ * legs are rejected instead of quietly overstating the combined figures. */
+export function summarizeManualAccumulator(legs: Pick[]): ManualAccumulatorSummary | null {
+  if (legs.length === 0) return null;
+  const fixtureKeys = legs.map(accumulatorFixtureKey);
+  if (new Set(fixtureKeys).size !== fixtureKeys.length) return null;
+  if (legs.some((leg) => !Number.isFinite(leg.pick_prob)
+    || leg.pick_prob <= 0
+    || leg.pick_prob > 1
+    || !Number.isFinite(leg.fair_odds)
+    || leg.fair_odds < 1.05)) return null;
+
+  const naive = naiveProb(legs);
+  const { prob, penalty } = adjustedProb(legs);
+  return {
+    legs: [...legs],
+    combined_fair_odds: Math.round(combineOdds(legs) * 100) / 100,
+    combined_prob: prob,
+    combined_prob_naive: naive,
+    correlation_penalty: Math.round(penalty * 1000) / 1000,
+    banker_legs: legs.filter((leg) => leg.pick_prob >= BANKER_THRESHOLD).length,
+  };
 }
 
 function combineOdds(legs: Pick[]): number {
@@ -490,6 +527,24 @@ export function formatDiamondLabSlipForShare(slip: AccumulatorSlip): string {
   slip.legs.forEach((leg, index) => {
     lines.push(`${index + 1}. ${leg.flag} ${leg.home} vs ${leg.away}`);
     lines.push(`   → ${shareSelection(leg)} · ${Math.round(leg.pick_prob * 100)}% estimated chance`);
+  });
+  lines.push("");
+  lines.push("Confirm every selection and the live price on your betting platform.");
+  lines.push("Not financial advice · 18+ · Play responsibly");
+  return lines.join("\n");
+}
+
+/** Share copy for a reader-assembled slip. It deliberately reports model fair
+ * odds as a comparison value and never converts them into a cash return. */
+export function formatManualAccumulatorForShare(summary: ManualAccumulatorSummary): string {
+  const lines: string[] = [];
+  lines.push(`BankerAI · My ${summary.legs.length}-leg accumulator`);
+  lines.push(`Adjusted estimated chance: ${(summary.combined_prob * 100).toPrecision(2)}%`);
+  lines.push(`Combined model fair odds: ${summary.combined_fair_odds.toFixed(2)} (not a bookmaker price)`);
+  lines.push("");
+  summary.legs.forEach((leg, index) => {
+    lines.push(`${index + 1}. ${leg.flag} ${leg.home} vs ${leg.away}`);
+    lines.push(`   → ${shareSelection(leg)} · ${Math.round(leg.pick_prob * 100)}% estimated chance · fair odds ${leg.fair_odds.toFixed(2)}`);
   });
   lines.push("");
   lines.push("Confirm every selection and the live price on your betting platform.");

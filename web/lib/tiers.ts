@@ -65,7 +65,7 @@ export const TIERS: TierConfig[] = [
     predicts_per_day: 20,
     predicts_scope: "daily",
     features: [
-      "Accumulator builder (up to 10 legs)",
+      "Quick Build + Build Your Own accumulators (up to 10 legs)",
       "20 Match Predictor analyses/day",
       "All prediction markets",
       "AI Coach — 10 questions/day",

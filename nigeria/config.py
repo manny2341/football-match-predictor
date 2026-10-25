@@ -83,7 +83,7 @@ TIERS = {
             "10 picks ranked by estimated chance daily",
             "20 Match Predictor analyses daily",
             "All prediction markets (BTTS, O/U, correct score)",
-            "Accumulator builder (up to 10 legs)",
+            "Quick Build + Build Your Own accumulators (up to 10 legs)",
             "AI Coach — 10 questions/day",
             "No ads on dashboard",
         ],

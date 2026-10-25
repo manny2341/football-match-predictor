@@ -22,6 +22,7 @@ import { SectionHeader } from "@/components/more/primitives";
 import { useSession } from "@/lib/useSession";
 import { useTier } from "@/lib/useTier";
 import { SaveSlipButton, SavedSlipsRecord } from "@/components/accumulator/SaveSlip";
+import { ManualAccumulatorBuilder } from "@/components/accumulator/ManualAccumulatorBuilder";
 import type { SlipsResponse } from "@/lib/api";
 import { planFrom, formatMonthly } from "@/lib/pricing";
 import { usePricing } from "@/lib/usePricing";
@@ -33,7 +34,7 @@ import { CinematicPageShell } from "@/components/CinematicPageShell";
 
 const LEG_OPTIONS = [2, 3, 5, 7, 10];
 
-type TabKey = RiskTolerance | "lab";
+type TabKey = RiskTolerance | "manual" | "lab";
 
 const DIAMOND_LEG_OPTIONS = [5, 8, 10, 15] as const;
 
@@ -176,11 +177,11 @@ export default function AccumulatorPage() {
     );
   }, [filteredPool, numLegs, customOdds, prefs, lockedPicks]);
 
-  const activeSlips = activeTab === "lab" ? [] : tiers[activeTab];
+  const activeSlips = activeTab === "lab" || activeTab === "manual" ? [] : tiers[activeTab];
   const totalSlips = tiers.aggressive.length + tiers.balanced.length + tiers.safe.length;
 
   useEffect(() => {
-    if (lockedPicks.length === 0 || activeTab === "lab" || tiers[activeTab].length > 0) return;
+    if (lockedPicks.length === 0 || activeTab === "lab" || activeTab === "manual" || tiers[activeTab].length > 0) return;
     const next = RISK_TIERS.find((row) => tiers[row.key].length > 0);
     if (next) setActiveTab(next.key);
   }, [activeTab, lockedPicks, tiers]);
@@ -189,7 +190,7 @@ export default function AccumulatorPage() {
 
   // Smart hint uses the top slip of the currently-viewed tier (not applicable for the lab).
   const smartHint = useMemo(
-    () => activeTab === "lab" ? null : compareLegCounts(activeSlips[0] || null, numLegs),
+    () => activeTab === "lab" || activeTab === "manual" ? null : compareLegCounts(activeSlips[0] || null, numLegs),
     [activeSlips, numLegs, activeTab],
   );
 
@@ -218,15 +219,15 @@ export default function AccumulatorPage() {
             </h1>
             <p className="text-body-sm text-ink-secondary mt-1.5 leading-relaxed max-w-2xl">
               Three risk tiers — <b className="text-ink-primary">Go big</b>, <b className="text-ink-primary">Balanced</b>,
-              <b className="text-ink-primary"> Safest</b> — with up to 5 slip options each. Copy the slip, share on WhatsApp,
-              play with what you can afford to lose.
+              <b className="text-ink-primary"> Safest</b> — or choose every match yourself. Review the figures, copy the selections,
+              and confirm the live prices on your betting platform.
             </p>
           </div>
         </div>
         {/* Highlight strip */}
         <div className="relative mt-4 pt-4 border-t border-outline-subtle/60 grid grid-cols-3 gap-3">
-          <MiniStat label="Slip tiers" value="Safe · Balanced · Go big" />
-          <MiniStat label="Per tier" value="Up to 5 options" />
+          <MiniStat label="Quick Build" value="Safe · Balanced · Go big" />
+          <MiniStat label="Manual mode" value="Choose every leg" />
           <MiniStat label="Diamond only" value="Accumulator Lab" />
         </div>
       </header>
@@ -366,9 +367,9 @@ export default function AccumulatorPage() {
           </h2>
           <p className="text-ink-secondary text-body-sm max-w-lg mx-auto leading-relaxed">
             {isAnonymous ? (
-              <>The accumulator builder is a paid feature. Sign in to your account, then upgrade to <b className="text-ink-primary">Silver</b> ({pricing.available === false ? "see current price" : formatMonthly(planFrom(pricing, "silver").price)}) or higher to build up to 10-leg slips with correlation-adjusted odds, target-odds mode, and WhatsApp-ready copy.</>
+              <>The accumulator builder is a paid feature. Sign in to your account, then upgrade to <b className="text-ink-primary">Silver</b> ({pricing.available === false ? "see current price" : formatMonthly(planFrom(pricing, "silver").price)}) or higher to build up to 10-leg slips automatically or choose every match yourself.</>
             ) : (
-              <>You're on the <b className="text-ink-primary">Free</b> tier. Upgrade to <b className="text-ink-primary">Silver</b> for the full slip builder, target-odds mode, anchor rotation, and copy-to-WhatsApp.</>
+              <>You're on the <b className="text-ink-primary">Free</b> tier. Upgrade to <b className="text-ink-primary">Silver</b> for Quick Build, target-odds mode, Build Your Own and copy-to-WhatsApp.</>
             )}
           </p>
           <div className="pt-2 flex flex-wrap gap-2 justify-center">
@@ -391,9 +392,13 @@ export default function AccumulatorPage() {
       {/* Controls */}
       {!isLocked && (
       <>
+      {activeTab !== "lab" && (
       <section className="rounded-3xl border border-outline-subtle bg-surface-raised/70 backdrop-blur-sm p-5 sm:p-6 shadow-xl space-y-6">
         <div className="space-y-2.5">
-          <SectionHeader title="Number of legs" hint={`${numLegs}-fold slip`} />
+          <SectionHeader
+            title={activeTab === "manual" ? "Your slip size" : "Number of legs"}
+            hint={`${numLegs}-fold slip`}
+          />
           <div className="flex flex-wrap gap-1.5">
             {LEG_OPTIONS.map((n) => (
               <button
@@ -433,6 +438,7 @@ export default function AccumulatorPage() {
           )}
         </div>
 
+        {activeTab !== "manual" && (
         <div className="space-y-2.5">
           <SectionHeader
             title="Your stake"
@@ -456,7 +462,9 @@ export default function AccumulatorPage() {
             ))}
           </div>
         </div>
+        )}
 
+        {activeTab !== "manual" && (
         <div className="space-y-2.5">
           <SectionHeader
             title="Target total odds"
@@ -493,7 +501,9 @@ export default function AccumulatorPage() {
             )}
           </div>
         </div>
+        )}
       </section>
+      )}
 
       {loading && <AccumulatorSkeleton />}
 
@@ -503,7 +513,7 @@ export default function AccumulatorPage() {
         </div>
       )}
 
-      {!loading && totalSlips === 0 && pool.length > 0 && (
+      {!loading && activeTab !== "manual" && activeTab !== "lab" && totalSlips === 0 && pool.length > 0 && (
         <div className="card p-6 border-gold/40 space-y-3">
           <div className="text-ds-warn font-bold text-body">
             <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" /> Couldn't build a {numLegs}-leg slip
@@ -579,7 +589,7 @@ export default function AccumulatorPage() {
         </div>
       )}
 
-      {/* Tier tabs + Diamond Lab tab. Shown even when totalSlips === 0
+      {/* Quick-build tiers + manual builder + Diamond Lab. Shown even when totalSlips === 0
           so users can see per-tier counts and switch to a tier that actually
           has options (e.g. Safest often fills when Go big can't). */}
       {!loading && pool.length > 0 && (
@@ -610,6 +620,22 @@ export default function AccumulatorPage() {
             );
           })}
 
+          <button
+            type="button"
+            onClick={() => setActiveTab("manual")}
+            aria-pressed={activeTab === "manual"}
+            className={`min-h-11 px-4 rounded-lg text-body-sm font-semibold transition-all border ${
+              activeTab === "manual"
+                ? "bg-gradient-brand text-white border-ng-green shadow-glow-brand"
+                : "bg-surface-base border-ng-green/40 text-ds-accent hover:border-ng-green"
+            }`}
+          >
+            Build your own
+            <span className={`ml-2 text-caption ${activeTab === "manual" ? "text-white/80" : "text-ds-accent/70"}`}>
+              Silver+
+            </span>
+          </button>
+
           {/* Accumulator Lab — Diamond-only */}
           <button
             type="button"
@@ -629,7 +655,7 @@ export default function AccumulatorPage() {
         </div>
       )}
 
-      {totalSlips > 0 && activeTab !== "lab" && (
+      {totalSlips > 0 && activeTab !== "lab" && activeTab !== "manual" && (
         <div className="text-caption text-ink-tertiary -mt-4">
           {TIER_META.find((t) => t.key === activeTab)?.desc}
         </div>
@@ -638,6 +664,20 @@ export default function AccumulatorPage() {
         <div className="text-caption text-ds-warn -mt-4">
           Diamond-only comparisons · choose a strategy and leg count, then review every selection before acting.
         </div>
+      )}
+      {activeTab === "manual" && (
+        <div className="text-caption text-ds-accent -mt-4">
+          Choose one prediction per match and assemble the full slip yourself.
+        </div>
+      )}
+
+      {activeTab === "manual" && (
+        <ManualAccumulatorBuilder
+          pool={filteredPool}
+          targetLegs={numLegs}
+          email={user?.email}
+          onSaved={refreshSlips}
+        />
       )}
 
       {/* Diamond Accumulator Lab */}
@@ -663,14 +703,14 @@ export default function AccumulatorPage() {
       )}
 
       {/* Slips (tiered — hidden on the Diamond Lab tab) */}
-      <div className={`space-y-6 ${activeTab === "lab" ? "hidden" : ""}`}>
+      <div className={`space-y-6 ${activeTab === "lab" || activeTab === "manual" ? "hidden" : ""}`}>
         {/* An unfillable tier says so.
             It used to fall back to ignoring its own odds band, which meant
             Safe, Balanced and Go Big rebuilt themselves from the same
             strongest picks and offered identical games under three labels.
             Saying "nothing qualifies today" respects the reader's choice;
             quietly serving them the Safe slip again does not. */}
-        {activeTab !== "lab" && activeSlips.length === 0 && pool.length > 0 && (
+        {activeTab !== "lab" && activeTab !== "manual" && activeSlips.length === 0 && pool.length > 0 && (
           <div className="card p-6 text-center space-y-2">
             <p className="font-display font-bold text-ink-primary">
               No {activeTab === "aggressive" ? "Go Big" : activeTab === "balanced" ? "Balanced" : "Safe"} slip today

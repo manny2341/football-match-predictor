@@ -45,7 +45,7 @@ const PLAN_UI: Record<string, { tagline: string; cta: string; highlights: string
       "20 match checks a day",
       "10 published picks a day",
       "Every available prediction market",
-      "Build accumulators with up to 10 legs",
+      "Quick Build or choose every accumulator leg yourself",
     ],
   },
   gold: {
