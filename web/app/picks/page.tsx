@@ -8,7 +8,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Today's AI Football Picks",
   description:
-    "Today's model-published football picks with confidence and fair odds, across 35 leagues. Every pick is recorded before kickoff and graded on the public track record.",
+    "Today's model-published football picks with an estimated chance and fair odds, across 35 leagues. Every pick is recorded before kickoff and graded on the public track record.",
   alternates: { canonical: "/picks" },
 };
 

@@ -117,7 +117,7 @@ export default async function Image({ params }: Props) {
           </div>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
             <div style={{ fontSize: 22, color: "#94a3b8", textTransform: "uppercase", letterSpacing: 2, fontWeight: 700 }}>
-              Confidence
+              Estimated chance
             </div>
             <div style={{ display: "flex", fontSize: 140, fontWeight: 900, color: "#facc15", lineHeight: 1, letterSpacing: -4 }}>
               {conf}%

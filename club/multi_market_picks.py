@@ -742,7 +742,7 @@ def _market_reasons(mk: dict, pred: dict, home: str, away: str) -> list[str]:
     reasons = []
     if m == "1X2":
         reasons.append(
-            f"Model gives {prob:.0%} confidence — well above the 33% baseline."
+            f"Estimated chance: {prob:.0%} — well above the 33% baseline, but not a guarantee."
         )
         if abs(lam_h - lam_a) >= 0.6:
             reasons.append(

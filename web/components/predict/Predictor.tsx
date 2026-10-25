@@ -845,7 +845,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
   );
 }
 
-// Bookmaker-style market panel. Each section shows selection · confidence % · fair odds.
+// Bookmaker-style market panel. Each section shows selection · estimated chance % · fair odds.
 function MarketGrid({ pred }: { pred: Prediction }) {
   const m = pred.markets;
   if (pred.elo_only) {
@@ -875,8 +875,9 @@ function MarketGrid({ pred }: { pred: Prediction }) {
 
   return (
     <div className="space-y-3">
-      <h2 className="text-lg font-semibold"><BarChart3 size={16} strokeWidth={2} aria-hidden="true" /> All markets · confidence &amp; fair odds</h2>
+      <h2 className="text-lg font-semibold"><BarChart3 size={16} strokeWidth={2} aria-hidden="true" /> All markets · estimated chance &amp; fair odds</h2>
       <p className="rounded-ds-md border border-ds-border bg-ds-inset px-3 py-2 text-ds-xs leading-relaxed text-ds-subtle">
+        Each percentage is BankerAI&apos;s estimated chance for that selection—not a guarantee. {" "}
         Bookmaker guide: 1 = home, X = draw, 2 = away; GG/NG means both teams to score Yes/No.
         Use the code in brackets when searching Bet9ja, BetKing, SportyBet or 1xBet. Market names and availability can vary by match.
       </p>

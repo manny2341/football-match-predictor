@@ -52,7 +52,7 @@ export default function AboutPage() {
             <span>
               <b>Not a get-rich-quick scheme.</b> Sports betting carries real
               financial risk. Predictions are probabilistic — even
-              high-confidence picks lose. Anything you stake, you can lose.
+              picks with a high estimated chance lose. Anything you stake, you can lose.
             </span>
           </li>
         </ul>

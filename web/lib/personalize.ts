@@ -83,8 +83,8 @@ export function personalizePicks(
     if (reasons.length === 0) {
       const inBand = p.pick_prob >= band.min && p.pick_prob <= band.max;
       reasons.push(inBand
-        ? `Matches your ${band.label} risk profile (${Math.round(p.pick_prob * 100)}% confidence)`
-        : `${Math.round(p.pick_prob * 100)}% confidence — outside your ${band.label} band, shown for completeness`);
+        ? `Matches your ${band.label} risk profile (${Math.round(p.pick_prob * 100)}% estimated chance)`
+        : `${Math.round(p.pick_prob * 100)}% estimated chance — outside your ${band.label} band, shown for completeness`);
     }
 
     return { ...p, personal_score: score, personal_reasons: reasons };

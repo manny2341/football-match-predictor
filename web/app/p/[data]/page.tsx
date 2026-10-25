@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!pick) return { title: "BankerAI", ...noindex };
   const conf = Math.round(pick.p * 100);
   const title = `${pick.h} vs ${pick.a} — ${bookmakerSelectionLabel(pick.s, pick.m) || bookmakerMarketLabel(pick.m) || "value pick"}`;
-  const description = `Verified BankerAI pick snapshot: ${conf}% model confidence · fair odds ${pick.o.toFixed(2)}${pick.b != null ? ` (book ${pick.b.toFixed(2)})` : ""}.`;
+  const description = `Verified BankerAI pick snapshot: ${conf}% estimated chance · fair odds ${pick.o.toFixed(2)}${pick.b != null ? ` (book ${pick.b.toFixed(2)})` : ""}.`;
   const ogImageUrl = `/p/${data}/opengraph-image`;
   return {
     title,
@@ -105,11 +105,11 @@ export default async function SharedPickPage({ params }: Props) {
 
           <div className="pt-2 border-t border-outline-subtle">
             <div className="text-caption text-ink-tertiary uppercase tracking-widest font-bold mb-2">
-              Model confidence
+              Estimated chance
             </div>
             <div className="flex items-baseline gap-3">
               <div className="text-5xl font-display font-extrabold text-ds-accent tabular-nums">{conf}%</div>
-              <div className="text-body-sm text-ink-secondary">against a fair-market baseline.</div>
+              <div className="text-body-sm text-ink-secondary">for this prediction—not a guarantee.</div>
             </div>
           </div>
 

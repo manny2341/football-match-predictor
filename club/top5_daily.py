@@ -262,7 +262,7 @@ def main() -> None:
     print("=" * 74)
     print(f"TOP {args.top} PER DAY — last {args.days} days")
     print("=" * 74)
-    for by, label in [("confidence", f"Ranked by CONFIDENCE (what the product does today)"),
+    for by, label in [("confidence", f"Ranked by ESTIMATED CHANCE (what the product does today)"),
                       ("ev",         f"Ranked by EV vs closing price")]:
         sel = pick_top(by)
         s = summarise(sel, label, args.top)

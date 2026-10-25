@@ -681,7 +681,7 @@ export function formatSlipForShare(slip: AccumulatorSlip): string {
   const lines: string[] = [];
   lines.push(`🎯 BankerAI ${slip.legs.length}-leg accumulator (${slip.label})`);
   lines.push(`Total odds: ${slip.total_odds}  ·  Hit chance: ${Math.round(slip.combined_prob * 100)}%`);
-  if (slip.banker_legs > 0) lines.push(`${slip.banker_legs} high-confidence leg${slip.banker_legs > 1 ? "s" : ""} (75%+ each)`);
+  if (slip.banker_legs > 0) lines.push(`${slip.banker_legs} leg${slip.banker_legs > 1 ? "s" : ""} at 75%+ estimated chance each`);
   lines.push(`If ₦1,000 stake → ₦${(slip.total_odds * 1000).toLocaleString()}`);
   lines.push("");
   slip.legs.forEach((l, i) => {

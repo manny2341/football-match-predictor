@@ -248,8 +248,9 @@ function FullMarkets({ pred, home, away }: { pred: any; home: string; away: stri
 
   return (
     <View style={{ gap: 10, marginTop: 10 }}>
-      <Text style={s.section}>📊 All markets · confidence &amp; fair odds</Text>
+      <Text style={s.section}>📊 All markets · estimated chance &amp; fair odds</Text>
       <Text style={s.marketGuide}>
+        Each percentage is BankerAI&apos;s estimated chance for that selection—not a guarantee. {" "}
         Bookmaker guide: 1 = home, X = draw, 2 = away; GG/NG means both teams to score Yes/No.
         Use the code in brackets when searching Bet9ja, BetKing, SportyBet or 1xBet. Availability varies by match.
       </Text>

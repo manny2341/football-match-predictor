@@ -80,7 +80,7 @@ TIERS = {
         "predicts_scope": "daily",
         "channels": ["Web dashboard"],
         "features": [
-            "10 confidence-ranked picks daily",
+            "10 picks ranked by estimated chance daily",
             "20 Match Predictor analyses daily",
             "All prediction markets (BTTS, O/U, correct score)",
             "Accumulator builder (up to 10 legs)",
@@ -95,7 +95,7 @@ TIERS = {
         "predicts_scope": "daily",
         "channels": ["Web dashboard"],
         "features": [
-            "25 confidence-ranked picks daily",
+            "25 picks ranked by estimated chance daily",
             "60 Match Predictor analyses daily",
             "AI Coach — 30 questions/day",
             "Match audit — 20/day",

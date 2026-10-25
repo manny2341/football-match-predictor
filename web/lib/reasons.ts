@@ -27,12 +27,12 @@ export function deriveReasons(p: Pick): EnrichedReason[] {
   // 1. Confidence band — always first.
   const tier =
     pct >= 80 ? { label: "high",      note: "a strong model signal, but still uncertain" }
-    : pct >= 65 ? { label: "medium",  note: "cleared the medium-confidence threshold" }
+    : pct >= 65 ? { label: "medium",  note: "cleared the 65% threshold" }
     : pct >= 50 ? { label: "moderate", note: "above even probability, not a guarantee" }
     :             { label: "low",      note: "the model rates this outcome below 50%" };
   out.push({
     icon: "🎯",
-    text: `Model probability ${pct}% — ${tier.label} confidence. ${tier.note}.`,
+    text: `Estimated chance ${pct}% — ${tier.label} prediction strength. ${tier.note}.`,
   });
 
   // 2. Expected score / goal maths.

@@ -74,7 +74,7 @@ export default function Settings() {
               <Text style={[s.optionTitle, on && s.optionTitleActive]}>{info.label}</Text>
               <Text style={s.optionDesc}>{info.desc}</Text>
               <Text style={s.optionRange}>
-                {Math.round(info.min * 100)}%–{Math.round(info.max * 100)}% confidence
+                {Math.round(info.min * 100)}%–{Math.round(info.max * 100)}% estimated chance
               </Text>
             </Pressable>
           );

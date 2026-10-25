@@ -103,7 +103,7 @@ export default function HandbookPage() {
         <Card>
           <p className="text-ds-sm text-ds-muted">
             Nothing matches “{query}”. The handbook covers how predictions are made, what
-            the model uses, how to read confidence and published performance, and what it can&apos;t do.
+            the model uses, how to read estimated chance and published performance, and what it can&apos;t do.
           </p>
         </Card>
       ) : (

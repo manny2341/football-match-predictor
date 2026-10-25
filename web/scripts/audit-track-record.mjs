@@ -87,7 +87,7 @@ for (const name of ["wins", "losses", "all"]) {
 }
 
 const tableRegion = page.getByRole("region", { name: "Every pick in the current filter" });
-check((await tableRegion.getByRole("columnheader").allTextContents()).join("|") === "Date|Match|Pick|Confidence|Fair odds|Actual|Result", "Ledger table labels fair odds and outcomes precisely", await tableRegion.getByRole("columnheader").allTextContents());
+check((await tableRegion.getByRole("columnheader").allTextContents()).join("|") === "Date|Match|Pick|Estimated chance|Fair odds|Actual|Result", "Ledger table labels estimated chance, fair odds and outcomes precisely", await tableRegion.getByRole("columnheader").allTextContents());
 check((await tableRegion.locator("tbody tr").count()) <= 25, "Ledger paginates long result sets", await tableRegion.locator("tbody tr").count());
 const next = page.getByRole("button", { name: "Next page" });
 if (await next.count()) {

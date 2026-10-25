@@ -32,7 +32,7 @@ export default function Leaderboard() {
         </View>
       ))}
 
-      <Text style={s.section}>By confidence tier</Text>
+      <Text style={s.section}>By estimated chance</Text>
       <View style={{ gap: 6 }}>
         {data.per_bucket.map((b: any) => (
           <View key={b.label} style={s.row}>

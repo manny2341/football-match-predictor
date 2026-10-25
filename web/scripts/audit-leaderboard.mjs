@@ -85,14 +85,14 @@ async function audit(viewport, screenshot, label, device = {}) {
   }));
   check(smallSampleLeaks.length === 0, `${label}: league rates are withheld below five picks`, smallSampleLeaks);
 
-  const bucketCards = page.getByRole("heading", { name: "By confidence tier" }).locator("../..").locator("div.grid > div");
+  const bucketCards = page.getByRole("heading", { name: "By estimated chance" }).locator("../..").locator("div.grid > div");
   const bucketEvidence = await bucketCards.allTextContents();
   const bucketLeaks = bucketEvidence.filter((text) => {
     const record = text.match(/(\d+)\/(\d+)/);
     const n = Number(record?.[2]);
     return n > 0 && n < 10 && /\d+%/.test(text.replace(record?.[0] || "", ""));
   });
-  check(bucketLeaks.length === 0, `${label}: confidence rates are withheld below ten picks`, bucketLeaks);
+  check(bucketLeaks.length === 0, `${label}: estimated-chance rates are withheld below ten picks`, bucketLeaks);
 
   check(await page.getByText(/Every row is a settled live pick published before kickoff/i).isVisible(), `${label}: ledger provenance is visible`, "provenance copy visible");
   const undersized = await undersizedInteractive(page);

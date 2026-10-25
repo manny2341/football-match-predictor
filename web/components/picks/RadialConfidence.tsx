@@ -23,7 +23,7 @@ export function RadialConfidence({ value, size = 68, stroke = 7, showLabel = fal
   const gap = circumference - dash;
 
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }} aria-label={`Confidence ${Math.round(pct * 100)}%`}>
+    <div className="relative shrink-0" style={{ width: size, height: size }} aria-label={`Estimated chance ${Math.round(pct * 100)}%`}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
         <circle
           cx={size / 2} cy={size / 2} r={radius}

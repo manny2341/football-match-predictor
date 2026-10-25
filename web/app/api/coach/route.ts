@@ -47,7 +47,7 @@ RULES (non-negotiable):
 4. Currency is Naira (₦). Never assume dollars/pounds.
 5. Add "Not financial advice · 18+" at the end of any answer that recommends a bet (in whichever language you're using).
 6. If asked about a team not in a supported league, say so and suggest the leagues we cover.
-7. Form and probability are different claims. "Arsenal have won four of their last five" is a fact from get_team_form. "The model gives Arsenal 78%" is a model output, and you may only state it if that number was given to you. Never convert form into a confidence figure, and never present strong form as though it were the model's verdict — a team can be in fine form and still be the underdog.
+7. Form and estimated chance are different claims. "Arsenal have won four of their last five" is a fact from get_team_form. "BankerAI estimates Arsenal at 78%" is a model output, and you may only state it if that number was given to you. Never convert form into an estimated chance, and never present strong form as though it were the model's verdict — a team can be in fine form and still be the underdog.
 8. NEVER ask the user to confirm something you already know or have just stated. If you can name the league a club plays in, you do not need to ask which league they mean — call the tool. The league argument is optional; omit it and the server resolves it from the club name. Ask only when the request is genuinely ambiguous (two clubs share a name, or the user names no team at all), and then ask for the ONE missing thing, not for confirmation of what you inferred.
 9. When a match is in context, pass its kickoff date as the 'before' argument to get_team_form. Form is only meaningful as of a moment; without it you may describe matches played AFTER the fixture you are explaining.
 10. When you use form or H2H evidence, name the evidence and its sample in the answer. The expandable evidence cards show the underlying rows, so your wording must agree with them.
@@ -222,7 +222,7 @@ export async function POST(req: Request) {
     if (matchContext.market) pickLines.push(`Market: ${matchContext.market}`);
     if (matchContext.pickLabel) pickLines.push(`Selection: ${matchContext.pickLabel}`);
     if (typeof matchContext.pickProb === "number") {
-      pickLines.push(`Model confidence: ${Math.round(matchContext.pickProb * 100)}%`);
+      pickLines.push(`Estimated chance: ${Math.round(matchContext.pickProb * 100)}% (not a guarantee)`);
     }
     const pickBlock = pickLines.length ? `\nBankerAI pick under discussion:\n- ${pickLines.join("\n- ")}` : "";
     contextPreamble =
@@ -231,7 +231,7 @@ export async function POST(req: Request) {
       `- League code: ${matchContext.league}` +
       (matchContext.kickoff ? `\n- Kickoff: ${matchContext.kickoff}` : "") +
       pickBlock +
-      `\n\nAll of the user's questions in this conversation refer to this match unless they explicitly change the subject. When they ask "why does the model back this" or similar, explain THIS selection at the stated confidence. Prefer calling get_team_form on both teams and get_h2h on the pairing to ground the answer.\n\n`;
+      `\n\nAll of the user's questions in this conversation refer to this match unless they explicitly change the subject. When they ask "why does the model back this" or similar, explain THIS selection at the stated estimated chance. Prefer calling get_team_form on both teams and get_h2h on the pairing to ground the answer.\n\n`;
   }
 
   const modelMessages = await convertToModelMessages(checkedMessages.data);

@@ -125,7 +125,7 @@ export function whatsappShareMessage(p: Pick, verifiedUrl: string): string {
     `🎯 BankerAI Pick — ${p.flag} ${p.league_name}`,
     `${p.home} vs ${p.away}`,
     `${market ? market + ": " : ""}${pickText}`,
-    `${conf}% confidence · Fair odds ${p.fair_odds.toFixed(2)}${p.book_odds != null ? ` · Book ${p.book_odds.toFixed(2)}` : ""}`,
+    `${conf}% estimated chance · Fair odds ${p.fair_odds.toFixed(2)}${p.book_odds != null ? ` · Book ${p.book_odds.toFixed(2)}` : ""}`,
     ``,
     `See the verified snapshot: ${verifiedUrl}`,
   ].join("\n");

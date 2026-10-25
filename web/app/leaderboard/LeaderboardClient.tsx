@@ -190,7 +190,7 @@ export default function LeaderboardClient({ initial }: { initial?: LeaderboardRe
       {data.per_bucket.length > 0 && (
         <section className="space-y-3">
           <SectionHeader
-            title="By confidence tier"
+            title="By estimated chance"
             hint="Calibration check — do our 80% picks really hit 80%?"
           />
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">

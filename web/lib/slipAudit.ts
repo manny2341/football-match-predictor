@@ -134,9 +134,9 @@ export function auditSlip(legs: Pick[]): SlipAudit {
       const conf_penalty = Math.min(30, (60 - confidencePct) * 1.3);
       score += conf_penalty;
       if (confidencePct < 50) {
-        reasons.push(`Low confidence (${Math.round(confidencePct)}% — close to the 45% floor)`);
+        reasons.push(`Lower estimated chance (${Math.round(confidencePct)}% — close to the 45% floor)`);
       } else {
-        reasons.push(`Modest confidence (${Math.round(confidencePct)}%)`);
+        reasons.push(`Moderate estimated chance (${Math.round(confidencePct)}%)`);
       }
     }
 
@@ -165,7 +165,7 @@ export function auditSlip(legs: Pick[]): SlipAudit {
     // 4. Value-vs-risk combo — high odds AND low confidence = worst.
     if (leg.fair_odds > 3 && leg.pick_prob < 0.55) {
       score += 15;
-      reasons.push("High odds paired with low confidence — statistically the weakest shape");
+      reasons.push("High odds paired with a lower estimated chance — statistically the weakest shape");
     }
 
     // Cap and quantise.

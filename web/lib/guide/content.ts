@@ -376,7 +376,7 @@ const CONTEXTS: Record<string, GuideContext> = {
     title: "You're in the handbook",
     body: "This is the long version. I can give you the short one.",
     actions: [
-      { label: "How to read confidence", next: "explain-pick", primary: true },
+      { label: "How to read estimated chance", next: "explain-pick", primary: true },
       { label: "What it can't do", next: "explain-limits" },
     ],
   },

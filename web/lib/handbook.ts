@@ -79,12 +79,12 @@ export const HANDBOOK: HandbookSection[] = [
   },
   {
     id: "confidence",
-    title: "Reading a confidence score",
+    title: "Reading an estimated chance",
     group: "Using it",
     keywords: ["confidence", "probability", "bands", "high", "strong", "long shot"],
     body: [
       "The percentage on a pick is the model's probability that the selection lands. Bands are labelled Very high, High, Strong, Moderate and Long-shot, and they describe probability only.",
-      "None of them mean certain. An 85% pick loses roughly one time in seven; a 60% pick loses two times in five. If a run of high-confidence picks loses, that is within normal variance rather than evidence something has broken.",
+      "None of them mean certain. An 85% pick loses roughly one time in seven; a 60% pick loses two times in five. If a run of picks with a high estimated chance loses, that is within normal variance rather than evidence something has broken.",
     ],
   },
   {

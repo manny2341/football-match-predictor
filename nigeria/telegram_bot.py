@@ -55,7 +55,7 @@ def format_pick(rank: int, pick: dict) -> str:
     lines = [
         f"*#{rank}. {pick['flag']} {pick['league_name']}*",
         f"⚽ {pick['home']} vs {pick['away']}",
-        f"🎯 *Pick:* {pick['pick_team']} @ {fair}  ({conf} confidence)",
+        f"🎯 *Pick:* {pick['pick_team']} @ {fair}  ({conf} estimated chance)",
         edge_line.rstrip("\n") if edge_line else None,
         f"   • Expected: {pick['home']} {pick['expected_score'][0]}–"
         f"{pick['expected_score'][1]} {pick['away']}",
@@ -83,7 +83,7 @@ def compose_message(picks: list[dict], mode: str) -> str:
         correct = sum(1 for p in picks if p["correct"] is True)
         header_lines.append(f"📊 Backtest: *{correct}/{len(picks)} correct* — see below.")
     else:
-        header_lines.append("🔥 Top confidence picks across 12 leagues.")
+        header_lines.append("🔥 Picks with the highest estimated chance across 12 leagues.")
     header_lines.append("")
 
     body = "\n\n".join(format_pick(i, p) for i, p in enumerate(picks, 1))

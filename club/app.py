@@ -197,9 +197,9 @@ with tab_match:
 
 # --- Top Picks ---------------------------------------------------------------
 with tab_picks:
-    st.subheader("Top-N confidence picks across all 12 leagues")
+    st.subheader("Top-N picks by estimated chance across all 12 leagues")
     st.caption(
-        "Confidence = max_prob × margin × (1 + 2·edge).  "
+        "Estimated-chance ranking = max_prob × margin × (1 + 2·edge).  "
         "**Backtest** replays the last matchday of 2025/26 and shows model calls "
         "vs actual results.  **Upcoming** switches to real fixtures once "
         "seasons kick off in August."
@@ -238,7 +238,7 @@ with tab_picks:
                       f"{correct / scored:.0%}")
         else:
             c2.metric("Backtest accuracy", "n/a (upcoming)")
-        c3.metric("Avg confidence", f"{sum(p['pick_prob'] for p in picks) / len(picks):.0%}")
+        c3.metric("Avg estimated chance", f"{sum(p['pick_prob'] for p in picks) / len(picks):.0%}")
         with_edge = [p for p in picks if p["book_odds"] is not None]
         if with_edge:
             c4.metric("Avg edge vs book", f"{sum(p['edge'] for p in with_edge) / len(with_edge):+.1%}")
@@ -269,7 +269,7 @@ with tab_picks:
                         f"Bet365 @ {p['book_odds']}",
                     )
                 else:
-                    head_c3.metric("Confidence score",
+                    head_c3.metric("Ranking score",
                                    f"{p['confidence']:.3f}")
 
                 # Score row
@@ -337,7 +337,7 @@ with tab_leaderboard:
         c1.metric("Total picks scored", total)
         c2.metric("Correct", correct)
         c3.metric("Hit rate", f"{rate:.1%}")
-        c4.metric("Avg confidence", f"{avg_conf:.1%}")
+        c4.metric("Avg estimated chance", f"{avg_conf:.1%}")
 
         st.write("")
 
@@ -365,7 +365,7 @@ with tab_leaderboard:
         st.bar_chart(per_league.set_index("League")["hit_rate"])
 
         # By confidence bucket
-        st.subheader("Hit rate by confidence tier")
+        st.subheader("Hit rate by estimated-chance tier")
         buckets = [(0.0, 0.50, "< 50%"), (0.50, 0.60, "50–60%"),
                    (0.60, 0.70, "60–70%"), (0.70, 0.80, "70–80%"),
                    (0.80, 1.0, "≥ 80%")]
@@ -375,7 +375,7 @@ with tab_leaderboard:
             if sub.empty:
                 continue
             bkt_rows.append({
-                "Confidence": label,
+                "Estimated chance": label,
                 "Picks": len(sub),
                 "Correct": int(sub["correct"].sum()),
                 "Hit %": round(sub["correct"].mean() * 100, 1),
@@ -393,10 +393,10 @@ with tab_leaderboard:
             recent["Score"] = recent.apply(
                 lambda r: f"{int(r['actual_h'])}-{int(r['actual_a'])}"
                 if pd.notna(r["actual_h"]) else "?", axis=1)
-            recent["Confidence"] = (recent["pick_prob"] * 100).round(0).astype(int).astype(str) + "%"
+            recent["Estimated chance"] = (recent["pick_prob"] * 100).round(0).astype(int).astype(str) + "%"
             st.dataframe(
                 recent[["League", "home", "away", "pick_team",
-                        "Confidence", "Score", "Result"]]
+                        "Estimated chance", "Score", "Result"]]
                     .rename(columns={"home": "Home", "away": "Away",
                                      "pick_team": "Pick"}),
                 hide_index=True, use_container_width=True,

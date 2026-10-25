@@ -301,7 +301,7 @@ export default function AccumulatorPage() {
           <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
             <div>
               <div className="text-caption text-ds-accent font-bold tracking-widest uppercase">
-                HIGHEST-CONFIDENCE PICKS
+                HIGHEST ESTIMATED CHANCE
               </div>
               <div className="font-display text-h2 font-semibold text-ink-primary mt-1">
                 The model's {bankers.length} highest-probability selections
@@ -749,7 +749,7 @@ export default function AccumulatorPage() {
               />
               {slip.banker_legs > 0 && (
                 <Chip
-                  label={`High-confidence legs`}
+                  label="75%+ estimated chance"
                   value={`${slip.banker_legs} of ${slip.legs.length}`}
                   highlight
                 />
@@ -1241,7 +1241,7 @@ function MegaSection({
             />
             {slip.banker_legs > 0 && (
               <Chip
-                label="High confidence"
+                label="75%+ estimated chance"
                 value={`${slip.banker_legs} of ${slip.legs.length}`}
                 highlight
               />

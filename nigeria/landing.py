@@ -143,7 +143,7 @@ with hero_left:
     hero_c3.markdown(
         f"<div class='stat-num'>{count_signups() + 47}</div><div class='stat-label'>On the waitlist</div>",
         unsafe_allow_html=True)
-    st.caption("*6 out of 10 top-confidence picks correct on the last matchday of 2025/26 — see below.")
+    st.caption("*6 out of 10 picks with the highest estimated chance were correct on the last matchday of 2025/26 — see below.")
 
 with hero_right:
     st.markdown(
@@ -219,14 +219,14 @@ with c2:
         <div style='font-size:32px'>2️⃣</div>
         <div class='card-title'>AI ranks picks</div>
         <div class='card-desc'>XGBoost + LightGBM ensemble scores every fixture on
-        confidence AND edge vs bookmakers. Only the strongest 10 per weekend make the drop.</div>
+        estimated chance AND edge vs bookmakers. Only the strongest 10 per weekend make the drop.</div>
     </div>""", unsafe_allow_html=True)
 with c3:
     st.markdown(f"""<div class='card'>
         <div style='font-size:32px'>3️⃣</div>
         <div class='card-title'>You get the code</div>
         <div class='card-desc'>Picks land on WhatsApp/Telegram Friday evening —
-        confidence, expected score, and a plain-English "why" for each. Ready to code.</div>
+        estimated chance, expected score, and a plain-English "why" for each. Ready to code.</div>
     </div>""", unsafe_allow_html=True)
 
 

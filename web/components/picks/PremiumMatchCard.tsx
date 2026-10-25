@@ -124,7 +124,7 @@ export function PremiumMatchCard({ fixtureId, picks, rank }: Props) {
         </div>
 
         <p className="text-caption leading-relaxed text-ink-tertiary">
-          Each confidence score applies only to the market beside it. Scores are estimates, not promises.
+          Each estimated chance applies only to the prediction beside it. These estimates are not promises.
         </p>
         {(audit.duplicateRows > 0 || audit.conflictingMarkets.length > 0) && (
           <p role="alert" className="rounded-ds-sm border border-ds-warn/40 bg-gold/10 px-3 py-2 text-caption leading-relaxed text-ink-secondary">
@@ -173,10 +173,10 @@ function PredictionRow({ pick, number }: { pick: PersonalizedPick; number: numbe
         </div>
         <div className="min-w-0">
           <div className="flex items-center justify-between gap-2 text-caption">
-            <span className="text-ink-tertiary">Model confidence</span>
+            <span className="text-ink-tertiary">Estimated chance</span>
             <strong className="tabular-nums text-ink-primary">{Math.round(pick.pick_prob * 100)}%</strong>
           </div>
-          <div className="mt-1.5 h-1.5 overflow-hidden rounded-sm bg-outline-subtle" role="img" aria-label={`${Math.round(pick.pick_prob * 100)}% model confidence`}>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-sm bg-outline-subtle" role="img" aria-label={`${Math.round(pick.pick_prob * 100)}% estimated chance`}>
             <div className="h-full bg-ds-accent" style={{ width: `${Math.max(0, Math.min(100, pick.pick_prob * 100))}%` }} />
           </div>
         </div>

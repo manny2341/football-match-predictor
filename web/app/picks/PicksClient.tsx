@@ -401,7 +401,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
                 </span>
               </div>
               <p className="mt-2 max-w-2xl text-body-sm leading-relaxed text-ink-secondary">
-                Model-published football picks with a confidence estimate and calculated fair odds for every selection.
+                Model-published football picks with an estimated chance and calculated fair odds for every selection.
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-outline-subtle pt-4 text-caption text-ink-tertiary">
                 <span className="inline-flex items-center gap-1.5">
@@ -562,7 +562,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
           ))}
         </ChipRow>
 
-        <ChipRow label="Minimum confidence" active={minConfidence > 0} onClear={() => setMinConfidence(0)}>
+        <ChipRow label="Minimum estimated chance" active={minConfidence > 0} onClear={() => setMinConfidence(0)}>
           {CONFIDENCE_CHIPS.map((c) => (
             <FilterChip key={c.key} active={minConfidence === c.key} onClick={() => setMinConfidence(c.key)}>
               {c.label}
@@ -619,8 +619,8 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
             </span>
             {minConfidence > 0 && visibleConfidenceRange && (
               <span className="rounded-full border border-ng-green/25 bg-ng-green/8 px-2.5 py-1 text-ink-secondary">
-                Minimum <b className="text-ds-accent tabular-nums">{minConfidence}%</b>
-                {" · "}scores shown{" "}
+                Minimum estimated chance <b className="text-ds-accent tabular-nums">{minConfidence}%</b>
+                {" · "}shown range{" "}
                 <b className="text-ink-primary tabular-nums">
                   {visibleConfidenceRange.min === visibleConfidenceRange.max
                     ? `${visibleConfidenceRange.min}%`

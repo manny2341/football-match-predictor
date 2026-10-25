@@ -1159,7 +1159,7 @@ def render_pick_text(p: dict) -> str:
 
     lines = [
         header, matchup, pick_line, "─" * 48,
-        f"Confidence  {_conf_bar(p['pick_prob'])}  {p['pick_prob']:.0%}",
+        f"Estimated chance  {_conf_bar(p['pick_prob'])}  {p['pick_prob']:.0%}",
     ]
     if p["book_odds"] is not None:
         lines.append(f"Edge vs Bet365           {p['edge']:+.1%}  (book price {p['book_odds']})")
@@ -1185,7 +1185,7 @@ def render_picks_markdown(picks: list[dict]) -> str:
         out.append("")
     for i, p in enumerate(picks, 1):
         out.append(f"### #{i} · {p['flag']} {p['league_name']} — {p['home']} vs {p['away']}")
-        out.append(f"**Pick:** {p['pick_team']}  · **Confidence:** {p['pick_prob']:.0%}  "
+        out.append(f"**Pick:** {p['pick_team']}  · **Estimated chance:** {p['pick_prob']:.0%}  "
                    f"· **Fair odds:** {p['fair_odds']}")
         if p["book_odds"] is not None:
             out.append(f"**Book price:** {p['book_odds']}  · **Edge:** {p['edge']:+.1%}")

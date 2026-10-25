@@ -115,7 +115,7 @@ export function Top5DailyPanel() {
   }
 
   const rows: { label: string; s: Side; tone: "gold" | "green" }[] = [
-    { label: "Ranked by confidence", s: d.by_confidence, tone: "gold" },
+    { label: "Ranked by estimated chance", s: d.by_confidence, tone: "gold" },
     { label: "Ranked by value (EV)", s: d.by_ev, tone: "green" },
   ];
 

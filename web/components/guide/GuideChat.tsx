@@ -18,7 +18,7 @@ import { localCallsToday, noteCall } from "@/lib/guide/state";
 
 const SUGGESTIONS = [
   "How do I check a match myself?",
-  "How do I read confidence and fair odds?",
+  "How do I read estimated chance and fair odds?",
   "Where can I see every win and loss?",
   "Which plan fits how I use BankerAI?",
 ];

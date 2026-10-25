@@ -274,12 +274,12 @@ def render_landing():
                 f"1X2, BTTS, O/U, correct score.</span></div>",
                 unsafe_allow_html=True)
     p2.markdown(f"<div class='card'><b>🔥 Top Picks</b><br>"
-                f"<span style='color:#8b949e'>Highest-confidence matches across all "
+                f"<span style='color:#8b949e'>Matches with the highest estimated chance across all "
                 f"leagues, ranked with 4 plain-English reasons each.</span></div>",
                 unsafe_allow_html=True)
     p3.markdown(f"<div class='card'><b>🏆 Leaderboard</b><br>"
                 f"<span style='color:#8b949e'>Live hit rate per league and per "
-                f"confidence tier. Full transparency.</span></div>",
+                f"estimated-chance tier. Full transparency.</span></div>",
                 unsafe_allow_html=True)
     p4.markdown(f"<div class='card'><b>💎 Gold-tier preview</b><br>"
                 f"<span style='color:#8b949e'>Booking codes, accumulator suggestions, "
@@ -457,7 +457,7 @@ def page_picks():
     log_page("picks")
     prototype_banner()
     st.title("🔥 Top Picks — this weekend across 12 leagues")
-    st.caption("Ranked by confidence. Each pick shows 4 plain-English reasons.")
+    st.caption("Ranked by estimated chance. Each pick shows 4 plain-English reasons.")
 
     mode = st.radio("Data source", ["backtest (real 2025/26 last matchday)",
                                      "upcoming (synthetic while off-season)"],

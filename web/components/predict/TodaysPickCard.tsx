@@ -84,7 +84,7 @@ export function TodaysPickCard({ pick }: { pick: Pick | undefined }) {
         {/* Confidence bar with risk-band tick — number now has meaning at a glance */}
         <div className="mt-4 pt-4 border-t border-outline-subtle/60">
           <div className="flex items-center justify-between text-caption mb-1.5">
-            <span className="text-ink-tertiary uppercase tracking-widest font-semibold">AI confidence</span>
+            <span className="text-ink-tertiary uppercase tracking-widest font-semibold">Estimated chance</span>
             <span className="flex items-center gap-1.5">
               <span className="font-display font-bold text-ds-base tabular-nums text-ds-fg">
                 {pct}%

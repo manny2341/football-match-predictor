@@ -184,7 +184,7 @@ export function StatisticsDashboard({ email, tierExpiresAt, premium }: Props) {
         hint="From the settled sample"
       />
       <CircularStat
-        label="AI confidence"
+        label="Avg estimated chance"
         value={`${Math.round(stats.avgConfidence * 100)}%`}
         progress={stats.avgConfidence}
         ring={ringColor} accent={accent} delay={240}

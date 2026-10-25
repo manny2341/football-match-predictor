@@ -479,7 +479,7 @@ test.describe("Picks", () => {
     await expect(page.getByRole("heading", { name: /Today's AI Picks/i })).toBeVisible();
     const mobileFilters = page.getByRole("button", { name: /More filters|Adjust active filters/i });
     if (await mobileFilters.isVisible()) await mobileFilters.click();
-    await expect(page.getByRole("group", { name: "Minimum confidence" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Minimum estimated chance" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Full-time (1X2)" })).toBeVisible();
     await expect(page.getByRole("button", { name: "BTTS / GG–NG" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Total goals O/U" })).toBeVisible();
@@ -492,7 +492,7 @@ test.describe("Picks", () => {
     await expect(analyseLink).toHaveAttribute("href", /\/predict\?.*home=.*&away=.*/);
   });
 
-  test("confidence and market filters are keyboard-operable", async ({ page }) => {
+  test("estimated-chance and market filters are keyboard-operable", async ({ page }) => {
     await page.goto("/picks");
     const mobileFilters = page.getByRole("button", { name: /More filters|Adjust active filters/i });
     if (await mobileFilters.isVisible()) await mobileFilters.click();

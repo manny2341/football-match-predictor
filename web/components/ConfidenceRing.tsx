@@ -44,7 +44,7 @@ export function ConfidenceRing({
     <div
       className="relative inline-grid place-items-center shrink-0"
       style={{ width: size, height: size }}
-      aria-label={label ? `${label} ${pct}%` : `${pct}% confidence`}
+      aria-label={label ? `${label} ${pct}%` : `${pct}% estimated chance`}
     >
       <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
         <circle

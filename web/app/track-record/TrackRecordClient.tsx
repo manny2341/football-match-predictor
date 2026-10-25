@@ -574,7 +574,7 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
                 <th scope="col" className="p-3">Date</th>
                 <th scope="col" className="p-3">Match</th>
                 <th scope="col" className="p-3">Pick</th>
-                <th scope="col" className="p-3">Confidence</th>
+                <th scope="col" className="p-3">Estimated chance</th>
                 {/* "Odds" implied a bookmaker price. For leagues whose feed
                     carries no market — Poland, Switzerland, Romania and the
                     other single-file sources — this column is the model's OWN

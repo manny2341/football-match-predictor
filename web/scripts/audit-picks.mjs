@@ -62,12 +62,12 @@ const disabledDates = await dateGroup.locator("button:disabled").count();
 check(disabledDates > 0, "Empty date windows are disabled", disabledDates);
 await dateGroup.getByRole("button", { name: /^All \(1 month\)/ }).click();
 
-const confidenceGroup = page.getByRole("group", { name: "Confidence" });
+const confidenceGroup = page.getByRole("group", { name: "Minimum estimated chance" });
 const confidence80 = confidenceGroup.getByRole("button", { name: "80%+" });
 await confidence80.click();
-check((await confidence80.getAttribute("aria-pressed")) === "true", "Confidence filter exposes selected state", await confidence80.getAttribute("aria-pressed"));
+check((await confidence80.getAttribute("aria-pressed")) === "true", "Estimated-chance filter exposes selected state", await confidence80.getAttribute("aria-pressed"));
 await confidenceGroup.getByRole("button", { name: "Reset" }).click();
-check((await confidence80.getAttribute("aria-pressed")) === "false", "Confidence reset clears state", await confidence80.getAttribute("aria-pressed"));
+check((await confidence80.getAttribute("aria-pressed")) === "false", "Estimated-chance reset clears state", await confidence80.getAttribute("aria-pressed"));
 
 const marketGroup = page.getByRole("group", { name: "Market" });
 await marketGroup.getByRole("button", { name: "Full-time (1X2)" }).click();
