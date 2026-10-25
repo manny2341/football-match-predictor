@@ -131,7 +131,7 @@ TIERS = {
             "All Gold features",
             "Unlimited Match Predictor analyses",
             "Top 5 daily report — 30-day settled performance",
-            "Dream Payout builder — 5 to 50 legs",
+            "Diamond Accumulator Lab — compare and adjust advanced slips",
             "AI Coach — 110 questions/day",
         ],
     },

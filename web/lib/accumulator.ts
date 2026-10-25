@@ -58,6 +58,17 @@ export interface AccumulatorInput {
   risk: RiskTolerance;
 }
 
+/** Stable selection identity used when a Diamond member asks the server to
+ * replace one leg. Prefer the provider fixture id when it exists; otherwise
+ * include the dated fixture identity so repeat meetings never collapse. */
+export function accumulatorPickKey(pick: Pick): string {
+  const fixture = pick.fixture_id?.trim()
+    || [pick.date?.slice(0, 10) || "", pick.league, pick.home, pick.away]
+      .map((part) => part.trim().toLowerCase())
+      .join("|");
+  return `${fixture}|${pick.pick_label.trim().toLowerCase()}`;
+}
+
 /**
  * Tier config — v3 (post feedback: "playing safe, want higher odds to show").
  *
@@ -406,236 +417,6 @@ export function buildAccumulators(
   return flat;
 }
 
-// ---------------------------------------------------------------------------
-// Mega accumulator — Diamond-tier exclusive. 5-50 legs targeting ₦100k+ odds.
-// Naija moonshot territory: low hit chance, high payout dream.
-// ---------------------------------------------------------------------------
-
-export interface MegaSlip {
-  legs: Pick[];
-  total_odds: number;
-  combined_prob: number;         // Correlation-adjusted (usually 0.001% - 1%)
-  combined_prob_naive: number;
-  meets_target: boolean;         // Did we hit >= min_total_odds?
-  target: number;                // Requested minimum (default 100_000)
-  banker_legs: number;
-}
-
-/** Cap the legs to a range that makes sense. 5 is the smallest for real
- *  moonshot odds; 50 is our upper display cap so the UI stays readable. */
-export const MEGA_MIN_LEGS = 5;
-export const MEGA_MAX_LEGS = 50;
-
-/** Target total-odds bounds — displayed as plain numbers (1–100), no "x"
- *  suffix so it reads as an ambition scale rather than a multiplier. 1 = safe
- *  stretch, 100 = full moonshot. Probability collapses as you push the target
- *  up; the UI surfaces the tradeoff via the "Hit chance" chip. */
-export const MEGA_MIN_TARGET = 1;
-export const MEGA_MAX_TARGET = 100;
-export const MEGA_DEFAULT_TARGET_ODDS = 50;
-
-/** How many distinct Mega slip variations to generate per request. */
-export const MEGA_SLIP_COUNT = 8;
-
-/** Build a single Mega slip. When `anchor` is provided it becomes leg 1 and
- *  the rest are greedy-filled by odds DESC — this is what powers the
- *  anchor-rotation that produces distinct slip variations. */
-export function buildMegaAccumulator(
-  pool: Pick[],
-  numLegs: number,
-  minTotalOdds: number = MEGA_DEFAULT_TARGET_ODDS,
-  anchor?: Pick,
-): MegaSlip | null {
-  if (pool.length === 0) return null;
-
-  const nLegs = Math.max(MEGA_MIN_LEGS, Math.min(MEGA_MAX_LEGS, Math.round(numLegs)));
-
-  // Same defensive filter as the tiered builder.
-  const filtered = pool.filter((p) => {
-    if ((p as any).is_sample) return false;
-    if (p.pick_prob == null || p.fair_odds == null) return false;
-    if (p.fair_odds < 1.05) return false;
-    return true;
-  });
-  if (filtered.length === 0) return null;
-
-  // Sort by odds DESC — highest-payout picks first, moonshot flavour.
-  const sorted = [...filtered].sort((a, b) => b.fair_odds - a.fair_odds);
-
-  // Relax diversity caps for large N (a 50-leg slip needs 50 unique matches
-  // and can't respect a 3-per-league cap on a weekend with limited fixtures).
-  const legsPerLeagueCap = Math.max(3, Math.ceil(nLegs / 3));
-  const legsPerFamilyCap = Math.max(3, Math.ceil(nLegs / 4));
-
-  const legs: Pick[] = [];
-  const usedMatch = new Set<string>();
-  const marketCount: Record<string, number> = {};
-  const leagueCount: Record<string, number> = {};
-
-  if (anchor) {
-    legs.push(anchor);
-    usedMatch.add(`${anchor.league}|${anchor.home}|${anchor.away}`);
-    marketCount[marketFamily(anchor.market)] = 1;
-    leagueCount[anchor.league] = 1;
-  }
-
-  for (const p of sorted) {
-    if (legs.length >= nLegs) break;
-    if (anchor && p === anchor) continue;
-    const matchKey = `${p.league}|${p.home}|${p.away}`;
-    if (usedMatch.has(matchKey)) continue;
-    const fam = marketFamily(p.market);
-    if ((marketCount[fam] || 0) >= legsPerFamilyCap) continue;
-    if ((leagueCount[p.league] || 0) >= legsPerLeagueCap) continue;
-    legs.push(p);
-    usedMatch.add(matchKey);
-    marketCount[fam] = (marketCount[fam] || 0) + 1;
-    leagueCount[p.league] = (leagueCount[p.league] || 0) + 1;
-  }
-
-  if (legs.length === 0) return null;
-
-  const totalOdds = combineOdds(legs);
-  const naive = naiveProb(legs);
-  const { prob: adjusted } = adjustedProb(legs);
-  const bankers = legs.filter((l) => l.pick_prob >= BANKER_THRESHOLD).length;
-
-  return {
-    legs,
-    total_odds:          Math.round(totalOdds * 100) / 100,
-    combined_prob:       adjusted,
-    combined_prob_naive: naive,
-    meets_target:        totalOdds >= minTotalOdds,
-    target:              minTotalOdds,
-    banker_legs:         bankers,
-  };
-}
-
-/** Preset payout tiles for the Dream Payout Builder. Naira punters think in
- *  payouts, not multipliers or leg counts — these are the round-number dream
- *  targets the copy leans on. */
-export const DREAM_PAYOUT_PRESETS = [50_000, 100_000, 500_000, 1_000_000];
-export const DREAM_DEFAULT_PAYOUT = 100_000;
-
-/** Leg counts the engine tries when building dream slips. Wider than the
- *  slider gave us — mixing short-and-punchy with long-banker slips means the
- *  returned set covers different playing styles for the same payout goal. */
-const DREAM_LEG_COUNTS = [5, 7, 10, 15, 20, 30, 45];
-
-/** Public API for the Dream Payout Builder. Given a stake and a target Naira
- *  payout, iterate leg counts internally, build a handful of slips per count,
- *  dedupe, and return the top mix ranked by (meets-target, hit-chance).
- *
- *  This replaces the two-slider Mega UX with a single payout picker — the
- *  engine now owns the leg-count decision, which is what Naira punters
- *  actually want (they think "₦100k on ₦1k stake", not "13 legs at 100 odds"). */
-export function buildDreamPayoutSlips(
-  pool: Pick[],
-  stake: number,
-  targetPayout: number,
-  totalSlips: number = 8,
-): MegaSlip[] {
-  if (pool.length === 0 || stake <= 0 || targetPayout <= 0) return [];
-
-  const targetMultiplier = targetPayout / stake;
-  const slipsPerLegCount = 2;
-  const all: MegaSlip[] = [];
-  const seen = new Set<string>();
-
-  for (const nLegs of DREAM_LEG_COUNTS) {
-    const slips = buildManyMegaAccumulators(pool, nLegs, targetMultiplier, slipsPerLegCount);
-    for (const slip of slips) {
-      const sig = slip.legs
-        .map((l) => `${l.home}-${l.away}-${l.pick_label}`)
-        .sort()
-        .join("|");
-      if (seen.has(sig)) continue;
-      seen.add(sig);
-      all.push(slip);
-    }
-  }
-
-  // Rank: slips that hit the payout target first, then by adjusted hit chance
-  // (the punter's real "am I likely to win this?" number).
-  return all
-    .sort((a, b) => {
-      if (a.meets_target !== b.meets_target) return a.meets_target ? -1 : 1;
-      return b.combined_prob - a.combined_prob;
-    })
-    .slice(0, totalSlips);
-}
-
-/** Build N distinct Mega slips via anchor rotation — same technique as
- *  buildManyForTier. Rotates the top-odds picks (that are also within a
- *  reasonable per-leg odds band for the requested total) as the anchor leg,
- *  then greedy-fills the rest. Deduplicates by leg signature. */
-export function buildManyMegaAccumulators(
-  pool: Pick[],
-  numLegs: number,
-  minTotalOdds: number = MEGA_DEFAULT_TARGET_ODDS,
-  count: number = MEGA_SLIP_COUNT,
-): MegaSlip[] {
-  if (pool.length === 0) return [];
-
-  const nLegs = Math.max(MEGA_MIN_LEGS, Math.min(MEGA_MAX_LEGS, Math.round(numLegs)));
-
-  const filtered = pool.filter((p) => {
-    if ((p as any).is_sample) return false;
-    if (p.pick_prob == null || p.fair_odds == null) return false;
-    if (p.fair_odds < 1.05) return false;
-    return true;
-  });
-  if (filtered.length === 0) return [];
-
-  // Anchors are drawn from the top-odds portion of the pool so each slip
-  // starts with a genuinely different "moonshot" pick. Cap the anchor pool
-  // wider than `count` so duplicates can be skipped.
-  const anchorPool = [...filtered]
-    .sort((a, b) => b.fair_odds - a.fair_odds)
-    .slice(0, Math.max(count * 3, 20));
-
-  const results: MegaSlip[] = [];
-  const seen = new Set<string>();
-
-  for (const anchor of anchorPool) {
-    if (results.length >= count) break;
-    const slip = buildMegaAccumulator(filtered, nLegs, minTotalOdds, anchor);
-    if (!slip) continue;
-    const sig = slip.legs
-      .map((l) => `${l.home}-${l.away}-${l.pick_label}`)
-      .sort()
-      .join("|");
-    if (seen.has(sig)) continue;
-    seen.add(sig);
-    results.push(slip);
-  }
-
-  // Order slips: those that meet the target first, then by total odds DESC
-  // so the biggest payouts surface at the top.
-  return results.sort((a, b) => {
-    if (a.meets_target !== b.meets_target) return a.meets_target ? -1 : 1;
-    return b.total_odds - a.total_odds;
-  });
-}
-
-/** Format a mega slip for WhatsApp share. Different tone from the tiered
- *  version — leaning into the moonshot vibe. */
-export function formatMegaSlipForShare(slip: MegaSlip, stakeNaira = 1000): string {
-  const lines: string[] = [];
-  lines.push(`💎 BankerAI MEGA · ${slip.legs.length}-leg slip`);
-  lines.push(`Total odds: ${slip.total_odds.toLocaleString("en-NG")}`);
-  lines.push(`₦${stakeNaira.toLocaleString("en-NG")} stake → ₦${Math.round(slip.total_odds * stakeNaira).toLocaleString("en-NG")} if it hits`);
-  lines.push("");
-  slip.legs.forEach((l, i) => {
-    lines.push(`${i + 1}. ${l.flag} ${l.home} vs ${l.away}`);
-    lines.push(`   → ${shareSelection(l)} @ ${l.fair_odds.toFixed(2)}`);
-  });
-  lines.push("");
-  lines.push("⚠️ Moonshot slip — hit chance is intentionally low, payout is high.");
-  lines.push("Not financial advice · 18+ · Play responsibly");
-  return lines.join("\n");
-}
-
 /** Return the top N bankers (>= 75% probability) from the pool for the UI to
  *  surface as anchor candidates. Deduped by match. */
 export function selectBankers(pool: Pick[], limit = 6): Pick[] {
@@ -690,6 +471,28 @@ export function formatSlipForShare(slip: AccumulatorSlip): string {
     lines.push(`   → ${banker}${shareSelection(l)}  @ ${l.fair_odds}  (${Math.round(l.pick_prob * 100)}%)`);
   });
   lines.push("");
+  lines.push("Not financial advice · 18+ · Play responsibly");
+  return lines.join("\n");
+}
+
+/** Share copy for the Diamond lab. Fair odds are explicitly identified as a
+ * model comparison value, never presented as a bookmaker quote or payout. */
+export function formatDiamondLabSlipForShare(slip: AccumulatorSlip): string {
+  const approach = slip.tier === "safe"
+    ? "Stronger selections"
+    : slip.tier === "aggressive" ? "Higher upside" : "Balanced";
+  const lines: string[] = [];
+  lines.push(`BankerAI Diamond Accumulator Lab · ${slip.legs.length} legs`);
+  lines.push(`Approach: ${approach}`);
+  lines.push(`Adjusted estimated chance: ${(slip.combined_prob * 100).toPrecision(2)}%`);
+  lines.push(`Combined model fair odds: ${slip.total_odds.toFixed(2)} (not a bookmaker price)`);
+  lines.push("");
+  slip.legs.forEach((leg, index) => {
+    lines.push(`${index + 1}. ${leg.flag} ${leg.home} vs ${leg.away}`);
+    lines.push(`   → ${shareSelection(leg)} · ${Math.round(leg.pick_prob * 100)}% estimated chance`);
+  });
+  lines.push("");
+  lines.push("Confirm every selection and the live price on your betting platform.");
   lines.push("Not financial advice · 18+ · Play responsibly");
   return lines.join("\n");
 }

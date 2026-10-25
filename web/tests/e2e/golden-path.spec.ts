@@ -505,6 +505,27 @@ test.describe("Picks", () => {
 });
 
 test.describe("Accumulator", () => {
+  test("rejects a malformed Diamond Lab request before entitlement checks", async ({ request }) => {
+    const response = await request.post("/api/accumulator/diamond", {
+      data: null,
+    });
+    expect(response.status()).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ error: "invalid_json" });
+  });
+
+  test("denies Diamond Lab generation without a verified session", async ({ request }) => {
+    const response = await request.post("/api/accumulator/diamond", {
+      data: {
+        email: "reader@example.com",
+        approach: "balanced",
+        legs: 8,
+        allowedPickKeys: [],
+      },
+    });
+    expect(response.status()).toBe(401);
+    await expect(response.json()).resolves.toMatchObject({ error: "login_required" });
+  });
+
   test("uses the full-page accumulator stadium with reduced-motion support", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/accumulator");

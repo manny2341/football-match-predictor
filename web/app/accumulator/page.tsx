@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Calendar, Gem, Lightbulb, Lock, MessageCircle, Moon, Settings, Ticket } from "lucide-react";
+import { AlertTriangle, Calendar, Gem, Lightbulb, Lock, MessageCircle, RefreshCw, Settings, Ticket } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api, type Pick } from "@/lib/api";
@@ -8,11 +8,10 @@ import { usePreferences } from "@/lib/usePreferences";
 import { formatFixtureDate, matchesFixtureDateFilter } from "@/lib/format";
 import { FixtureDateFilter, useFixtureDateFilter } from "@/components/FixtureDateFilter";
 import {
-  buildAccumulatorTiers, buildDreamPayoutSlips, formatSlipForShare, formatMegaSlipForShare,
+  accumulatorPickKey, buildAccumulatorTiers, formatDiamondLabSlipForShare, formatSlipForShare,
   selectBankers, compareLegCounts,
   BANKER_THRESHOLD, RISK_TIERS,
-  DREAM_PAYOUT_PRESETS, DREAM_DEFAULT_PAYOUT,
-  type AccumulatorSlip, type AccumulatorTiers, type MegaSlip,
+  type AccumulatorSlip, type AccumulatorTiers,
 } from "@/lib/accumulator";
 import type { RiskTolerance } from "@/lib/preferences";
 import { TeamLogo } from "@/components/TeamLogo";
@@ -34,7 +33,9 @@ import { CinematicPageShell } from "@/components/CinematicPageShell";
 
 const LEG_OPTIONS = [2, 3, 5, 7, 10];
 
-type TabKey = RiskTolerance | "mega";
+type TabKey = RiskTolerance | "lab";
+
+const DIAMOND_LEG_OPTIONS = [5, 8, 10, 15] as const;
 
 const TIER_META: { key: RiskTolerance; label: string; emoji: string; desc: string }[] = [
   { key: "aggressive", label: "Go big",   emoji: "", desc: "20-100x payouts. High risk, high reward." },
@@ -55,7 +56,6 @@ export default function AccumulatorPage() {
   const [lockedPicks, setLockedPicks] = useState<Pick[]>([]);
   const [excludedPickKeys, setExcludedPickKeys] = useState<Set<string>>(new Set());
   const [handoffMessage, setHandoffMessage] = useState<string | null>(null);
-  const [dreamPayout, setDreamPayout] = useState<number>(DREAM_DEFAULT_PAYOUT);
   // null = tier fetch still in-flight for a signed-in user. Anything else
   // (including "waitlist") = we've resolved and can safely gate on it.
   // Starting at "waitlist" caused a Diamond user to see the paywall for
@@ -93,7 +93,7 @@ export default function AccumulatorPage() {
   // "lookup failed" from "not entitled". This page ran its own /me fetch into
   // a `useState<string|null>(null)`, so userTier was null until the request
   // came back — and `isDiamond = userTier === "diamond"` was therefore FALSE
-  // on first paint. A Diamond subscriber opening the Mega tab was told to
+  // on first paint. A Diamond subscriber opening the Lab tab was told to
   // "Upgrade to Diamond · ₦10,000/mo" for the price they had already paid.
   //
   // Worse on failure: if /me errored the state stayed null for ever, so the
@@ -176,28 +176,20 @@ export default function AccumulatorPage() {
     );
   }, [filteredPool, numLegs, customOdds, prefs, lockedPicks]);
 
-  const activeSlips = activeTab === "mega" ? [] : tiers[activeTab];
+  const activeSlips = activeTab === "lab" ? [] : tiers[activeTab];
   const totalSlips = tiers.aggressive.length + tiers.balanced.length + tiers.safe.length;
 
   useEffect(() => {
-    if (lockedPicks.length === 0 || activeTab === "mega" || tiers[activeTab].length > 0) return;
+    if (lockedPicks.length === 0 || activeTab === "lab" || tiers[activeTab].length > 0) return;
     const next = RISK_TIERS.find((row) => tiers[row.key].length > 0);
     if (next) setActiveTab(next.key);
   }, [activeTab, lockedPicks, tiers]);
 
-  // Dream Payout Builder (Diamond only) — user picks a Naira payout target,
-  // engine back-solves leg count + selections. Returns a diverse mix ranked
-  // by (meets target, hit chance).
-  const megaSlips: MegaSlip[] = useMemo(() => {
-    if (!isDiamond || filteredPool.length === 0) return [];
-    return buildDreamPayoutSlips(filteredPool, stake, dreamPayout);
-  }, [isDiamond, filteredPool, stake, dreamPayout]);
-
   const bankers = useMemo(() => selectBankers(filteredPool, 6), [filteredPool]);
 
-  // Smart hint uses the top slip of the currently-viewed tier (not applicable for mega).
+  // Smart hint uses the top slip of the currently-viewed tier (not applicable for the lab).
   const smartHint = useMemo(
-    () => activeTab === "mega" ? null : compareLegCounts(activeSlips[0] || null, numLegs),
+    () => activeTab === "lab" ? null : compareLegCounts(activeSlips[0] || null, numLegs),
     [activeSlips, numLegs, activeTab],
   );
 
@@ -235,7 +227,7 @@ export default function AccumulatorPage() {
         <div className="relative mt-4 pt-4 border-t border-outline-subtle/60 grid grid-cols-3 gap-3">
           <MiniStat label="Slip tiers" value="Safe · Balanced · Go big" />
           <MiniStat label="Per tier" value="Up to 5 options" />
-          <MiniStat label="Diamond only" value="Dream Payout" />
+          <MiniStat label="Diamond only" value="Accumulator Lab" />
         </div>
       </header>
 
@@ -365,7 +357,7 @@ export default function AccumulatorPage() {
 
       {/* Paywall gate — Silver+ only. Bankers preview above stays visible so
           users can see what the tool would give them, but the slip builder
-          + Dream Payout + copy-to-clipboard actions are locked. */}
+          + Diamond Lab + copy-to-clipboard actions are locked. */}
       {isLocked && (
         <section className="card p-8 border-2 border-dashed border-ng-green/50 bg-gradient-glow text-center space-y-4">
           <div className="text-6xl"><Lock size={16} strokeWidth={2} aria-hidden="true" /></div>
@@ -587,7 +579,7 @@ export default function AccumulatorPage() {
         </div>
       )}
 
-      {/* Tier tabs + Mega (Diamond) tab. Shown even when totalSlips === 0
+      {/* Tier tabs + Diamond Lab tab. Shown even when totalSlips === 0
           so users can see per-tier counts and switch to a tier that actually
           has options (e.g. Safest often fills when Go big can't). */}
       {!loading && pool.length > 0 && (
@@ -618,48 +610,45 @@ export default function AccumulatorPage() {
             );
           })}
 
-          {/* Mega tab — Diamond-only */}
+          {/* Accumulator Lab — Diamond-only */}
           <button
             type="button"
-            onClick={() => setActiveTab("mega")}
-            aria-pressed={activeTab === "mega"}
+            onClick={() => setActiveTab("lab")}
+            aria-pressed={activeTab === "lab"}
             className={`min-h-11 px-4 rounded-lg text-body-sm font-semibold transition-all border ${
-              activeTab === "mega"
+              activeTab === "lab"
                 ? "bg-gradient-premium text-surface-base border-gold shadow-glow-gold"
                 : "bg-surface-base border-gold/40 text-ds-warn hover:border-gold"
             }`}
           >
-            <Gem size={16} strokeWidth={2} aria-hidden="true" /> Mega
-            <span className={`ml-2 text-caption ${activeTab === "mega" ? "text-surface-base/70" : "text-ds-warn/70"}`}>
+            <Gem size={16} strokeWidth={2} aria-hidden="true" /> Accumulator Lab
+            <span className={`ml-2 text-caption ${activeTab === "lab" ? "text-surface-base/70" : "text-ds-warn/70"}`}>
               Diamond only
             </span>
           </button>
         </div>
       )}
 
-      {totalSlips > 0 && activeTab !== "mega" && (
+      {totalSlips > 0 && activeTab !== "lab" && (
         <div className="text-caption text-ink-tertiary -mt-4">
           {TIER_META.find((t) => t.key === activeTab)?.desc}
         </div>
       )}
-      {activeTab === "mega" && (
+      {activeTab === "lab" && (
         <div className="text-caption text-ds-warn -mt-4">
-          <Moon size={16} strokeWidth={2} aria-hidden="true" /> Diamond-only Dream Payout Builder · pick how much you want to win, we back-solve the slip.
+          Diamond-only comparisons · choose a strategy and leg count, then review every selection before acting.
         </div>
       )}
 
-      {/* Mega tab body */}
-      {activeTab === "mega" && (
-        <MegaSection
+      {/* Diamond Accumulator Lab */}
+      {activeTab === "lab" && (
+        <DiamondLabSection
           isDiamond={isDiamond}
           tierPending={tierPending}
           tierUnknown={tierUnknown}
           isLoggedIn={!!user}
-          pool={pool}
-          slips={megaSlips}
-          payout={dreamPayout}
-          setPayout={setDreamPayout}
-          stake={stake}
+          userEmail={user?.email ?? null}
+          eligiblePool={filteredPool}
         />
       )}
 
@@ -673,15 +662,15 @@ export default function AccumulatorPage() {
         </div>
       )}
 
-      {/* Slips (tiered — hidden on Mega tab) */}
-      <div className={`space-y-6 ${activeTab === "mega" ? "hidden" : ""}`}>
+      {/* Slips (tiered — hidden on the Diamond Lab tab) */}
+      <div className={`space-y-6 ${activeTab === "lab" ? "hidden" : ""}`}>
         {/* An unfillable tier says so.
             It used to fall back to ignoring its own odds band, which meant
             Safe, Balanced and Go Big rebuilt themselves from the same
             strongest picks and offered identical games under three labels.
             Saying "nothing qualifies today" respects the reader's choice;
             quietly serving them the Safe slip again does not. */}
-        {activeTab !== "mega" && activeSlips.length === 0 && pool.length > 0 && (
+        {activeTab !== "lab" && activeSlips.length === 0 && pool.length > 0 && (
           <div className="card p-6 text-center space-y-2">
             <p className="font-display font-bold text-ink-primary">
               No {activeTab === "aggressive" ? "Go Big" : activeTab === "balanced" ? "Balanced" : "Safe"} slip today
@@ -988,330 +977,318 @@ function Chip({
 }
 
 // ---------------------------------------------------------------------------
-// Dream Payout Builder section (Diamond tier only)
+// Diamond Accumulator Lab — server-entitled, comparison-first, no payout claim
 // ---------------------------------------------------------------------------
-function MegaSection({
-  isDiamond, tierPending, tierUnknown, isLoggedIn, pool, slips, payout, setPayout, stake,
+interface DiamondLabResponse {
+  slips?: AccumulatorSlip[];
+  source_count?: number;
+  eligible_count?: number;
+  message?: string;
+}
+
+function DiamondLabSection({
+  isDiamond, tierPending, tierUnknown, isLoggedIn, userEmail, eligiblePool,
 }: {
   isDiamond: boolean;
   tierPending: boolean;
   tierUnknown: boolean;
   isLoggedIn: boolean;
-  pool: Pick[];
-  slips: MegaSlip[];
-  payout: number;
-  setPayout: (n: number) => void;
-  stake: number;
+  userEmail: string | null;
+  eligiblePool: Pick[];
 }) {
+  const [approach, setApproach] = useState<RiskTolerance>("balanced");
+  const [legCount, setLegCount] = useState<number>(8);
+  const [slips, setSlips] = useState<AccumulatorSlip[]>([]);
+  const [excludedKeys, setExcludedKeys] = useState<Set<string>>(new Set());
+  const [loading, setLoading] = useState(false);
+  const [generated, setGenerated] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
-  const [customInput, setCustomInput] = useState<string>("");
   const pricing = usePricing();
 
-  async function copyMega(slip: MegaSlip, idx: number) {
+  async function generate(nextExcluded = excludedKeys) {
+    if (!userEmail || !isDiamond || loading) return;
+    setLoading(true);
+    setError(null);
+    const allowedPickKeys = eligiblePool
+      .map(accumulatorPickKey)
+      .filter((key) => !nextExcluded.has(key));
     try {
-      await navigator.clipboard.writeText(formatMegaSlipForShare(slip, stake));
-      setCopiedIdx(idx);
-      setTimeout(() => setCopiedIdx(null), 2000);
-    } catch { /* ignore */ }
-  }
-
-  function applyCustomPayout() {
-    const n = parseInt(customInput.replace(/[^0-9]/g, ""), 10);
-    if (!isNaN(n) && n >= 10_000 && n <= 100_000_000) {
-      setPayout(n);
+      const response = await fetch("/api/accumulator/diamond", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: userEmail, approach, legs: legCount, allowedPickKeys }),
+      });
+      const data = await response.json() as DiamondLabResponse;
+      if (!response.ok) throw new Error(data.message || "Could not build Diamond comparisons.");
+      setSlips(Array.isArray(data.slips) ? data.slips : []);
+      setGenerated(true);
+    } catch (cause) {
+      setSlips([]);
+      setGenerated(true);
+      setError(cause instanceof Error ? cause.message : "Could not build Diamond comparisons.");
+    } finally {
+      setLoading(false);
     }
   }
 
-  const impliedMultiplier = Math.round(payout / stake);
+  async function replaceLeg(leg: Pick) {
+    const next = new Set(excludedKeys);
+    next.add(accumulatorPickKey(leg));
+    setExcludedKeys(next);
+    await generate(next);
+  }
 
-  // Paywall — not logged in
+  async function copyLabSlip(slip: AccumulatorSlip, index: number) {
+    try {
+      await navigator.clipboard.writeText(formatDiamondLabSlipForShare(slip));
+      setCopiedIdx(index);
+      setTimeout(() => setCopiedIdx(null), 2000);
+    } catch {
+      setError("Your browser blocked clipboard access. Use Share on WhatsApp instead.");
+    }
+  }
+
+  function chooseApproach(value: RiskTolerance) {
+    setApproach(value);
+    setSlips([]);
+    setGenerated(false);
+    setExcludedKeys(new Set());
+    setError(null);
+  }
+
+  function chooseLegCount(value: number) {
+    setLegCount(value);
+    setSlips([]);
+    setGenerated(false);
+    setExcludedKeys(new Set());
+    setError(null);
+  }
+
   if (!isLoggedIn) {
     return (
       <div className="card p-8 border-2 border-dashed border-gold/50 bg-gradient-glow text-center space-y-3 animate-slide-up">
-        <div className="text-5xl"><Gem size={16} strokeWidth={2} aria-hidden="true" /></div>
-        <h2 className="font-display text-h1 font-bold text-ink-primary">Log in to unlock Mega slips</h2>
-        <p className="text-ink-secondary text-body-sm max-w-md mx-auto">
-          Mega Accumulators are a Diamond-tier feature. Log in first, then subscribe to Diamond for 5-50 leg moonshot slips targeting ₦100k+ payouts.
+        <Gem className="mx-auto text-ds-warn" size={32} strokeWidth={1.8} aria-hidden="true" />
+        <h2 className="font-display text-h1 font-bold text-ink-primary">Sign in to open the Accumulator Lab</h2>
+        <p className="text-ink-secondary text-body-sm max-w-lg mx-auto">
+          Diamond members can compare 5, 8, 10 or 15-leg combinations and replace individual selections before copying a slip.
         </p>
-        <div className="pt-2 flex flex-wrap gap-2 justify-center">
-          <Link
-            href="/login?next=/accumulator"
-            className="bg-gradient-brand text-white font-semibold px-5 py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
-          >
-            Log in
-          </Link>
-        </div>
+        <Link href="/login?next=/accumulator" className="inline-flex min-h-11 items-center rounded-ds-md bg-ds-accent px-5 text-ds-sm font-medium text-ds-accent-fg">
+          Sign in
+        </Link>
       </div>
     );
   }
 
-  // Still finding out — say so, rather than guessing the cheaper answer.
-  // Falling through to the paywall here is what showed a paying Diamond
-  // customer "Upgrade to Diamond · ₦10,000/mo".
   if (tierPending) {
     return (
-      <div className="card p-8 text-center space-y-3">
-        <h2 className="font-display text-h2 font-bold text-ink-primary">Mega Accumulator</h2>
+      <div className="card p-8 text-center space-y-3" aria-live="polite">
+        <h2 className="font-display text-h2 font-bold text-ink-primary">Diamond Accumulator Lab</h2>
         <p className="text-ink-secondary text-body-sm">Checking your plan…</p>
         <div className="mx-auto h-11 w-48 rounded-lg bg-surface-hover animate-pulse" aria-hidden="true" />
       </div>
     );
   }
 
-  // Lookup failed. "We couldn't confirm" is honest; "upgrade" is a sales
-  // pitch aimed at someone who may already have paid.
   if (tierUnknown) {
     return (
       <div className="card p-8 text-center space-y-3">
-        <h2 className="font-display text-h2 font-bold text-ink-primary">Mega Accumulator</h2>
+        <h2 className="font-display text-h2 font-bold text-ink-primary">Diamond Accumulator Lab</h2>
         <p className="text-ink-secondary text-body-sm max-w-md mx-auto">
-          We couldn&apos;t confirm your plan just now. If you&apos;re on Diamond, reload the page
-          and this will open.
+          We couldn&apos;t confirm your plan just now. If you&apos;re on Diamond, reload and try again.
         </p>
-        <div className="pt-2 flex flex-wrap gap-2 justify-center">
-          <button
-            onClick={() => window.location.reload()}
-            className="border border-outline-strong text-ink-primary font-semibold px-5 py-3 rounded-lg hover:bg-surface-hover transition-colors"
-          >
-            Reload
-          </button>
-        </div>
+        <Button type="button" onClick={() => window.location.reload()} icon={RefreshCw}>Reload</Button>
       </div>
     );
   }
 
-  // Paywall — logged in, tier resolved, and genuinely not Diamond
   if (!isDiamond) {
     return (
       <div className="card p-8 border-2 border-dashed border-gold/50 bg-gradient-glow text-center space-y-3 animate-slide-up">
-        <div className="text-5xl"><Gem size={16} strokeWidth={2} aria-hidden="true" /></div>
-        <h2 className="font-display text-h1 font-bold text-ink-primary">Mega Accumulator · Diamond only</h2>
-        <p className="text-ink-secondary text-body-sm max-w-md mx-auto">
-          5–50 leg moonshot slips targeting <b className="text-ink-primary">₦100,000+ total odds</b>.
-          For punters who play the long shot. Ultra-low hit chance, ultra-high dream payout.
+        <Gem className="mx-auto text-ds-warn" size={32} strokeWidth={1.8} aria-hidden="true" />
+        <h2 className="font-display text-h1 font-bold text-ink-primary">Accumulator Lab · Diamond only</h2>
+        <p className="text-ink-secondary text-body-sm max-w-lg mx-auto">
+          Compare four leg counts across stronger, balanced and higher-upside approaches. Each build is checked against your plan on the server and every leg remains editable.
         </p>
         <div className="pt-2 flex flex-wrap gap-2 justify-center">
-          <Link
-            href="/subscribe/diamond"
-            className="bg-gradient-premium text-surface-base font-bold px-5 py-3 rounded-lg shadow-glow-gold hover:brightness-110 transition-all"
-          >
+          <Link href="/subscribe/diamond" className="inline-flex min-h-11 items-center rounded-ds-md bg-ds-accent px-5 text-ds-sm font-medium text-ds-accent-fg">
             Upgrade to Diamond · {pricing.available === false ? "See current price" : formatMonthly(planFrom(pricing, "diamond").price)}
           </Link>
-          <Link
-            href="/pricing"
-            className="border border-outline-strong text-ink-primary font-semibold px-5 py-3 rounded-lg hover:bg-surface-hover transition-colors"
-          >
-            Compare all tiers
+          <Link href="/pricing" className="inline-flex min-h-11 items-center rounded-ds-md border border-ds-border-strong px-5 text-ds-sm font-medium text-ds-fg hover:bg-ds-hover">
+            Compare plans
           </Link>
         </div>
-        <div className="text-caption text-ink-tertiary">Also included in Diamond: the Top 5 daily report and up to 40 daily picks.</div>
+        <div className="text-caption text-ink-tertiary">Also included: unlimited Match Predictor analyses, Top 5 daily report and up to 40 daily picks.</div>
       </div>
     );
   }
 
-  // Diamond user — show the Dream Payout Builder
+  const approachOptions: { value: RiskTolerance; label: string; detail: string }[] = [
+    { value: "safe", label: "Stronger selections", detail: "Highest eligible estimated chances" },
+    { value: "balanced", label: "Balanced", detail: "Middle ground between chance and fair odds" },
+    { value: "aggressive", label: "Higher upside", detail: "Lower estimated chance; wider fair-odds range" },
+  ];
+
   return (
     <div className="space-y-6">
-      <section className="card p-6 border-gold/40 space-y-5">
+      <section className="card p-5 sm:p-6 border-gold/40 space-y-5">
         <div>
-          <div className="text-caption text-ds-warn font-bold tracking-widest uppercase mb-1"><Gem size={16} strokeWidth={2} aria-hidden="true" /> DREAM PAYOUT BUILDER</div>
-          <p className="text-ink-secondary text-body-sm">
-            How much do you want to win? Pick a payout — we&apos;ll back-solve the leg count and selections needed to hit it.
+          <div className="inline-flex items-center gap-2 text-caption text-ds-warn font-bold tracking-widest uppercase mb-1">
+            <Gem size={16} strokeWidth={2} aria-hidden="true" /> Diamond Accumulator Lab
+          </div>
+          <h2 className="font-display text-h2 font-bold text-ink-primary">Build, compare and adjust</h2>
+          <p className="text-ink-secondary text-body-sm mt-1 max-w-2xl">
+            Choose how you want the selections balanced. BankerAI checks your Diamond access again before building from your allowed audited pool.
           </p>
         </div>
 
-        <div>
-          <div className="flex items-baseline justify-between mb-2">
-            <label className="text-caption text-ink-secondary uppercase tracking-widest font-semibold">
-              I want to win…
-            </label>
-            <span className="text-caption text-ink-tertiary">
-              from ₦{stake.toLocaleString("en-NG")} stake
-            </span>
+        <fieldset>
+          <legend className="text-caption text-ink-secondary uppercase tracking-widest font-semibold mb-2">Approach</legend>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {approachOptions.map((option) => (
+              <Button
+                key={option.value}
+                type="button"
+                variant={approach === option.value ? "primary" : "secondary"}
+                aria-pressed={approach === option.value}
+                onClick={() => chooseApproach(option.value)}
+                className="h-auto min-h-[64px] flex-col items-start text-left"
+              >
+                <span className="font-semibold">{option.label}</span>
+                <span className={`text-caption font-normal ${approach === option.value ? "text-ds-accent-fg/80" : "text-ds-muted"}`}>{option.detail}</span>
+              </Button>
+            ))}
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {DREAM_PAYOUT_PRESETS.map((p) => {
-              const active = payout === p;
-              const multiplier = Math.round(p / stake);
-              return (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setPayout(p)}
-                  aria-pressed={active}
-                  className={`rounded-lg py-3 px-3 text-center transition-all border ${
-                    active
-                      ? "bg-gradient-premium text-surface-base border-gold shadow-glow-gold"
-                      : "bg-surface-base border-outline-subtle text-ink-primary hover:border-gold"
-                  }`}
-                >
-                  <div className="font-display font-bold text-body-lg tabular-nums">
-                    ₦{p >= 1_000_000 ? `${(p / 1_000_000).toFixed(0)}M` : `${(p / 1000).toFixed(0)}k`}
-                  </div>
-                  <div className={`text-caption mt-0.5 ${active ? "text-surface-base/80" : "text-ink-tertiary"}`}>
-                    ~{multiplier.toLocaleString("en-NG")}× stake
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+        </fieldset>
 
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="text-caption text-ink-tertiary">Or custom:</span>
-            <div className="flex items-center gap-1 bg-surface-base border border-outline-subtle rounded-md px-2 py-1">
-              <span className="text-ink-tertiary text-body-sm">₦</span>
-              <input
-                type="text"
-                inputMode="numeric"
-                aria-label="Custom payout target in naira"
-                placeholder="e.g. 250000"
-                value={customInput}
-                onChange={(e) => setCustomInput(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter") applyCustomPayout(); }}
-                className="bg-transparent text-ink-primary text-body-sm w-28 outline-none"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={applyCustomPayout}
-              className="min-h-11 text-body-sm font-semibold text-ds-warn hover:text-ds-warn/80 px-3"
-            >
-              Set
-            </button>
+        <fieldset>
+          <legend className="text-caption text-ink-secondary uppercase tracking-widest font-semibold mb-2">Number of legs</legend>
+          <div className="flex flex-wrap gap-2">
+            {DIAMOND_LEG_OPTIONS.map((option) => (
+              <Button
+                key={option}
+                type="button"
+                variant={legCount === option ? "primary" : "secondary"}
+                aria-pressed={legCount === option}
+                onClick={() => chooseLegCount(option)}
+              >
+                {option} legs
+              </Button>
+            ))}
           </div>
+        </fieldset>
 
-          <div className="mt-3 text-body-sm text-ink-primary bg-surface-base border border-outline-subtle rounded-md px-3 py-2">
-            Target: <b className="text-brand-gradient">₦{payout.toLocaleString("en-NG")}</b> payout on ₦{stake.toLocaleString("en-NG")} stake · needs total odds ~<b className="tabular-nums">{impliedMultiplier.toLocaleString("en-NG")}</b>
-          </div>
+        <div className="rounded-ds-md border border-ds-border bg-ds-inset p-3 text-ds-sm text-ds-muted">
+          Model fair odds help compare selections. They are not bookmaker prices, so this lab does not show a cash return.
         </div>
 
-        {pool.length === 0 && (
-          <div className="text-body-sm text-ink-tertiary">Loading picks pool…</div>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="primary" onClick={() => generate()} disabled={loading || eligiblePool.length === 0} icon={RefreshCw}>
+            {loading ? "Building comparisons…" : generated ? "Refresh comparisons" : "Build comparisons"}
+          </Button>
+          {excludedKeys.size > 0 && (
+            <Button
+              type="button"
+              onClick={() => {
+                const restored = new Set<string>();
+                setExcludedKeys(restored);
+                void generate(restored);
+              }}
+              disabled={loading}
+            >
+              Restore replaced legs
+            </Button>
+          )}
+          <span className="text-caption text-ink-tertiary">{eligiblePool.length} allowed selection{eligiblePool.length === 1 ? "" : "s"} in this view</span>
+        </div>
       </section>
 
-      {slips.length === 0 && pool.length > 0 && (
-        <div className="card p-6 border-gold/40 text-center text-ds-warn">
-          Couldn&apos;t build a slip that hits ₦{payout.toLocaleString("en-NG")} from this week&apos;s pool. Try a smaller target or wait for the next matchday drop.
+      {error && (
+        <div role="alert" className="card p-4 border-danger/50 text-danger">
+          {error}
+        </div>
+      )}
+
+      {!loading && generated && !error && slips.length === 0 && (
+        <div className="card p-6 border-gold/40 text-center space-y-2">
+          <h3 className="font-display text-body-lg font-bold text-ink-primary">Not enough eligible matches for this build</h3>
+          <p className="text-body-sm text-ink-secondary">Try fewer legs, another approach, a wider date view or restore a replaced selection.</p>
         </div>
       )}
 
       {slips.length > 0 && (
-        <div className="flex items-baseline justify-between">
+        <div className="flex flex-wrap items-baseline justify-between gap-2" aria-live="polite">
           <div className="text-caption text-ds-warn font-bold tracking-widest uppercase">
-            {slips.length} slip{slips.length === 1 ? "" : "s"} · targeting ₦{payout.toLocaleString("en-NG")}
+            {slips.length} comparison{slips.length === 1 ? "" : "s"} · {legCount} legs
           </div>
-          <div className="text-caption text-ink-tertiary">Ranked by hit chance · pick the one you like</div>
+          <div className="text-caption text-ink-tertiary">Ranked by adjusted estimated chance</div>
         </div>
       )}
 
-      {slips.map((slip, idx) => {
-        const actualPayout = Math.round(slip.total_odds * stake);
-        return (
-        <div key={idx} className="card p-6 border-2 border-gold/50 bg-gradient-glow space-y-5">
-          <div className="flex flex-wrap justify-between items-baseline gap-3">
+      {slips.map((slip, index) => (
+        <article key={`${slip.tier}-${index}-${slip.legs.map(accumulatorPickKey).join("-")}`} className="card p-4 sm:p-6 border-2 border-gold/50 bg-gradient-glow space-y-5">
+          <div className="flex flex-wrap justify-between items-start gap-3">
             <div>
-              <div className="text-caption text-ds-warn uppercase tracking-widest font-bold">
-                <Gem size={16} strokeWidth={2} aria-hidden="true" /> Option {idx + 1} · {slip.legs.length} legs
+              <div className="inline-flex items-center gap-2 text-caption text-ds-warn uppercase tracking-widest font-bold">
+                <Gem size={16} strokeWidth={2} aria-hidden="true" /> Option {index + 1} · {slip.legs.length} legs
               </div>
-              <div className="font-display text-h1 font-bold mt-1 tabular-nums text-ds-warn">
-                {slip.total_odds.toFixed(2)}
-                <span className="text-ink-tertiary text-body-lg font-normal ml-2">total odds</span>
-              </div>
+              <div className="text-body-sm text-ink-secondary mt-1">{slip.label}</div>
             </div>
-            <div className="text-right">
-              <div className="text-caption text-ink-tertiary">₦{stake.toLocaleString("en-NG")} stake →</div>
-              <div className="text-brand-gradient font-display text-h1 font-bold tabular-nums">
-                ₦{actualPayout.toLocaleString("en-NG")}
-              </div>
-              <div className="text-caption text-ink-tertiary mt-1">if all {slip.legs.length} legs hit</div>
+            <div className="sm:text-right">
+              <div className="text-caption text-ink-tertiary uppercase tracking-widest">Adjusted estimated chance</div>
+              <div className="font-display text-h1 font-bold tabular-nums text-ds-accent">{(slip.combined_prob * 100).toPrecision(2)}%</div>
             </div>
           </div>
 
           <div className="flex flex-wrap gap-3">
-            <Chip
-              label="Hit chance (adjusted)"
-              value={`${(slip.combined_prob * 100).toPrecision(2)}%`}
-            />
-            <Chip
-              label={`Hits ₦${payout >= 1_000_000 ? `${(payout / 1_000_000).toFixed(0)}M` : `${(payout / 1000).toFixed(0)}k`} target`}
-              value={slip.meets_target ? "Yes" : "Close"}
-              highlight={slip.meets_target}
-              negative={!slip.meets_target}
-            />
-            {slip.banker_legs > 0 && (
-              <Chip
-                label="75%+ estimated chance"
-                value={`${slip.banker_legs} of ${slip.legs.length}`}
-                highlight
-              />
-            )}
+            <Chip label="Combined model fair odds" value={slip.total_odds.toFixed(2)} />
+            <Chip label="75%+ selection chances" value={`${slip.banker_legs} of ${slip.legs.length}`} highlight={slip.banker_legs > 0} />
+            <Chip label="Correlation adjustment" value={`-${Math.round(slip.correlation_penalty * 100)}%`} />
           </div>
 
-          {!slip.meets_target && (
-            <div className="text-caption text-ds-warn bg-gold/10 border border-gold/40 rounded-lg px-3 py-2">
-              This slip pays ₦{actualPayout.toLocaleString("en-NG")} — {actualPayout < payout ? "short of" : "past"} your ₦{payout.toLocaleString("en-NG")} target with {slip.legs.length} legs. Try a different target.
-            </div>
-          )}
-
-          <div className="space-y-1.5 max-h-[500px] overflow-y-auto pr-1">
-            {slip.legs.map((leg, li) => (
-              <div key={li} className="flex items-center gap-2 p-2.5 bg-surface-base rounded-md border-l-2 border-l-gold/50">
-                <div className="text-ink-tertiary text-caption w-6 shrink-0 tabular-nums">{li + 1}.</div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-sm">{leg.flag}</span>
-                    <span className="text-ink-tertiary text-caption truncate">
-                      {leg.home} vs {leg.away}
-                    </span>
-                    {leg.date && (
-                      <span className="text-[10px] uppercase tracking-widest bg-ng-green/10 text-ds-accent border border-ng-green/30 px-1.5 py-0.5 rounded-full font-semibold">
-                        {formatFixtureDate(leg.date)}
-                      </span>
-                    )}
-                    {displayPickTerms(leg).market && (
-                      <span className="text-[10px] uppercase tracking-widest bg-gold/15 border border-gold/30 text-ds-warn px-1.5 py-0.5 rounded-full">
-                        {displayPickTerms(leg).market}
-                      </span>
-                    )}
+          <div className="space-y-2">
+            {slip.legs.map((leg, legIndex) => (
+              <div key={accumulatorPickKey(leg)} className="grid gap-3 rounded-ds-md border border-ds-border bg-ds-raised p-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center">
+                <div className="text-ink-tertiary text-caption tabular-nums">{legIndex + 1}.</div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5 text-caption text-ink-tertiary">
+                    <span>{leg.flag}</span>
+                    <span>{leg.home} vs {leg.away}</span>
+                    {leg.date && <span>{formatFixtureDate(leg.date)}</span>}
+                    {displayPickTerms(leg).market && <span>· {displayPickTerms(leg).market}</span>}
                   </div>
-                  <div className="text-body-sm font-semibold text-ink-primary truncate">
-                    {displayPickTerms(leg).selection}
+                  <div className="text-body-sm font-semibold text-ink-primary break-words">{displayPickTerms(leg).selection}</div>
+                  <div className="text-caption text-ink-tertiary mt-0.5">
+                    {Math.round(leg.pick_prob * 100)}% estimated chance · model fair odds {leg.fair_odds.toFixed(2)}
                   </div>
                 </div>
-                <div className="text-right shrink-0">
-                  <div className="text-ds-warn font-bold tabular-nums text-body-sm">@ {leg.fair_odds.toFixed(2)}</div>
-                  <div className="text-ink-tertiary text-caption">{Math.round(leg.pick_prob * 100)}%</div>
-                </div>
+                <Button type="button" variant="ghost" size="sm" icon={RefreshCw} onClick={() => void replaceLeg(leg)} disabled={loading}>
+                  Replace
+                </Button>
               </div>
             ))}
           </div>
 
-          <div className="flex flex-wrap gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => copyMega(slip, idx)}
-              className="min-h-11 bg-gradient-premium text-surface-base font-bold px-4 rounded-md text-body-sm shadow-glow-gold hover:brightness-110 transition-all"
-            >
-              {copiedIdx === idx ? "Copied" : "Copy for WhatsApp"}
-            </button>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="primary" onClick={() => void copyLabSlip(slip, index)}>
+              {copiedIdx === index ? "Copied" : "Copy selections"}
+            </Button>
             <a
-              href={`https://wa.me/?text=${encodeURIComponent(formatMegaSlipForShare(slip, stake))}`}
+              href={`https://wa.me/?text=${encodeURIComponent(formatDiamondLabSlipForShare(slip))}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center bg-surface-base border border-outline-strong hover:border-gold text-ink-primary px-4 rounded-md text-body-sm font-semibold transition-colors"
+              className="inline-flex min-h-11 items-center gap-2 rounded-ds-md border border-ds-border-strong px-4 text-ds-sm font-medium text-ds-fg hover:bg-ds-hover"
             >
               <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Share on WhatsApp
             </a>
-            <SlipAuditButton legs={slip.legs} totalOdds={slip.total_odds} stake={stake} />
           </div>
-        </div>
-        );
-      })}
+        </article>
+      ))}
 
       {slips.length > 0 && (
-        <div className="text-caption text-ink-tertiary text-center pt-2">
-          <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" /> Dream Payout slips are intentionally low-probability, high-payout. Stake only what you can lose comfortably.
+        <div className="flex items-start gap-2 text-caption text-ink-tertiary">
+          <AlertTriangle className="mt-0.5 shrink-0" size={16} strokeWidth={2} aria-hidden="true" />
+          <span>Confirm every selection and the actual bookmaker price before acting. Estimated chances are not promises. Not financial advice · 18+.</span>
         </div>
       )}
     </div>

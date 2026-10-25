@@ -104,7 +104,7 @@ export const TIERS: TierConfig[] = [
       // once per card ("Everything in Gold, plus:"), so listing it again as a
       // feature read as a duplicate. Emoji removed for the same reason the
       // nav icons were: it renders differently on every platform.
-      "Dream Payout Builder (₦50k → ₦1M targets · auto leg count)",
+      "Diamond Accumulator Lab — compare and adjust advanced slips",
       "Unlimited Match Predictor analyses",
       "Top 5 daily report",
       "AI Coach — 110 questions/day",
