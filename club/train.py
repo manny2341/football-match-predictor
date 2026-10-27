@@ -197,7 +197,7 @@ def bookmaker_metrics(test):
     return {**eval_probs(probs, sub["target"].values), "n": int(len(sub))}
 
 
-def train_league(code: str) -> None:
+def train_league(code: str) -> bool:
     info = league_info(code)
     data_dir = league_data_dir(code, ROOT)
     models_dir = league_models_dir(code, ROOT)
@@ -229,7 +229,7 @@ def train_league(code: str) -> None:
     seasons_sorted = sorted(df["season"].astype(str).unique(), key=_season_sort_key)
     if len(seasons_sorted) < 4:
         print(f"  ! Only {len(seasons_sorted)} season(s) — can't do train/val/test split")
-        return
+        return False
     test_seasons  = seasons_sorted[-2:]          # last 2 seasons = test (current + prior)
     val_seasons   = seasons_sorted[-3:-2]        # 3rd from newest = val
     train_seasons = seasons_sorted[:-3]          # everything earlier = train
@@ -435,6 +435,11 @@ def train_league(code: str) -> None:
         "form_latest": form_latest,
         "teams": sorted(elo_latest.keys()),
         "league_code": code, "league_name": info["name"],
+        # Deterministic provenance for the guarded learning loop. This is a
+        # data cutoff, not wall-clock time, so rebuilding identical input does
+        # not create a meaningless binary artifact change.
+        "training_data_cutoff": df["Date"].max().isoformat(),
+        "training_rows": int(len(df)),
     }
     joblib.dump(artifacts, models_dir / "model.joblib")
 
@@ -450,21 +455,35 @@ def train_league(code: str) -> None:
         "calibrated": bool(calibrator),
         "test_seasons": sorted(test["season"].unique().tolist()),
         "test_n": int(len(test)),
+        "training_data_cutoff": df["Date"].max().isoformat(),
+        "training_rows": int(len(df)),
     }
     (models_dir / "metrics.json").write_text(json.dumps(metrics, indent=2))
     print(f"  → saved {models_dir.relative_to(ROOT)}/model.joblib ({len(elo_latest)} teams)")
+    return True
 
 
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--league", default=None)
+    p.add_argument(
+        "--strict",
+        action="store_true",
+        help="exit non-zero if any requested league fails or cannot be trained",
+    )
     args = p.parse_args()
     codes = [args.league] if args.league else all_codes()
+    failures: list[str] = []
     for c in codes:
         try:
-            train_league(c)
+            if not train_league(c):
+                failures.append(c)
         except Exception as e:
             print(f"  ! {c}: {e}")
+            failures.append(c)
+    if failures and args.strict:
+        print(f"\nTraining failed for {len(failures)} league(s): {', '.join(failures)}")
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

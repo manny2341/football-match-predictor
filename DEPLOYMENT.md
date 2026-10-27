@@ -134,3 +134,21 @@ If a regression affects identity, payment, entitlement, ledger integrity, or
 public performance claims, stop the rollout and restore the last known-good
 deployment. Preserve the affected rows and logs for diagnosis; do not delete
 ledger evidence during rollback.
+
+## 7. Guarded model-learning loop
+
+`.github/workflows/model-learning.yml` runs weekly and can also be started
+manually. It does not train from successful picks alone. The candidate consumes
+all completed match outcomes, in the required results → cross-league priors →
+features → training order.
+
+The current model and candidate are evaluated on identical pre-match rows from
+the final two held-out seasons. Promotion requires sufficient fixture and
+league coverage, a material improvement in at least one of log loss, Brier
+score, accuracy or calibration error, and no aggregate or per-league guardrail
+regression. Rejected candidates are retained only as workflow evidence.
+
+Passing candidates open a pull request containing the refreshed data, model
+artifacts and `reports/model-learning/latest.json`. They never push directly to
+`main` and never auto-deploy. Review the report and CI checks before merging;
+the last production commit remains the rollback target.

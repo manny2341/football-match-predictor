@@ -479,12 +479,36 @@ def predict_from_row(row, league: str, use_draw_boost: bool = False,
     scoring a past fixture this way uses ONLY information available before
     kickoff — unlike `predict_match`, whose snapshot already absorbed the
     result. This is what the pick backtest must use for an honest track record."""
-    a = load_artifacts(league)
-    feature_cols = a["feature_cols"]
+    return predict_from_row_with_artifacts(
+        row,
+        load_artifacts(league),
+        league,
+        use_draw_boost=use_draw_boost,
+        home=home,
+        away=away,
+    )
+
+
+def predict_from_row_with_artifacts(
+    row,
+    artifacts: dict,
+    league: str,
+    use_draw_boost: bool = False,
+    home: str | None = None,
+    away: str | None = None,
+) -> dict:
+    """Score a stored pre-match row with an explicitly supplied model.
+
+    Production uses :func:`predict_from_row`, which loads the current champion.
+    The learning gate supplies champion and candidate artifacts explicitly so
+    both are evaluated on the exact same out-of-time fixtures without swapping
+    model directories or changing the live prediction cache.
+    """
+    feature_cols = artifacts["feature_cols"]
     X = pd.DataFrame([{c: row[c] for c in feature_cols}])[feature_cols]
     h = home if home is not None else row.get("HomeTeam", "Home")
     aw = away if away is not None else row.get("AwayTeam", "Away")
-    return _assemble_prediction(a, X, h, aw, league, use_draw_boost)
+    return _assemble_prediction(artifacts, X, h, aw, league, use_draw_boost)
 
 
 if __name__ == "__main__":

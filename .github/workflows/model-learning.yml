@@ -1,0 +1,159 @@
+name: Guarded model learning
+
+on:
+  schedule:
+    # Tuesday after the weekend results feeds have had time to settle.
+    - cron: "17 4 * * 2"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: guarded-model-learning
+  cancel-in-progress: false
+
+jobs:
+  candidate:
+    name: Train and validate candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      PYTHONHASHSEED: "0"
+      DATABASE_URL: ""
+      PGURL: ""
+    steps:
+      - name: Check out champion
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Skip when a model-learning review is already open
+        id: pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count="$(gh pr list --state open --json headRefName --jq '[.[] | select(.headRefName | startswith("model-learning/"))] | length')"
+          if [ "$count" -gt 0 ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "A model-learning pull request is already awaiting review." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Python
+        if: steps.pending.outputs.skip != 'true'
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: api/requirements.txt
+
+      - name: Install pinned model runtime
+        if: steps.pending.outputs.skip != 'true'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r api/requirements.txt
+          python -m pip install pytest==8.4.2
+
+      - name: Confirm model-library pins
+        if: steps.pending.outputs.skip != 'true'
+        run: |
+          python - <<'PY'
+          from importlib.metadata import version
+          expected = {
+              "numpy": "2.4.3",
+              "pandas": "2.3.3",
+              "scipy": "1.17.1",
+              "scikit-learn": "1.8.0",
+              "xgboost": "3.2.0",
+              "joblib": "1.5.3",
+          }
+          found = {name: version(name) for name in expected}
+          if found != expected:
+              raise SystemExit(f"model runtime mismatch: expected {expected}, found {found}")
+          print(found)
+          PY
+
+      - name: Preserve current champion artifacts
+        if: steps.pending.outputs.skip != 'true'
+        run: cp -R club/models "$RUNNER_TEMP/champion-models"
+
+      - name: Refresh settled match data in the required order
+        if: steps.pending.outputs.skip != 'true'
+        run: |
+          python -m club.scrape_data
+          python -m club.cross_league_priors
+          python -m club.build_features
+
+      - name: Train isolated candidate
+        if: steps.pending.outputs.skip != 'true'
+        run: python -m club.train --strict
+
+      - name: Compare champion and candidate on identical unseen fixtures
+        if: steps.pending.outputs.skip != 'true'
+        id: gate
+        run: |
+          set +e
+          python -m club.model_learning \
+            --champion "$RUNNER_TEMP/champion-models" \
+            --candidate club/models \
+            --data club/data \
+            --report reports/model-learning/latest.json \
+            --summary "$RUNNER_TEMP/model-learning-summary.md"
+          status="$?"
+          set -e
+          cat "$RUNNER_TEMP/model-learning-summary.md" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -eq 0 ]; then
+            echo "passed=true" >> "$GITHUB_OUTPUT"
+          elif [ "$status" -eq 2 ]; then
+            echo "passed=false" >> "$GITHUB_OUTPUT"
+          else
+            exit "$status"
+          fi
+
+      - name: Run regression tests for an accepted candidate
+        if: steps.gate.outputs.passed == 'true'
+        env:
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+        run: python -m pytest -q
+
+      - name: Upload validation evidence
+        if: steps.pending.outputs.skip != 'true' && always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: model-learning-${{ github.run_id }}
+          path: |
+            reports/model-learning/latest.json
+            ${{ runner.temp }}/model-learning-summary.md
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Open a reviewable promotion pull request
+        if: steps.gate.outputs.passed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="model-learning/${GITHUB_RUN_ID}"
+          git config user.name "bankerai-model-bot"
+          git config user.email "model-bot@users.noreply.github.com"
+          git switch -c "$branch"
+          git add club/data club/models reports/model-learning/latest.json
+          if git diff --cached --quiet; then
+            echo "Candidate passed but produced no tracked artifact changes." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git commit -m "Promote guarded model candidate" \
+            -m "Candidate passed paired out-of-time log-loss, Brier, accuracy, calibration, coverage and per-league regression gates. Review reports/model-learning/latest.json before merge."
+          git push origin "$branch"
+          gh pr create \
+            --base main \
+            --head "$branch" \
+            --title "Promote guarded model candidate" \
+            --body-file "$RUNNER_TEMP/model-learning-summary.md"
+          # Pushes made with GITHUB_TOKEN do not recursively start workflows.
+          # Dispatch CI explicitly so the candidate commit receives the same
+          # backend, web and mobile checks as an ordinary pull request.
+          gh workflow run ci.yml --ref "$branch"
