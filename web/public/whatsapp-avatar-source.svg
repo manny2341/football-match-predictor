@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2FCC7F"/>
-      <stop offset="1" stop-color="#00A65F"/>
+      <stop offset="0" stop-color="#2ABAB3"/>
+      <stop offset="1" stop-color="#00A19B"/>
     </linearGradient>
   </defs>
   <!-- Full-bleed green gradient — circle crop shows only the green disc, no rounded-corner artifact -->
@@ -10,7 +10,7 @@
   <!-- Bold B, tuned for circle safe zone (subject stays within 70% of frame) -->
   <text x="50%" y="50%" text-anchor="middle" dominant-baseline="central"
         font-family="Space Grotesk, Helvetica Neue, Arial, sans-serif"
-        font-weight="800" font-size="560" fill="#08090C" letter-spacing="-16">
+        font-weight="800" font-size="560" fill="#090C0C" letter-spacing="-16">
     B
   </text>
   <!-- Gold accent dot repositioned to stay well inside the circle crop -->

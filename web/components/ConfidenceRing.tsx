@@ -22,7 +22,7 @@ export function ConfidenceRing({
   const dash = c * clamped;
 
   const colour =
-    clamped >= 0.65 ? "#2FCC7F" :
+    clamped >= 0.65 ? "#00A19B" :
     clamped >= 0.45 ? "#F0C34A" :
                       "#676C74";
 

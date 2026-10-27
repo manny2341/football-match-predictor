@@ -35,7 +35,7 @@ function RollingHitRateChart({ points }: { points: TimeSeriesPoint[] }) {
       const x = dims.pad + stepX * i + (stepX - barW) / 2;
       const y = dims.h - dims.pad - height;
       const colour =
-        p.hit_rate_rolling >= 0.6 ? "#2FCC7F"
+        p.hit_rate_rolling >= 0.6 ? "#00A19B"
       : p.hit_rate_rolling >= 0.5 ? "#F0C34A"
       :                              "#E5484D";
       return { x, y, w: barW, h: height, colour };

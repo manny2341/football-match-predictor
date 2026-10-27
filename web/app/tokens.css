@@ -68,7 +68,7 @@
      spread, so it reads as light coming off the element rather than a ring
      drawn around it. Light mode gets a plain lift — a coloured halo on
      white looks like a rendering fault, not a highlight. */
-  --glow-accent: 0 0 24px -6px rgba(47, 204, 127, 0.40), 0 1px 3px rgba(0, 0, 0, 0.40);
+  --glow-accent: 0 0 24px -6px rgba(0, 161, 155, 0.40), 0 1px 3px rgba(0, 0, 0, 0.40);
   --glow-gold:   0 0 24px -6px rgba(240, 195, 74, 0.34), 0 1px 3px rgba(0, 0, 0, 0.40);
 
   /* ---- Motion — functional only ------------------------------------ */
@@ -89,26 +89,26 @@
    aliases below re-point so components never branch on theme.
    ========================================================================= */
 :root {
-  --n-50:  #F7F8F9;
-  --n-100: #EDEFF2;
-  --n-200: #DDE1E6;
-  --n-300: #C2C8D0;
-  --n-400: #98A1AD;
-  --n-500: #6F7987;
-  --n-600: #545D6A;
-  --n-700: #3D4551;
-  --n-800: #2A313B;
-  --n-900: #1A1F27;
-  --n-950: #0E1116;
+  --n-50:  #F8F5F0;
+  --n-100: #F0EBE4;
+  --n-200: #E4DDD3;
+  --n-300: #CFC5B9;
+  --n-400: #A99E91;
+  --n-500: #7D7369;
+  --n-600: #5E574F;
+  --n-700: #46413C;
+  --n-800: #2F2C29;
+  --n-900: #1C1B19;
+  --n-950: #0E0F0F;
 
-  /* Accent — the existing brand green, held to one hue. Used for
+  /* Accent — BankerAI mint, held to one hue. Used for
      interactive affordance and positive semantics, never as decoration. */
   /* Values are AA-verified, not eyeballed: a-600 carries white at 5.79:1 as a
      button fill AND reads at 5.79:1 as text on white. The obvious #0B8A4E
      measured 4.41:1 — under AA for 14px button labels. */
-  --a-400: #34C77B;
-  --a-500: #12A65F;
-  --a-600: #08753F;
+  --a-400: #00A19B;
+  --a-500: #008E88;
+  --a-600: #006B67;
 
   /* Semantics. Win/loss must never be the ONLY signal — every consumer
      pairs them with a glyph or a label for colour-blind users. */
@@ -124,31 +124,31 @@
 
 /* ---- Dark (default) ------------------------------------------------- */
 :root {
-  --bg:            var(--n-950);
-  --bg-raised:     var(--n-900);
-  --bg-inset:      #0A0D11;
-  --bg-hover:      var(--n-800);
-  --border:        #232A33;
-  --border-strong: #333C48;
-  --fg:            #F2F4F7;
-  --fg-muted:      var(--n-400);
-  --fg-subtle:     #818D9C;   /* 4.90:1 on raised; n-500 was 3.75 and failed */
+  --bg:            #090C0C;
+  --bg-raised:     #111716;
+  --bg-inset:      #070A0A;
+  --bg-hover:      #1A2422;
+  --border:        #273B38;
+  --border-strong: #35524E;
+  --fg:            #E4DDD3;
+  --fg-muted:      #AFA8A0;
+  --fg-subtle:     #9AADA8;
   --accent:        var(--a-400);
-  --accent-fg:     #05130C;
+  --accent-fg:     #050A09;
   --focus:         var(--a-400);
 }
 
 /* ---- Light ---------------------------------------------------------- */
 :root.light {
-  --bg:            #FFFFFF;
-  --bg-raised:     #FFFFFF;
-  --bg-inset:      var(--n-50);
-  --bg-hover:      var(--n-100);
-  --border:        var(--n-200);
-  --border-strong: var(--n-300);
-  --fg:            var(--n-950);
-  --fg-muted:      var(--n-600);
-  --fg-subtle:     #67717D;   /* 4.96:1 on white; n-500 was 4.41 and failed */
+  --bg:            #E4DDD3;
+  --bg-raised:     #F5F1EB;
+  --bg-inset:      #D9D1C6;
+  --bg-hover:      #D9D1C6;
+  --border:        #BDB3A7;
+  --border-strong: #9F9487;
+  --fg:            #171A19;
+  --fg-muted:      #4F5956;
+  --fg-subtle:     #56615E;
   --accent:        var(--a-600);
   --accent-fg:     #FFFFFF;
   --focus:         var(--a-600);
@@ -162,7 +162,7 @@
   --sem-warn: #8A5A00;             /* 5.45:1 on white */
 
   /* No coloured halo on white — it reads as a smudge. Depth only. */
-  --glow-accent: 0 8px 20px -10px rgba(8, 117, 63, 0.40), 0 1px 3px rgba(16, 24, 40, 0.10);
+  --glow-accent: 0 8px 20px -10px rgba(0, 107, 103, 0.40), 0 1px 3px rgba(23, 26, 25, 0.10);
   --glow-gold:   0 8px 20px -10px rgba(138, 90, 0, 0.35), 0 1px 3px rgba(16, 24, 40, 0.10);
 }
 

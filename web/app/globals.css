@@ -27,47 +27,47 @@
    works for utilities like bg-surface-base/50. Toggling the .light class on
    <html> flips every theme-varying token in one shot. */
 :root {
-  --surface-base-rgb:    8 9 12;
-  --surface-raised-rgb:  20 22 27;
-  --surface-hover-rgb:   27 30 36;
-  --outline-subtle-rgb:  35 40 48;
-  --outline-strong-rgb:  48 53 64;
-  --ink-primary-rgb:     245 247 250;
-  --ink-secondary-rgb:   160 166 175;
+  --surface-base-rgb:    9 12 12;
+  --surface-raised-rgb:  17 23 22;
+  --surface-hover-rgb:   26 36 34;
+  --outline-subtle-rgb:  39 59 56;
+  --outline-strong-rgb:  53 82 78;
+  --ink-primary-rgb:     228 221 211;
+  --ink-secondary-rgb:   175 168 160;
   /* WCAG AA fix. These were 103 108 116 (#676c74, 3.16:1) and 74 78 86
      (#4a4e56, 2.00:1) against the surfaces they actually render on — and
      text-ink-tertiary is used 256 times, so this one token was the single
      largest source of contrast failures in the product. Measured worst-case
      across base/page/raised/hover surfaces. */
-  --ink-tertiary-rgb:    139 148 161;   /* #8B94A1 — 5.44:1 */
-  --ink-muted-rgb:       126 135 148;   /* #7E8794 — 4.60:1 */
+  --ink-tertiary-rgb:    154 173 168;
+  --ink-muted-rgb:       148 165 161;
   color-scheme: dark;
 }
 
 :root.light {
-  /* Warm off-white with a subtle sage tint so BankerAI green feels at home
-     even in light mode. surface-raised never hits pure #FFF — the previous
-     values caused glare and made cards vanish on the near-white base. */
-  --surface-base-rgb:    244 246 240;   /* soft mint paper */
-  --surface-raised-rgb:  252 253 249;   /* elevated stationery, never pure white */
-  --surface-hover-rgb:   233 238 231;   /* mint hover */
-  --outline-subtle-rgb:  200 208 199;   /* darker than before so cards separate on warm base */
-  --outline-strong-rgb:  168 178 168;
-  --ink-primary-rgb:     20 27 36;      /* deep slate, softer than pure black */
-  --ink-secondary-rgb:   76 87 100;
+  /* Ice latte is the light canvas; cards lift one warm step above it while
+     retaining enough separation and contrast for dense prediction tables. */
+  --surface-base-rgb:    228 221 211;   /* #E4DDD3 — ice latte */
+  --surface-raised-rgb:  245 241 235;
+  --surface-hover-rgb:   217 209 198;
+  --outline-subtle-rgb:  189 179 167;
+  --outline-strong-rgb:  159 148 135;
+  --ink-primary-rgb:     23 26 25;
+  --ink-secondary-rgb:   64 74 71;
   /* Light mode failed too: #747f8d was 3.46:1 and #a2adba just 1.94:1.
      On a light surface "muted" cannot mean lighter without failing, so muted
      sits just above tertiary rather than below it. */
-  --ink-tertiary-rgb:    92 102 117;    /* #5C6675 — 4.94:1 */
-  --ink-muted-rgb:       97 106 120;    /* #616A78 — 4.65:1 */
+  --ink-tertiary-rgb:    79 89 86;      /* 5.38:1 on ice latte */
+  --ink-muted-rgb:       86 97 94;      /* 4.77:1 on ice latte */
   color-scheme: light;
 }
 
 /* Legacy CSS custom-property shortcuts still consumed by non-Tailwind rules. */
 :root {
-  --brand-primary:  #00A65F;
-  --brand-light:    #2FCC7F;
-  --brand-dark:     #007A45;
+  --brand-primary:  #00A19B;
+  --brand-light:    #2ABAB3;
+  --brand-dark:     #006B67;
+  --brand-ice:      #E4DDD3;
   --gold:           #F0C34A;
 }
 
@@ -75,10 +75,19 @@ html, body { padding: 0; margin: 0; }
 
 /* Transparent, token-coloured brand assets avoid the light sticker treatment
    while keeping the deep wordmark readable in both themes. */
-.brand-logo-light { display: none; }
-.brand-logo-dark { display: block; }
-:root.light .brand-logo-light { display: block; }
-:root.light .brand-logo-dark { display: none; }
+.brand-logo-mask {
+  background: var(--brand-primary);
+  display: block;
+  height: 2rem;
+  width: 5.75rem;
+  -webkit-mask: url("/bankerai-logo-dark.png") center / contain no-repeat;
+  mask: url("/bankerai-logo-dark.png") center / contain no-repeat;
+}
+.brand-logo-mask-footer {
+  height: 2.25rem;
+  width: 6.5rem;
+}
+:root.light .brand-logo-mask { background: var(--brand-dark); }
 
 /* Stray horizontal overflow guard.
    Decorative blur orbs and a few offset containers push a handful of pages
@@ -157,7 +166,7 @@ a { color: inherit; text-decoration: none; }
    * bottom of the 180-300px band, with a larger core so there is some mass to
    * diffuse. Still no discernible edge — verified by rendering the shape at
    * high alpha. */
-  background: radial-gradient(72% 72% at 30% 45%, rgba(47, 204, 127, 0.08), transparent 72%);
+  background: radial-gradient(72% 72% at 30% 45%, rgba(0, 161, 155, 0.08), transparent 72%);
   filter: blur(180px);
   z-index: -1;
   pointer-events: none;
@@ -189,7 +198,7 @@ a { color: inherit; text-decoration: none; }
 .landing-hero-atmosphere {
   animation: landing-hero-haze 9s ease-in-out infinite alternate;
   background:
-    radial-gradient(ellipse at 67% 73%, rgba(47, 204, 127, 0.22), transparent 34%),
+    radial-gradient(ellipse at 67% 73%, rgba(0, 161, 155, 0.22), transparent 34%),
     radial-gradient(ellipse at 44% 62%, rgba(176, 225, 255, 0.16), transparent 38%);
   mix-blend-mode: screen;
   opacity: 0.35;
@@ -223,7 +232,7 @@ a { color: inherit; text-decoration: none; }
 
   .landing-hero-atmosphere {
     background:
-      radial-gradient(ellipse at 82% 58%, rgba(47, 204, 127, 0.18), transparent 31%),
+      radial-gradient(ellipse at 82% 58%, rgba(0, 161, 155, 0.18), transparent 31%),
       radial-gradient(ellipse at 64% 45%, rgba(176, 225, 255, 0.14), transparent 40%);
   }
 }
@@ -300,15 +309,15 @@ a { color: inherit; text-decoration: none; }
 
 :root.light .home-feature-scrim {
   background:
-    linear-gradient(180deg, rgba(244, 246, 240, 0.34), rgba(244, 246, 240, 0.64)),
-    linear-gradient(90deg, rgba(244, 246, 240, 0.42), rgba(244, 246, 240, 0.14));
+    linear-gradient(180deg, rgba(228, 221, 211, 0.34), rgba(228, 221, 211, 0.64)),
+    linear-gradient(90deg, rgba(228, 221, 211, 0.42), rgba(228, 221, 211, 0.14));
 }
 
 :root.light .home-feature-panel {
   border-color: rgba(255, 255, 255, 0.62);
   box-shadow:
-    0 20px 62px rgba(15, 25, 40, 0.16),
-    0 0 70px -30px rgba(20, 166, 95, 0.34);
+    0 20px 62px rgba(23, 26, 25, 0.16),
+    0 0 70px -30px rgba(0, 107, 103, 0.34);
 }
 
 @keyframes home-feature-camera {
@@ -371,8 +380,8 @@ a { color: inherit; text-decoration: none; }
 
 :root.light .predict-page-scrim {
   background:
-    linear-gradient(180deg, rgba(244, 246, 240, 0.24) 0%, rgba(244, 246, 240, 0.54) 62%, rgba(244, 246, 240, 0.76) 100%),
-    linear-gradient(90deg, rgba(244, 246, 240, 0.18), rgba(244, 246, 240, 0.04) 72%);
+    linear-gradient(180deg, rgba(228, 221, 211, 0.24) 0%, rgba(228, 221, 211, 0.54) 62%, rgba(228, 221, 211, 0.76) 100%),
+    linear-gradient(90deg, rgba(228, 221, 211, 0.18), rgba(228, 221, 211, 0.04) 72%);
 }
 
 /* The shared footer follows the predictor in the root layout. Keep the same
@@ -447,9 +456,9 @@ main:has(.predict-page-scene) + footer {
 :root.light .predict-page-panel {
   border-color: rgba(255, 255, 255, 0.58);
   box-shadow:
-    0 22px 70px rgba(15, 25, 40, 0.18),
+    0 22px 70px rgba(23, 26, 25, 0.18),
     0 0 72px -26px rgba(255, 184, 78, 0.38),
-    0 0 82px -30px rgba(20, 166, 95, 0.34);
+    0 0 82px -30px rgba(0, 107, 103, 0.34);
 }
 
 :root.light .predict-page-panel .predict-glass-card {
@@ -486,8 +495,8 @@ main:has(.predict-page-scene) + footer {
 
   :root.light .predict-page-scrim {
     background:
-      linear-gradient(180deg, rgba(244, 246, 240, 0.26) 0%, rgba(244, 246, 240, 0.58) 60%, rgba(244, 246, 240, 0.80) 100%),
-      linear-gradient(90deg, rgba(244, 246, 240, 0.18), rgba(244, 246, 240, 0.04));
+      linear-gradient(180deg, rgba(228, 221, 211, 0.26) 0%, rgba(228, 221, 211, 0.58) 60%, rgba(228, 221, 211, 0.80) 100%),
+      linear-gradient(90deg, rgba(228, 221, 211, 0.18), rgba(228, 221, 211, 0.04));
   }
 }
 
@@ -604,8 +613,8 @@ main:has(.predict-page-scene) + footer {
 
 :root.light .cinematic-page-scrim {
   background:
-    linear-gradient(180deg, rgba(244, 246, 240, 0.34) 0%, rgba(244, 246, 240, 0.60) 58%, rgba(244, 246, 240, 0.80) 100%),
-    linear-gradient(90deg, rgba(244, 246, 240, 0.26), rgba(244, 246, 240, 0.08) 70%);
+    linear-gradient(180deg, rgba(228, 221, 211, 0.34) 0%, rgba(228, 221, 211, 0.60) 58%, rgba(228, 221, 211, 0.80) 100%),
+    linear-gradient(90deg, rgba(228, 221, 211, 0.26), rgba(228, 221, 211, 0.08) 70%);
 }
 
 .cinematic-page-panel {
@@ -654,7 +663,7 @@ main:has(.predict-page-scene) + footer {
 .picks-workspace .picks-coverage-strip,
 .picks-workspace .picks-match-card {
   background:
-    radial-gradient(circle at 50% 0%, rgba(0, 166, 95, 0.055), transparent 62%),
+    radial-gradient(circle at 50% 0%, rgba(0, 161, 155, 0.055), transparent 62%),
     rgb(var(--surface-raised-rgb) / 0.88);
   border-color: rgb(var(--outline-subtle-rgb) / 0.92);
   backdrop-filter: blur(14px) saturate(1.06);
@@ -678,7 +687,7 @@ main:has(.predict-page-scene) + footer {
 :root.light .picks-workspace .picks-coverage-strip,
 :root.light .picks-workspace .picks-match-card {
   background:
-    radial-gradient(circle at 50% 0%, rgba(0, 166, 95, 0.07), transparent 62%),
+    radial-gradient(circle at 50% 0%, rgba(0, 161, 155, 0.07), transparent 62%),
     rgb(var(--surface-raised-rgb) / 0.92);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.64);
 }
@@ -710,8 +719,8 @@ main:has(.predict-page-scene) + footer {
 :root.light .cinematic-page-panel {
   border-color: rgba(255, 255, 255, 0.62);
   box-shadow:
-    0 24px 76px rgba(15, 25, 40, 0.18),
-    0 0 84px -32px rgba(20, 166, 95, 0.30);
+    0 24px 76px rgba(23, 26, 25, 0.18),
+    0 0 84px -32px rgba(0, 107, 103, 0.30);
 }
 
 :root.light .cinematic-page-panel > header,
@@ -791,7 +800,7 @@ main:has(.cinematic-page-scene) + footer {
 :root.light .more-menu-surface::after {
   background:
     linear-gradient(180deg, rgb(var(--surface-raised-rgb) / 0.60), rgb(var(--surface-base-rgb) / 0.82)),
-    linear-gradient(90deg, rgba(244, 246, 240, 0.58), rgba(244, 246, 240, 0.18));
+    linear-gradient(90deg, rgba(228, 221, 211, 0.58), rgba(228, 221, 211, 0.18));
 }
 
 @keyframes more-menu-camera {
@@ -833,8 +842,8 @@ main:has(.cinematic-page-scene) + footer {
 
   :root.light .cinematic-page-scrim {
     background:
-      linear-gradient(180deg, rgba(244, 246, 240, 0.38) 0%, rgba(244, 246, 240, 0.66) 60%, rgba(244, 246, 240, 0.84) 100%),
-      linear-gradient(90deg, rgba(244, 246, 240, 0.30), rgba(244, 246, 240, 0.10));
+      linear-gradient(180deg, rgba(228, 221, 211, 0.38) 0%, rgba(228, 221, 211, 0.66) 60%, rgba(228, 221, 211, 0.84) 100%),
+      linear-gradient(90deg, rgba(228, 221, 211, 0.30), rgba(228, 221, 211, 0.10));
   }
 
   .more-menu-surface::before {
@@ -860,7 +869,7 @@ main:has(.cinematic-page-scene) + footer {
    to be reached for again. */
 
 .text-brand-gradient {
-  background: linear-gradient(135deg, #2FCC7F 0%, #00A65F 100%);
+  background: linear-gradient(135deg, #2ABAB3 0%, #00A19B 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -985,7 +994,7 @@ main:has(.cinematic-page-scene) + footer {
 
 /* Focus rings */
 :focus-visible {
-  outline: 2px solid #2FCC7F;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
   border-radius: 6px;
 }

@@ -27,16 +27,16 @@ export default async function Image() {
         style={{
           width: "100%", height: "100%", display: "flex", flexDirection: "column",
           justifyContent: "space-between", padding: 72,
-          background: "linear-gradient(135deg, #04120C 0%, #0A2A1C 55%, #08361F 100%)",
-          color: "#F2F7F4", fontFamily: "sans-serif",
+          background: "linear-gradient(135deg, #090C0C 0%, #102321 55%, #123D39 100%)",
+          color: "#E4DDD3", fontFamily: "sans-serif",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
           <div
             style={{
               display: "flex", alignItems: "center", justifyContent: "center",
-              width: 64, height: 64, borderRadius: 16, background: "#14E06E",
-              color: "#04120C", fontSize: 38, fontWeight: 800,
+              width: 64, height: 64, borderRadius: 16, background: "#00A19B",
+              color: "#090C0C", fontSize: 38, fontWeight: 800,
             }}
           >
             B
@@ -50,12 +50,12 @@ export default async function Image() {
           <div style={{ fontSize: 82, fontWeight: 800, lineHeight: 1.05, letterSpacing: -2 }}>
             AI football predictions,
           </div>
-          <div style={{ fontSize: 82, fontWeight: 800, lineHeight: 1.05, letterSpacing: -2, color: "#14E06E" }}>
+          <div style={{ fontSize: 82, fontWeight: 800, lineHeight: 1.05, letterSpacing: -2, color: "#00A19B" }}>
             with the losses shown.
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 28, fontSize: 30, color: "#9FB8AC" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 28, fontSize: 30, color: "#B8C7C3" }}>
           <div style={{ display: "flex" }}>{SUPPORTED_LEAGUES} leagues</div>
           <div style={{ display: "flex" }}>·</div>
           <div style={{ display: "flex" }}>Public track record</div>

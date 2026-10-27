@@ -73,8 +73,8 @@ function PicksIllo() {
         fill="#F0C34A" opacity="0.9" />
       <defs>
         <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#2FCC7F" />
-          <stop offset="1" stopColor="#00A65F" />
+          <stop offset="0" stopColor="#2ABAB3" />
+          <stop offset="1" stopColor="#00A19B" />
         </linearGradient>
       </defs>
     </svg>
@@ -83,24 +83,24 @@ function PicksIllo() {
 function BetsIllo() {
   return (
     <svg viewBox="0 0 120 120" width="120" height="120" fill="none">
-      <rect x="20" y="30" width="80" height="60" rx="10" fill="#14161B" stroke="#303540" strokeWidth="2" />
-      <rect x="30" y="42" width="40" height="6" rx="3" fill="#2FCC7F" />
-      <rect x="30" y="54" width="60" height="4" rx="2" fill="#232830" />
-      <rect x="30" y="64" width="50" height="4" rx="2" fill="#232830" />
-      <rect x="30" y="74" width="30" height="4" rx="2" fill="#232830" />
+      <rect x="20" y="30" width="80" height="60" rx="10" fill="#111716" stroke="#35524E" strokeWidth="2" />
+      <rect x="30" y="42" width="40" height="6" rx="3" fill="#2ABAB3" />
+      <rect x="30" y="54" width="60" height="4" rx="2" fill="#1A2422" />
+      <rect x="30" y="64" width="50" height="4" rx="2" fill="#1A2422" />
+      <rect x="30" y="74" width="30" height="4" rx="2" fill="#1A2422" />
       <circle cx="88" cy="72" r="10" fill="#F0C34A" />
-      <text x="88" y="76" textAnchor="middle" fontSize="10" fontWeight="700" fill="#08090C">₦</text>
+      <text x="88" y="76" textAnchor="middle" fontSize="10" fontWeight="700" fill="#090C0C">₦</text>
     </svg>
   );
 }
 function AccumulatorIllo() {
   return (
     <svg viewBox="0 0 120 120" width="120" height="120" fill="none">
-      <rect x="15" y="20" width="90" height="20" rx="6" fill="#14161B" stroke="#303540" />
-      <rect x="15" y="46" width="90" height="20" rx="6" fill="#14161B" stroke="#303540" />
-      <rect x="15" y="72" width="90" height="20" rx="6" fill="#14161B" stroke="#2FCC7F" strokeWidth="2" />
-      <circle cx="25" cy="30" r="3" fill="#2FCC7F" />
-      <circle cx="25" cy="56" r="3" fill="#2FCC7F" />
+      <rect x="15" y="20" width="90" height="20" rx="6" fill="#111716" stroke="#35524E" />
+      <rect x="15" y="46" width="90" height="20" rx="6" fill="#111716" stroke="#35524E" />
+      <rect x="15" y="72" width="90" height="20" rx="6" fill="#111716" stroke="#2ABAB3" strokeWidth="2" />
+      <circle cx="25" cy="30" r="3" fill="#2ABAB3" />
+      <circle cx="25" cy="56" r="3" fill="#2ABAB3" />
       <circle cx="25" cy="82" r="3" fill="#F0C34A" />
       <path d="M85 30h10M85 56h10M85 82h10" stroke="#676C74" strokeWidth="2" />
     </svg>
@@ -109,7 +109,7 @@ function AccumulatorIllo() {
 function InjuriesIllo() {
   return (
     <svg viewBox="0 0 120 120" width="120" height="120" fill="none">
-      <circle cx="60" cy="60" r="46" fill="#14161B" stroke="#303540" strokeWidth="2" />
+      <circle cx="60" cy="60" r="46" fill="#111716" stroke="#35524E" strokeWidth="2" />
       <path d="M60 40v40M40 60h40" stroke="#E5484D" strokeWidth="8" strokeLinecap="round" />
     </svg>
   );
@@ -118,14 +118,14 @@ function PredictIllo() {
   return (
     <svg viewBox="0 0 120 120" width="120" height="120" fill="none">
       <circle cx="60" cy="60" r="46" fill="url(#g2)" opacity="0.2" />
-      <circle cx="60" cy="60" r="36" fill="none" stroke="#2FCC7F" strokeWidth="2" />
+      <circle cx="60" cy="60" r="36" fill="none" stroke="#2ABAB3" strokeWidth="2" />
       <circle cx="60" cy="60" r="24" fill="none" stroke="#F0C34A" strokeWidth="2" />
       <circle cx="60" cy="60" r="12" fill="none" stroke="#E5484D" strokeWidth="2" />
-      <circle cx="60" cy="60" r="4"  fill="#F5F7FA" />
+      <circle cx="60" cy="60" r="4"  fill="#E4DDD3" />
       <defs>
         <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#2FCC7F" />
-          <stop offset="1" stopColor="#00A65F" />
+          <stop offset="0" stopColor="#2ABAB3" />
+          <stop offset="1" stopColor="#00A19B" />
         </linearGradient>
       </defs>
     </svg>

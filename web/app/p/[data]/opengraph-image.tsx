@@ -21,7 +21,7 @@ export default async function Image({ params }: Props) {
         <div
           style={{
             width: "100%", height: "100%",
-            background: "linear-gradient(135deg, #0a1a12 0%, #0f2a1e 100%)",
+            background: "linear-gradient(135deg, #090C0C 0%, #123D39 100%)",
             display: "flex", alignItems: "center", justifyContent: "center",
             color: "white", fontSize: 72, fontWeight: 800,
           }}
@@ -44,7 +44,7 @@ export default async function Image({ params }: Props) {
       <div
         style={{
           width: "100%", height: "100%",
-          background: "linear-gradient(135deg, #0a1a12 0%, #0f2a1e 55%, #103924 100%)",
+          background: "linear-gradient(135deg, #090C0C 0%, #102321 55%, #123D39 100%)",
           display: "flex", flexDirection: "column",
           padding: 60, color: "white",
           fontFamily: "system-ui, -apple-system, sans-serif",
@@ -56,7 +56,7 @@ export default async function Image({ params }: Props) {
             <div
               style={{
                 width: 44, height: 44, borderRadius: 12,
-                background: "linear-gradient(135deg, #12b981 0%, #059669 100%)",
+                background: "linear-gradient(135deg, #2ABAB3 0%, #00A19B 100%)",
                 display: "flex", alignItems: "center", justifyContent: "center",
                 fontSize: 24, fontWeight: 900,
               }}
@@ -73,7 +73,7 @@ export default async function Image({ params }: Props) {
 
         {/* Match teams */}
         <div style={{ marginTop: 70, display: "flex", flexDirection: "column", gap: 12 }}>
-          <div style={{ fontSize: 24, color: "#12b981", textTransform: "uppercase", letterSpacing: 3, fontWeight: 700 }}>
+          <div style={{ fontSize: 24, color: "#00A19B", textTransform: "uppercase", letterSpacing: 3, fontWeight: 700 }}>
             Verified share snapshot
           </div>
           <div style={{ fontSize: teamSize, fontWeight: 900, lineHeight: 1.05, letterSpacing: -1.5 }}>
@@ -101,10 +101,10 @@ export default async function Image({ params }: Props) {
             )}
             <div
               style={{
-                fontSize: selectionSize, fontWeight: 900, color: "#12b981",
+                fontSize: selectionSize, fontWeight: 900, color: "#00A19B",
                 padding: "12px 22px",
-                background: "rgba(18, 185, 129, 0.15)",
-                border: "2px solid rgba(18, 185, 129, 0.4)",
+                background: "rgba(0, 161, 155, 0.15)",
+                border: "2px solid rgba(0, 161, 155, 0.4)",
                 borderRadius: 14,
                 alignSelf: "flex-start",
               }}

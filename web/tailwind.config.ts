@@ -31,18 +31,18 @@ const config: Config = {
           warn:     "var(--sem-warn)",
           info:     "var(--sem-info)",
         },
-        // Nigerian brand green — refined. Brand colours stay stable across themes.
+        // BankerAI mint. Brand colours stay stable across themes.
         ng: {
-          green: "#00A65F",
-          "green-light": "#2FCC7F",
-          "green-dark": "#007A45",
+          green: "#00A19B",
+          "green-light": "#2ABAB3",
+          "green-dark": "#006B67",
         },
         // Surface layers — theme-varying via CSS vars so light/dark is a class flip.
         surface: {
           base:    "rgb(var(--surface-base-rgb) / <alpha-value>)",
           raised:  "rgb(var(--surface-raised-rgb) / <alpha-value>)",
           hover:   "rgb(var(--surface-hover-rgb) / <alpha-value>)",
-          overlay: "rgba(20, 22, 27, 0.72)",
+          overlay: "rgba(17, 23, 22, 0.72)",
         },
         // Outlines — theme-varying
         outline: {
@@ -114,18 +114,18 @@ const config: Config = {
         "hero-lg": ["64px", { lineHeight: "68px", fontWeight: "800", letterSpacing: "-0.03em" }],
       },
       backgroundImage: {
-        "gradient-brand":   "linear-gradient(135deg, #00A65F 0%, #2FCC7F 100%)",
+        "gradient-brand":   "linear-gradient(135deg, #00A19B 0%, #2ABAB3 100%)",
         "gradient-premium": "linear-gradient(135deg, #F0C34A 0%, #E5A929 100%)",
-        "gradient-hero":    "linear-gradient(135deg, #F5F7FA 0%, #2FCC7F 60%, #00A65F 100%)",
-        "gradient-surface": "linear-gradient(180deg, #14161B 0%, #08090C 100%)",
-        "gradient-glow":    "radial-gradient(circle at 30% 20%, rgba(47, 204, 127, 0.18), transparent 55%)",
+        "gradient-hero":    "linear-gradient(135deg, #E4DDD3 0%, #2ABAB3 60%, #00A19B 100%)",
+        "gradient-surface": "linear-gradient(180deg, #111716 0%, #090C0C 100%)",
+        "gradient-glow":    "radial-gradient(circle at 30% 20%, rgba(0, 161, 155, 0.18), transparent 55%)",
       },
       boxShadow: {
         "ds-1": "var(--e-1)",
         "ds-2": "var(--e-2)",
         "card":       "0 1px 2px rgba(0,0,0,0.35), 0 8px 24px rgba(0,0,0,0.25)",
         "card-hover": "0 2px 4px rgba(0,0,0,0.4), 0 16px 40px rgba(0,0,0,0.35)",
-        "glow-brand": "0 0 32px rgba(0, 166, 95, 0.35)",
+        "glow-brand": "0 0 32px rgba(0, 161, 155, 0.35)",
         "glow-gold":  "0 0 32px rgba(240, 195, 74, 0.32)",
         // Theme-aware, restrained. Prefer these over glow-brand/glow-gold,
         // which are fixed-colour holdovers that bloom on light surfaces.

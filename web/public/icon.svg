@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2FCC7F"/>
-      <stop offset="1" stop-color="#00A65F"/>
+      <stop offset="0" stop-color="#2ABAB3"/>
+      <stop offset="1" stop-color="#00A19B"/>
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="96" fill="url(#g)"/>
   <text x="50%" y="50%" text-anchor="middle" dominant-baseline="central"
         font-family="Space Grotesk, system-ui, sans-serif"
-        font-weight="800" font-size="280" fill="#08090C" letter-spacing="-8">
+        font-weight="800" font-size="280" fill="#090C0C" letter-spacing="-8">
     B
   </text>
   <circle cx="410" cy="102" r="38" fill="#F0C34A"/>
