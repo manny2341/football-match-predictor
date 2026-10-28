@@ -76,7 +76,7 @@ export const DESKTOP_MORE: NavRoute[] = [
 
 // Mobile: Home leads the bottom bar (thumb-reach landing); the 5th slot opens
 // the "More" sheet.
-// Predict comes before Picks: it is the free tier's whole offering (3 a day)
+// Predict comes before Picks: it is the free tier's main interactive offering
 // and the first thing a new visitor should reach, so it takes the first slot
 // after Home rather than the centre one.
 //

@@ -15,6 +15,7 @@
  * in the handbook. If it is a sentence about where to click, it belongs here.
  */
 import { HANDBOOK } from "@/lib/handbook";
+import { FREE_PICKS_PER_DAY, FREE_PREDICTS_PER_DAY } from "@/lib/tiers";
 import { COMMUNITY_LINK } from "@/lib/whatsapp";
 import { SUPPORTED_LEAGUES, TRAINING_MATCHES } from "@/lib/trackRecord";
 
@@ -224,7 +225,7 @@ export const GUIDE_NODES: Record<string, GuideNode> = {
   "explain-free": {
     id: "explain-free",
     body: [
-      "The free tier gives you 3 predictions a day. No card, and it stays free.",
+      `The Free plan gives you ${FREE_PREDICTS_PER_DAY} Match Predictor analyses and ${FREE_PICKS_PER_DAY} published AI Picks a day. No card, and it stays free.`,
       "Paid plans open up more of the product, but you can explore first and decide later.",
     ],
     actions: [
@@ -260,7 +261,7 @@ export const GUIDE_NODES: Record<string, GuideNode> = {
     id: "tour-2",
     body: [
       "Predict lets you choose a scheduled fixture yourself and compare the estimated home, draw and away chances.",
-      "The free tier includes 3 a day.",
+      `The Free plan includes ${FREE_PREDICTS_PER_DAY} unique match analyses a day.`,
     ],
     actions: [
       { label: "Next", next: "tour-3", primary: true },

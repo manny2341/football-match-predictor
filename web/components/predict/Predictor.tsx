@@ -498,6 +498,34 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
         />
       )}
 
+      {!pred && (fixture || (isScheduleless && pairReady)) && (
+        <section
+          aria-labelledby="prediction-preview-title"
+          className="rounded-ds-lg border border-ds-accent/30 bg-ds-accent/8 p-4"
+        >
+          <h2 id="prediction-preview-title" className="text-ds-sm font-semibold text-ds-fg">
+            What this match check will show you
+          </h2>
+          <ul className="mt-3 grid gap-2 text-ds-xs leading-relaxed text-ds-muted sm:grid-cols-2">
+            <li className="rounded-ds-md border border-ds-border bg-ds-raised px-3 py-2">
+              <b className="text-ds-fg">Result chances</b> — home win, draw and away win, including how close the call is.
+            </li>
+            <li className="rounded-ds-md border border-ds-border bg-ds-raised px-3 py-2">
+              <b className="text-ds-fg">Fair-odds check</b> — BankerAI&apos;s fair-odds estimate beside the odds on your betting platform when available.
+            </li>
+            <li className="rounded-ds-md border border-ds-border bg-ds-raised px-3 py-2">
+              <b className="text-ds-fg">Why it leans that way</b> — recent form, past meetings and team-strength evidence when available.
+            </li>
+            <li className="rounded-ds-md border border-ds-border bg-ds-raised px-3 py-2">
+              <b className="text-ds-fg">Extra markets</b> — scorelines and other markets when BankerAI and your plan support them.
+            </li>
+          </ul>
+          <p className="mt-3 text-ds-xs text-ds-subtle">
+            Missing evidence is labelled plainly. Every result is an estimate, not a promise or a bet.
+          </p>
+        </section>
+      )}
+
       {fixture && !pred && (
         <Button variant="primary" size="lg" fullWidth onClick={predict} disabled={loading}>
           {loading

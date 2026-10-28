@@ -673,7 +673,7 @@ function buildToolkit(tier: DashboardTier): ToolkitItem[] {
     return [
       { icon: Ticket, title: "Accumulator Builder", desc: "Use Quick Build or choose every leg yourself, up to 10 legs.", status: "available", action: "Launch", href: "/accumulator" },
       { icon: Target, title: "25 daily picks", desc: "Open the Gold pick allowance and supported markets.", status: "available", action: "Launch", href: "/picks" },
-      { icon: Goal, title: "Match Predictor", desc: "Analyse up to 30 unique fixtures per day.", status: "available", action: "Open", href: "/predict" },
+      { icon: Goal, title: "Match Predictor", desc: predictorToolkitDescription("gold"), status: "available", action: "Open", href: "/predict" },
       { icon: Brain, title: "AI Coach", desc: "Ask up to 30 football-analysis questions per day.", status: "available", action: "Open", href: "/coach" },
       { icon: ClipboardList, title: "Match audit", desc: "Audit up to 20 bet-slip images per day from the picks page.", status: "available", action: "Open", href: "/picks" },
       { icon: TrendingUp, title: "Prediction history", desc: "Review settled predictions in the public track record.", status: "available", action: "Review", href: "/track-record" },
@@ -683,7 +683,7 @@ function buildToolkit(tier: DashboardTier): ToolkitItem[] {
   if (tier === "silver") {
     return [
       { icon: Target, title: "10 daily picks", desc: "Open the Silver pick allowance and all supported markets.", status: "available", action: "Launch", href: "/picks" },
-      { icon: Goal, title: "Match Predictor", desc: "Analyse up to 10 unique fixtures per day.", status: "available", action: "Open", href: "/predict" },
+      { icon: Goal, title: "Match Predictor", desc: predictorToolkitDescription("silver"), status: "available", action: "Open", href: "/predict" },
       { icon: Ticket, title: "Accumulator Builder", desc: "Use Quick Build or choose every leg yourself, up to 10 legs.", status: "available", action: "Launch", href: "/accumulator" },
       { icon: Brain, title: "AI Coach", desc: "Ask up to 10 football-analysis questions per day.", status: "available", action: "Open", href: "/coach" },
       { icon: ClipboardList, title: "Bet Tracker", desc: "Sync your private prices, stakes and results across signed-in devices.", status: "available", action: "Open", href: "/tracker" },
@@ -691,11 +691,19 @@ function buildToolkit(tier: DashboardTier): ToolkitItem[] {
   }
   return [
     { icon: Target, title: "3 daily picks", desc: "Review the current Free pick allowance.", status: "available", action: "Launch", href: "/picks" },
-    { icon: Goal, title: "Match Predictor", desc: "Use up to 5 interactive predictor requests per day.", status: "available", action: "Open", href: "/predict" },
+    { icon: Goal, title: "Match Predictor", desc: predictorToolkitDescription("free"), status: "available", action: "Open", href: "/predict" },
     { icon: Settings, title: "Preferences", desc: "Set your favourite leagues and risk profile.", status: "available", action: "Open", href: "/settings" },
     { icon: ClipboardList, title: "Bet Tracker", desc: "Track locally while signed out or sync after signing in.", status: "available", action: "Open", href: "/tracker" },
     { icon: TrendingUp, title: "See paid tiers", desc: "Compare current allowances, features and live prices.", status: "available", action: "Compare", href: "/pricing" },
   ];
+}
+
+function predictorToolkitDescription(tier: Tier): string {
+  const config = tierByKey(tier);
+  if (!config || config.predicts_scope === "unlimited" || config.predicts_per_day == null) {
+    return "Analyse unlimited unique fixtures each day.";
+  }
+  return `Analyse up to ${config.predicts_per_day} unique fixtures per day.`;
 }
 
 /* ------------------------------------------------------------------ Upgrade */

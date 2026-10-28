@@ -95,6 +95,18 @@ check((await fixtureList.locator("button[data-fixture]").count()) === 10, "Expan
 await fixtureList.locator("button[data-fixture]:not([disabled])").first().click();
 const predictButton = page.getByRole("button", { name: /^Predict .+ v .+$/ });
 await predictButton.waitFor();
+const previewHeading = page.getByRole("heading", { name: "What this match check will show you" });
+check(await previewHeading.isVisible(), "Selected fixture previews the explanation before prediction", await previewHeading.textContent());
+check(
+  await page.getByText("Every result is an estimate, not a promise or a bet.", { exact: false }).isVisible(),
+  "Pre-prediction explanation states the uncertainty plainly",
+  await page.getByText("Every result is an estimate, not a promise or a bet.", { exact: false }).textContent(),
+);
+check(
+  await previewHeading.evaluate((heading, button) => Boolean(heading.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING), await predictButton.elementHandle()),
+  "Explanation appears before the prediction action",
+  "preview heading precedes predict button",
+);
 check(await page.getByRole("button", { name: "Change" }).isVisible(), "Selected fixture is pinned with a change action", await predictButton.textContent());
 await page.getByRole("button", { name: "Change" }).click();
 await fixtureList.waitFor();
