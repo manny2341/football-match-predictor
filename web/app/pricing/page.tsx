@@ -33,7 +33,7 @@ export const metadata = {
   // engines and social previews for far longer than the founding window, and
   // a stale price in a snippet is the one people quote back at you.
   description:
-    "Free forever with 3 published picks a day. Founding-member pricing on Silver, Gold and Diamond while the first 500 spots last. No card required to start.",
+    "Free forever with 3 published picks a day. Early member pricing on Silver, Gold and Diamond while the first 500 spots last. No card required to start.",
 };
 
 /** Each paid tier includes everything below it. Saying so once per card is
@@ -80,7 +80,7 @@ export default async function PricingPage() {
           role="status"
         >
           <span className="rounded-md bg-ds-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ds-accent-fg">
-            Founding members
+            Early member price
           </span>
           {/* No running count. It was "485 of 500 spots left", which is one
               subtraction away from publishing how many paying customers the
@@ -97,7 +97,7 @@ export default async function PricingPage() {
         </div>
       ) : (
         <p className="mt-6 text-ds-xs text-ds-muted">
-          Founding-member pricing closed after the first {cap.toLocaleString("en-NG")} members.
+          The early member offer closed after the first {cap.toLocaleString("en-NG")} members.
           These are the standard rates.
         </p>
       )}
@@ -164,7 +164,7 @@ export default async function PricingPage() {
               {pricingAvailable && plan.discounted && (
                 <div className="mt-2 flex flex-col gap-1">
                   <span className="w-fit rounded-md border border-ds-accent/40 bg-ds-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ds-accent">
-                    Founding −{plan.discount_pct}%
+                    Early member saving −{plan.discount_pct}%
                   </span>
                   <span className="text-[11px] leading-snug text-ds-muted">
                     Locked at this rate while subscribed
@@ -241,7 +241,7 @@ export default async function PricingPage() {
       <p className="mt-6 text-ds-xs text-ds-muted leading-relaxed max-w-2xl">
         {pricingAvailable && open && (
           <>
-            Founding pricing ends once {cap.toLocaleString("en-NG")} members have
+            Early member pricing ends once {cap.toLocaleString("en-NG")} members have
             subscribed. Your rate is locked at whatever you first pay and stays
             locked while you remain subscribed to that plan — if you cancel and
             come back after the window closes, the standard rate applies.{" "}

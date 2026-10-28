@@ -30,7 +30,7 @@ Current plan prices and available payment networks are displayed on the
 pricing page and confirmed on the checkout screen before you pay. Checkout is
 the authoritative price and network record for that transaction.
 
-Where the pricing page shows a founding offer, the rate you first pay is
+Where the pricing page shows an early member offer, the rate you first pay is
 recorded against your account and remains available while you stay
 continuously subscribed to that plan. If the subscription lapses or is
 cancelled and you later re-subscribe after the offer has closed, the price
@@ -38,9 +38,13 @@ available at that time applies.
 
 Naira payments are processed by **Paystack** and are offered as either:
 
-- a monthly card subscription, renewed automatically until you cancel; or
-- a one-off card, bank-transfer, or USSD payment that grants 32 days of access
-  and does not renew automatically.
+- a monthly card subscription, including an eligible Visa or Mastercard selected
+  through Google Pay, renewed automatically until you cancel; or
+- a one-off card, Google Pay, bank-transfer, or USSD payment that grants 32 days
+  of access and does not renew automatically.
+
+Google Pay appears within Paystack Checkout only on supported devices and
+browsers with an eligible saved card.
 
 USDT payments are processed by **CryptAPI**. They are one-off payments that
 grant 32 days of access and do not renew automatically. The supported network

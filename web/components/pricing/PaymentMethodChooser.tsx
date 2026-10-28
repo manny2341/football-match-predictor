@@ -34,7 +34,7 @@ const METHODS = [
     id: "paystack" as const,
     region: "Nigeria",
     title: "Pay with Paystack",
-    description: "Pay in Naira with card or bank transfer.",
+    description: "Pay in Naira with card, bank transfer or eligible Google Pay.",
     audience: "For customers in Nigeria",
     cta: "Continue with Paystack",
     Icon: CreditCard,

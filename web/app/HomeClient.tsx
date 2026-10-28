@@ -328,7 +328,7 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
             </p>
             {pricing.founding_open && (
               <p className="mt-4 inline-flex flex-wrap items-center justify-center gap-x-2 rounded-ds-lg border border-ds-accent/40 bg-ds-accent/10 px-4 py-2">
-                <span className="rounded-ds-sm bg-ds-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ds-accent-fg">Founding members</span>
+                <span className="rounded-ds-sm bg-ds-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ds-accent-fg">Early member price</span>
                 <span className="text-ds-sm font-semibold text-ds-fg">Early-member price for the first {pricing.cap.toLocaleString("en-NG")} members</span>
               </p>
             )}
@@ -367,7 +367,7 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
 
                   {pricing.available !== false && plan.discounted && (
                     <div className="mt-2 flex flex-col gap-1">
-                      <span className="w-fit rounded-ds-sm border border-ds-accent/40 bg-ds-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ds-accent">Founding −{plan.discount_pct}%</span>
+                      <span className="w-fit rounded-ds-sm border border-ds-accent/40 bg-ds-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ds-accent">Early member saving −{plan.discount_pct}%</span>
                       <span className="text-[11px] leading-snug text-ds-subtle">Locked at this rate while subscribed</span>
                     </div>
                   )}

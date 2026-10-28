@@ -48,8 +48,8 @@ export default function TermsPage() {
           network record for that transaction.
         </p>
         <p>
-          <strong>Founding-member pricing.</strong> Where the pricing page shows a
-          founding offer, the rate you first pay is recorded against your account
+          <strong>Early member pricing.</strong> Where the pricing page shows an
+          early member offer, the rate you first pay is recorded against your account
           and remains available while you stay continuously subscribed to that
           plan. If the subscription lapses or is cancelled and you later
           re-subscribe after the offer has closed, the price available at that
@@ -60,12 +60,14 @@ export default function TermsPage() {
           are offered two ways, which you choose at checkout:
         </p>
         <p>
-          <strong>Monthly subscription</strong> — charged to a bank card and renewed
-          automatically each month until you cancel. Paystack supports card only for
-          automatic renewals.{" "}
+          <strong>Monthly subscription</strong> — charged to a bank card, including
+          an eligible Visa or Mastercard selected through Google Pay, and renewed
+          automatically each month until you cancel. Google Pay appears only on
+          supported devices and browsers.{" "}
           <strong>One-off payment</strong> — a single charge payable by bank transfer,
-          USSD or card. Tier access lasts 32 days per payment, nothing renews
-          automatically, and you will receive a reminder email before expiry.
+          USSD, card or eligible Google Pay. Tier access lasts 32 days per payment,
+          nothing renews automatically, and you will receive a reminder email before
+          expiry.
         </p>
         <p>
           USDT payments are processed by <strong>CryptAPI</strong> and are one-off on

@@ -23,14 +23,14 @@ const PAYMENT_OPTIONS: {
   {
     id: "recurring",
     title: "Monthly subscription",
-    detail: "Card only · renews automatically · cancel from your account",
+    detail: "Card or eligible Google Pay · renews automatically · cancel from your account",
     badge: "Automatic",
     Icon: CreditCard,
   },
   {
     id: "oneoff",
     title: "Pay once",
-    detail: "Bank transfer, USSD or card · 32 days · no auto-renewal",
+    detail: "Transfer, USSD, card or eligible Google Pay · 32 days · no auto-renewal",
     badge: "Recommended",
     Icon: Landmark,
   },
@@ -405,8 +405,8 @@ export default function SubscribeTierPage() {
             {quote && quote.amount_naira < quote.list_price && (
               <div className="text-caption text-ds-accent font-semibold">
                 {quote.grandfathered
-                  ? "Your founding rate — locked while you stay subscribed"
-                  : "Founding rate — locked while you stay subscribed"}
+                  ? "Your early member price — locked while you stay subscribed"
+                  : "Early member price — locked while you stay subscribed"}
               </div>
             )}
           </div>
@@ -488,6 +488,13 @@ export default function SubscribeTierPage() {
               );
             })}
           </div>
+
+          {paymentChoice !== "usdt" && (
+            <p className="rounded-lg border border-outline-subtle bg-surface-base/70 p-3 text-caption leading-relaxed text-ink-tertiary" role="note">
+              Google Pay appears inside Paystack Checkout when your device,
+              browser and saved Visa or Mastercard are supported.
+            </p>
+          )}
 
           {paymentChoice === "usdt" && usdtPayable === null && (
             <p className="text-caption text-ink-tertiary" role="status">Checking USDT network availability…</p>

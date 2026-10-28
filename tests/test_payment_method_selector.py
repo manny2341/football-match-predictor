@@ -102,6 +102,18 @@ def test_checkout_makes_the_billing_choice_explicit_before_redirecting():
     assert "Sending on a different network can permanently lose the payment" in src
 
 
+def test_google_pay_is_explained_without_claiming_it_is_always_available():
+    checkout = _code(SUBSCRIBE)
+    chooser = _code(CHOOSER)
+    assert "Google Pay" in checkout
+    assert "Google Pay" in chooser
+    for qualifier in ("eligible", "supported"):
+        assert qualifier in checkout, (
+            f"checkout advertises Google Pay without the {qualifier!r} qualifier"
+        )
+    assert "inside Paystack Checkout" in checkout
+
+
 def test_analytics_follow_the_existing_convention():
     """@vercel/analytics track(), snake_case, as used elsewhere."""
     src = _code(CHOOSER)
