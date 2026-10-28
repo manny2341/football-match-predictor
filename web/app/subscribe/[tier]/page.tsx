@@ -1,7 +1,7 @@
 "use client";
 
-import { Check, PartyPopper } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Check, CreditCard, Landmark, PartyPopper, Wallet, type LucideIcon } from "lucide-react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useSession } from "@/lib/useSession";
@@ -10,6 +10,38 @@ import { getReferredBy } from "@/lib/referrals";
 import { useInstalledApp } from "@/lib/useInstalledApp";
 import { authHeader } from "@/lib/supabase";
 import { formatNaira } from "@/lib/pricing";
+
+type PaymentChoice = "recurring" | "oneoff" | "usdt";
+
+const PAYMENT_OPTIONS: {
+  id: PaymentChoice;
+  title: string;
+  detail: string;
+  badge: string;
+  Icon: LucideIcon;
+}[] = [
+  {
+    id: "recurring",
+    title: "Monthly subscription",
+    detail: "Card only · renews automatically · cancel from your account",
+    badge: "Automatic",
+    Icon: CreditCard,
+  },
+  {
+    id: "oneoff",
+    title: "Pay once",
+    detail: "Bank transfer, USSD or card · 32 days · no auto-renewal",
+    badge: "Recommended",
+    Icon: Landmark,
+  },
+  {
+    id: "usdt",
+    title: "Pay with USDT",
+    detail: "For customers outside Nigeria · 32 days · no card needed",
+    badge: "International",
+    Icon: Wallet,
+  },
+];
 
 /**
  * /subscribe/[tier] — the last screen the user sees before Paystack.
@@ -75,16 +107,15 @@ export default function SubscribeTierPage() {
   const [usdtAmount, setUsdtAmount] = useState<number | null>(null);
 
   // Which rail the visitor already chose on the homepage, carried in ?pay=.
-  //
   // Read from location rather than useSearchParams so this page does not
-  // need a Suspense boundary for it. It only reorders what is offered —
-  // both rails stay available here — so a missing or unreadable value
-  // degrades to the existing behaviour rather than blocking checkout.
-  const [preferred, setPreferred] = useState<"paystack" | "usdt" | null>(null);
+  // need a Suspense boundary. Both rails remain available here.
+  const [paymentChoice, setPaymentChoice] = useState<PaymentChoice>("oneoff");
   useEffect(() => {
     try {
       const v = new URLSearchParams(window.location.search).get("pay");
-      if (v === "paystack" || v === "usdt") setPreferred(v);
+      if (v === "paystack" || v === "usdt") {
+        setPaymentChoice(v === "usdt" ? "usdt" : "oneoff");
+      }
     } catch { /* no query string is not an error */ }
   }, []);
 
@@ -127,6 +158,12 @@ export default function SubscribeTierPage() {
     })();
     return () => { cancelled = true; };
   }, [tier?.key]);
+
+  useEffect(() => {
+    if (usdtPayable === false && paymentChoice === "usdt") {
+      setPaymentChoice("oneoff");
+    }
+  }, [usdtPayable, paymentChoice]);
 
   useEffect(() => {
     if (!user?.email || !tier || tier.key === "free") return;
@@ -304,6 +341,44 @@ export default function SubscribeTierPage() {
     }
   }
 
+  function choosePaymentWithKeyboard(
+    event: KeyboardEvent<HTMLButtonElement>,
+  ) {
+    const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
+    if (!keys.includes(event.key)) return;
+    event.preventDefault();
+    const options: PaymentChoice[] = usdtPayable === false
+      ? ["recurring", "oneoff"]
+      : ["recurring", "oneoff", "usdt"];
+    const index = Math.max(0, options.indexOf(paymentChoice));
+    const direction = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1;
+    const nextIndex = event.key === "Home"
+      ? 0
+      : event.key === "End"
+        ? options.length - 1
+        : (index + direction + options.length) % options.length;
+    setPaymentChoice(options[nextIndex]);
+    const next = event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(
+      `[data-payment-choice="${options[nextIndex]}"]`,
+    );
+    next?.focus();
+  }
+
+  function continueToPayment() {
+    if (paymentChoice === "recurring") return goToPaystack(true);
+    if (paymentChoice === "oneoff") return goToPaystack(false);
+    return goToUsdt();
+  }
+
+  const paymentAmount = paymentChoice === "usdt"
+    ? (usdtAmount == null ? "Checking price…" : `$${usdtAmount} USDT`)
+    : (quote ? formatNaira(quote.amount_naira) : "Checking price…");
+  const paymentAccess = paymentChoice === "recurring" ? "Monthly access" : "32 days";
+  const paymentNext = paymentChoice === "recurring" ? "Renews monthly" : "No automatic renewal";
+  const paymentReady = paymentChoice === "usdt"
+    ? Boolean(usdtPayable && usdtAmount != null && usdtCoin)
+    : Boolean(quote);
+
   return (
     <div className="max-w-md mx-auto px-4 py-12">
       <div className="card p-8 space-y-6">
@@ -355,62 +430,77 @@ export default function SubscribeTierPage() {
           ))}
         </ul>
 
-        <div className="space-y-3">
-          {/* Carried from the homepage selector. It reorders emphasis only —
-              both rails stay on this page, because someone who picked wrong
-              (or landed here directly) must still be able to switch without
-              going back. */}
-          {preferred === "usdt" && (
-            <p className="rounded-lg border border-ds-accent/40 bg-ds-accent/10 px-3 py-2 text-caption text-ink-secondary">
-              You chose to pay in <b className="text-ink-primary">USDT</b>.
-              Naira options are below if you would rather use them.
+        <div className="space-y-4">
+          <div>
+            <h2 className="font-display text-h3 font-bold text-ink-primary">How would you like to pay?</h2>
+            <p id="payment-choice-help" className="mt-1 text-caption text-ink-tertiary">
+              Choose one option. You will review and complete the payment on the next screen.
+            </p>
+          </div>
+
+          <div
+            role="radiogroup"
+            aria-label="Payment option"
+            aria-describedby="payment-choice-help"
+            className="space-y-2"
+          >
+            {PAYMENT_OPTIONS.map((option) => {
+              const selected = paymentChoice === option.id;
+              const unavailable = option.id === "usdt" && usdtPayable === false;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="radio"
+                  data-payment-choice={option.id}
+                  aria-checked={selected}
+                  aria-disabled={unavailable}
+                  disabled={unavailable}
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => setPaymentChoice(option.id)}
+                  onKeyDown={choosePaymentWithKeyboard}
+                  className={[
+                    "motion-press flex min-h-[72px] w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors",
+                    "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent",
+                    selected
+                      ? "border-ds-accent bg-ds-accent/10"
+                      : "border-outline-strong bg-surface-base hover:border-ng-green/60",
+                    unavailable ? "cursor-not-allowed opacity-50" : "",
+                  ].join(" ")}
+                >
+                  <span className={[
+                    "mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg border",
+                    selected ? "border-ds-accent/50 bg-ds-accent/15 text-ds-accent" : "border-outline-subtle text-ink-tertiary",
+                  ].join(" ")}>
+                    <option.Icon size={18} strokeWidth={2} aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-ink-primary">{option.title}</span>
+                      <span className="rounded-md border border-outline-subtle px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-tertiary">
+                        {option.badge}
+                      </span>
+                    </span>
+                    <span className="mt-1 block text-caption leading-snug text-ink-tertiary">{option.detail}</span>
+                  </span>
+                  <span className="pt-2 text-ds-accent" aria-hidden="true">{selected ? "●" : "○"}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {paymentChoice === "usdt" && usdtPayable === null && (
+            <p className="text-caption text-ink-tertiary" role="status">Checking USDT network availability…</p>
+          )}
+          {paymentChoice === "usdt" && usdtPayable === false && (
+            <p className="rounded-lg border border-ds-warn/40 bg-ds-warn/10 p-3 text-caption text-ink-secondary" role="alert">
+              {usdtReason} Choose a Naira option above, or select a higher plan.
             </p>
           )}
-          {/* Two Naira routes, because the payment method follows from the
-              billing model and the customer is the only one who knows which
-              they can actually use. The method is named on the button rather
-              than discovered on Paystack's page: someone with no card that
-              works online should not have to start a checkout to find out. */}
-          <button
-            type="button"
-            onClick={() => goToPaystack(true)}
-            disabled={busy || !quote}
-            className={
-              preferred === "usdt"
-                ? "w-full bg-surface-base border border-outline-strong text-ink-primary font-semibold py-3 rounded-lg hover:border-ng-green transition-all disabled:opacity-50"
-                : "w-full bg-gradient-brand text-white font-semibold py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all disabled:opacity-50"
-            }
-          >
-            <span className="block">
-              {busy ? "Redirecting…" : quote ? `Subscribe monthly · ${formatNaira(quote.amount_naira)}/mo` : "Checking monthly price…"}
-            </span>
-            <span className="block text-caption font-normal opacity-90">
-              Card only · renews automatically
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => goToPaystack(false)}
-            disabled={busy || !quote}
-            className="w-full bg-surface-base border border-outline-strong text-ink-primary font-semibold py-3 rounded-lg hover:border-ng-green transition-all disabled:opacity-50"
-          >
-            <span className="block">
-              {busy ? "Redirecting…" : quote ? `Pay once · ${formatNaira(quote.amount_naira)}` : "Checking one-off price…"}
-            </span>
-            <span className="block text-caption font-normal text-ink-tertiary">
-              Bank transfer, USSD or card · 32 days, no auto-renew
-            </span>
-          </button>
-          {usdtPayable === null ? (
-            <p className="text-caption text-ink-tertiary text-center" role="status">Checking USDT availability…</p>
-          ) : usdtPayable === false ? (
-            <p className="text-caption text-ink-tertiary text-center leading-snug">
-              {usdtReason} Pay with Naira above, or choose a higher plan.
-            </p>
-          ) : (
-          <div className="space-y-2">
-            {usdtChains.length > 1 && (
-              <div className="flex gap-2">
+          {paymentChoice === "usdt" && usdtPayable && usdtChains.length > 1 && (
+            <div className="space-y-1.5">
+              <div className="text-caption font-semibold text-ink-secondary">Choose the same network as your wallet</div>
+              <div className="flex gap-2" role="group" aria-label="USDT network">
                 {usdtChains.map((c) => (
                   <button
                     key={c.coin}
@@ -420,7 +510,7 @@ export default function SubscribeTierPage() {
                     className={
                       "flex-1 min-h-[44px] text-caption py-2 rounded-lg border transition-colors " +
                       (usdtCoin === c.coin
-                        ? "border-ng-green text-ink-primary"
+                        ? "border-ng-green bg-ds-accent/10 text-ink-primary"
                         : "border-outline-strong text-ink-tertiary hover:text-ink-primary")
                     }
                   >
@@ -428,30 +518,37 @@ export default function SubscribeTierPage() {
                   </button>
                 ))}
               </div>
-            )}
-            <button
-              type="button"
-              onClick={goToUsdt}
-              disabled={busy || usdtAmount == null || !usdtCoin}
-              className={
-                preferred === "usdt"
-                  ? "w-full bg-gradient-brand text-white font-semibold py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all disabled:opacity-50"
-                  : "w-full bg-surface-base border border-outline-strong text-ink-primary font-semibold py-3 rounded-lg hover:border-ng-green transition-all disabled:opacity-50"
-              }
-            >
-              <span className="block">
-                {busy
-                  ? "Preparing…"
-                  : `Pay with USDT${usdtAmount != null ? ` · $${usdtAmount}` : ""}`}
-              </span>
-              {!busy && usdtCoin && (
-                <span className="block text-caption font-normal text-ink-tertiary">
-                  {usdtChains.find((c) => c.coin === usdtCoin)?.label ?? usdtCoin}
-                </span>
-              )}
-            </button>
-          </div>
+              <p className="text-[11px] leading-snug text-ink-tertiary">
+                Sending on a different network can permanently lose the payment.
+              </p>
+            </div>
           )}
+
+          <section aria-label="Payment summary" className="rounded-xl border border-outline-subtle bg-surface-base/70 p-4">
+            <h3 className="text-caption font-bold uppercase tracking-widest text-ink-tertiary">Payment summary</h3>
+            <dl className="mt-3 grid grid-cols-1 gap-3 text-body-sm sm:grid-cols-3">
+              <div><dt className="text-caption text-ink-tertiary">Pay today</dt><dd className="mt-0.5 font-semibold text-ink-primary">{paymentAmount}</dd></div>
+              <div><dt className="text-caption text-ink-tertiary">Access</dt><dd className="mt-0.5 font-semibold text-ink-primary">{paymentAccess}</dd></div>
+              <div><dt className="text-caption text-ink-tertiary">Next payment</dt><dd className="mt-0.5 font-semibold text-ink-primary">{paymentNext}</dd></div>
+            </dl>
+          </section>
+
+          <button
+            type="button"
+            onClick={continueToPayment}
+            disabled={busy || !paymentReady}
+            className="motion-press w-full min-h-[50px] rounded-xl bg-gradient-brand px-5 py-3 font-semibold text-white shadow-glow-brand transition-all hover:brightness-110 disabled:opacity-50"
+          >
+            {busy
+              ? (paymentChoice === "usdt" ? "Preparing secure payment…" : "Opening Paystack…")
+              : paymentChoice === "usdt"
+                ? "Continue with USDT"
+                : "Continue securely with Paystack"}
+          </button>
+
+          <p className="text-center text-caption leading-relaxed text-ink-tertiary">
+            BankerAI never receives or stores your card or bank details.
+          </p>
           <Link
             href="/pricing"
             className="flex min-h-[44px] items-center justify-center text-center text-ink-tertiary hover:text-ink-primary text-body-sm underline underline-offset-4"

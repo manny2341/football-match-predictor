@@ -31,6 +31,38 @@ interface MeResponse {
   referral_code: string | null;
 }
 
+interface BillingPayment {
+  reference: string;
+  tier: string;
+  amount_minor: number;
+  currency: string;
+  status: string;
+  paid_at: string;
+  access_until: string | null;
+  recurring: boolean;
+}
+
+function formatPaymentAmount(payment: BillingPayment): string {
+  if (payment.currency.startsWith("USDT")) {
+    return `${(payment.amount_minor / 1_000_000).toLocaleString("en-NG", { maximumFractionDigits: 6 })} USDT`;
+  }
+  if (payment.currency === "NGN") {
+    return new Intl.NumberFormat("en-NG", {
+      style: "currency", currency: "NGN", maximumFractionDigits: 0,
+    }).format(payment.amount_minor / 100);
+  }
+  return `${(payment.amount_minor / 100).toLocaleString("en-NG")} ${payment.currency}`;
+}
+
+function formatPaymentDate(value: string | null): string {
+  if (!value) return "Not available";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "Not available";
+  return parsed.toLocaleDateString("en-NG", {
+    day: "numeric", month: "short", year: "numeric",
+  });
+}
+
 type DashboardTier = Tier | "waitlist";
 
 const TIER_HERO: Record<DashboardTier, {
@@ -88,6 +120,8 @@ export default function AccountPage() {
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [paymentState, setPaymentState] = useState<"idle" | "working">("idle");
   const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [billingPayments, setBillingPayments] = useState<BillingPayment[]>([]);
+  const [billingState, setBillingState] = useState<"loading" | "ready" | "error">("loading");
   // "pending" → /me still in flight, "ok" → resolved, "error" → fetch failed.
   // Gating the dashboard on this prevents the Free/waitlist skeleton from
   // rendering under a paid user while their tier is still loading.
@@ -145,6 +179,31 @@ export default function AccountPage() {
         console.error("[/account] /me fetch failed", err);
         setMeState("error");
       });
+  }, [user?.email]);
+
+  async function loadBillingHistory() {
+    if (!user?.email) return;
+    setBillingState("loading");
+    try {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
+      const response = await fetch(`${apiUrl.replace(/\/$/, "")}/billing/history?limit=20`, {
+        cache: "no-store",
+        headers: await authHeader(),
+      });
+      if (response.status === 401) throw new Error("Sign in again to view payment history.");
+      if (!response.ok) throw new Error("Payment history is temporarily unavailable.");
+      const body = await response.json();
+      setBillingPayments(Array.isArray(body?.payments) ? body.payments : []);
+      setBillingState("ready");
+    } catch {
+      setBillingState("error");
+    }
+  }
+
+  useEffect(() => {
+    void loadBillingHistory();
+    // The signed-in email is the complete ownership boundary for this list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.email]);
 
   function retryMe() {
@@ -541,7 +600,7 @@ export default function AccountPage() {
             onUpdatePayment={me?.auto_renews
               ? managePayment
               : () => window.open(whatsappLink(`Hi BankerAI — ${user.email}. I need payment help.`), "_blank")}
-            onBillingHistory={() => window.open(whatsappLink(`Hi BankerAI — ${user.email}. Please send my billing history / invoices.`), "_blank")}
+            onBillingHistory={() => document.getElementById("payment-history")?.scrollIntoView({ behavior: "smooth", block: "start" })}
             onCancel={me?.auto_renews ? cancelRenewal : undefined}
             cancelling={cancelState === "working"}
             cancelled={cancelState === "done"}
@@ -565,6 +624,73 @@ export default function AccountPage() {
               No recurring renewal is attached to this account.
             </p>
           )}
+        </section>
+      )}
+
+      {(billingState !== "ready" || billingPayments.length > 0) && (
+        <section id="payment-history" aria-labelledby="payment-history-title" className="scroll-mt-24 space-y-3">
+          <div>
+            <h2 id="payment-history-title" className="font-display text-xl font-bold text-ink-primary">Payment history</h2>
+            <p className="mt-0.5 text-caption text-ink-tertiary">
+              Your settled BankerAI payments. Keep the reference if you contact support.
+            </p>
+          </div>
+          <div className="overflow-hidden rounded-2xl border border-outline-subtle bg-surface-raised/60 backdrop-blur-sm">
+            {billingState === "loading" ? (
+              <div className="p-5 text-body-sm text-ink-tertiary" role="status">Loading payment history…</div>
+            ) : billingState === "error" ? (
+              <div className="p-5 space-y-3" role="alert">
+                <p className="text-body-sm text-ink-secondary">Payment history could not be loaded right now.</p>
+                <button
+                  type="button"
+                  onClick={() => void loadBillingHistory()}
+                  className="motion-press min-h-11 rounded-xl border border-outline-strong px-4 py-2 text-body-sm font-semibold text-ink-primary hover:bg-surface-hover"
+                >
+                  Retry
+                </button>
+              </div>
+            ) : (
+              <ul className="divide-y divide-outline-subtle">
+                {billingPayments.map((payment) => {
+                  const compactReference = payment.reference.length > 24
+                    ? `${payment.reference.slice(0, 10)}…${payment.reference.slice(-8)}`
+                    : payment.reference;
+                  return (
+                    <li key={payment.reference} className="p-4 sm:p-5">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-semibold capitalize text-ink-primary">{payment.tier} plan</span>
+                            <span className="rounded-md border border-ds-accent/30 bg-ds-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ds-accent">
+                              Paid
+                            </span>
+                          </div>
+                          <p className="mt-1 text-caption text-ink-tertiary">
+                            {formatPaymentDate(payment.paid_at)} · {payment.recurring ? "Monthly subscription" : "One-off payment"}
+                          </p>
+                          {payment.access_until && (
+                            <p className="mt-1 text-caption text-ink-tertiary">Access through {formatPaymentDate(payment.access_until)}</p>
+                          )}
+                        </div>
+                        <div className="sm:text-right">
+                          <div className="font-display text-lg font-bold text-ink-primary">{formatPaymentAmount(payment)}</div>
+                          <button
+                            type="button"
+                            onClick={() => void navigator.clipboard.writeText(payment.reference)}
+                            className="mt-1 inline-flex min-h-11 items-center font-mono text-[11px] text-ink-tertiary underline underline-offset-2 hover:text-ink-primary"
+                            aria-label={`Copy payment reference ${payment.reference}`}
+                            title={payment.reference}
+                          >
+                            {compactReference} · Copy
+                          </button>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         </section>
       )}
 

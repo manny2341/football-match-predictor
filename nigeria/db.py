@@ -2790,6 +2790,35 @@ def fulfill_paystack_payment(*, reference: str, email: str, tier: str,
     return {"applied": True, "tier": tier, "expires_at": expires_at}
 
 
+def payment_history_for_email(email: str, limit: int = 20) -> list[dict]:
+    """Return the verified account's settled payment ledger, newest first.
+
+    Provider customer and subscription credentials deliberately stay server-side.
+    The public API only needs the receipt facts a customer can use to recognise a
+    charge or give support its reference.
+    """
+    ensure_schema()
+    owner = email.strip().lower()
+    if not owner:
+        return []
+    safe_limit = max(1, min(int(limit), 50))
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT provider_reference,tier,amount_minor,currency,status,paid_at,"
+            "entitlement_expires_at,subscription_code "
+            "FROM payment_transactions WHERE email = ? "
+            "ORDER BY paid_at DESC, created_at DESC LIMIT ?",
+            (owner, safe_limit),
+        ).fetchall()
+    return [
+        {
+            **(row._d if IS_POSTGRES else dict(row)),
+            "recurring": bool(row["subscription_code"]),
+        }
+        for row in rows
+    ]
+
+
 def list_announcements(limit: int = 30) -> list[dict]:
     """Published updates, newest first. Public — no user scoping."""
     ensure_schema()

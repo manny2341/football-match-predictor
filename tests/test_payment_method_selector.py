@@ -83,9 +83,23 @@ def test_the_homepage_mounts_it_and_drops_the_duplicate_pills():
 def test_the_checkout_page_honours_the_choice():
     src = _code(SUBSCRIBE)
     assert 'get("pay")' in src, "the checkout never reads the chosen rail"
-    assert "preferred" in src
+    assert "paymentChoice" in src
     # Both rails must remain reachable regardless of what was chosen.
     assert "goToPaystack" in src and "goToUsdt" in src
+
+
+def test_checkout_makes_the_billing_choice_explicit_before_redirecting():
+    src = _code(SUBSCRIBE)
+    for needed in (
+        "Monthly subscription", "Pay once", "Pay with USDT",
+        "Payment summary", "Pay today", "Access", "Next payment",
+        "Recommended", "Continue securely with Paystack",
+    ):
+        assert needed in src, f"checkout is missing {needed!r}"
+    assert 'role="radiogroup"' in src
+    assert 'role="radio"' in src
+    assert "aria-checked" in src
+    assert "Sending on a different network can permanently lose the payment" in src
 
 
 def test_analytics_follow_the_existing_convention():

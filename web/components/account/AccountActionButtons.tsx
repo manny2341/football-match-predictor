@@ -76,7 +76,7 @@ export function AccountActionButtons({
           onClick={onUpdatePayment}
           disabled={paymentWorking}
         />
-        <ActionRow icon="📄" label="Request billing records" desc="Ask support for available receipts" onClick={onBillingHistory} />
+        <ActionRow icon="📄" label="View payment history" desc="See payment dates, amounts and references" onClick={onBillingHistory} />
       </div>
       {(onCancel || cancelled) && (
         <div className="pt-2 mt-2 border-t border-outline-subtle/60 grid gap-1.5">

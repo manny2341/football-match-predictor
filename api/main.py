@@ -59,6 +59,7 @@ from nigeria.db import (
     notification_preferences,
     touch_user_activity,
     count_events_today, prediction_usage_status, claim_prediction_usage,
+    payment_history_for_email,
 )
 from nigeria.signups import save_signup
 from nigeria.paystack import (
@@ -2433,6 +2434,42 @@ def me(email: str, authorization: str | None = Header(default=None)) -> dict:
         "predict_limit_exempt_until": grandfathered_until if grandfathered else None,
         "coach_today":       coach_used,
         "coach_daily_limit": coach_limit,
+    }
+
+
+@app.get("/billing/history")
+def billing_history(
+    authorization: str | None = Header(default=None),
+    limit: int = Query(default=20, ge=1, le=50),
+) -> dict:
+    """Private, self-service payment history for the verified account.
+
+    No email query parameter is accepted: the Supabase identity is the owner.
+    Provider customer codes, subscription tokens and other management
+    credentials never leave the server.
+    """
+    owner = verified_email(authorization)
+    if not owner:
+        raise HTTPException(
+            status_code=401,
+            detail={"error": "login_required",
+                    "message": "Sign in to view your payment history."},
+        )
+    rows = payment_history_for_email(owner, limit=limit)
+    return {
+        "payments": [
+            {
+                "reference": row["provider_reference"],
+                "tier": row["tier"],
+                "amount_minor": int(row["amount_minor"]),
+                "currency": row["currency"],
+                "status": row["status"],
+                "paid_at": row["paid_at"],
+                "access_until": row.get("entitlement_expires_at"),
+                "recurring": bool(row.get("recurring")),
+            }
+            for row in rows
+        ],
     }
 
 
