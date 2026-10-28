@@ -786,6 +786,7 @@ interface FormPayload {
   form_string?: string;
   data_through?: string;
   latest_match_date?: string;
+  live_refresh_status?: "current" | "partial" | "unavailable" | "unsupported" | "disabled";
   matches?: { date: string; opponent: string; venue: string; score: string; result: string }[];
 }
 
@@ -800,6 +801,7 @@ interface H2HPayload {
   btts_pct?: number;
   data_through?: string;
   latest_meeting_date?: string;
+  live_refresh_status?: "current" | "partial" | "unavailable" | "unsupported" | "disabled";
   meetings?: { date: string; home: string; away: string; score: string }[];
 }
 
@@ -851,6 +853,16 @@ function FormSummary({ d }: { d: FormPayload }) {
       <p className="text-[10px] uppercase tracking-widest text-ink-tertiary">
         Source: BankerAI team-form record{d.matches?.[0]?.date ? ` · newest listed match ${d.matches[0].date}` : ""}{d.data_through ? ` · league feed through ${d.data_through}` : ""}
       </p>
+      {d.live_refresh_status === "unavailable" && (
+        <p className="text-caption text-danger">
+          Live results update unavailable. This answer uses the stored record through {d.data_through ?? "the last saved date"}.
+        </p>
+      )}
+      {d.live_refresh_status === "partial" && (
+        <p className="text-caption text-ds-warn">
+          Live results updated only partly. Confirmed league data currently runs through {d.data_through ?? "the last saved date"}.
+        </p>
+      )}
     </div>
   );
 }
@@ -883,6 +895,16 @@ function H2HSummary({ d }: { d: H2HPayload }) {
       <p className="text-[10px] uppercase tracking-widest text-ink-tertiary">
         Source: BankerAI H2H record{d.meetings?.[0]?.date ? ` · newest listed meeting ${d.meetings[0].date}` : ""}{d.data_through ? ` · league feed through ${d.data_through}` : ""}
       </p>
+      {d.live_refresh_status === "unavailable" && (
+        <p className="text-caption text-danger">
+          Live results update unavailable. This answer uses the stored record through {d.data_through ?? "the last saved date"}.
+        </p>
+      )}
+      {d.live_refresh_status === "partial" && (
+        <p className="text-caption text-ds-warn">
+          Live results updated only partly. Confirmed league data currently runs through {d.data_through ?? "the last saved date"}.
+        </p>
+      )}
     </div>
   );
 }

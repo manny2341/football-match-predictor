@@ -72,6 +72,54 @@ def test_form_and_h2h_report_source_freshness():
     assert meetings["data_through"] >= meetings["latest_meeting_date"]
 
 
+def test_live_scoreboard_results_replace_a_stale_stored_window(monkeypatch):
+    import nigeria.h2h as h2h
+
+    stored = pd.DataFrame([{
+        "Date": pd.Timestamp("2026-09-19"),
+        "HomeTeam": "Brighton",
+        "AwayTeam": "Arsenal",
+        "FTHG": 3,
+        "FTAG": 0,
+        "FTR": "H",
+    }])
+    live = pd.DataFrame([{
+        "Date": pd.Timestamp("2026-10-24"),
+        "HomeTeam": "Arsenal",
+        "AwayTeam": "Everton",
+        "FTHG": 2,
+        "FTAG": 0,
+        "FTR": "H",
+    }])
+
+    monkeypatch.setenv("BANKERAI_LIVE_RESULTS", "1")
+    monkeypatch.setattr(h2h, "_matches", lambda _league: stored.copy())
+    monkeypatch.setattr(
+        h2h, "_espn_completed_matches",
+        lambda _league, _bucket: (live.copy(), "current"),
+    )
+
+    form = team_form(LEAGUE, TEAM, 2)
+    assert form["latest_match_date"] == "2026-10-24"
+    assert form["data_through"] == "2026-10-24"
+    assert form["live_refresh_status"] == "current"
+    assert [m["opponent"] for m in form["matches"]] == ["Everton", "Brighton"]
+
+
+def test_live_refresh_failure_is_visible_while_stored_results_remain_usable(monkeypatch):
+    import nigeria.h2h as h2h
+
+    monkeypatch.setenv("BANKERAI_LIVE_RESULTS", "1")
+    monkeypatch.setattr(
+        h2h, "_espn_completed_matches",
+        lambda _league, _bucket: (_ for _ in ()).throw(h2h.LiveResultsUnavailable()),
+    )
+
+    form = team_form(LEAGUE, TEAM, 1)
+    assert form["matches"]
+    assert form["live_refresh_status"] == "unavailable"
+
+
 def test_refresh_can_invalidate_cached_coach_results(monkeypatch):
     import nigeria.h2h as h2h
 

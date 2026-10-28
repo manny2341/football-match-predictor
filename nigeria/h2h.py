@@ -12,12 +12,29 @@ DataFrames are cached per league because CSV load + concat is expensive
 from __future__ import annotations
 
 from functools import lru_cache
+import os
+import time
 from typing import Literal
 
 import pandas as pd
+import requests
 
 from club.build_features import load_raw
+from club.fetch_fixtures import (
+    ESPN_LEAGUE_PATHS,
+    ESPN_SCOREBOARD_URL,
+    ESPN_TEAM_ALIASES,
+    resolve_team_name,
+)
 from club.leagues import LEAGUES
+
+
+_LIVE_CACHE_SECONDS = 15 * 60
+_LIVE_LOOKBACK_DAYS = 90
+
+
+class LiveResultsUnavailable(RuntimeError):
+    """The live scoreboard could not provide any usable month."""
 
 
 @lru_cache(maxsize=32)
@@ -27,9 +44,142 @@ def _matches(league: str) -> pd.DataFrame:
     return df[["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR"]].copy()
 
 
+def _live_results_enabled() -> bool:
+    return os.getenv("BANKERAI_LIVE_RESULTS", "1").strip().lower() not in {
+        "0", "false", "no", "off",
+    }
+
+
+def _score(value: object) -> int | None:
+    try:
+        return int(float(str(value)))
+    except (TypeError, ValueError):
+        return None
+
+
+@lru_cache(maxsize=96)
+def _espn_completed_matches(league: str, cache_bucket: int) -> tuple[pd.DataFrame, str]:
+    """Recent completed league results from ESPN, cached for 15 minutes.
+
+    football-data.co.uk remains the long-term historical source, but its
+    current-season CSV can lag or fail to refresh. The Coach needs the latest
+    completed matches, so this small overlay fetches only the recent calendar
+    months and is merged over the stored history by ``_matches_with_live``.
+    ``cache_bucket`` is deliberately unused beyond the cache key.
+    """
+    del cache_bucket
+    path = ESPN_LEAGUE_PATHS.get(league)
+    if not path:
+        return pd.DataFrame(columns=[
+            "Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR",
+        ]), "unsupported"
+
+    now = pd.Timestamp.now(tz="UTC")
+    start = now - pd.Timedelta(days=_LIVE_LOOKBACK_DAYS)
+    months: list[str] = []
+    cursor = start.replace(day=1)
+    while cursor <= now:
+        months.append(cursor.strftime("%Y%m"))
+        cursor = (cursor + pd.Timedelta(days=32)).replace(day=1)
+
+    stored = _matches(league)
+    known = set(stored["HomeTeam"]).union(stored["AwayTeam"])
+    aliases = ESPN_TEAM_ALIASES.get(league, {})
+    events: list[dict] = []
+    failed = 0
+    for month in months:
+        url = ESPN_SCOREBOARD_URL.format(path=path, month=month)
+        try:
+            response = requests.get(url, timeout=10)
+            response.raise_for_status()
+            payload = response.json()
+            if not isinstance(payload, dict) or not isinstance(payload.get("events"), list):
+                raise ValueError("scoreboard payload has no event list")
+            events.extend(event for event in payload["events"] if isinstance(event, dict))
+        except (requests.RequestException, ValueError):
+            failed += 1
+
+    if failed == len(months):
+        raise LiveResultsUnavailable("all recent scoreboard months failed")
+
+    rows: list[dict] = []
+    seen: set[str] = set()
+    for event in events:
+        event_id = str(event.get("id") or "")
+        if event_id and event_id in seen:
+            continue
+        if event_id:
+            seen.add(event_id)
+        status = ((event.get("status") or {}).get("type") or {}).get("name")
+        if status != "STATUS_FULL_TIME":
+            continue
+        played = pd.to_datetime(event.get("date"), errors="coerce", utc=True)
+        if pd.isna(played) or played > now:
+            continue
+        competitions = event.get("competitions") or []
+        if not isinstance(competitions, list) or not competitions \
+                or not isinstance(competitions[0], dict):
+            continue
+        competitors = competitions[0].get("competitors") or []
+        if not isinstance(competitors, list):
+            continue
+        sides: dict[str, tuple[str, int]] = {}
+        for competitor in competitors:
+            if not isinstance(competitor, dict):
+                continue
+            home_away = competitor.get("homeAway")
+            team = competitor.get("team") or {}
+            if not isinstance(team, dict):
+                continue
+            espn_name = str(team.get("displayName") or "").strip()
+            goals = _score(competitor.get("score"))
+            if home_away not in {"home", "away"} or not espn_name or goals is None:
+                continue
+            resolved = resolve_team_name(espn_name, known, aliases)
+            if not resolved:
+                continue
+            sides[home_away] = (resolved, goals)
+        if set(sides) != {"home", "away"}:
+            continue
+        home, hg = sides["home"]
+        away, ag = sides["away"]
+        rows.append({
+            "Date": played.tz_convert(None).normalize(),
+            "HomeTeam": home,
+            "AwayTeam": away,
+            "FTHG": hg,
+            "FTAG": ag,
+            "FTR": "H" if hg > ag else "A" if ag > hg else "D",
+        })
+
+    status = "partial" if failed else "current"
+    return pd.DataFrame(rows, columns=[
+        "Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR",
+    ]), status
+
+
+def _matches_with_live(league: str) -> tuple[pd.DataFrame, str]:
+    stored = _matches(league)
+    if not _live_results_enabled():
+        return stored.copy(), "disabled"
+    bucket = int(time.time() // _LIVE_CACHE_SECONDS)
+    try:
+        live, status = _espn_completed_matches(league, bucket)
+    except LiveResultsUnavailable:
+        return stored.copy(), "unavailable"
+    if live.empty:
+        return stored.copy(), status
+    merged = pd.concat([stored, live], ignore_index=True)
+    merged = merged.drop_duplicates(
+        subset=["Date", "HomeTeam", "AwayTeam"], keep="last",
+    ).sort_values("Date").reset_index(drop=True)
+    return merged, status
+
+
 def invalidate_h2h_cache() -> None:
     """Make the next Coach lookup read the freshly downloaded result files."""
     _matches.cache_clear()
+    _espn_completed_matches.cache_clear()
 
 
 def _match_result(team: str, home: str, away: str, hg: int, ag: int) -> str:
@@ -62,7 +212,7 @@ def team_form(league: str, team: str, last_n: int = 5,
     if league not in LEAGUES:
         raise ValueError(f"Unknown league '{league}'")
 
-    df = _matches(league)
+    df, live_refresh_status = _matches_with_live(league)
     data_through = (
         df["Date"].max().strftime("%Y-%m-%d") if not df.empty else None
     )
@@ -76,6 +226,7 @@ def team_form(league: str, team: str, last_n: int = 5,
             "matches": [], "record": {"W": 0, "D": 0, "L": 0},
             "goals_for": 0, "goals_against": 0, "streak": "",
             "data_through": data_through,
+            "live_refresh_status": live_refresh_status,
         }
 
     recent = team_matches.sort_values("Date", ascending=False).head(last_n)
@@ -124,6 +275,7 @@ def team_form(league: str, team: str, last_n: int = 5,
         "matches":         matches_out,
         "latest_match_date": matches_out[0]["date"],
         "data_through":    data_through,
+        "live_refresh_status": live_refresh_status,
     }
 
 
@@ -132,7 +284,7 @@ def head_to_head(league: str, home: str, away: str, last_n: int = 10) -> dict:
     if league not in LEAGUES:
         raise ValueError(f"Unknown league '{league}'")
 
-    df = _matches(league)
+    df, live_refresh_status = _matches_with_live(league)
     data_through = (
         df["Date"].max().strftime("%Y-%m-%d") if not df.empty else None
     )
@@ -149,6 +301,7 @@ def head_to_head(league: str, home: str, away: str, last_n: int = 10) -> dict:
             "home_team_wins": 0, "away_team_wins": 0, "draws": 0,
             "avg_goals": 0.0, "btts_pct": 0.0,
             "data_through": data_through,
+            "live_refresh_status": live_refresh_status,
         }
 
     home_wins = away_wins = draws = 0
@@ -189,4 +342,5 @@ def head_to_head(league: str, home: str, away: str, last_n: int = 10) -> dict:
         "meetings":       out,
         "latest_meeting_date": out[0]["date"],
         "data_through":   data_through,
+        "live_refresh_status": live_refresh_status,
     }

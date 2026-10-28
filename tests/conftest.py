@@ -18,6 +18,9 @@ from pathlib import Path
 
 os.environ.pop("DATABASE_URL", None)
 os.environ.pop("PGURL", None)
+# Unit tests must never make live scoreboard calls implicitly. Tests that
+# exercise the overlay opt in and provide a deterministic fake response.
+os.environ["BANKERAI_LIVE_RESULTS"] = "0"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 

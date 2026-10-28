@@ -53,6 +53,7 @@ RULES (non-negotiable):
 10. When you use form or H2H evidence, name the evidence and its sample in the answer. The expandable evidence cards show the underlying rows, so your wording must agree with them.
 11. If the user asks you to challenge a pick, give the strongest case for it, the strongest case against it, missing evidence, and the bookmaker price at which the stated model probability would merely break even. Do not pretend the model probability guarantees the outcome.
 12. Tool results include data_through. Use it to state how current the underlying league results are. A head-to-head's latest meeting can be older than data_through simply because the clubs have not met recently; do not call the feed stale unless data_through itself is old.
+13. Choose evidence by the user's intent. A one-team question about "recent", "form", or "last matches" MUST call get_team_form for that team and MUST NOT be answered from get_h2h. Use get_h2h only when the user asks about two clubs' past meetings, says "head-to-head"/"H2H", or asks for full match-pick reasoning. If live_refresh_status is "unavailable" or "partial", say that the live update failed or only partly succeeded and identify the data_through date instead of presenting it as fully current.
 
 Supported league codes (use these when calling tools):
 European top flights:
@@ -231,7 +232,7 @@ export async function POST(req: Request) {
       `- League code: ${matchContext.league}` +
       (matchContext.kickoff ? `\n- Kickoff: ${matchContext.kickoff}` : "") +
       pickBlock +
-      `\n\nAll of the user's questions in this conversation refer to this match unless they explicitly change the subject. When they ask "why does the model back this" or similar, explain THIS selection at the stated estimated chance. Prefer calling get_team_form on both teams and get_h2h on the pairing to ground the answer.\n\n`;
+      `\n\nAll of the user's questions in this conversation refer to this match unless they explicitly change the subject. Choose evidence by intent: one named team's recent form means get_team_form for that team; comparing both teams' current form means get_team_form for both; past meetings or full pick reasoning can use get_h2h. Never substitute H2H for a recent-form question. When they ask "why does the model back this" or similar, explain THIS selection at the stated estimated chance and ground it with both teams' form plus H2H where available.\n\n`;
   }
 
   const modelMessages = await convertToModelMessages(checkedMessages.data);
@@ -256,7 +257,9 @@ export async function POST(req: Request) {
         description:
           "Fetch a team's recent form (W-D-L record, goals, streak, last N matches) " +
           "plus data_through, the newest completed result in that league's feed. " +
-          "Use this to talk about how a team is playing right now.",
+          "Use this to talk about how a team is playing right now. This is the required " +
+          "tool for any one-team question containing recent, form, or last matches; never " +
+          "substitute head-to-head data for current form.",
         inputSchema: z.object({
           league: z.string().optional().describe(
             "League code, e.g. 'E0' for EPL, 'SP1' for La Liga. OMIT IT unless "
@@ -284,7 +287,8 @@ export async function POST(req: Request) {
         description:
           "Fetch head-to-head history between two teams. Returns total meetings, wins per side, " +
           "draws, average goals, BTTS %, the last N meetings with scores, and data_through so " +
-          "an old last meeting is not confused with a stale results feed.",
+          "an old last meeting is not confused with a stale results feed. Do not use this tool " +
+          "to answer how one team has played recently; use get_team_form instead.",
         inputSchema: z.object({
           league: z.string().optional().describe(
             "League code, e.g. 'E0' for EPL. OMIT IT unless the user named a "
