@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Brain, ClipboardList, Gem, Gift, Goal, MessageCircle,
+import { BookOpen, Bookmark, Brain, ClipboardList, Gem, Gift, Goal, MessageCircle,
          Rocket, Satellite, Settings, Target, Ticket, TrendingUp, X,
          type LucideIcon, Users } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -659,8 +659,17 @@ interface ToolkitItem {
 }
 
 function buildToolkit(tier: DashboardTier): ToolkitItem[] {
+  const savedPicks: ToolkitItem = {
+    icon: Bookmark,
+    title: "Saved Picks",
+    desc: "Revisit picks you bookmarked and see each result after grading.",
+    status: "available",
+    action: "Open",
+    href: "/saved-picks",
+  };
   if (tier === "diamond") {
     return [
+      savedPicks,
       { icon: Rocket, title: "Diamond Accumulator Lab", desc: "Compare 5, 8, 10 or 15-leg approaches and replace individual selections.", status: "available", action: "Launch", href: "/accumulator", premium: true },
       { icon: TrendingUp, title: "Top 5 daily report", desc: "Review the accountable daily Top 5 panel on the picks page.", status: "available", action: "Open", href: "/picks", premium: true },
       { icon: Brain, title: "AI Coach", desc: "Ask up to 110 football-analysis questions per day.", status: "available", action: "Open", href: "/coach", premium: true },
@@ -671,6 +680,7 @@ function buildToolkit(tier: DashboardTier): ToolkitItem[] {
   }
   if (tier === "gold") {
     return [
+      savedPicks,
       { icon: Ticket, title: "Accumulator Builder", desc: "Use Quick Build or choose every leg yourself, up to 10 legs.", status: "available", action: "Launch", href: "/accumulator" },
       { icon: Target, title: "25 daily picks", desc: "Open the Gold pick allowance and supported markets.", status: "available", action: "Launch", href: "/picks" },
       { icon: Goal, title: "Match Predictor", desc: predictorToolkitDescription("gold"), status: "available", action: "Open", href: "/predict" },
@@ -682,6 +692,7 @@ function buildToolkit(tier: DashboardTier): ToolkitItem[] {
   }
   if (tier === "silver") {
     return [
+      savedPicks,
       { icon: Target, title: "10 daily picks", desc: "Open the Silver pick allowance and all supported markets.", status: "available", action: "Launch", href: "/picks" },
       { icon: Goal, title: "Match Predictor", desc: predictorToolkitDescription("silver"), status: "available", action: "Open", href: "/predict" },
       { icon: Ticket, title: "Accumulator Builder", desc: "Use Quick Build or choose every leg yourself, up to 10 legs.", status: "available", action: "Launch", href: "/accumulator" },
@@ -690,6 +701,7 @@ function buildToolkit(tier: DashboardTier): ToolkitItem[] {
     ];
   }
   return [
+    savedPicks,
     { icon: Target, title: "3 daily picks", desc: "Review the current Free pick allowance.", status: "available", action: "Launch", href: "/picks" },
     { icon: Goal, title: "Match Predictor", desc: predictorToolkitDescription("free"), status: "available", action: "Open", href: "/predict" },
     { icon: Settings, title: "Preferences", desc: "Set your favourite leagues and risk profile.", status: "available", action: "Open", href: "/settings" },

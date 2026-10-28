@@ -500,6 +500,19 @@ export interface PicksEnvelope {
   unavailable?: boolean;
 }
 
+export interface SavedPick extends Pick {
+  saved_id: number;
+  saved_at: string;
+}
+
+export interface SavedPicksResponse {
+  picks: SavedPick[];
+  returned: number;
+  total: number;
+  limit: number;
+  offset: number;
+}
+
 /**
  * Drop anything that has already kicked off.
  *
@@ -997,6 +1010,49 @@ export const api = {
                    if (!r.ok) return null;
                    return await r.json() as SlipsResponse;
                } catch { return null; }
+               },
+
+  savedPicks:  async (params: { limit?: number; offset?: number } = {}): Promise<SavedPicksResponse> => {
+                 const q = new URLSearchParams({
+                   limit: String(params.limit ?? 20),
+                   offset: String(params.offset ?? 0),
+                 });
+                 const r = await fetch(`${API_BASE}/saved-picks?${q.toString()}`, {
+                   cache: "no-store",
+                   headers: { ...(await authHeader()) },
+                   signal: AbortSignal.timeout(15_000),
+                 });
+                 const body = await r.json().catch(() => ({}));
+                 if (!r.ok) throw new Error(String(body.detail?.message || body.detail || `Could not load saved picks (${r.status}).`));
+                 return body as SavedPicksResponse;
+               },
+
+  savePick:    async (pick: Pick): Promise<SavedPick> => {
+                 if (!pick.date) throw new Error("This pick has no ledger date and cannot be saved.");
+                 const r = await fetch(`${API_BASE}/saved-picks`, {
+                   method: "POST",
+                   headers: { "Content-Type": "application/json", ...(await authHeader()) },
+                   body: JSON.stringify({
+                     match_date: pick.date,
+                     league: pick.league,
+                     home: pick.home,
+                     away: pick.away,
+                     pick_label: pick.pick_label,
+                   }),
+                   signal: AbortSignal.timeout(15_000),
+                 });
+                 const body = await r.json().catch(() => ({}));
+                 if (!r.ok) throw new Error(String(body.detail?.message || body.detail || `Could not save pick (${r.status}).`));
+                 return (body as { pick: SavedPick }).pick;
+               },
+
+  deleteSavedPick: async (savedId: number): Promise<void> => {
+                 const r = await fetch(`${API_BASE}/saved-picks/${savedId}`, {
+                   method: "DELETE",
+                   headers: { ...(await authHeader()) },
+                   signal: AbortSignal.timeout(15_000),
+                 });
+                 if (!r.ok) throw new Error(`Could not remove saved pick (${r.status}).`);
                },
 
   tracker:     async (): Promise<TrackerSnapshot> => {

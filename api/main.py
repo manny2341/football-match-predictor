@@ -4814,6 +4814,137 @@ def _tracker_owner(authorization: str | None, *, service: str = "tracker") -> st
     return owner
 
 
+class SavedPickIn(BaseModel):
+    match_date: str = Field(min_length=10, max_length=40)
+    league: str = Field(min_length=1, max_length=32)
+    home: str = Field(min_length=1, max_length=120)
+    away: str = Field(min_length=1, max_length=120)
+    pick_label: str = Field(min_length=1, max_length=80)
+
+
+def _saved_pick_payload(row: dict) -> dict:
+    """Expose canonical ledger facts, never a browser-supplied snapshot."""
+    meta = LEAGUES.get(str(row.get("league") or ""), {})
+    try:
+        reasons = json.loads(row.get("reasons") or "[]")
+    except (TypeError, json.JSONDecodeError):
+        reasons = []
+    if not isinstance(reasons, list):
+        reasons = []
+    correct = row.get("correct")
+    voided = bool(row.get("voided"))
+    return {
+        "saved_id": int(row["saved_id"]),
+        "saved_at": row["saved_at"],
+        "fixture_id": public_fixture_id(
+            league=row["league"], match_date=row["match_date"],
+            home=row["home"], away=row["away"],
+        ),
+        "league": row["league"],
+        "league_name": meta.get("name", row["league"]),
+        "flag": meta.get("flag", "⚽"),
+        "date": row["match_date"],
+        "kickoff_precision": kickoff_precision(row["match_date"]),
+        "home": row["home"],
+        "away": row["away"],
+        "pick_team": row.get("pick_team") or "",
+        "pick_label": row["pick_label"],
+        "market": row.get("market") or "1X2",
+        "selection": row.get("selection"),
+        "pick_prob": float(row.get("pick_prob") or 0),
+        "fair_odds": float(row.get("fair_odds") or 0),
+        "book_odds": row.get("book_odds"),
+        "edge": float(row.get("edge_vs_book") or 0),
+        "confidence": float(row.get("confidence") or row.get("pick_prob") or 0),
+        "expected_score": {
+            "home": row.get("expected_h") if row.get("expected_h") is not None else 1,
+            "away": row.get("expected_a") if row.get("expected_a") is not None else 1,
+        },
+        "actual_score": (
+            {"home": row.get("actual_h"), "away": row.get("actual_a")}
+            if row.get("actual_h") is not None and row.get("actual_a") is not None
+            else None
+        ),
+        "correct": None if correct is None else bool(correct),
+        "status": published_pick_status(correct=correct, voided=voided),
+        "void_reason": row.get("void_reason") if voided else None,
+        "reasons": reasons,
+    }
+
+
+@app.get("/saved-picks")
+@limiter.limit("60/minute")
+def list_saved_picks(request: Request, limit: int = 20, offset: int = 0,
+                     authorization: str | None = Header(default=None)) -> dict:
+    from nigeria.db import saved_picks_for
+    owner = _tracker_owner(authorization, service="saved picks")
+    rows, total = saved_picks_for(
+        owner, limit=max(1, min(limit, 100)), offset=max(0, offset),
+    )
+    return {
+        "picks": [_saved_pick_payload(row) for row in rows],
+        "returned": len(rows),
+        "total": total,
+        "limit": max(1, min(limit, 100)),
+        "offset": max(0, offset),
+    }
+
+
+@app.post("/saved-picks")
+@limiter.limit("30/minute")
+def create_saved_pick(request: Request, body: SavedPickIn,
+                      authorization: str | None = Header(default=None)) -> dict:
+    from nigeria.db import InvalidPick, save_pick_for, saved_picks_for
+    owner = _tracker_owner(authorization, service="saved picks")
+
+    # Reuse the same endpoint logic that produced the card. This proves the
+    # selection is both in the published ledger and inside this caller's
+    # current tier-capped slate; guessing a paid pick's natural key is not an
+    # entitlement bypass.
+    visible = picks(request=request, mode="upcoming", n=100,
+                    authorization=authorization).get("picks", [])
+    wanted = (
+        body.match_date[:10], body.league.strip(), body.home.strip(),
+        body.away.strip(), body.pick_label.strip(),
+    )
+    if not any(
+        (str(p.get("date") or "")[:10], str(p.get("league") or ""),
+         str(p.get("home") or ""), str(p.get("away") or ""),
+         str(p.get("pick_label") or "")) == wanted
+        for p in visible
+    ):
+        raise HTTPException(
+            403,
+            detail={
+                "error": "pick_not_available",
+                "message": "This pick is not in your current plan's published slate.",
+            },
+        )
+    try:
+        saved = save_pick_for(
+            email=owner, match_date=wanted[0], league=wanted[1],
+            home=wanted[2], away=wanted[3], pick_label=wanted[4],
+        )
+    except InvalidPick as exc:
+        raise HTTPException(409, detail=str(exc)) from exc
+    rows, _ = saved_picks_for(owner, limit=1, offset=0)
+    row = next((item for item in rows if int(item["saved_id"]) == int(saved["id"])), None)
+    if row is None:
+        raise HTTPException(500, detail="saved pick could not be read back")
+    return {"pick": _saved_pick_payload(row)}
+
+
+@app.delete("/saved-picks/{saved_id}")
+@limiter.limit("60/minute")
+def remove_saved_pick(request: Request, saved_id: int,
+                      authorization: str | None = Header(default=None)) -> dict:
+    from nigeria.db import delete_saved_pick_for
+    owner = _tracker_owner(authorization, service="saved picks")
+    if not delete_saved_pick_for(email=owner, saved_id=saved_id):
+        raise HTTPException(404, detail="saved pick not found")
+    return {"deleted": True, "id": saved_id}
+
+
 def _public_tracked_bet(row: dict) -> dict:
     # The owner already knows their email. Excluding it keeps exported client
     # state free of a redundant personal identifier.

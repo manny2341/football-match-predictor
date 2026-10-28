@@ -507,7 +507,7 @@ export default function SettingsPage() {
         <section className="mt-10 rounded-ds-md border border-danger/40 bg-danger/5 p-5">
           <h2 className="font-display text-h2 font-bold text-ink-primary">Delete my account</h2>
           <p className="mt-2 text-body-sm text-ink-secondary leading-relaxed">
-            This removes your account, saved slips and preferences, and strips your
+            This removes your account, saved picks, saved slips and preferences, and strips your
             email from everything else we hold. Payment receipts may be kept for up
             to seven years under our accounting retention schedule &mdash;
             de-identified, so they are no longer linked to you. This cannot be undone.

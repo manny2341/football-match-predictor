@@ -13,6 +13,7 @@ by two ensure_schema() branches with equivalent DDL.
 Schema:
   users            — waitlist signups + paid subscribers, referral codes
   picks_history    — every published football pick + outcome
+  saved_picks      — account-owned bookmarks pointing at published picks
   sport_events     — provider-neutral basketball and tennis events
   sport_predictions — shadow predictions for sports under validation
   referrals        — who invited whom
@@ -132,6 +133,20 @@ CREATE TABLE IF NOT EXISTS picks_history (
 CREATE INDEX IF NOT EXISTS idx_picks_league ON picks_history (league);
 CREATE INDEX IF NOT EXISTS idx_picks_correct ON picks_history (correct);
 CREATE INDEX IF NOT EXISTS idx_picks_date ON picks_history (match_date);
+
+CREATE TABLE IF NOT EXISTS saved_picks (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    email           TEXT NOT NULL,
+    match_date      TEXT NOT NULL,
+    league          TEXT NOT NULL,
+    home            TEXT NOT NULL,
+    away            TEXT NOT NULL,
+    pick_label      TEXT NOT NULL,
+    saved_at        TEXT NOT NULL,
+    UNIQUE(email, match_date, league, home, away, pick_label)
+);
+CREATE INDEX IF NOT EXISTS idx_saved_picks_owner
+    ON saved_picks (email, saved_at);
 
 -- Provider-neutral foundation for future sports. Football stays in
 -- picks_history until a deliberate migration; basketball and tennis use these
@@ -571,6 +586,20 @@ CREATE TABLE IF NOT EXISTS picks_history (
 CREATE INDEX IF NOT EXISTS idx_picks_league ON picks_history (league);
 CREATE INDEX IF NOT EXISTS idx_picks_correct ON picks_history (correct);
 CREATE INDEX IF NOT EXISTS idx_picks_date ON picks_history (match_date);
+
+CREATE TABLE IF NOT EXISTS saved_picks (
+    id              SERIAL PRIMARY KEY,
+    email           TEXT NOT NULL,
+    match_date      TEXT NOT NULL,
+    league          TEXT NOT NULL,
+    home            TEXT NOT NULL,
+    away            TEXT NOT NULL,
+    pick_label      TEXT NOT NULL,
+    saved_at        TEXT NOT NULL,
+    UNIQUE(email, match_date, league, home, away, pick_label)
+);
+CREATE INDEX IF NOT EXISTS idx_saved_picks_owner
+    ON saved_picks (email, saved_at);
 
 -- Provider-neutral foundation for future sports. Football stays in
 -- picks_history until a deliberate migration; basketball and tennis use these
@@ -2878,6 +2907,103 @@ def recent_picks(limit: int = 100, graded_only: bool = True) -> list[dict]:
         return [(r._d if IS_POSTGRES else dict(r)) for r in rows]
 
 
+# ---- Saved picks ----------------------------------------------------------
+def save_pick_for(*, email: str, match_date: str, league: str, home: str,
+                  away: str, pick_label: str) -> dict:
+    """Bookmark one canonical published pick for an account.
+
+    The API validates entitlement before calling this helper. This layer still
+    insists that the natural key exists in ``picks_history`` so a browser can
+    never turn arbitrary match text into an account record.
+    """
+    owner = (email or "").strip().lower()
+    key = {
+        "match_date": str(match_date or "")[:10],
+        "league": str(league or "").strip(),
+        "home": str(home or "").strip(),
+        "away": str(away or "").strip(),
+        "pick_label": str(pick_label or "").strip(),
+    }
+    if not owner or any(not value for value in key.values()):
+        raise InvalidPick("saved pick is missing its owner or ledger identity")
+
+    ensure_schema()
+    with get_conn() as c:
+        canonical = c.execute(
+            "SELECT 1 FROM picks_history WHERE match_date = ? AND league = ? "
+            "AND home = ? AND away = ? AND pick_label = ? LIMIT 1",
+            tuple(key.values()),
+        ).fetchone()
+        if canonical is None:
+            raise InvalidPick("pick is not in the published ledger")
+
+        existing = c.execute(
+            "SELECT id FROM saved_picks WHERE email = ? AND match_date = ? "
+            "AND league = ? AND home = ? AND away = ? AND pick_label = ?",
+            (owner, *key.values()),
+        ).fetchone()
+        if existing is None:
+            count_row = c.execute(
+                "SELECT COUNT(*) AS n FROM saved_picks WHERE email = ?", (owner,),
+            ).fetchone()
+            count = count_row._d if IS_POSTGRES else dict(count_row)
+            if int(count["n"]) >= 100:
+                raise InvalidPick("saved pick limit reached; remove one before saving another")
+
+        # A bookmark is idempotent. Updating saved_at brings a deliberately
+        # re-saved item back to the top without creating a second record.
+        c.execute(
+            "INSERT INTO saved_picks "
+            "(email, match_date, league, home, away, pick_label, saved_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT (email, match_date, league, home, away, pick_label) "
+            "DO UPDATE SET saved_at = excluded.saved_at",
+            (owner, *key.values(), now_iso()),
+        )
+        row = c.execute(
+            "SELECT id, saved_at FROM saved_picks WHERE email = ? "
+            "AND match_date = ? AND league = ? AND home = ? AND away = ? "
+            "AND pick_label = ?",
+            (owner, *key.values()),
+        ).fetchone()
+    return row._d if IS_POSTGRES else dict(row)
+
+
+def saved_picks_for(email: str, *, limit: int = 20, offset: int = 0) -> tuple[list[dict], int]:
+    """Return one account's bookmarks joined to canonical ledger rows."""
+    owner = (email or "").strip().lower()
+    capped = max(1, min(int(limit), 100))
+    skipped = max(0, int(offset))
+    ensure_schema()
+    with get_conn() as c:
+        total_row = c.execute(
+            "SELECT COUNT(*) AS n FROM saved_picks WHERE email = ?", (owner,),
+        ).fetchone()
+        rows = c.execute(
+            "SELECT s.id AS saved_id, s.saved_at, p.* "
+            "FROM saved_picks s JOIN picks_history p "
+            "ON p.match_date = s.match_date AND p.league = s.league "
+            "AND p.home = s.home AND p.away = s.away "
+            "AND p.pick_label = s.pick_label "
+            "WHERE s.email = ? ORDER BY s.saved_at DESC, s.id DESC "
+            "LIMIT ? OFFSET ?",
+            (owner, capped, skipped),
+        ).fetchall()
+    total_dict = total_row._d if IS_POSTGRES else dict(total_row)
+    return ([(r._d if IS_POSTGRES else dict(r)) for r in rows], int(total_dict["n"]))
+
+
+def delete_saved_pick_for(*, email: str, saved_id: int) -> bool:
+    """Remove a bookmark owned by ``email`` without touching the ledger row."""
+    ensure_schema()
+    with get_conn() as c:
+        cur = c.execute(
+            "DELETE FROM saved_picks WHERE email = ? AND id = ?",
+            ((email or "").strip().lower(), int(saved_id)),
+        )
+        return bool(cur.rowcount)
+
+
 def invalid_picks() -> list[dict]:
     """Rows that can never be graded, for the audit report.
 
@@ -3953,6 +4079,7 @@ def delete_user_account(email: str) -> dict:
         )
 
         # User-generated content nobody has a reason to keep.
+        c.execute("DELETE FROM saved_picks WHERE email = ?", (addr,))
         c.execute("DELETE FROM accumulator_slips WHERE email = ?", (addr,))
         c.execute("DELETE FROM tracked_bet_events WHERE email = ?", (addr,))
         c.execute("DELETE FROM tracked_bets WHERE email = ?", (addr,))
@@ -3964,6 +4091,7 @@ def delete_user_account(email: str) -> dict:
         c.execute("DELETE FROM prediction_usage_scope_fixtures WHERE identity = ?", (addr,))
         c.execute("DELETE FROM prediction_usage_scope_days WHERE identity = ?", (addr,))
         c.execute("DELETE FROM notification_deliveries WHERE user_email = ?", (addr,))
+        out["saved_picks"] = "deleted"
         out["accumulator_slips"] = "deleted"
         out["tracker_data"] = "deleted"
         out["coach_conversations"] = "deleted"

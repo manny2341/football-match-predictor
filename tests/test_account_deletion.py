@@ -88,7 +88,8 @@ def test_nothing_left_behind_still_names_the_user(api, monkeypatch):
     client.request("DELETE", "/account", headers=h)
     with get_conn() as c:
         for table, col in (("users", "email"), ("analytics_events", "user_email"),
-                           ("feedback", "user_email"), ("accumulator_slips", "email"),
+                           ("feedback", "user_email"), ("saved_picks", "email"),
+                           ("accumulator_slips", "email"),
                            ("tracked_bets", "email"), ("tracked_bet_events", "email"),
                            ("tracker_profiles", "email"), ("coach_conversations", "email"),
                            ("notification_deliveries", "user_email")):

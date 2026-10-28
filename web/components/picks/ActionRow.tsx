@@ -9,12 +9,40 @@ import { decisionFromPick, decisionHref } from "@/lib/decision";
 import { encodePickToToken, whatsappShareMessage } from "@/lib/shareLink";
 import { authHeader } from "@/lib/supabase";
 import { requestFavouritePickNotificationPrompt } from "@/lib/notificationPrompt";
+import { api } from "@/lib/api";
+import { useSession } from "@/lib/useSession";
+import { savedPickRevision, touchSavedPickRevision } from "@/lib/savedPickRevision";
 
 const SAVED_KEY = "bankerai_saved_picks";
 const FAV_KEY = "bankerai_fav_picks";
 
+let savedOwner: string | null = null;
+let savedRevision = "";
+let savedAccountCache = new Map<string, number>();
+let savedAccountRequest: Promise<Map<string, number>> | null = null;
+
+function accountSavedPicks(owner: string): Promise<Map<string, number>> {
+  const revision = savedPickRevision();
+  if (savedOwner !== owner || savedRevision !== revision) {
+    savedOwner = owner;
+    savedRevision = revision;
+    savedAccountCache = new Map();
+    savedAccountRequest = null;
+  }
+  if (!savedAccountRequest) {
+    savedAccountRequest = api.savedPicks({ limit: 100 }).then((response) => {
+      savedAccountCache = new Map(response.picks.map((item) => [pickKey(item), item.saved_id]));
+      return savedAccountCache;
+    }).catch((error) => {
+      savedAccountRequest = null;
+      throw error;
+    });
+  }
+  return savedAccountRequest;
+}
+
 function pickKey(p: Pick): string {
-  return `${p.date}|${p.league}|${p.home}|${p.away}|${p.pick_label}`;
+  return `${String(p.date || "").slice(0, 10)}|${p.league}|${p.home}|${p.away}|${p.pick_label}`;
 }
 
 function readSet(key: string): Set<string> {
@@ -33,7 +61,11 @@ interface Props {
 }
 
 export function ActionRow({ pick }: Props) {
+  const { user, loading: sessionLoading } = useSession();
   const [saved, setSaved] = useState(false);
+  const [savedId, setSavedId] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [fav, setFav] = useState(false);
   const [copied, setCopied] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -41,9 +73,24 @@ export function ActionRow({ pick }: Props) {
 
   useEffect(() => {
     const key = pickKey(pick);
-    setSaved(readSet(SAVED_KEY).has(key));
     setFav(readSet(FAV_KEY).has(key));
-  }, [pick]);
+    if (sessionLoading) return;
+    if (!user?.email) {
+      setSaved(readSet(SAVED_KEY).has(key));
+      setSavedId(null);
+      return;
+    }
+    let active = true;
+    accountSavedPicks(user.email).then((items) => {
+      if (!active) return;
+      const id = items.get(key) ?? null;
+      setSaved(Boolean(id));
+      setSavedId(id);
+    }).catch(() => {
+      if (active) setSaveError("Could not check your saved picks. Try again.");
+    });
+    return () => { active = false; };
+  }, [pick, sessionLoading, user?.email]);
 
   const toggleSet = (key: string, value: boolean, setter: (v: boolean) => void) => {
     const set = readSet(key);
@@ -95,6 +142,35 @@ export function ActionRow({ pick }: Props) {
     toggleSet(FAV_KEY, next, setFav);
     if (next) {
       requestFavouritePickNotificationPrompt({ home: pick.home, away: pick.away });
+    }
+  };
+
+  const onSave = async () => {
+    setSaveError(null);
+    if (!user?.email) {
+      toggleSet(SAVED_KEY, !saved, setSaved);
+      return;
+    }
+    setSaving(true);
+    const key = pickKey(pick);
+    try {
+      if (saved && savedId != null) {
+        await api.deleteSavedPick(savedId);
+        savedAccountCache.delete(key);
+        savedRevision = touchSavedPickRevision();
+        setSaved(false);
+        setSavedId(null);
+      } else {
+        const item = await api.savePick(pick);
+        savedAccountCache.set(key, item.saved_id);
+        savedRevision = touchSavedPickRevision();
+        setSaved(true);
+        setSavedId(item.saved_id);
+      }
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : "Could not update this saved pick.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -152,18 +228,23 @@ export function ActionRow({ pick }: Props) {
       />
 
       <button
-        onClick={() => toggleSet(SAVED_KEY, !saved, setSaved)}
+        onClick={onSave}
+        disabled={saving || sessionLoading}
         className={`${btn} ${
           saved
             ? "border-ng-green/40 bg-ng-green/10 text-ds-accent"
             : "border-outline-subtle bg-transparent text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary"
         }`}
         aria-pressed={saved}
-        aria-label={saved ? "Unsave pick" : "Save pick"}
+        aria-label={saved ? "Remove saved pick" : "Save pick"}
       >
         <Bookmark size={15} fill={saved ? "currentColor" : "none"} aria-hidden="true" />
-        <span>{saved ? "Saved" : "Save"}</span>
+        <span>{saving ? "Saving…" : saved ? "Saved" : "Save"}</span>
       </button>
+
+      {saveError && (
+        <span role="alert" className="basis-full text-ds-xs text-danger">{saveError}</span>
+      )}
 
       <button
         onClick={onFavourite}
