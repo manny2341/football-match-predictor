@@ -1,4 +1,4 @@
-import { Ban, Check, CheckCircle2, Phone, User, X } from "lucide-react";
+import { Ban, Building2, Check, CheckCircle2, Phone, X } from "lucide-react";
 import Link from "next/link";
 import { SUPPORT_EMAIL, SUPPORT_NUMBER_DISPLAY, whatsappLink } from "@/lib/whatsapp";
 import { WhatsAppPreview } from "@/components/WhatsAppPreview";
@@ -102,21 +102,18 @@ export default function AboutPage() {
 
       <section className="card p-6 space-y-3">
         <h2 className="font-display text-h2 font-bold text-ink-primary">
-          <User size={16} strokeWidth={2} aria-hidden="true" /> Founder
+          <Building2 size={16} strokeWidth={2} aria-hidden="true" /> Company and accountability
         </h2>
-        <div className="text-body-sm text-ink-primary leading-relaxed space-y-2">
-          <p>
-            <b>Ovowero Itoje</b> — solo founder, based in Lagos. Data-science
-            and software-engineering background. Built the ML pipeline (XGBoost
-            + LightGBM ensemble on Poisson features) and the web platform end
-            to end. Contactable directly via the channels below.
-          </p>
-          <p>
-            BankerAI is operated by 999 E.EMPIRE LIMITED, registered with the Corporate
-            Affairs Commission of Nigeria under RC 7102897. The registration is public
-            and can be verified on the CAC registry.
-          </p>
-        </div>
+        <p className="text-body-sm text-ink-primary leading-relaxed">
+          BankerAI was founded by Ovowero Itoje and is operated by 999 E.EMPIRE
+          LIMITED, registered with Nigeria&apos;s Corporate Affairs Commission under
+          RC 7102897. We publish every eligible prediction before kickoff and retain
+          both wins and losses in our public{" "}
+          <Link href="/track-record" className="inline-flex min-h-11 items-center text-ds-accent underline">
+            Track Record
+          </Link>
+          . Questions? Contact us through the channels below.
+        </p>
       </section>
 
       <section className="card p-6 space-y-4">
