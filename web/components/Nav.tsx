@@ -141,10 +141,12 @@ export function Nav() {
         </div>
 
         <div className="flex items-center gap-2">
+          {/* Desktop only. On a phone it was the fourth control in a 390px
+              header; there the unread dot moves to the More tab instead. */}
           {hasUnreadUpdates && (
             <Link
               href="/updates"
-              className="relative inline-flex min-h-11 items-center rounded-lg border border-ds-border px-3 py-1.5 text-caption font-semibold text-ds-fg hover:border-ds-accent transition-colors"
+              className="relative hidden min-h-11 items-center md:inline-flex rounded-lg border border-ds-border px-3 py-1.5 text-caption font-semibold text-ds-fg hover:border-ds-accent transition-colors"
             >
               What&apos;s new
               <span

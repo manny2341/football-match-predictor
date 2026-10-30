@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { getReferredBy } from "@/lib/referrals";
 import { WA_TEMPLATES, whatsappLink } from "@/lib/whatsapp";
 import { WhatsAppPreview } from "./WhatsAppPreview";
+import { TUCKED_CLASSES, useTuckOnScroll } from "@/lib/useTuckOnScroll";
 import { Select } from "./ui/Select";
 
 const STORAGE_KEY = "bankerai_feedback_given";
@@ -68,6 +69,7 @@ export function FeedbackModal() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [fabVisible, setFabVisible] = useState(false);
+  const tucked = useTuckOnScroll();
   const [answers, setAnswers] = useState<Answers>(EMPTY);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
@@ -175,13 +177,13 @@ export function FeedbackModal() {
 
   return (
     <>
-      {/* Floating WhatsApp FAB — compact icon pill, stays out of the way */}
+      {/* Floating WhatsApp FAB — compact icon pill, steps aside on phones while scrolling down */}
       {fabVisible && (
         <a
           href={whatsappLink(WA_TEMPLATES.general)}
           target="_blank"
           rel="noopener noreferrer"
-          className="motion-press fixed z-30 right-4 bottom-[86px] md:bottom-6 flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 bg-ds-accent text-ds-accent-fg text-caption font-bold px-3 py-2 rounded-full shadow-lg hover:brightness-110 transition-all animate-slide-up group"
+          className={`motion-press fixed z-30 right-4 bottom-[86px] md:bottom-6 flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 bg-ds-accent text-ds-accent-fg text-caption font-bold px-3 py-2 rounded-full shadow-lg hover:brightness-110 transition-all animate-slide-up group ${tucked ? TUCKED_CLASSES : ""}`}
           aria-label="WhatsApp support"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

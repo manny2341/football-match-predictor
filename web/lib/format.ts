@@ -130,7 +130,9 @@ export function formatFixtureKickoff(
     year: "numeric",
     timeZone: "Africa/Lagos",
   }).format(date);
-  if (dateOnly) return `${day} · kickoff time unavailable (WAT)`;
+  // The feed knows the day but not the hour. "Kickoff time unavailable (WAT)"
+  // after a date read as an error on every such card.
+  if (dateOnly) return `${day} · time TBC`;
 
   const time = new Intl.DateTimeFormat("en-NG", {
     hour: "2-digit",

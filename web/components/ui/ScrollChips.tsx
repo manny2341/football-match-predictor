@@ -57,12 +57,25 @@ export function ScrollChips<T extends string = string>({
     return () => ro.disconnect();
   }, [measure, options.length]);
 
+  // Centre a chip by scrolling the rail itself, never the page.
+  // scrollIntoView also scrolls every ancestor vertically, so on mount it
+  // dragged the homepage ~990px down to the predictor's rail, past the
+  // headline, before the reader had seen it.
+  const centre = useCallback((chip: HTMLElement | null | undefined, smooth: boolean) => {
+    const el = rail.current;
+    if (!el || !chip) return;
+    const offset = chip.getBoundingClientRect().left - el.getBoundingClientRect().left;
+    el.scrollTo({
+      left: el.scrollLeft + offset - (el.clientWidth - chip.offsetWidth) / 2,
+      behavior: smooth ? "smooth" : "auto",
+    });
+  }, []);
+
   // Keep the active chip in view when the value changes from elsewhere — a
   // dropdown, a deep link — so the rail never contradicts the form.
   useEffect(() => {
-    rail.current?.querySelector<HTMLElement>('[data-active="true"]')
-      ?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
-  }, [value]);
+    centre(rail.current?.querySelector<HTMLElement>('[data-active="true"]'), true);
+  }, [value, centre]);
 
   const ordered = [...options].sort(
     (a, b) => Number(!!a.deprioritised) - Number(!!b.deprioritised));
@@ -77,8 +90,8 @@ export function ScrollChips<T extends string = string>({
       : e.key === "ArrowRight" ? Math.min(last, index + 1)
       : Math.max(0, index - 1);
     const el = rail.current?.querySelectorAll<HTMLButtonElement>("button")[next];
-    el?.focus();
-    el?.scrollIntoView({ block: "nearest", inline: "center" });
+    el?.focus({ preventScroll: true });
+    centre(el, false);
   };
 
   if (!ordered.length) return null;

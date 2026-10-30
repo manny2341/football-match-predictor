@@ -334,7 +334,7 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
             )}
           </div>
 
-          <div className="mb-9 mt-6 flex flex-col items-center gap-3">
+          <div className="mb-4 mt-6 flex flex-col items-center gap-3 sm:mb-9">
             <p className="max-w-xl text-center text-ds-sm leading-relaxed text-ds-muted">
               BankerAI provides AI-generated football insights, <b className="text-ds-fg">not betting services</b>.{" "}
               <Link href="/about" className="whitespace-nowrap text-ds-accent underline underline-offset-2">How it works →</Link>
@@ -345,12 +345,15 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
             </ul>
           </div>
 
-          <div id="pricing" className="grid grid-cols-1 items-stretch gap-5 pt-5 sm:grid-cols-2 lg:grid-cols-4">
+          {/* On a phone the four cards stacked to ~2,200px, a third of the whole
+              page. They swipe sideways there instead, with the next card
+              peeking so the row reads as scrollable. */}
+          <div id="pricing" className="flex snap-x snap-mandatory items-stretch gap-4 overflow-x-auto overscroll-x-contain pb-2 pt-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:snap-none sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:pb-0 lg:grid-cols-4">
             {TIER_CATALOG.map((tier) => {
               const ui = PLAN_UI[tier.key];
               const plan = planFrom(pricing, tier.key as PlanId);
               return (
-                <div key={tier.key} className={`relative flex h-full flex-col rounded-ds-lg border bg-ds-raised p-6 transition-all ${tier.featured ? "border-ds-accent shadow-ds-glow ring-1 ring-ds-accent/30 lg:-translate-y-2" : "border-ds-border hover:border-ds-border-strong"}`}>
+                <div key={tier.key} className={`relative flex w-[85%] shrink-0 snap-center flex-col rounded-ds-lg border bg-ds-raised p-5 transition-all sm:h-full sm:w-auto sm:p-6 ${tier.featured ? "border-ds-accent shadow-ds-glow ring-1 ring-ds-accent/30 lg:-translate-y-2" : "border-ds-border hover:border-ds-border-strong"}`}>
                   {tier.featured && <div className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-ds-full bg-ds-accent px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-ds-accent-fg">Most popular</div>}
                   <div className={tier.featured ? "mt-1.5" : ""}>
                     <h3 className="font-display text-ds-lg font-bold text-ds-fg">{tier.label}</h3>

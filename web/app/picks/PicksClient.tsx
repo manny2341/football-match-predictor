@@ -385,14 +385,14 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
   return (
     <CinematicPageShell variant="picks" contentClassName="picks-workspace space-y-5" maxWidthClassName="max-w-7xl">
       <section className="grid gap-3 lg:grid-cols-[minmax(0,1.65fr)_minmax(19rem,0.85fr)]" aria-label="AI Picks overview">
-        <header className="picks-command-card relative overflow-hidden rounded-xl border p-5 sm:p-6">
+        <header className="picks-command-card relative overflow-hidden rounded-xl border p-4 sm:p-6">
           <div className="flex items-start gap-3">
-            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-ng-green/30 bg-ng-green/10 text-ds-accent">
+            <div className="hidden h-11 w-11 shrink-0 place-items-center rounded-lg border border-ng-green/30 bg-ng-green/10 text-ds-accent sm:grid">
               <Activity size={20} aria-hidden="true" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="font-display text-h1 font-bold leading-tight text-ink-primary sm:text-[38px]">
+                <h1 className="font-display text-h2 font-bold leading-tight text-ink-primary sm:text-h1 lg:text-[38px]">
                   {modeLabel}
                 </h1>
                 <span className="inline-flex items-center gap-1.5 rounded border border-ng-green/30 bg-ng-green/10 px-2 py-1 text-caption font-semibold text-ds-accent">
@@ -400,7 +400,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
                   Live slate
                 </span>
               </div>
-              <p className="mt-2 max-w-2xl text-body-sm leading-relaxed text-ink-secondary">
+              <p className="mt-2 hidden max-w-2xl text-body-sm leading-relaxed text-ink-secondary sm:block">
                 Model-published football picks with an estimated chance and calculated fair odds for every selection.
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-outline-subtle pt-4 text-caption text-ink-tertiary">
@@ -415,11 +415,33 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
                   </span>
                 ) : null}
               </div>
+              {/* Below lg the plan card is folded into this line. */}
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-caption lg:hidden" aria-label="Subscription and allowance">
+                <span className="font-semibold text-ink-primary">
+                  {tierResolved ? tierLabel : "Confirming plan…"}
+                </span>
+                <span className="text-ink-tertiary">{allowanceLabel}</span>
+                {tierResolved && nextTierUp ? (
+                  <Link href={`/subscribe/${nextTierUp.key}`} className="inline-flex min-h-11 items-center font-semibold text-ds-accent hover:underline">
+                    Upgrade →
+                  </Link>
+                ) : null}
+                {tierResolved && !nextTierUp && isPaid ? (
+                  <Link href="/account" className="inline-flex min-h-11 items-center font-semibold text-ds-accent hover:underline">
+                    Manage plan →
+                  </Link>
+                ) : null}
+                {meFailed ? (
+                  <p className="w-full leading-relaxed text-ds-warn">
+                    We couldn&apos;t confirm your plan just now. Your access has not changed.
+                  </p>
+                ) : null}
+              </div>
             </div>
           </div>
         </header>
 
-        <aside className="picks-command-card rounded-xl border p-5" aria-label="Subscription and allowance">
+        <aside className="picks-command-card hidden rounded-xl border p-5 lg:block" aria-label="Subscription and allowance">
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-caption font-semibold uppercase tracking-widest text-ink-tertiary">Current plan</p>
@@ -453,56 +475,6 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
             ) : null}
           </div>
         </aside>
-      </section>
-
-      <LiveCoverageCard compact />
-
-      <div className="grid gap-3 md:grid-cols-2">
-        {!user ? (
-          <div className="rounded-lg border border-info/30 bg-info/8 p-4">
-            <div className="flex items-start gap-3">
-              <Lock size={18} className="mt-0.5 shrink-0 text-info" aria-hidden="true" />
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold text-ink-primary">Log in to sync across devices</p>
-                <p className="mt-1 text-caption leading-relaxed text-ink-tertiary">Keep your plan and saved picks with your account.</p>
-              </div>
-              <Link href="/login?next=/picks" className="inline-flex min-h-11 shrink-0 items-center text-caption font-semibold text-ds-accent hover:underline">Log in →</Link>
-            </div>
-          </div>
-        ) : null}
-        {!hasPrefs ? <PreferencesCard /> : null}
-      </div>
-
-      {/* Diamond perk: how the daily Top 5 has actually performed. Gated on the
-          resolved tier, never on the loading state, so it can't flash in for a
-          free user or flash out for a Diamond one mid-restore. */}
-      {tierResolved && tier === "diamond" && <Top5DailyPanel />}
-
-      {/* Stats bar — shows real numbers so users see the model working */}
-      <StatsBar />
-
-      {/* AI Picks are the model's published opinion, not the user's only path.
-          Keep the independent Match Predictor visible without suggesting that
-          a reader can rewrite the accountable pick or its ledger record. */}
-      <section
-        aria-labelledby="analyse-your-own-match"
-        className="flex flex-col gap-4 rounded-lg border border-ng-green/25 bg-ng-green/8 p-4 sm:flex-row sm:items-center sm:justify-between"
-      >
-        <div>
-          <h2 id="analyse-your-own-match" className="font-semibold text-ink-primary">
-            Not convinced by an AI Pick?
-          </h2>
-          <p className="mt-1 text-body-sm leading-relaxed text-ink-secondary">
-            Choose any scheduled fixture, compare all three outcome probabilities and make your own decision.
-          </p>
-        </div>
-        <Link
-          href="/predict"
-          className="motion-press inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-ds-accent px-4 text-body-sm font-semibold text-ds-accent-fg transition-[filter] hover:brightness-110"
-        >
-          <Target size={17} aria-hidden="true" />
-          Open Match Predictor
-        </Link>
       </section>
 
       <section className="picks-filter-panel space-y-4 rounded-xl border p-3 sm:p-4" aria-labelledby="upcoming-picks-heading">
@@ -805,6 +777,60 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
         </label>
       </div>
       )}
+
+      {/* Everything that is not a pick sits below the feed. On a phone it
+          used to sit above it: the first pick started ~1,900px down, under
+          seven cards, for a reader who had tapped "Picks". */}
+      <LiveCoverageCard compact />
+
+      <div className="grid gap-3 md:grid-cols-2">
+        {!user ? (
+          <div className="rounded-lg border border-info/30 bg-info/8 p-4">
+            <div className="flex items-start gap-3">
+              <Lock size={18} className="mt-0.5 shrink-0 text-info" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-ink-primary">Log in to sync across devices</p>
+                <p className="mt-1 text-caption leading-relaxed text-ink-tertiary">Keep your plan and saved picks with your account.</p>
+              </div>
+              <Link href="/login?next=/picks" className="inline-flex min-h-11 shrink-0 items-center text-caption font-semibold text-ds-accent hover:underline">Log in →</Link>
+            </div>
+          </div>
+        ) : null}
+        {!hasPrefs ? <PreferencesCard /> : null}
+      </div>
+
+      {/* Diamond perk: how the daily Top 5 has actually performed. Gated on the
+          resolved tier, never on the loading state, so it can't flash in for a
+          free user or flash out for a Diamond one mid-restore. */}
+      {tierResolved && tier === "diamond" && <Top5DailyPanel />}
+
+      {/* Stats bar — shows real numbers so users see the model working */}
+      <StatsBar />
+
+      {/* AI Picks are the model's published opinion, not the user's only path.
+          Keep the independent Match Predictor visible without suggesting that
+          a reader can rewrite the accountable pick or its ledger record. */}
+      <section
+        aria-labelledby="analyse-your-own-match"
+        className="flex flex-col gap-4 rounded-lg border border-ng-green/25 bg-ng-green/8 p-4 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <div>
+          <h2 id="analyse-your-own-match" className="font-semibold text-ink-primary">
+            Not convinced by an AI Pick?
+          </h2>
+          <p className="mt-1 text-body-sm leading-relaxed text-ink-secondary">
+            Choose any scheduled fixture, compare all three outcome probabilities and make your own decision.
+          </p>
+        </div>
+        <Link
+          href="/predict"
+          className="motion-press inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-ds-accent px-4 text-body-sm font-semibold text-ds-accent-fg transition-[filter] hover:brightness-110"
+        >
+          <Target size={17} aria-hidden="true" />
+          Open Match Predictor
+        </Link>
+      </section>
+
     </CinematicPageShell>
   );
 }

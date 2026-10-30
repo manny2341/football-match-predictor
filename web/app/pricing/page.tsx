@@ -60,9 +60,9 @@ export default async function PricingPage() {
 
   return (
     <CinematicPageShell variant="conversion" maxWidthClassName="max-w-6xl">
-      <header className="cinematic-glass-card max-w-2xl rounded-2xl border p-5">
+      <header className="cinematic-glass-card max-w-2xl rounded-2xl border p-4 sm:p-5">
         <h1 className="font-display text-ds-xl font-bold text-ds-fg">Plans &amp; pricing</h1>
-        <p className="mt-3 text-ds-sm text-ds-muted leading-relaxed">
+        <p className="mt-2 text-ds-sm text-ds-muted leading-relaxed sm:mt-3">
           Every plan covers all {SUPPORTED_LEAGUES} leagues and the full public track
           record. What changes is how many predictions you see each day, and which
           tools you get. Start on the free plan — no card, and it stays free.
@@ -76,7 +76,7 @@ export default async function PricingPage() {
         </div>
       ) : open ? (
         <div
-          className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-ds-accent/40 bg-ds-accent/10 px-4 py-3"
+          className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-ds-accent/40 sm:mt-6 bg-ds-accent/10 px-4 py-3"
           role="status"
         >
           <span className="rounded-md bg-ds-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ds-accent-fg">
@@ -102,21 +102,8 @@ export default async function PricingPage() {
         </p>
       )}
 
-      {usdt && (
-        <div
-          className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl border border-ds-border bg-ds-raised px-4 py-3"
-          role="note"
-        >
-          <span className="text-ds-sm font-semibold text-ds-fg">
-            Paying from outside Nigeria?
-          </span>
-          <span className="text-ds-sm text-ds-muted">
-            Subscribe in USDT on {usdt.networks.join(" or ")}. No card needed.
-          </span>
-        </div>
-      )}
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-5 grid gap-4 sm:mt-8 sm:grid-cols-2 lg:grid-cols-4">
         {TIERS.map((t) => {
           const includes = INCLUDES[t.key];
           const plan = planFrom(snap, t.key as PlanId);
@@ -218,6 +205,23 @@ export default async function PricingPage() {
           );
         })}
       </div>
+
+      {/* Below the plans, not above them: every card already carries its USDT
+          amount, and above the grid this note pushed the first price to the
+          second screen on a phone. */}
+      {usdt && (
+        <div
+          className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl border border-ds-border bg-ds-raised px-4 py-3"
+          role="note"
+        >
+          <span className="text-ds-sm font-semibold text-ds-fg">
+            Paying from outside Nigeria?
+          </span>
+          <span className="text-ds-sm text-ds-muted">
+            Subscribe in USDT on {usdt.networks.join(" or ")}. No card needed.
+          </span>
+        </div>
+      )}
 
       <section className="mt-10 rounded-2xl border border-ds-border bg-ds-raised p-5">
         <h2 className="font-display text-ds-base font-semibold text-ds-fg">

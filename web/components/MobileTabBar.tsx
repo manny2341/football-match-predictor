@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/lib/useSession";
+import { useUnreadUpdates } from "@/lib/useUnreadUpdates";
 import { getSupabase } from "@/lib/supabase";
 import { Bot, Circle } from "lucide-react";
 import { MOBILE_PRIMARY, MOBILE_MORE_SECTIONS, MOBILE_MORE_ICON, MOBILE_MORE_TILE_HUE } from "@/lib/nav";
@@ -33,6 +34,7 @@ export function MobileTabBar() {
   const router = useRouter();
   const { user, loading } = useSession();
   const [moreOpen, setMoreOpen] = useState(false);
+  const hasUnreadUpdates = useUnreadUpdates();
 
   // Close the sheet on route change so tapping a link doesn't leave it hovering.
   useEffect(() => { setMoreOpen(false); }, [path]);
@@ -137,7 +139,7 @@ export function MobileTabBar() {
           <button
             onClick={() => setMoreOpen((o) => !o)}
             aria-expanded={moreOpen}
-            aria-label="More options"
+            aria-label={hasUnreadUpdates ? "More options (new update)" : "More options"}
             className={`flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors ${
               moreOpen ? "text-ds-accent" : "text-ink-tertiary hover:text-ink-secondary"
             }`}
@@ -146,6 +148,10 @@ export function MobileTabBar() {
               <MenuIcon active={moreOpen} />
               {moreOpen && (
                 <span className="absolute -top-2 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-ng-green-light shadow-glow-brand" />
+              )}
+              {/* Unread "What's new" — the header link is desktop-only. */}
+              {hasUnreadUpdates && !moreOpen && (
+                <span className="absolute -top-1 -right-1.5 h-2 w-2 rounded-full bg-ds-accent" aria-hidden="true" />
               )}
             </div>
             <span className="tracking-wide">More</span>

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Compass } from "lucide-react";
 import { guideAllowedOn } from "@/lib/guide/content";
+import { TUCKED_CLASSES, useTuckOnScroll } from "@/lib/useTuckOnScroll";
 
 /**
  * Guide entry point — a floating button, and the host for the panel.
@@ -38,6 +39,7 @@ const GuidePanel = dynamic(() => import("./GuidePanel").then((m) => m.GuidePanel
 export function GuideLauncher({ className = "" }: { className?: string }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const tucked = useTuckOnScroll();
 
   useEffect(() => {
     const onOpen = () => setOpen(true);
@@ -64,7 +66,10 @@ export function GuideLauncher({ className = "" }: { className?: string }) {
             // Deliberately quieter than WhatsApp, which is filled accent. This
             // is secondary: an outline button that does not compete with it.
             "bg-ds-raised border border-ds-border-strong text-ds-fg shadow-ds-1 " +
-            "hover:text-ds-accent hover:border-ds-accent transition-colors " +
+            "hover:text-ds-accent hover:border-ds-accent " +
+            "transition-[color,border-color,transform,opacity] duration-200 " +
+            // Steps aside on phones while the reader scrolls down.
+            (tucked ? TUCKED_CLASSES + " " : "") +
             className
           }
         >
