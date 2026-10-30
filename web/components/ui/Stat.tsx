@@ -122,7 +122,10 @@ export function StatRow({ children, cols = 4 }: { children: ReactNode; cols?: 3 
     cols === 5 ? "md:grid-cols-5" : cols === 3 ? "md:grid-cols-3" : "md:grid-cols-4";
   return (
     <div
-      className={`grid grid-cols-2 ${grid} gap-px bg-ds-border border border-ds-border rounded-ds-lg overflow-hidden`}
+      // An odd count on the two-column phone grid left an empty, filled cell
+      // beside the last stat (the Track Record's win rate). It spans both
+      // columns there instead.
+      className={`grid grid-cols-2 ${grid} gap-px bg-ds-border border border-ds-border rounded-ds-lg overflow-hidden [&>*:last-child:nth-child(odd)]:col-span-2 md:[&>*:last-child:nth-child(odd)]:col-span-1`}
     >
       {children}
     </div>

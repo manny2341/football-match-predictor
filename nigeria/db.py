@@ -3117,6 +3117,31 @@ def pick_health() -> dict:
         }
 
 
+def graded_summary() -> dict:
+    """The whole settled record: what an "overall" win rate is computed over.
+
+    /picks/history returns at most 500 rows, and the Track Record headline was
+    computing its "Overall record, not filtered" win rate from those rows,
+    i.e. from the latest 500 of ~4,800 settled picks, with a "live record
+    since" date six days old. Same definition of graded as everywhere else:
+    correct IS NOT NULL.
+    """
+    ensure_schema()
+    with get_conn() as c:
+        r = c.execute(
+            "SELECT COUNT(*) AS graded, "
+            "       COALESCE(SUM(CASE WHEN correct = 1 THEN 1 ELSE 0 END), 0) AS hits, "
+            "       MIN(NULLIF(TRIM(match_date), '')) AS first_graded "
+            "FROM picks_history WHERE correct IS NOT NULL"
+        ).fetchone()
+        d = (r._d if IS_POSTGRES else dict(r)) if r is not None else {}
+        return {
+            "graded": int(d.get("graded") or 0),
+            "hits": int(d.get("hits") or 0),
+            "first_graded": d.get("first_graded"),
+        }
+
+
 def pick_health_by_league() -> list[dict]:
     """Per-league grading state — which leagues are settling and which are stuck."""
     ensure_schema()

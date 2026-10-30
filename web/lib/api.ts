@@ -258,6 +258,10 @@ export interface PicksHistoryResponse {
   unresolvable_count?: number;
   /** Everything ever stored, graded or not. */
   stored_total?: number;
+  /** The whole settled record. `picks` is capped at 500 rows, so its own
+   *  hit rate is a recent window; an "overall" figure must use this.
+   *  Null when the server could not compute it. */
+  all_time?: { graded: number; hits: number; first_graded: string | null } | null;
   /** True when the request failed rather than the record being empty. An
    *  empty success and an unreachable API mean very different things. */
   unavailable?: boolean;

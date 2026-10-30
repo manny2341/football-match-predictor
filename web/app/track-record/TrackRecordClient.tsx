@@ -33,6 +33,8 @@ export interface TrackRecordSeed {
   grading: {
     latestGraded: string | null; pending: number; stored: number;
     unresolvable?: number;
+    /** Whole-table settled record (see PicksHistoryResponse.all_time). */
+    overall?: { graded: number; hits: number; first_graded: string | null } | null;
   } | null;
 }
 
@@ -68,6 +70,8 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
   const [grading, setGrading] = useState<{
     latestGraded: string | null; pending: number; stored: number;
     unresolvable?: number;
+    /** Whole-table settled record (see PicksHistoryResponse.all_time). */
+    overall?: { graded: number; hits: number; first_graded: string | null } | null;
   } | null>(seed?.grading ?? null);
 
   useEffect(() => {
@@ -87,6 +91,7 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
         pending: live.pending_count ?? 0,
         stored: live.stored_total ?? 0,
         unresolvable: live.unresolvable_count ?? 0,
+        overall: live.all_time ?? null,
       });
       // Published picks only. This page is the product's credibility claim,
       // so substituting re-scored history when the live record is thin
@@ -194,13 +199,21 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
   // constant: a start date that drifts from the picks would misdate the whole
   // record, and this page's job is to be checkable.
   const firstGradedDate = useMemo(() => {
+    // The server's answer covers the whole table. The returned rows are only
+    // the latest 500, so their oldest date said "since 24 October" about a
+    // record that goes back much further.
+    if (grading?.overall?.first_graded) return String(grading.overall.first_graded).slice(0, 10);
     const dates = scoredPicks
       .filter((p) => p.correct !== null && p.date)
       .map((p) => String(p.date).slice(0, 10))
       .sort();
     return dates.length ? dates[0] : null;
-  }, [scoredPicks]);
+  }, [scoredPicks, grading]);
   const firstGradedLabel = fmtDate(firstGradedDate);
+  const overall = grading?.overall && grading.overall.graded > 0 ? grading.overall : null;
+  // Rows below the headline (charts, breakdowns, the table) come from the
+  // capped /picks/history read. Say so when that is less than the record.
+  const sampleIsPartial = overall != null && scoredPicks.length < overall.graded;
   const pendingCount = grading?.pending ?? totalPending;
   // Pending splits two ways: genuinely awaiting a result, and never going to
   // get one. Only the first is a promise we can keep.
@@ -219,7 +232,18 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-10">
-      {/* Grading status banner.
+      {/* Header */}
+      <div>
+        <h1 className="text-3xl font-bold"><span className="inline-flex items-center gap-2.5"><Search size={26} strokeWidth={2} aria-hidden="true" className="text-ink-tertiary" />Track record — nothing hidden</span></h1>
+        <p className="text-ds-muted mt-2 max-w-3xl">
+          Every settled pick we published before kickoff, with its actual outcome. Wins <b>and</b> losses.
+          Numbers refresh as new matches finish. Below you can recompute the current upcoming-slate fingerprint.
+        </p>
+      </div>
+
+      {/* Grading status banner. Below the title, not above it: on a phone
+          it filled the first screen before the reader knew what page this was.
+
           Users read a record that stops several days short of today as picks
           being hidden. It isn't: predictions are stored the moment they're
           made, but a win or loss can only be written once the results provider
@@ -272,14 +296,6 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
         </div>
       )}
 
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold"><span className="inline-flex items-center gap-2.5"><Search size={26} strokeWidth={2} aria-hidden="true" className="text-ink-tertiary" />Track record — nothing hidden</span></h1>
-        <p className="text-ds-muted mt-2 max-w-3xl">
-          Every settled pick we published before kickoff, with its actual outcome. Wins <b>and</b> losses.
-          Numbers refresh as new matches finish. Below you can recompute the current upcoming-slate fingerprint.
-        </p>
-      </div>
 
       {/* ---------------------------------------------------------------
           AGGREGATE FIRST. Never filtered, never cherry-picked, and every
@@ -314,8 +330,16 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
                   hint={totalPending > 0 ? `${totalPending} awaiting result` : "all finished"} />
           </StatCell>
           <StatCell>
-            <Stat label="Win rate" unit="%" value={allTime.hit_rate * 100}
-                  sample={allTime.total} sampleLabel="of" size="lg" />
+            {/* Whole table when the server can say; otherwise labelled as the
+                recent window it is, never passed off as the overall record. */}
+            {overall ? (
+              <Stat label="Win rate" unit="%" value={(overall.hits / overall.graded) * 100}
+                    sample={overall.graded} sampleLabel="of" size="lg" />
+            ) : (
+              <Stat label={allTime.total > 0 ? `Win rate · latest ${allTime.total.toLocaleString()}` : "Win rate"} unit="%"
+                    value={allTime.hit_rate * 100}
+                    sample={allTime.total} sampleLabel="of" size="lg" />
+            )}
           </StatCell>
         </StatRow>
 
@@ -324,6 +348,13 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
           outputs, not advice or a guarantee of any outcome.
         </p>
       </section>
+
+      {sampleIsPartial && overall && (
+        <p className="-mt-6 text-ds-xs text-ds-subtle">
+          The charts, breakdowns and table below cover the latest{" "}
+          {scoredPicks.length.toLocaleString()} of {overall.graded.toLocaleString()} settled picks.
+        </p>
+      )}
 
       {/* Filter bar — controls all downstream sections (except since-launch above
           record). Two dropdowns, sticky feel via card style. */}

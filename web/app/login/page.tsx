@@ -239,11 +239,14 @@ export default function LoginPage() {
           </div>
         )}
 
+        {/* Inline links with vertical padding: the tap target grows without
+            the inline-flex 44px boxes that split this sentence across four
+            widely spaced lines. */}
         <div className="pt-4 border-t border-outline-subtle text-caption text-ink-tertiary text-center leading-relaxed">
           By continuing you agree to our{" "}
-          <Link href="/terms" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-secondary hover:text-ink-primary underline">Terms</Link>{" "}
+          <Link href="/terms" className="py-3 text-ink-secondary hover:text-ink-primary underline">Terms</Link>{" "}
           and{" "}
-          <Link href="/privacy" className="inline-flex min-h-[44px] items-center text-ink-secondary hover:text-ink-primary underline">Privacy Policy</Link>. 18+ · For entertainment only.
+          <Link href="/privacy" className="py-3 text-ink-secondary hover:text-ink-primary underline">Privacy Policy</Link>. 18+ · For entertainment only.
         </div>
       </div>
     </CinematicPageShell>

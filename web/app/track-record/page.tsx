@@ -31,6 +31,7 @@ interface HistoryResp {
   pending_count?: number;
   unresolvable_count?: number;
   stored_total?: number;
+  all_time?: { graded: number; hits: number; first_graded: string | null } | null;
 }
 
 export default async function TrackRecordPage() {
@@ -48,6 +49,7 @@ export default async function TrackRecordPage() {
           pending: history.pending_count ?? 0,
           unresolvable: history.unresolvable_count ?? 0,
           stored: history.stored_total ?? 0,
+          overall: history.all_time ?? null,
         },
       }
     : null;

@@ -1748,9 +1748,21 @@ def picks_history(n: int = 100, graded_only: bool = True) -> dict:
     except Exception:
         health = {}
 
+    # The returned rows are capped at 500, so their hit rate is a recent
+    # window, not the record. `all_time` is the whole table. None (not a
+    # zeroed dict) when the query fails, so the page can say it doesn't know
+    # rather than publish 0%.
+    from nigeria.db import graded_summary
+    try:
+        all_time = graded_summary()
+    except Exception as e:
+        print(f"[picks/history] graded_summary failed: {e}")
+        all_time = None
+
     graded = [p for p in picks if p["correct"] is not None]
     hits = sum(1 for p in graded if p["correct"])
     return {
+        "all_time": all_time,
         "latest_graded_date": health.get("latest_graded"),
         "pending_count":      health.get("pending", 0),
         # Pending rows that will never resolve — pushes, and markets whose

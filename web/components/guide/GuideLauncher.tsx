@@ -22,6 +22,11 @@ import { TUCKED_CLASSES, useTuckOnScroll } from "@/lib/useTuckOnScroll";
  * what makes it clickable on sight, and it costs about 50px of a corner
  * nobody was using.
  *
+ * Except on phones. There the corner is not empty: at 390px the 140px pill
+ * sat over body text on every page (track record title, update notes, the
+ * accumulator stats), even at rest. Below md it is a 44px round button the
+ * size of the WhatsApp one; the label returns from md up.
+ *
  * What made the first version intrusive was not the corner — it was the large
  * invite CARD that opened there unasked and covered the hero. That is now an
  * inline card in the landing page's own flow (GuideInlineCard). All that
@@ -60,9 +65,9 @@ export function GuideLauncher({ className = "" }: { className?: string }) {
           aria-expanded={open}
           title="BankerAI Guide"
           className={
-            "motion-press fixed z-30 inline-flex items-center gap-2 h-11 pl-3.5 pr-4 rounded-full " +
+            "motion-press fixed z-30 inline-flex items-center justify-center gap-2 h-11 w-11 rounded-full md:w-auto md:pl-3.5 md:pr-4 " +
             // Same right edge as the WhatsApp action, stacked 12px above it.
-            "right-4 bottom-[132px] md:bottom-[70px] " +
+            "right-4 bottom-[140px] md:bottom-[70px] " +
             // Deliberately quieter than WhatsApp, which is filled accent. This
             // is secondary: an outline button that does not compete with it.
             "bg-ds-raised border border-ds-border-strong text-ds-fg shadow-ds-1 " +
@@ -74,7 +79,7 @@ export function GuideLauncher({ className = "" }: { className?: string }) {
           }
         >
           <Compass size={17} strokeWidth={2} aria-hidden="true" className="shrink-0 text-ds-accent" />
-          <span className="text-ds-sm font-medium whitespace-nowrap">Guide</span>
+          <span className="hidden text-ds-sm font-medium whitespace-nowrap md:inline">Guide</span>
         </button>
       )}
 

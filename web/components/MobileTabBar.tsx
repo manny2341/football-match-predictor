@@ -110,7 +110,11 @@ export function MobileTabBar() {
       <nav
         role="navigation"
         aria-label="Primary"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface-raised/95 backdrop-blur-xl border-t border-outline-subtle"
+        // z-[41], one over the More sheet's overlay (z-40). The sheet keeps
+        // 84px of bottom padding for this bar, but the overlay, rendered
+        // later at the same z, covered it, so the sheet ended in an empty
+        // blurred strip with no tabs. The top header stays under the overlay.
+        className="md:hidden fixed bottom-0 left-0 right-0 z-[41] bg-surface-raised/95 backdrop-blur-xl border-t border-outline-subtle"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="grid grid-cols-5 h-[64px]">

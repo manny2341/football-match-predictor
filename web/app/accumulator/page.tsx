@@ -225,7 +225,9 @@ export default function AccumulatorPage() {
           </div>
         </div>
         {/* Highlight strip */}
-        <div className="relative mt-4 pt-4 border-t border-outline-subtle/60 grid grid-cols-3 gap-3">
+        {/* One row per stat on phones: three ~95px columns truncated every
+            value ("Safe · Bala…", "Choose ev…", "Accumulat…"). */}
+        <div className="relative mt-4 pt-4 border-t border-outline-subtle/60 grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
           <MiniStat label="Quick Build" value="Safe · Balanced · Go big" />
           <MiniStat label="Manual mode" value="Choose every leg" />
           <MiniStat label="Diamond only" value="Accumulator Lab" />
@@ -1337,9 +1339,9 @@ function DiamondLabSection({
 
 function MiniStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0">
-      <div className="text-[10px] text-ink-tertiary uppercase tracking-widest font-semibold">{label}</div>
-      <div className="text-body-sm text-ink-primary font-semibold mt-0.5 truncate">{value}</div>
+    <div className="flex min-w-0 items-baseline justify-between gap-3 sm:block">
+      <div className="shrink-0 text-[10px] text-ink-tertiary uppercase tracking-widest font-semibold">{label}</div>
+      <div className="text-body-sm text-ink-primary font-semibold text-right sm:mt-0.5 sm:truncate sm:text-left">{value}</div>
     </div>
   );
 }

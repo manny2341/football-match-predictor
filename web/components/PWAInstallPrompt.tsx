@@ -85,7 +85,9 @@ export function PWAInstallPrompt() {
     <div
       role="dialog"
       aria-label="Install BankerAI"
-      className="fixed z-30 left-4 right-4 bottom-[80px] md:left-auto md:right-4 md:bottom-6 md:max-w-sm bg-surface-raised border border-outline-strong rounded-2xl shadow-card-hover p-4 animate-slide-up"
+      // z-[35]: above the Guide and WhatsApp corner buttons (z-30), which
+      // otherwise sat on top of this prompt's text, and below the tab bar.
+      className="fixed z-[35] left-4 right-4 bottom-[80px] md:left-auto md:right-4 md:bottom-6 md:max-w-sm bg-surface-raised border border-outline-strong rounded-2xl shadow-card-hover p-4 animate-slide-up"
     >
       <div className="flex items-start gap-3">
         <div className="w-11 h-11 rounded-xl bg-gradient-brand grid place-items-center text-white font-display font-bold text-lg shadow-glow-brand shrink-0">
