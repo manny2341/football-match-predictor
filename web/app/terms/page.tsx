@@ -60,14 +60,12 @@ export default function TermsPage() {
           are offered two ways, which you choose at checkout:
         </p>
         <p>
-          <strong>Monthly subscription</strong> — charged to a Visa, Mastercard or
-          Verve card, including an eligible Visa or Mastercard selected through
-          Google Pay (American Express cannot be used for a subscription), and renewed
+          <strong>Monthly subscription</strong> — charged to a bank card, including
+          an eligible Visa or Mastercard selected through Google Pay, and renewed
           automatically each month until you cancel. Google Pay appears only on
           supported devices and browsers.{" "}
           <strong>One-off payment</strong> — a single charge payable by bank transfer,
-          USSD, card (including American Express) or eligible Google Pay. Tier
-          access lasts 32 days per payment,
+          USSD, card or eligible Google Pay. Tier access lasts 32 days per payment,
           nothing renews automatically, and you will receive a reminder email before
           expiry.
         </p>

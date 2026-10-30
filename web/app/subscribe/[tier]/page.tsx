@@ -23,16 +23,14 @@ const PAYMENT_OPTIONS: {
   {
     id: "recurring",
     title: "Monthly subscription",
-    // Paystack cannot charge American Express on a recurring plan for a
-    // Nigerian business, so an Amex card fails here. Say so before they try.
-    detail: "Visa, Mastercard or Verve, or eligible Google Pay · renews automatically · cancel from your account. Paying with American Express? Choose Pay once.",
+    detail: "Card or eligible Google Pay · renews automatically · cancel from your account",
     badge: "Automatic",
     Icon: CreditCard,
   },
   {
     id: "oneoff",
     title: "Pay once",
-    detail: "Transfer, USSD, any card including American Express, or eligible Google Pay · 32 days · no auto-renewal",
+    detail: "Transfer, USSD, card or eligible Google Pay · 32 days · no auto-renewal",
     badge: "Recommended",
     Icon: Landmark,
   },
