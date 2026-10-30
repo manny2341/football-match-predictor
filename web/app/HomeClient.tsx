@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { track } from "@vercel/analytics";
 import { AnimatedCount } from "@/components/AnimatedCount";
+import { CinematicPageShell } from "@/components/CinematicPageShell";
 import { EmptyState } from "@/components/EmptyState";
 import { MatchCard } from "@/components/MatchCard";
 import { NotificationFeed } from "@/components/NotificationFeed";
@@ -119,43 +120,30 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
   const visibleSettledPicks = (picks ?? []).slice(0, 3);
 
   return (
-    <div className="mx-auto max-w-6xl px-4">
+    // Same full-page stadium scene as Picks, Predict and Pricing. The
+    // homepage used to box its footballer photo in a dark hero on a plain
+    // cream page (and on phones the player sat below the copy, so the box
+    // read as solid black). The photo is now the page backdrop and every
+    // section sits on it as a frosted card.
+    <CinematicPageShell variant="home" maxWidthClassName="max-w-6xl">
       <section
         aria-label="BankerAI introduction"
-        className="relative isolate overflow-hidden rounded-ds-xl border border-white/10 bg-[#06111a] px-5 pt-8 shadow-ds-card sm:px-7 sm:pt-10 md:px-9 md:py-12"
+        className="cinematic-glass-card relative isolate overflow-hidden rounded-xl border px-5 py-8 sm:px-7 sm:py-10 md:px-9 md:py-12"
       >
-        <picture className="landing-hero-picture absolute inset-0 -z-20" aria-hidden="true">
-          <source media="(min-width: 768px)" srcSet="/bankerai-football-hero.webp" />
-          <img
-            src="/bankerai-football-hero-mobile.webp"
-            alt=""
-            width={940}
-            height={1672}
-            loading="eager"
-            fetchPriority="high"
-            decoding="async"
-            className="landing-hero-image h-full w-full object-cover"
-          />
-        </picture>
-        <div className="landing-hero-atmosphere absolute inset-0" aria-hidden="true" />
-        <div
-          className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(3,8,13,0.99)_0%,rgba(3,8,13,0.96)_52%,rgba(3,8,13,0.56)_72%,rgba(3,8,13,0.16)_100%)] md:bg-[linear-gradient(90deg,rgba(3,8,13,0.98)_0%,rgba(3,8,13,0.90)_40%,rgba(3,8,13,0.36)_61%,rgba(3,8,13,0.08)_100%)]"
-          aria-hidden="true"
-        />
-        <div className="relative grid md:min-h-[520px] md:grid-cols-[minmax(0,.92fr)_minmax(0,1.08fr)] md:items-center">
-          <div className="hero-glow min-w-0 max-w-xl md:py-4">
-            <div className="flex items-center gap-2 text-ds-xs font-medium uppercase tracking-wide text-white/70">
+        <div className="relative">
+          <div className="hero-glow min-w-0 max-w-2xl">
+            <div className="flex items-center gap-2 text-ds-xs font-medium uppercase tracking-wide text-ds-subtle">
               <span className="h-1.5 w-1.5 rounded-ds-full bg-ds-accent" aria-hidden="true" />
               Before you make your pick
             </div>
 
-            <h1 className="mt-4 font-serif text-[46px] font-normal leading-[1.02] tracking-[-0.02em] text-white md:text-[64px]">
+            <h1 className="mt-4 font-serif text-[46px] font-normal leading-[1.02] tracking-[-0.02em] text-ds-fg md:text-[64px]">
               Got a match in mind?
               <br />
-              <span className="text-white/72">Let&apos;s check the numbers.</span>
+              <span className="text-ds-muted">Let&apos;s check the numbers.</span>
             </h1>
 
-            <p className="mt-5 max-w-xl text-body-lg leading-relaxed text-white/80">
+            <p className="mt-5 max-w-xl text-body-lg leading-relaxed text-ds-muted">
               Choose the fixture and we&apos;ll show you how the model rates each result, what the fair
               odds look like and where the prediction could go wrong. The final call is yours.
             </p>
@@ -172,20 +160,18 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
               <Link
                 href="/track-record"
                 onClick={() => track("landing_proof_cta", {})}
-                className="inline-flex min-h-[48px] items-center rounded-ds-md border border-white/30 px-5 text-ds-sm font-semibold text-white transition-colors hover:border-ds-accent hover:bg-white/10"
+                className="inline-flex min-h-[48px] items-center rounded-ds-md border border-ds-border-strong px-5 text-ds-sm font-semibold text-ds-fg transition-colors hover:border-ds-accent hover:bg-ds-hover"
               >
                 See our results
               </Link>
             </div>
 
-            <p className="mt-3 text-ds-xs leading-relaxed text-white/65">
+            <p className="mt-3 text-ds-xs leading-relaxed text-ds-subtle">
               {signedIn
                 ? "Your plan's daily limit applies. Checking the same match again will not use another slot."
                 : `Try ${ANONYMOUS_PREDICTS_PER_DAY} matches now without signing up. A free account gives you ${FREE_PREDICTS_PER_DAY} checks a day. No card. 18+.`}
             </p>
           </div>
-
-          <div className="min-h-[430px] md:min-h-[520px]" aria-hidden="true" />
         </div>
       </section>
 
@@ -207,21 +193,9 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
       </section>
 
       <section
-        className="home-feature-scene home-feature-scene--predictor relative isolate my-8 overflow-hidden rounded-ds-xl border border-white/15 px-4 py-8 shadow-ds-card sm:px-6 md:my-10 md:px-8 md:py-10"
+        className="my-8 md:my-10"
         aria-label="Match Predictor"
       >
-        <img
-          src="/bankerai-home-predictor.webp"
-          alt=""
-          width={1016}
-          height={545}
-          loading="lazy"
-          decoding="async"
-          className="home-feature-image absolute inset-0 z-0 h-full w-full object-cover"
-          aria-hidden="true"
-        />
-        <div className="home-feature-atmosphere home-feature-atmosphere--predictor absolute inset-0 z-[1]" aria-hidden="true" />
-        <div className="home-feature-scrim absolute inset-0 z-[2]" aria-hidden="true" />
         <div className="home-feature-panel relative z-10 mx-auto min-w-0 max-w-5xl rounded-ds-xl border p-4 shadow-ds-card sm:p-5">
           <Predictor compact />
         </div>
@@ -252,21 +226,9 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
       </section>
 
       <section
-        className="home-feature-scene home-feature-scene--record relative isolate my-8 overflow-hidden rounded-ds-xl border border-white/15 px-4 py-8 shadow-ds-card sm:px-6 md:my-12 md:px-8 md:py-12"
+        className="my-8 md:my-12"
         aria-label="Recent track record"
       >
-        <img
-          src="/bankerai-home-record.webp"
-          alt=""
-          width={1030}
-          height={551}
-          loading="lazy"
-          decoding="async"
-          className="home-feature-image absolute inset-0 z-0 h-full w-full object-cover"
-          aria-hidden="true"
-        />
-        <div className="home-feature-atmosphere home-feature-atmosphere--record absolute inset-0 z-[1]" aria-hidden="true" />
-        <div className="home-feature-scrim absolute inset-0 z-[2]" aria-hidden="true" />
         <div className="home-feature-panel relative z-10 rounded-ds-xl border p-5 sm:p-6 md:p-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -428,7 +390,7 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
         Trained on {TRAINING_MATCHES.toLocaleString()} matches, {TRAINING_SPAN} · {leagueCount} domestic leagues
         {competitionCount ? ` + ${competitionCount} European competitions` : ""}
       </p>
-    </div>
+    </CinematicPageShell>
   );
 }
 

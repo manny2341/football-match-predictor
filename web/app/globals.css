@@ -525,6 +525,14 @@ main:has(.predict-page-scene) + footer {
   will-change: transform;
 }
 
+/* Homepage: the footballer photo that used to sit boxed in the hero. The
+   wide shot keeps him right of centre, clear of the copy column. */
+.cinematic-page-picture--home {
+  background-image: url("/bankerai-football-hero.webp");
+  background-position: 72% center;
+  transform-origin: 76% 56%;
+}
+
 .cinematic-page-picture--picks {
   background-image: url("/bankerai-picks-stadium.webp");
   background-position: center 48%;
@@ -567,6 +575,12 @@ main:has(.predict-page-scene) + footer {
   opacity: 0.38;
   transform: translate3d(-1.2%, 0.5%, 0) scale(0.99);
   will-change: opacity, transform;
+}
+
+.cinematic-page-atmosphere--home {
+  background:
+    radial-gradient(ellipse at 74% 62%, rgba(0, 161, 155, 0.22), transparent 34%),
+    radial-gradient(ellipse at 52% 40%, rgba(176, 225, 255, 0.14), transparent 40%);
 }
 
 .cinematic-page-atmosphere--picks {
@@ -809,6 +823,13 @@ main:has(.cinematic-page-scene) + footer {
 }
 
 @media (max-width: 767px) {
+  /* Portrait cut: player and goal in the lower half of the screen. */
+  .cinematic-page-picture--home {
+    background-image: url("/bankerai-football-hero-mobile.webp");
+    background-position: center 70%;
+    transform-origin: 50% 70%;
+  }
+
   .cinematic-page-picture--picks {
     background-position: 50% center;
   }

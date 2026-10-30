@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 type CinematicPageVariant =
+  | "home"
   | "picks"
   | "accumulator"
   | "coach"
