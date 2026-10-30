@@ -965,6 +965,73 @@ def fetch_new_league_fixtures(code: str) -> Path | None:
 FD_ONLY_LEAGUES = ["SC2", "SC3"]
 
 
+#: Pre-match prices carried from football-data's fixtures bundle onto the
+#: ESPN fixture rows. Bet365 1X2 and Over/Under 2.5 are what
+#: multi_market_picks._book_table reads to compute edge and EV; the market
+#: averages are kept alongside so a price is never a single bookmaker's word.
+BUNDLE_ODDS_COLS = ["B365H", "B365D", "B365A", "B365>2.5", "B365<2.5",
+                    "AvgH", "AvgD", "AvgA", "Avg>2.5", "Avg<2.5"]
+
+
+def attach_bundle_odds(code: str, bundle: "pd.DataFrame | None") -> int:
+    """Copy football-data's pre-match prices onto this league's fixtures.
+
+    Every pick in the record had an empty book_odds, so ROI could not be
+    measured at all. The cause was here: European leagues take their
+    schedule from ESPN, which carries no prices, and the football-data
+    bundle — which does — is skipped for any league ESPN covers. The prices
+    were downloaded on every refresh and thrown away.
+
+    Rows are matched on (home, away) with kickoff dates within a day, since
+    ESPN gives a UTC timestamp and football-data a UK calendar date. Team
+    names need no aliasing: ESPN rows are resolved to the model's own
+    vocabulary, which is football-data's. Measured on 2026-10-30: all 92
+    bundle team names, and 358 of 364 ESPN fixture names, are model names;
+    the six that are not are newly promoted clubs the model cannot price.
+
+    Returns the number of fixtures priced. Never raises on a bad row.
+    """
+    path = league_data_dir(code, ROOT) / "fixtures.csv"
+    if bundle is None or "Div" not in bundle.columns or not path.exists():
+        return 0
+    rows = bundle[bundle["Div"] == code]
+    cols = [c for c in BUNDLE_ODDS_COLS if c in rows.columns]
+    if rows.empty or not cols:
+        return 0
+    fx = pd.read_csv(path)
+    if fx.empty or not {"HomeTeam", "AwayTeam", "Date"} <= set(fx.columns):
+        return 0
+
+    fx_day = (pd.to_datetime(fx["Date"], errors="coerce", utc=True)
+                .dt.tz_localize(None).dt.normalize())
+    b_day = pd.to_datetime(rows["Date"], dayfirst=True, errors="coerce").dt.normalize()
+    lookup: dict[tuple[str, str], list] = {}
+    for (_, r), d in zip(rows.iterrows(), b_day):
+        lookup.setdefault((r["HomeTeam"], r["AwayTeam"]), []).append((d, r))
+
+    for c in cols:
+        if c not in fx.columns:
+            fx[c] = float("nan")
+
+    priced = 0
+    for pos, (h, a, d) in enumerate(zip(fx["HomeTeam"], fx["AwayTeam"], fx_day)):
+        for bd, r in lookup.get((h, a), []):
+            if pd.isna(bd) or pd.isna(d) or abs((d - bd).days) > 1:
+                continue
+            wrote = False
+            for c in cols:
+                v = pd.to_numeric(r[c], errors="coerce")
+                if pd.notna(v) and v > 1.0:
+                    fx.at[fx.index[pos], c] = float(v)
+                    wrote = True
+            priced += int(wrote)
+            break
+
+    if priced:
+        fx.to_csv(path, index=False)
+    return priced
+
+
 def fetch_all_fixtures() -> dict:
     """Refresh every league's fixtures.csv. Runs the football-data.co.uk
     bundle for European leagues + ESPN's scoreboard per-league for others
@@ -1007,6 +1074,18 @@ def fetch_all_fixtures() -> dict:
             print(f"  ! {code} (espn): {e}")
             result["failed"].append(code)
             espn_empty.append(code)
+
+    # Prices, after ESPN has written its schedules — not before, or the next
+    # ESPN write would replace the priced file with an unpriced one.
+    if bundle is not None:
+        priced = 0
+        for code in [c for c in ESPN_LEAGUE_PATHS if c in domestic]:
+            try:
+                priced += attach_bundle_odds(code, bundle)
+            except Exception as e:                  # noqa: BLE001 - never fatal
+                print(f"  ! {code}: could not attach prices ({e})")
+        result["priced"] = priced
+        print(f"→ attached bookmaker prices to {priced} fixtures")
 
     # Single-file leagues fall back to football-data's new-league bundle when
     # ESPN gives us nothing — either because it has no path for them (POL, ROU)

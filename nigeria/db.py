@@ -1870,14 +1870,22 @@ def record_pick(*, match_date: str, league: str, home: str, away: str,
                      pick_prob  = EXCLUDED.pick_prob,
                      confidence = EXCLUDED.confidence,
                      fair_odds  = EXCLUDED.fair_odds,
-                     edge_vs_book = EXCLUDED.edge_vs_book,
+                     edge_vs_book = COALESCE(EXCLUDED.edge_vs_book,
+                                             picks_history.edge_vs_book),
                      expected_h = EXCLUDED.expected_h,
                      expected_a = EXCLUDED.expected_a,
                      actual_h   = EXCLUDED.actual_h,
                      actual_a   = EXCLUDED.actual_a,
                      market     = EXCLUDED.market,
                      selection  = EXCLUDED.selection,
-                     book_odds  = EXCLUDED.book_odds,
+                     -- A captured price survives a refresh that has none.
+                     -- football-data posts prices a few days before kickoff
+                     -- and drops the row once played, so a later unpriced
+                     -- re-publish must not erase the one we already have:
+                     -- without it, ROI is unmeasurable, which is how every
+                     -- pick in the record came to have book_odds = NULL.
+                     book_odds  = COALESCE(EXCLUDED.book_odds,
+                                           picks_history.book_odds),
                      reasons    = EXCLUDED.reasons,
                      correct    = EXCLUDED.correct""",
                 (match_date, league, home, away, pick_label, pick_team, pick_prob,
@@ -1887,12 +1895,36 @@ def record_pick(*, match_date: str, league: str, home: str, away: str,
             )
         else:
             c.execute(
-                """INSERT OR REPLACE INTO picks_history
+                """INSERT INTO picks_history
                    (match_date, league, home, away, pick_label, pick_team, pick_prob,
                     confidence, fair_odds, edge_vs_book, expected_h, expected_a,
                     actual_h, actual_a, market, selection, book_odds, reasons,
                     correct, created_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT (match_date, league, home, away, pick_label) DO UPDATE SET
+                     pick_label = EXCLUDED.pick_label,
+                     pick_team  = EXCLUDED.pick_team,
+                     pick_prob  = EXCLUDED.pick_prob,
+                     confidence = EXCLUDED.confidence,
+                     fair_odds  = EXCLUDED.fair_odds,
+                     edge_vs_book = COALESCE(EXCLUDED.edge_vs_book,
+                                             picks_history.edge_vs_book),
+                     expected_h = EXCLUDED.expected_h,
+                     expected_a = EXCLUDED.expected_a,
+                     actual_h   = EXCLUDED.actual_h,
+                     actual_a   = EXCLUDED.actual_a,
+                     market     = EXCLUDED.market,
+                     selection  = EXCLUDED.selection,
+                     -- A captured price survives a refresh that has none.
+                     -- football-data posts prices a few days before kickoff
+                     -- and drops the row once played, so a later unpriced
+                     -- re-publish must not erase the one we already have:
+                     -- without it, ROI is unmeasurable, which is how every
+                     -- pick in the record came to have book_odds = NULL.
+                     book_odds  = COALESCE(EXCLUDED.book_odds,
+                                           picks_history.book_odds),
+                     reasons    = EXCLUDED.reasons,
+                     correct    = EXCLUDED.correct""",
                 (match_date, league, home, away, pick_label, pick_team, pick_prob,
                  confidence, fair_odds, edge_vs_book, expected_h, expected_a,
                  actual_h, actual_a, market, selection, book_odds, reasons,
