@@ -212,6 +212,34 @@ def warm_pick_caches(reason: str, refresh_fixtures: bool = False) -> None:
             print(f"[warm] pool ready in {time.time() - started:.1f}s "
                   f"({len(rows)} picks, trigger={reason})")
 
+            # Then bring the data the pool was built from up to date.
+            #
+            # A deploy resets the container to whatever is committed, and the
+            # committed feature table had not moved since 20 September — so
+            # every one of October's 46 deploys put production back on
+            # five-week-old form until the next 03:00 refresh, and the Top 5
+            # report could never find a match in its 30-day window. The pool
+            # above is built first, from the committed snapshot, so the site
+            # is serving within seconds of startup; this then replaces it with
+            # one built on current results. Startup only — /admin/refresh runs
+            # refresh_match_data() itself before it gets here.
+            if refresh_fixtures:
+                try:
+                    from nigeria.refresh import refresh_match_data
+                    from club.top_picks import invalidate_picks_cache
+                    from nigeria.h2h import invalidate_h2h_cache
+                    started_md = time.time()
+                    summary = refresh_match_data()
+                    invalidate_picks_cache()
+                    invalidate_h2h_cache()
+                    rows = rank_diverse_pool(mode="upcoming")
+                    print(f"[warm] match data refreshed in "
+                          f"{time.time() - started_md:.1f}s {summary}; pool "
+                          f"rebuilt on current data ({len(rows)} picks)")
+                except Exception as e:              # noqa: BLE001 - never fatal
+                    print(f"! [warm] match data refresh failed: {e} — "
+                          f"serving the committed snapshot")
+
             # Same revert problem as the fixtures, same place to undo it.
             # top5-daily.json is committed, so every deploy resets it to
             # whatever is in git — it was serving a window that had closed 48

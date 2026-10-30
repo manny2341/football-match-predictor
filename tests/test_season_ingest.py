@@ -230,9 +230,14 @@ def test_results_are_refreshed_for_every_league_daily():
     import inspect
     from nigeria import refresh
 
-    src = inspect.getsource(refresh.refresh_upcoming_picks
-                            if hasattr(refresh, "refresh_upcoming_picks")
-                            else refresh)
+    # The results pass now lives in refresh_match_data(), which also rebuilds
+    # priors and features from those results. Follow the call rather than
+    # looking for the loop where it used to be.
+    daily = inspect.getsource(refresh.refresh_upcoming_picks)
+    assert "refresh_match_data()" in daily, (
+        "the daily refresh no longer refreshes match data"
+    )
+    src = inspect.getsource(refresh.refresh_match_data)
     assert "scrape_league" in src and "all_codes" in src, (
         "the daily refresh must pull results for every league, not only "
         "those holding an ungraded pick"

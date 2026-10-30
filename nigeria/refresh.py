@@ -122,6 +122,82 @@ def _pool_picks(existing: list[dict]) -> list[dict]:
     return extra
 
 
+def refresh_match_data() -> dict:
+    """Bring results, priors and features up to date — in that order.
+
+    The results pass alone was not enough. Everything downstream reads the
+    FEATURE table (processed.parquet), not the raw results: the Top 5 report,
+    live predictions' form inputs, the pick pools, multi-market picks and the
+    season simulations. Production fetched fresh results every night and then
+    rebuilt none of that, so the feature table it served was whatever had last
+    been committed to git.
+
+    Measured on 2026-10-30: production's results were current to 26 October,
+    but its feature table ended on 20 September. The Top 5 report covers the
+    last 30 days, found zero matches in that window, and failed every rebuild
+    for five weeks with "no leagues produced scored matches" — while serving a
+    window that had closed on 22 September to Diamond subscribers. Live
+    predictions were reading five-week-old form for the same reason.
+
+    The order is the one CLAUDE.md requires and is not optional:
+    build_features reads the priors file for cold-start teams, so priors are
+    rebuilt from the new results BEFORE features, never after.
+
+    Never raises. Each stage is independent and a failure in one leaves the
+    previous snapshot in place rather than taking the refresh down with it.
+    """
+    import json as _json
+
+    from club.leagues import all_codes
+    from club.scrape_data import scrape_league
+
+    out = {"results": 0, "results_failed": 0, "priors": 0, "features": 0,
+           "features_failed": 0}
+
+    print("→ refreshing results…")
+    for code in all_codes():
+        try:
+            scrape_league(code)
+            out["results"] += 1
+        except Exception as e:                  # noqa: BLE001 - never fatal
+            out["results_failed"] += 1
+            print(f"  ! {code}: results refresh failed ({e})")
+    print(f"→ results refreshed for {out['results']} leagues "
+          f"({out['results_failed']} failed)")
+
+    registry = None
+    try:
+        from club.cross_league_priors import PRIORS_PATH, build_registry
+        registry = build_registry(all_codes())
+        PRIORS_PATH.parent.mkdir(parents=True, exist_ok=True)
+        PRIORS_PATH.write_text(_json.dumps(registry, indent=2, sort_keys=True))
+        out["priors"] = len(registry)
+        print(f"→ priors rebuilt ({len(registry)} teams)")
+    except Exception as e:                      # noqa: BLE001 - never fatal
+        print(f"! priors not rebuilt ({e}) — features will use the previous file")
+
+    try:
+        from club.build_features import build_league
+    except Exception as e:                      # noqa: BLE001 - never fatal
+        print(f"! features not rebuilt ({e})")
+        return out
+    for code in all_codes():
+        try:
+            if registry is not None:
+                build_league(code, prior_registry=registry)
+            else:
+                build_league(code)
+            out["features"] += 1
+        except FileNotFoundError:
+            pass                                # league has no results yet
+        except Exception as e:                  # noqa: BLE001 - never fatal
+            out["features_failed"] += 1
+            print(f"  ! {code}: features rebuild failed ({e})")
+    print(f"→ features rebuilt for {out['features']} leagues "
+          f"({out['features_failed']} failed)")
+    return out
+
+
 def refresh_upcoming_picks(n: int = 20) -> int:
     """Regenerate upcoming picks and upsert them into picks_history.
 
@@ -136,8 +212,6 @@ def refresh_upcoming_picks(n: int = 20) -> int:
     """
     from club.multi_market_picks import rank_multi_market
     from club.fetch_fixtures import fetch_all_fixtures
-    from club.leagues import all_codes
-    from club.scrape_data import scrape_league
     from club.top_picks import invalidate_picks_cache
     from nigeria.h2h import invalidate_h2h_cache
 
@@ -162,16 +236,7 @@ def refresh_upcoming_picks(n: int = 20) -> int:
     # committed snapshot is the newest data production ever sees between
     # manual scrapes. Measured before this ran: 21 of 35 leagues more than
     # nine days behind, four of them more than forty.
-    print("→ refreshing results…")
-    moved = failed = 0
-    for code in all_codes():
-        try:
-            scrape_league(code)
-            moved += 1
-        except Exception as e:                  # noqa: BLE001 - never fatal
-            failed += 1
-            print(f"  ! {code}: results refresh failed ({e})")
-    print(f"→ results refreshed for {moved} leagues ({failed} failed)")
+    refresh_match_data()
 
     invalidate_picks_cache()
     invalidate_h2h_cache()
