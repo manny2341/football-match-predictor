@@ -1,6 +1,7 @@
 import HomeClient from "./HomeClient";
 import { serverPublicPicks } from "@/lib/serverApi";
 import type { Pick, PicksEnvelope } from "@/lib/api";
+import { isHalloween } from "@/lib/season";
 
 /**
  * Server component: put a real prediction in the HTML.
@@ -21,5 +22,7 @@ export default async function Home() {
   const env = await serverPublicPicks<PicksEnvelope | Pick[]>(5);
   const list = Array.isArray(env) ? env : env?.picks;
   const seedPick = list?.[0] ?? null;
-  return <HomeClient seedPick={seedPick} />;
+  // Read per render, and the page revalidates every 60 seconds, so the
+  // theme comes off within a minute of midnight without a deploy.
+  return <HomeClient seedPick={seedPick} halloween={isHalloween()} />;
 }

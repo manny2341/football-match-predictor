@@ -1,6 +1,6 @@
 "use client";
 
-import { Banknote, BarChart3, Check, Search, ShieldCheck, Target, Undo2 } from "lucide-react";
+import { Banknote, BarChart3, Check, MoonStar, Search, ShieldCheck, Target, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { track } from "@vercel/analytics";
@@ -71,7 +71,7 @@ const PLAN_UI: Record<string, { tagline: string; cta: string; highlights: string
   },
 };
 
-export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
+export default function HomeClient({ seedPick, halloween = false }: { seedPick?: Pick | null; halloween?: boolean }) {
   const { user, loading: sessionLoading } = useSession();
   const signedIn = !sessionLoading && !!user;
   const [picks, setPicks] = useState<Pick[] | null>(null);
@@ -125,13 +125,20 @@ export default function HomeClient({ seedPick }: { seedPick?: Pick | null }) {
     // cream page (and on phones the player sat below the copy, so the box
     // read as solid black). The photo is now the page backdrop and every
     // section sits on it as a frosted card.
-    <CinematicPageShell variant="home" maxWidthClassName="max-w-6xl">
+    <CinematicPageShell variant="home" maxWidthClassName="max-w-6xl" season={halloween ? "halloween" : undefined}>
       <section
         aria-label="BankerAI introduction"
         className="cinematic-glass-card relative isolate overflow-hidden rounded-xl border px-5 py-8 sm:px-7 sm:py-10 md:px-9 md:py-12"
       >
+        {halloween && <HalloweenDressing />}
         <div className="relative">
           <div className="hero-glow min-w-0 max-w-2xl">
+            {halloween && (
+              <div className="mb-3 inline-flex items-center gap-1.5 rounded-ds-full border border-current px-2.5 py-1 text-ds-xs font-semibold uppercase tracking-wide text-ds-accent">
+                <MoonStar size={13} strokeWidth={2} aria-hidden="true" />
+                Halloween matchday
+              </div>
+            )}
             <div className="flex items-center gap-2 text-ds-xs font-medium uppercase tracking-wide text-ds-subtle">
               <span className="h-1.5 w-1.5 rounded-ds-full bg-ds-accent" aria-hidden="true" />
               Before you make your pick
@@ -423,3 +430,20 @@ function Benefit({ number, title, body }: { number: string; title: string; body:
     </div>
   );
 }
+
+/** Fog along the bottom of the hero and a few bats, Halloween week only.
+ *  Purely decorative: hidden from assistive tech, behind the copy, and still
+ *  when the visitor prefers reduced motion. */
+function HalloweenDressing() {
+  return (
+    <div className="halloween-dressing pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+      <div className="halloween-fog" />
+      <svg className="halloween-bat halloween-bat--1" viewBox="0 0 64 28"><path d={BAT_PATH} /></svg>
+      <svg className="halloween-bat halloween-bat--2" viewBox="0 0 64 28"><path d={BAT_PATH} /></svg>
+      <svg className="halloween-bat halloween-bat--3" viewBox="0 0 64 28"><path d={BAT_PATH} /></svg>
+    </div>
+  );
+}
+
+const BAT_PATH =
+  "M32 9c1.6-3 3.4-4 3.4-4l.6 3.2c4.8-4.6 13-6.4 20-3.8-3.4 1.6-5.2 4.4-5.4 7.6 3.2-.8 6.4-.2 9.4 1.6-5.4.4-9.6 3-11.8 7.4-2.4-2.6-6.6-3.6-10.2-2.2-1.8.8-3.2 2.4-4 4.2-.8-1.8-2.2-3.4-4-4.2-3.6-1.4-7.8-.4-10.2 2.2C16.6 17.6 12.4 15 7 14.6c3-1.8 6.2-2.4 9.4-1.6-.2-3.2-2-6-5.4-7.6 7-2.6 15.2-.8 20 3.8l.6-3.2S30.4 6 32 9Z";

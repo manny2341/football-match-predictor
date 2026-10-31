@@ -1100,3 +1100,96 @@ main:has(.cinematic-page-scene) + footer {
 
 .legal-prose ul { list-style: disc; padding-left: 1.25rem; }
 .legal-prose li + li { margin-top: 0.4rem; }
+
+/* ---- Halloween week (lib/season.ts) ------------------------------------
+   Homepage only. The accent swaps to pumpkin inside the scene, so every
+   button and link on the page follows without touching a component.
+   Light-mode pumpkin is darkened to hold 4.5:1 on ice latte. */
+.cinematic-page-scene--halloween {
+  --accent:       #F28C28;
+  --accent-fg:    #170A02;
+  --focus:        #F28C28;
+  --glow-accent:  0 0 24px -6px rgba(242, 140, 40, 0.45), 0 1px 3px rgba(0, 0, 0, 0.40);
+}
+
+:root.light .cinematic-page-scene--halloween {
+  --accent:       #8F3E08;
+  --accent-fg:    #FFFFFF;
+  --focus:        #8F3E08;
+  --glow-accent:  0 8px 20px -10px rgba(143, 62, 8, 0.40), 0 1px 3px rgba(23, 26, 25, 0.10);
+}
+
+.cinematic-page-scene--halloween .cinematic-page-picture--home {
+  filter: saturate(0.7) brightness(0.78) hue-rotate(-12deg);
+}
+
+.cinematic-page-scene--halloween .cinematic-page-atmosphere--home {
+  background:
+    radial-gradient(ellipse at 74% 62%, rgba(242, 120, 30, 0.30), transparent 38%),
+    radial-gradient(ellipse at 22% 18%, rgba(120, 60, 170, 0.32), transparent 46%),
+    radial-gradient(circle at 84% 12%, rgba(255, 236, 200, 0.22), transparent 10%);
+}
+
+:root.light .cinematic-page-scene--halloween .cinematic-page-picture--home {
+  filter: saturate(0.75) brightness(0.92) hue-rotate(-12deg);
+}
+
+:root.light .cinematic-page-scene--halloween .cinematic-page-atmosphere--home {
+  background:
+    radial-gradient(ellipse at 74% 62%, rgba(242, 120, 30, 0.24), transparent 40%),
+    radial-gradient(ellipse at 22% 18%, rgba(120, 60, 170, 0.18), transparent 46%);
+}
+
+.halloween-fog {
+  position: absolute;
+  inset: auto -20% 0 -20%;
+  height: 55%;
+  background:
+    radial-gradient(ellipse 30% 60% at 20% 100%, rgba(200, 190, 220, 0.16), transparent 70%),
+    radial-gradient(ellipse 35% 55% at 55% 100%, rgba(200, 190, 220, 0.13), transparent 70%),
+    radial-gradient(ellipse 30% 60% at 85% 100%, rgba(200, 190, 220, 0.16), transparent 70%);
+  animation: halloween-fog-drift 26s ease-in-out infinite alternate;
+}
+
+:root.light .halloween-fog {
+  background:
+    radial-gradient(ellipse 30% 60% at 20% 100%, rgba(110, 80, 140, 0.12), transparent 70%),
+    radial-gradient(ellipse 35% 55% at 55% 100%, rgba(110, 80, 140, 0.09), transparent 70%),
+    radial-gradient(ellipse 30% 60% at 85% 100%, rgba(110, 80, 140, 0.12), transparent 70%);
+}
+
+.halloween-bat {
+  position: absolute;
+  fill: rgba(10, 6, 14, 0.78);
+  animation: halloween-bat-flit 9s ease-in-out infinite;
+}
+
+:root:not(.light) .halloween-bat { fill: rgba(242, 140, 40, 0.55); }
+
+.halloween-bat--1 { top: 12%; right: 10%; width: 44px; }
+.halloween-bat--2 { top: 26%; right: 24%; width: 28px; animation-delay: -3s; animation-duration: 11s; }
+.halloween-bat--3 { top: 8%;  right: 34%; width: 20px; animation-delay: -6s; animation-duration: 13s; }
+
+@media (max-width: 767px) {
+  /* Keep the bats in the corner, clear of the headline. */
+  .halloween-bat--1 { top: 3%; right: 6%; width: 30px; }
+  .halloween-bat--2 { top: 2%; right: 20%; width: 20px; }
+  .halloween-bat--3 { display: none; }
+}
+
+@keyframes halloween-fog-drift {
+  from { transform: translateX(-6%); }
+  to   { transform: translateX(6%); }
+}
+
+@keyframes halloween-bat-flit {
+  0%, 100% { transform: translate(0, 0) scaleY(1); }
+  25%      { transform: translate(-10px, -6px) scaleY(0.7); }
+  50%      { transform: translate(-4px, 4px) scaleY(1); }
+  75%      { transform: translate(8px, -3px) scaleY(0.75); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .halloween-fog,
+  .halloween-bat { animation: none; }
+}

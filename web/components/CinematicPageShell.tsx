@@ -14,6 +14,8 @@ interface CinematicPageShellProps {
   variant: CinematicPageVariant;
   contentClassName?: string;
   maxWidthClassName?: string;
+  /** Seasonal dressing over the variant's own scene. */
+  season?: "halloween";
 }
 
 /**
@@ -25,10 +27,11 @@ export function CinematicPageShell({
   variant,
   contentClassName = "",
   maxWidthClassName = "max-w-5xl",
+  season,
 }: CinematicPageShellProps) {
   return (
     <div
-      className={`cinematic-page-scene cinematic-page-scene--${variant} relative isolate min-h-screen bg-surface-base`}
+      className={`cinematic-page-scene cinematic-page-scene--${variant} ${season ? `cinematic-page-scene--${season}` : ""} relative isolate min-h-screen bg-surface-base`}
       data-cinematic-page={variant}
     >
       <div
