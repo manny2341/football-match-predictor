@@ -55,3 +55,17 @@ def test_track_record_headline_reads_all_time():
     assert "overall.hits / overall.graded" in headline, (
         "the Overall record win rate is computed from the capped rows again"
     )
+
+
+def test_settled_box_counts_what_the_win_rate_divides_by():
+    """On 30 October 2026 the page read "Settled 4,809" beside "of 4,516".
+
+    The gap was voided and unscorable picks: finished, but neither won nor
+    lost. Settled now shows the win rate's own denominator and names the
+    excluded picks in its hint.
+    """
+    src = (WEB / "app" / "track-record" / "TrackRecordClient.tsx").read_text(encoding="utf-8")
+    assert "const settledCount = overall ? overall.graded" in src
+    headline = src[src.index('id="aggregate-heading"'):src.index("Past performance does not predict")]
+    assert 'label="Settled" value={settledCount}' in headline
+    assert "void, not counted" in headline

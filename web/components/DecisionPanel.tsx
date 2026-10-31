@@ -5,23 +5,74 @@ import { useId, useMemo, useState } from "react";
 import { Calculator, ClipboardList, Layers3, Search } from "lucide-react";
 import { AskCoachButton } from "@/components/AskCoachButton";
 import { Input } from "@/components/ui";
-import { decisionHref, type DecisionContext } from "@/lib/decision";
+import { decisionHref, type DecisionContext, type DecisionOutcome } from "@/lib/decision";
+
+const oddsText = (odds?: number) => (odds && odds > 1 ? odds.toFixed(2) : "");
+
+function parseOdds(text: string): number | null {
+  const odds = Number(text);
+  return text !== "" && Number.isFinite(odds) && odds > 1 && odds <= 10_000 ? odds : null;
+}
+
+/** Bookmaker implied probability and the model's edge over it, or the reason there is none. */
+function PriceCheck({ text, probability }: { text: string; probability: number }) {
+  const odds = parseOdds(text);
+  if (!text) return <span className="text-ds-subtle">Enter the price offered by your bookmaker.</span>;
+  if (odds == null) return <span role="alert" className="text-danger">Enter decimal odds between 1.01 and 10,000.</span>;
+  const implied = 1 / odds;
+  const edge = probability - implied;
+  return (
+    <>
+      <span className="text-ds-subtle">Bookmaker implied probability {(implied * 100).toFixed(1)}% · </span>
+      <b className={edge > 0 ? "text-ds-accent" : edge < 0 ? "text-danger" : "text-ds-muted"}>
+        {edge > 0 ? "+" : ""}{(edge * 100).toFixed(1)} percentage-point model edge
+      </b>
+    </>
+  );
+}
 
 export function DecisionPanel({ context }: { context: DecisionContext }) {
   const oddsId = useId();
-  const [oddsText, setOddsText] = useState(
-    context.bookmakerOdds && context.bookmakerOdds > 1 ? context.bookmakerOdds.toFixed(2) : "",
+  // A market with every outcome priced (the match predictor's 1X2) gets one
+  // odds box per outcome, so the underdog and the draw can be checked too.
+  // Anything else is a single selection and keeps its single box.
+  const outcomes: DecisionOutcome[] = useMemo(() => {
+    if (context.outcomes && context.outcomes.length > 1) return context.outcomes;
+    if (context.probability == null || context.fairOdds == null) return [];
+    return [{
+      label: context.pickLabel || "pick",
+      selection: context.selection || "This selection",
+      probability: context.probability,
+      fairOdds: context.fairOdds,
+      bookmakerOdds: context.bookmakerOdds,
+    }];
+  }, [context]);
+  const multi = outcomes.length > 1;
+
+  const [entered, setEntered] = useState<Record<string, string>>(() =>
+    Object.fromEntries(outcomes.map((row) => [row.label, oddsText(row.bookmakerOdds)])),
   );
-  const bookmakerOdds = Number(oddsText);
-  const validOdds = Number.isFinite(bookmakerOdds) && bookmakerOdds > 1 && bookmakerOdds <= 10_000;
-  const pricedContext = useMemo(
-    () => validOdds ? { ...context, bookmakerOdds } : context,
-    [bookmakerOdds, context, validOdds],
+  const [chosenLabel, setChosenLabel] = useState(
+    outcomes.some((row) => row.label === context.pickLabel) ? context.pickLabel : outcomes[0]?.label,
   );
-  const implied = validOdds ? 1 / bookmakerOdds : null;
-  const edge = implied != null && context.probability != null
-    ? context.probability - implied
-    : null;
+  const chosen = outcomes.find((row) => row.label === chosenLabel) ?? outcomes[0];
+  const chosenOdds = chosen ? parseOdds(entered[chosen.label] ?? "") : null;
+
+  // The outcome the user picked is what travels to the other tools.
+  const pricedContext: DecisionContext = useMemo(() => {
+    const base = chosen && multi
+      ? {
+          ...context,
+          selection: chosen.selection,
+          pickLabel: chosen.label,
+          probability: chosen.probability,
+          fairOdds: chosen.fairOdds,
+          bookmakerOdds: undefined,
+        }
+      : context;
+    return chosenOdds != null ? { ...base, bookmakerOdds: chosenOdds } : base;
+  }, [chosen, chosenOdds, context, multi]);
+  const anyPriced = outcomes.some((row) => parseOdds(entered[row.label] ?? "") != null);
 
   const linkClass = "inline-flex min-h-11 items-center gap-2 rounded-ds-md border border-ds-border-strong px-3 text-ds-sm font-medium text-ds-fg transition-colors hover:border-ds-accent hover:bg-ds-hover";
 
@@ -33,15 +84,18 @@ export function DecisionPanel({ context }: { context: DecisionContext }) {
             Take this decision further
           </h2>
           <p className="mt-1 text-ds-xs text-ds-subtle">
-            Compare the price you can actually get, then carry this exact selection into another BankerAI tool.
+            {multi
+              ? "Enter your bookmaker's odds for any outcome, choose the one you want, then carry it into another BankerAI tool."
+              : "Compare the price you can actually get, then carry this exact selection into another BankerAI tool."}
           </p>
         </div>
-        {context.probability != null && context.fairOdds != null && (
+        {/* With several outcomes each row already shows its own figures. */}
+        {!multi && pricedContext.probability != null && pricedContext.fairOdds != null && (
           <div className="text-right text-ds-xs tabular-nums">
             <div className="text-ds-subtle">
-              Model {(context.probability * 100).toFixed(context.closeCallLeadPoints != null ? 1 : 0)}%
+              Model {(pricedContext.probability * 100).toFixed(context.closeCallLeadPoints != null ? 1 : 0)}%
             </div>
-            <div className="font-semibold text-ds-accent">Fair odds {context.fairOdds.toFixed(2)}</div>
+            <div className="font-semibold text-ds-accent">Fair odds {pricedContext.fairOdds.toFixed(2)}</div>
           </div>
         )}
       </div>
@@ -54,7 +108,59 @@ export function DecisionPanel({ context }: { context: DecisionContext }) {
         </p>
       )}
 
-      {context.probability != null && (
+      {multi ? (
+        <fieldset className="mt-4 space-y-2">
+          <legend className="mb-1 text-ds-xs font-medium text-ds-muted">
+            Your bookmaker&apos;s decimal odds
+          </legend>
+          {outcomes.map((row) => {
+            const inputId = `${oddsId}-${row.label}`;
+            const selected = row.label === chosen?.label;
+            return (
+              <div
+                key={row.label}
+                className={`grid gap-2 rounded-ds-md border p-3 sm:grid-cols-[minmax(0,1fr)_120px_minmax(0,1.4fr)] sm:items-center ${
+                  selected ? "border-ds-accent bg-ds-inset" : "border-ds-border"
+                }`}
+              >
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-ds-sm">
+                  <input
+                    type="radio"
+                    name={`${oddsId}-choice`}
+                    value={row.label}
+                    checked={selected}
+                    onChange={() => setChosenLabel(row.label)}
+                    className="h-4 w-4 shrink-0 accent-ds-accent"
+                  />
+                  <span className="min-w-0">
+                    <span className="block font-medium text-ds-fg">{row.selection}</span>
+                    <span className="block text-ds-xs tabular-nums text-ds-subtle">
+                      Model {(row.probability * 100).toFixed(1)}% · fair {row.fairOdds.toFixed(2)}
+                    </span>
+                  </span>
+                </label>
+                <Input
+                  id={inputId}
+                  aria-label={`Bookmaker odds for ${row.selection}`}
+                  type="number"
+                  inputMode="decimal"
+                  min={1.01}
+                  max={10_000}
+                  step={0.01}
+                  value={entered[row.label] ?? ""}
+                  onChange={(event) => setEntered((prev) => ({ ...prev, [row.label]: event.target.value }))}
+                  onFocus={() => setChosenLabel(row.label)}
+                  placeholder="e.g. 2.10"
+                  invalid={(entered[row.label] ?? "") !== "" && parseOdds(entered[row.label] ?? "") == null}
+                />
+                <div className="text-ds-xs tabular-nums">
+                  <PriceCheck text={entered[row.label] ?? ""} probability={row.probability} />
+                </div>
+              </div>
+            );
+          })}
+        </fieldset>
+      ) : chosen && (
         <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,220px)_1fr] sm:items-end">
           <div>
             <label htmlFor={oddsId} className="mb-1 block text-ds-xs font-medium text-ds-muted">
@@ -67,23 +173,14 @@ export function DecisionPanel({ context }: { context: DecisionContext }) {
               min={1.01}
               max={10_000}
               step={0.01}
-              value={oddsText}
-              onChange={(event) => setOddsText(event.target.value)}
+              value={entered[chosen.label] ?? ""}
+              onChange={(event) => setEntered((prev) => ({ ...prev, [chosen.label]: event.target.value }))}
               placeholder="e.g. 2.10"
-              invalid={oddsText !== "" && !validOdds}
+              invalid={(entered[chosen.label] ?? "") !== "" && chosenOdds == null}
             />
           </div>
           <div className="rounded-ds-md border border-ds-border bg-ds-inset px-3 py-2 text-ds-sm">
-            {!oddsText && <span className="text-ds-subtle">Enter the price offered by your bookmaker.</span>}
-            {oddsText && !validOdds && <span role="alert" className="text-danger">Enter decimal odds between 1.01 and 10,000.</span>}
-            {edge != null && (
-              <>
-                <span className="text-ds-subtle">Bookmaker implied probability {((implied || 0) * 100).toFixed(1)}% · </span>
-                <b className={edge > 0 ? "text-ds-accent" : edge < 0 ? "text-danger" : "text-ds-muted"}>
-                  {edge > 0 ? "+" : ""}{(edge * 100).toFixed(1)} percentage-point model edge
-                </b>
-              </>
-            )}
+            <PriceCheck text={entered[chosen.label] ?? ""} probability={chosen.probability} />
           </div>
         </div>
       )}
@@ -112,12 +209,12 @@ export function DecisionPanel({ context }: { context: DecisionContext }) {
             away: context.away,
             kickoff: context.date,
             market: context.market,
-            pickLabel: context.selection,
-            pickProb: context.probability,
+            pickLabel: pricedContext.selection,
+            pickProb: pricedContext.probability,
           }}
         />
       </div>
-      {edge != null && (
+      {anyPriced && (
         <p className="mt-3 flex items-start gap-1.5 text-ds-xs text-ds-subtle">
           <Calculator size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
           Edge is a comparison between the model and the price you entered, not a guarantee of an outcome.

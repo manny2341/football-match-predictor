@@ -214,6 +214,8 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
   // Rows below the headline (charts, breakdowns, the table) come from the
   // capped /picks/history read. Say so when that is less than the record.
   const sampleIsPartial = overall != null && scoredPicks.length < overall.graded;
+  const settledCount = overall ? overall.graded : allTime.total;
+  const excludedCount = overall ? Math.max(0, totalGraded - overall.graded) : 0;
   const pendingCount = grading?.pending ?? totalPending;
   // Pending splits two ways: genuinely awaiting a result, and never going to
   // get one. Only the first is a promise we can keep.
@@ -323,11 +325,16 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
         <StatRow cols={3}>
           <StatCell>
             <Stat label="Published" value={totalPublished} size="lg"
-                  hint={`${totalGraded.toLocaleString()} graded`} />
+                  hint={totalPending > 0 ? `${totalPending.toLocaleString()} awaiting result` : "all finished"} />
           </StatCell>
           <StatCell>
-            <Stat label="Settled" value={totalGraded} size="lg"
-                  hint={totalPending > 0 ? `${totalPending} awaiting result` : "all finished"} />
+            {/* Won or lost only, so it is the same count the win rate divides
+                by. Voided and unscorable picks finish without a result and
+                are named in the hint rather than folded into the number. */}
+            <Stat label="Settled" value={settledCount} size="lg"
+                  hint={excludedCount > 0
+                    ? `won or lost · ${excludedCount.toLocaleString()} void, not counted`
+                    : "won or lost"} />
           </StatCell>
           <StatCell>
             {/* Whole table when the server can say; otherwise labelled as the

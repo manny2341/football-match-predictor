@@ -1,5 +1,14 @@
 import type { Pick, Prediction } from "@/lib/api";
 
+/** One outcome of the market, with the model's figures for it. */
+export interface DecisionOutcome {
+  label: string;
+  selection: string;
+  probability: number;
+  fairOdds: number;
+  bookmakerOdds?: number;
+}
+
 /** A portable, non-sensitive selection shared by BankerAI's five products. */
 export interface DecisionContext {
   league: string;
@@ -16,6 +25,9 @@ export interface DecisionContext {
   /** Present when an international prediction's two leading 1X2 outcomes
    *  are within the close-call threshold. */
   closeCallLeadPoints?: number;
+  /** Every outcome of the market, so a price can be checked for each side
+   *  and not only the favourite. Stays on the page: never put in a URL. */
+  outcomes?: DecisionOutcome[];
   source: "picks" | "predictor" | "accumulator" | "tracker";
 }
 
@@ -70,6 +82,7 @@ export function decisionFromPrediction(
     closeCallLeadPoints: prediction.model_kind === "international_elo" && leadPoints <= 2
       ? leadPoints
       : undefined,
+    outcomes,
     source: "predictor",
   };
 }

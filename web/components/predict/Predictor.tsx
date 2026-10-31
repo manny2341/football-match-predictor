@@ -767,6 +767,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           />
 
           <DecisionPanel
+            key={`${pred.league}|${pred.home}|${pred.away}|${fixture?.date ?? ""}`}
             context={(() => {
               const context = decisionFromPrediction(
                 pred,
@@ -774,11 +775,13 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
                 selectedMeta?.name || league,
               );
               if (fixture) {
-                context.bookmakerOdds = context.pickLabel === "H"
-                  ? fixture.book_home || undefined
-                  : context.pickLabel === "D"
-                    ? fixture.book_draw || undefined
-                    : fixture.book_away || undefined;
+                const book: Record<string, number | undefined> = {
+                  H: fixture.book_home || undefined,
+                  D: fixture.book_draw || undefined,
+                  A: fixture.book_away || undefined,
+                };
+                context.bookmakerOdds = context.pickLabel ? book[context.pickLabel] : undefined;
+                context.outcomes = context.outcomes?.map((row) => ({ ...row, bookmakerOdds: book[row.label] }));
               }
               return context;
             })()}
