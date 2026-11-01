@@ -244,6 +244,46 @@ def send_renewal_reminder(*, to_email: str, tier: str, days_remaining: int,
     return _send(to_email, subject, _shell(inner), text)
 
 
+def send_renewal_heads_up(*, to_email: str, tier: str, charge_on: str,
+                          amount_naira: int | None) -> bool:
+    """Three days before Paystack charges a card subscription.
+
+    Failed card renewals, not cancellations, were where paying customers were
+    being lost, and a failed charge is not retried that cycle. Telling them
+    when, how much, and what to check is the cheapest prevention.
+    """
+    tier_label = tier.capitalize()
+    account_url = f"{SITE_URL}/account"
+    amount = f"₦{amount_naira:,}" if amount_naira else "your monthly amount"
+    subject = f"Your {tier_label} renews on {charge_on[:10]}"
+    inner = f"""
+<h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">Your {escape(tier_label)} renews in 3 days</h1>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  Paystack will charge <b style="color:#e8f0ee;">{escape(amount)}</b> to your saved card on
+  <b style="color:#e8f0ee;">{escape(charge_on[:10])}</b>.
+</p>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  Please make sure the card has enough funds that day. If the charge fails, Paystack does not try
+  again until next month, and your access ends when the current period does.
+</p>
+<p style="margin:20px 0 0;">
+  <a href="{account_url}" style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px;">
+    Check my card →
+  </a>
+</p>
+<p style="margin:20px 0 0;color:#7a8e88;font-size:13px;">
+  Don't want to renew? You can cancel from your account page before {escape(charge_on[:10])} and keep access until the end of the period.
+</p>
+"""
+    text = (
+        f"Your {tier_label} renews on {charge_on[:10]}. Paystack will charge {amount} to your saved card.\n\n"
+        "Please make sure the card has enough funds that day. A failed charge is not retried until next month.\n\n"
+        f"Check your card: {account_url}\n\n"
+        f"Don't want to renew? Cancel from your account page before {charge_on[:10]}.\n\n— BankerAI"
+    )
+    return _send(to_email, subject, _shell(inner), text)
+
+
 def send_access_ended(*, to_email: str, tier: str, ended_on: str) -> bool:
     """The day a paid period ends without a renewal. A notice about the
     customer's own account: what changed and how to get it back."""
@@ -348,6 +388,7 @@ def send_subscription_payment_failed(*, to_email: str, tier: str,
     date_label = access_until[:10] if access_until else "the date shown in your account"
     subject = f"Action needed: your {tier_label} renewal did not go through"
     account_url = f"{SITE_URL}/account"
+    once_url = f"{SITE_URL}/subscribe/{tier}?pay=paystack"
     inner = f"""
 <h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">Payment did not go through</h1>
 <p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
@@ -360,7 +401,16 @@ def send_subscription_payment_failed(*, to_email: str, tier: str,
 </p>
 <p style="margin:20px 0 0;">
   <a href="{account_url}" style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px;">
-    Fix payment →
+    Update my card →
+  </a>
+</p>
+<p style="margin:16px 0 0;color:#c8d5d0;line-height:1.5;">
+  Card keeps declining? Pay for this month by <b style="color:#e8f0ee;">bank transfer or USSD</b> instead.
+  We'll switch off the old card renewal once it's paid, so you're never charged twice.
+</p>
+<p style="margin:12px 0 0;">
+  <a href="{once_url}" style="display:inline-block;border:1px solid #22c55e;color:#22c55e;text-decoration:none;font-weight:600;padding:11px 18px;border-radius:8px;">
+    Pay by transfer or USSD →
   </a>
 </p>
 """
@@ -368,7 +418,10 @@ def send_subscription_payment_failed(*, to_email: str, tier: str,
         f"Your {tier_label} renewal did not go through.\n\n"
         f"Your existing paid access remains available until {date_label}. "
         "We will not make extra charge attempts during this billing cycle.\n\n"
-        f"Update your payment method or renew from: {account_url}\n\n"
+        f"Update your card: {account_url}\n\n"
+        "Card keeps declining? Pay for this month by bank transfer or USSD instead. "
+        "We'll switch off the old card renewal once it's paid, so you're never charged twice:\n"
+        f"{once_url}\n\n"
         "— BankerAI"
     )
     return _send(to_email, subject, _shell(inner), text)

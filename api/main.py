@@ -2831,6 +2831,22 @@ class SubscribeRequest(BaseModel):
     recurring: bool = True
 
 
+def _retire_failed_renewal(*, intent: dict | None, email: str) -> None:
+    """After a one-off payment that replaced a failed renewal, disable the old
+    subscription. Best effort: a provider failure stays pending for the sweep."""
+    if not intent or bool(intent.get("recurring")) or not intent.get("replaces_subscription_code"):
+        return
+    try:
+        from nigeria.subscriptions import retire_failed_subscription_after_one_off
+        if retire_failed_subscription_after_one_off(intent_reference=str(intent["reference"])):
+            log_event(email=email, event_type="failed_renewal_replaced_by_one_off",
+                      event_data=f'reference={intent["reference"]}')
+    except Exception as e:
+        print(f"! [paystack] failed-renewal retirement pending: {type(e).__name__}")
+        log_event(email=email, event_type="subscription_replacement_pending",
+                  event_data=f'reference={intent.get("reference", "")};error={type(e).__name__}')
+
+
 def _process_subscription_replacement(*, intent: dict | None,
                                       subscription_code: str,
                                       email: str) -> None:
@@ -2925,7 +2941,11 @@ def subscribe_checkout(
                  }),
                 str(account.get("tier") or ""),
             )
-            if not req.recurring:
+            # A failed renewal (`attention`) may be replaced by a one-off
+            # payment: transfer or USSD is often how a declined card becomes a
+            # paying customer again. The old subscription is disabled once the
+            # one-off payment settles, so the card is not charged twice.
+            if not req.recurring and subscription_status(active) != "attention":
                 raise HTTPException(
                     409,
                     detail="Cancel your current renewal before starting a one-off payment.",
@@ -3121,6 +3141,8 @@ def subscribe_verify(
             subscription_code=str(subscription_code),
             email=verified_email_for_payment,
         )
+    else:
+        _retire_failed_renewal(intent=intent, email=verified_email_for_payment)
     _bust_pricing_cache()
     from nigeria.db import paid_subscriber_count as _count
     _maybe_alert_founding(_count())
@@ -3312,6 +3334,8 @@ async def subscribe_webhook(request: Request) -> dict:
                 subscription_code=sub_code,
                 email=email,
             )
+        elif intent:
+            _retire_failed_renewal(intent=intent, email=email)
 
         finish_payment_event(event_key)
         _bust_pricing_cache()
@@ -3918,12 +3942,16 @@ def admin_sweep_expired_subs(
     from nigeria.subscriptions import complete_subscription_replacement
     replacements_completed = 0
     replacements_pending = 0
+    from nigeria.subscriptions import retire_failed_subscription_after_one_off
     for intent in pending_subscription_replacements():
         try:
-            complete_subscription_replacement(
-                intent_reference=str(intent["reference"]),
-                new_subscription_code=str(intent["new_subscription_code"]),
-            )
+            if not intent.get("new_subscription_code"):
+                retire_failed_subscription_after_one_off(intent_reference=str(intent["reference"]))
+            else:
+                complete_subscription_replacement(
+                    intent_reference=str(intent["reference"]),
+                    new_subscription_code=str(intent["new_subscription_code"]),
+                )
             replacements_completed += 1
         except Exception as exc:
             replacements_pending += 1

@@ -2629,7 +2629,11 @@ def pending_subscription_replacements(limit: int = 50) -> list[dict]:
         rows = c.execute(
             "SELECT * FROM payment_intents WHERE replacement_status = 'pending' "
             "AND replaces_subscription_code IS NOT NULL "
-            "AND new_subscription_code IS NOT NULL "
+            # A one-off payment that replaced a failed renewal has no new code,
+            # and is only due once it has been paid: an abandoned checkout
+            # must never cancel the customer's existing subscription.
+            "AND (new_subscription_code IS NOT NULL "
+            "     OR (recurring = 0 AND status = 'fulfilled')) "
             "ORDER BY updated_at ASC LIMIT ?",
             (max(1, min(int(limit), 200)),),
         ).fetchall()

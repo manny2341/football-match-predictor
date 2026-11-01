@@ -13,8 +13,17 @@ period (keyed on the expiry date in analytics_events):
   winback   3 days later, once, asking what would bring them back. Skipped for
             anyone who cancelled their renewal on purpose: they already told us.
 
-Only customers with a successful payment on record are emailed, so trial
-grants never receive "your payment" wording.
+And one for card subscribers, who are charged automatically:
+
+  heads_up  ~3 days before Paystack's next charge, with the date and amount
+            read from Paystack itself. Failed card renewals, not cancellations,
+            were where paying customers were being lost.
+
+Only customers who have actually paid are emailed, so trial grants never
+receive "your payment" wording. "Paid" means a row in payment_transactions
+or a Paystack payment event: the ledger only began on 10 October 2026, and
+customers who paid before that (including every failed renewal so far)
+would otherwise be invisible here.
 """
 from __future__ import annotations
 
@@ -23,13 +32,18 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
 from nigeria.db import IS_POSTGRES, ensure_schema, get_conn, log_event
-from nigeria.email import send_access_ended, send_renewal_reminder, send_winback
+from nigeria.email import (
+    send_access_ended, send_renewal_heads_up, send_renewal_reminder, send_winback,
+)
 
 PAID_TIERS = ("silver", "gold", "diamond")
 
 _PAID_BEFORE = (
-    "EXISTS (SELECT 1 FROM payment_transactions p "
-    "WHERE p.email = users.email AND p.status = 'success')"
+    "(EXISTS (SELECT 1 FROM payment_transactions p "
+    "         WHERE p.email = users.email AND p.status = 'success') "
+    " OR EXISTS (SELECT 1 FROM payment_events pe "
+    "         WHERE lower(pe.user_email) = lower(users.email) "
+    "         AND pe.event_type IN ('charge.success', 'invoice.payment_failed', 'subscription.create')))"
 )
 
 
@@ -62,12 +76,27 @@ def _paid_with(last_reference: str | None) -> str:
     return "usdt" if str(last_reference or "").startswith("crypto:") else "naira"
 
 
+def _fetch_subscription(code: str) -> dict:
+    from nigeria.paystack import fetch_subscription
+    return fetch_subscription(code)
+
+
+def _parse(value: Any) -> datetime | None:
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
 def run_renewal_emails(
     now: datetime | None = None,
     *,
     reminder_sender: Callable[..., bool] = send_renewal_reminder,
     ended_sender: Callable[..., bool] = send_access_ended,
     winback_sender: Callable[..., bool] = send_winback,
+    heads_up_sender: Callable[..., bool] = send_renewal_heads_up,
+    subscription_fetcher: Callable[[str], dict] = _fetch_subscription,
 ) -> dict[str, int]:
     """One daily pass. Returns counts only, never addresses."""
     ensure_schema()
@@ -117,8 +146,23 @@ def run_renewal_emails(
             if not _already_sent(c, row["email"], "winback_sent", day):
                 queued.append(("winback_sent", row["email"], {**row, "expires": day}))
 
+        # Card subscribers whose period ends within the week. Paystack holds
+        # the real charge date and amount; it is asked below, outside the
+        # transaction, and only these few rows are fetched.
+        card_candidates = [
+            _row(raw) for raw in c.execute(
+                "SELECT email, tier, tier_expires_at, paystack_subscription_code FROM users "
+                f"WHERE tier IN ({tiers}) AND paystack_subscription_code IS NOT NULL "
+                "AND substr(COALESCE(paystack_last_reference, ''), 1, 7) != 'crypto:' "
+                "AND COALESCE(paystack_subscription_status, 'active') = 'active' "
+                "AND tier_expires_at BETWEEN ? AND ?",
+                (iso(now), iso(now + timedelta(days=7))),
+            ).fetchall()
+        ]
+
         # The tier a lapsed customer had is not kept on the row once swept, so
-        # read it from their latest payment.
+        # read it from their latest payment, then from the subscription they
+        # held (customers who paid before the ledger began have no payment row).
         for _, email, row in queued:
             if row.get("tier") in PAID_TIERS:
                 continue
@@ -127,9 +171,40 @@ def run_renewal_emails(
                 "ORDER BY paid_at DESC LIMIT 1",
                 (email,),
             ).fetchone()
-            row["tier"] = (_row(last).get("tier") if last else None) or "silver"
+            held = row.get("paystack_subscription_tier")
+            row["tier"] = (
+                (_row(last).get("tier") if last else None)
+                or (held if held in PAID_TIERS else None)
+                or "silver"
+            )
 
-    counts = {"renewal_reminder_sent": 0, "access_ended_sent": 0, "winback_sent": 0, "failed": 0}
+    # Heads-up: next charge 2-3 days from now (the cron runs daily, so each
+    # charge falls in exactly one run's window).
+    for row in card_candidates:
+        try:
+            sub = subscription_fetcher(str(row["paystack_subscription_code"]))
+        except Exception as exc:
+            print(f"[renewals] subscription lookup failed: {type(exc).__name__}")
+            continue
+        charge_at = _parse(sub.get("next_payment_date"))
+        if (
+            str(sub.get("status") or "").lower() != "active"
+            or charge_at is None
+            or not (now + timedelta(days=2) < charge_at <= now + timedelta(days=3))
+        ):
+            continue
+        day = charge_at.date().isoformat()
+        with get_conn() as c:
+            if _already_sent(c, row["email"], "renewal_heads_up_sent", day):
+                continue
+        amount = sub.get("amount")
+        queued.append(("renewal_heads_up_sent", row["email"], {
+            **row, "expires": day, "charge_on": charge_at.isoformat(),
+            "amount_naira": int(amount) // 100 if isinstance(amount, (int, float)) and amount > 0 else None,
+        }))
+
+    counts = {"renewal_reminder_sent": 0, "access_ended_sent": 0, "winback_sent": 0,
+              "renewal_heads_up_sent": 0, "failed": 0}
     for event_type, email, row in queued:
         try:
             if event_type == "renewal_reminder_sent":
@@ -140,6 +215,9 @@ def run_renewal_emails(
                     expires_at=row["tier_expires_at"],
                     paid_with=_paid_with(row.get("paystack_last_reference")),
                 )
+            elif event_type == "renewal_heads_up_sent":
+                sent = heads_up_sender(to_email=email, tier=row["tier"], charge_on=row["charge_on"],
+                                       amount_naira=row["amount_naira"])
             elif event_type == "access_ended_sent":
                 sent = ended_sender(to_email=email, tier=row["tier"], ended_on=row["expires"])
             else:

@@ -819,3 +819,133 @@ def test_expiry_downgrades_access_but_keeps_failed_subscription_recoverable(api,
     assert user["paystack_subscription_code"] == "SUB_FAILED"
     assert user["paystack_subscription_status"] == "attention"
     assert user["paystack_subscription_tier"] == "gold"
+
+
+
+# --------------------------------------------------------------------------
+# A failed card renewal can be replaced by paying once (transfer / USSD)
+# --------------------------------------------------------------------------
+def _attention_customer(m, monkeypatch, status="attention"):
+    from nigeria.db import update_user_tier, upsert_waitlist_user
+    import nigeria.subscriptions as subscriptions
+
+    upsert_waitlist_user(email="buyer@example.com")
+    update_user_tier(
+        email="buyer@example.com", tier="gold",
+        paystack_subscription_code="SUB_FAILED",
+        paystack_subscription_status=status, paystack_subscription_tier="gold",
+    )
+    monkeypatch.setattr(subscriptions, "customer_subscriptions", lambda code, expected_email: [{
+        "subscription_code": code, "status": status,
+        "plan": {"plan_code": TIER_PLAN_CODE["gold"]},
+    }])
+    monkeypatch.setattr(m, "paystack_configured", lambda: True)
+    monkeypatch.setattr(m, "initialize_transaction", lambda **kwargs: {
+        "authorization_url": "https://checkout.test/once",
+        "reference": kwargs["reference"], "access_code": "once",
+    })
+
+
+def _one_off_checkout(client):
+    return client.post("/subscribe/checkout", headers={"Authorization": "Bearer token"}, json={
+        "email": "buyer@example.com", "tier": "gold",
+        "callback_url": "https://bankerai.ng/subscribe/callback", "recurring": False,
+    })
+
+
+def test_failed_renewal_can_pay_once_instead(api, monkeypatch):
+    client, m, sign_in = api
+    sign_in("buyer@example.com")
+    _attention_customer(m, monkeypatch)
+    from nigeria.db import get_payment_intent
+
+    response = _one_off_checkout(client)
+    assert response.status_code == 200
+    intent = get_payment_intent(response.json()["reference"])
+    assert intent["replaces_subscription_code"] == "SUB_FAILED"
+    assert not intent["recurring"]
+
+
+def test_healthy_renewal_still_blocks_a_one_off_payment(api, monkeypatch):
+    client, m, sign_in = api
+    sign_in("buyer@example.com")
+    _attention_customer(m, monkeypatch, status="active")
+    response = _one_off_checkout(client)
+    assert response.status_code == 409
+    assert "Cancel your current renewal" in response.json()["detail"]
+
+
+def test_one_off_payment_retires_the_failed_card_renewal(hook, monkeypatch):
+    """Otherwise Paystack tries the old card again next month: charged twice."""
+    client, m, _ = hook
+    from nigeria.db import create_payment_intent, get_payment_intent, update_user_tier, upsert_waitlist_user
+    from nigeria.pricing import plan_def, to_kobo
+    import nigeria.subscriptions as subscriptions
+
+    upsert_waitlist_user(email="buyer@example.com")
+    update_user_tier(email="buyer@example.com", tier="gold", paystack_subscription_code="SUB_FAILED",
+                     paystack_subscription_status="attention", paystack_subscription_tier="gold")
+    create_payment_intent(
+        reference="ref_once", email="buyer@example.com", tier="gold",
+        amount_minor=to_kobo(plan_def("gold")["founding_price"]), currency="NGN",
+        recurring=False, replaces_subscription_code="SUB_FAILED",
+    )
+    cancelled = []
+    monkeypatch.setattr(subscriptions, "cancel_subscription", lambda code: cancelled.append(code) or True)
+
+    r = _webhook(hook, _charge("ref_once", plan=None, metadata={"tier": "gold", "recurring": False}))
+    assert r.status_code == 200
+    assert cancelled == ["SUB_FAILED"]
+    user = m.get_user_by_email("buyer@example.com")
+    assert user["paystack_subscription_code"] is None
+    assert user["tier"] == "gold"
+    assert get_payment_intent("ref_once")["replacement_status"] == "complete"
+
+
+def test_retirement_failure_is_retried_by_the_sweep(hook, monkeypatch):
+    client, m, _ = hook
+    from nigeria.db import create_payment_intent, get_payment_intent, update_user_tier, upsert_waitlist_user
+    from nigeria.pricing import plan_def, to_kobo
+    import nigeria.subscriptions as subscriptions
+
+    upsert_waitlist_user(email="buyer@example.com")
+    update_user_tier(email="buyer@example.com", tier="gold", paystack_subscription_code="SUB_FAILED",
+                     paystack_subscription_status="attention")
+    create_payment_intent(
+        reference="ref_once", email="buyer@example.com", tier="gold",
+        amount_minor=to_kobo(plan_def("gold")["founding_price"]), currency="NGN",
+        recurring=False, replaces_subscription_code="SUB_FAILED",
+    )
+
+    def down(code):
+        raise RuntimeError("paystack down")
+    monkeypatch.setattr(subscriptions, "cancel_subscription", down)
+    assert _webhook(hook, _charge("ref_once", plan=None, metadata={"tier": "gold"})).status_code == 200
+    assert get_payment_intent("ref_once")["replacement_status"] == "pending"
+
+    cancelled = []
+    monkeypatch.setattr(subscriptions, "cancel_subscription", lambda code: cancelled.append(code) or True)
+    monkeypatch.setenv("ADMIN_TOKEN", "t")
+    assert client.post("/admin/sweep_expired_subs", headers={"x-admin-token": "t"}).status_code == 200
+    assert cancelled == ["SUB_FAILED"]
+    assert get_payment_intent("ref_once")["replacement_status"] == "complete"
+
+
+def test_abandoned_one_off_checkout_never_cancels_the_subscription(api, monkeypatch):
+    """The checkout records which subscription it would replace before any
+    money moves. Until it is paid, nothing may act on that."""
+    client, m, sign_in = api
+    sign_in("buyer@example.com")
+    _attention_customer(m, monkeypatch)
+    import nigeria.subscriptions as subscriptions
+    from nigeria.subscriptions import retire_failed_subscription_after_one_off
+
+    reference = _one_off_checkout(client).json()["reference"]
+    cancelled = []
+    monkeypatch.setattr(subscriptions, "cancel_subscription", lambda code: cancelled.append(code) or True)
+    monkeypatch.setenv("ADMIN_TOKEN", "t")
+
+    assert client.post("/admin/sweep_expired_subs", headers={"x-admin-token": "t"}).status_code == 200
+    assert retire_failed_subscription_after_one_off(intent_reference=reference) is False
+    assert cancelled == []
+    assert m.get_user_by_email("buyer@example.com")["paystack_subscription_code"] == "SUB_FAILED"

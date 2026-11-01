@@ -149,3 +149,46 @@ def complete_subscription_replacement(*, intent_reference: str,
         raise
     mark_subscription_replacement(reference=intent_reference, status="complete")
     return True
+
+
+def retire_failed_subscription_after_one_off(*, intent_reference: str) -> bool:
+    """Retire a failed card renewal once a one-off payment has replaced it.
+
+    A customer whose renewal failed (Paystack status ``attention``) may pay
+    once by transfer, USSD or card instead. Paystack would otherwise try the
+    old card again next cycle, charging them twice for the same month, so the
+    old subscription is disabled after the one-off payment settles. A provider
+    failure leaves the intent ``pending`` for the sweep's retry.
+    """
+    from nigeria.db import (
+        get_payment_intent, get_user_by_email, mark_subscription_replacement, update_user_tier,
+    )
+
+    intent = get_payment_intent(intent_reference)
+    # Only a settled payment replaces anything. An unpaid or abandoned
+    # checkout leaves the customer's subscription exactly as it was.
+    if not intent or bool(intent.get("recurring")) or intent.get("status") != "fulfilled":
+        return False
+    old_code = str(intent.get("replaces_subscription_code") or "").strip()
+    if not old_code or intent.get("replacement_status") == "complete":
+        return False
+    try:
+        cancel_subscription(old_code)
+    except Exception as exc:
+        mark_subscription_replacement(
+            reference=intent_reference, status="pending", error=type(exc).__name__,
+        )
+        raise
+    mark_subscription_replacement(reference=intent_reference, status="complete")
+    email = str(intent.get("email") or "")
+    user = get_user_by_email(email) if email else None
+    if user and str(user.get("paystack_subscription_code") or "") == old_code:
+        update_user_tier(
+            email=email,
+            tier=str(user.get("tier") or "free"),
+            clear_subscription_code=True,
+            paystack_subscription_status="replaced",
+            clear_subscription_tier=True,
+            clear_paystack_failure=True,
+        )
+    return True

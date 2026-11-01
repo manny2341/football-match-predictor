@@ -41,8 +41,9 @@ def _customer(email, *, tier, expires, paid=True, sub_code=None, last_ref=None, 
 
 
 class Outbox:
-    def __init__(self):
+    def __init__(self, subscriptions=None):
         self.sent = []
+        self.subscriptions = subscriptions or {}
 
     def sender(self, kind):
         def send(**kwargs):
@@ -57,7 +58,16 @@ class Outbox:
             reminder_sender=self.sender("reminder"),
             ended_sender=self.sender("ended"),
             winback_sender=self.sender("winback"),
+            heads_up_sender=self.sender("heads_up"),
+            subscription_fetcher=self.fetch,
         )
+
+    subscriptions: dict = {}
+
+    def fetch(self, code):
+        if code not in self.subscriptions:
+            raise RuntimeError("unknown subscription")
+        return self.subscriptions[code]
 
     def to(self, email):
         return [(kind, kw) for kind, kw in self.sent if kw["to_email"] == email]
@@ -185,3 +195,72 @@ def test_account_page_asks_why_before_cancelling():
     assert "window.confirm(" not in page.split("async function cancelRenewal")[1].split("async function")[0]
     assert "What&apos;s the main reason?" in page
     assert "reason: cancelReason || undefined" in page
+
+
+# ---------------------------------------------------------------------------
+# Card subscribers: heads-up before the charge, and customers from before the
+# payment ledger began (every failed renewal so far was one of them).
+# ---------------------------------------------------------------------------
+def test_heads_up_three_days_before_the_card_charge(store):
+    _customer("card@example.com", tier="silver", expires=NOW + timedelta(days=4), sub_code="SUB_1")
+    charge = NOW + timedelta(days=2, hours=12)
+    box = Outbox({"SUB_1": {"status": "active", "next_payment_date": charge.isoformat(), "amount": 150000}})
+    box.run()
+    box.run()
+    sent = box.to("card@example.com")
+    assert [kind for kind, _ in sent] == ["heads_up"]
+    assert sent[0][1]["amount_naira"] == 1500
+    assert sent[0][1]["charge_on"].startswith(charge.date().isoformat())
+
+
+def test_no_heads_up_outside_the_window_or_for_a_stopped_subscription(store):
+    _customer("later@example.com", tier="silver", expires=NOW + timedelta(days=6), sub_code="SUB_2")
+    _customer("stopped@example.com", tier="silver", expires=NOW + timedelta(days=4), sub_code="SUB_3")
+    box = Outbox({
+        "SUB_2": {"status": "active", "next_payment_date": (NOW + timedelta(days=5)).isoformat()},
+        "SUB_3": {"status": "non-renewing", "next_payment_date": (NOW + timedelta(days=2, hours=6)).isoformat()},
+    })
+    box.run()
+    assert box.sent == []
+
+
+def test_heads_up_skipped_when_paystack_cannot_be_reached(store):
+    _customer("card@example.com", tier="silver", expires=NOW + timedelta(days=4), sub_code="SUB_GONE")
+    box = Outbox({})
+    counts = box.run()
+    assert box.sent == [] and counts["failed"] == 0
+
+
+def test_customer_from_before_the_ledger_is_emailed_with_the_tier_they_held(store):
+    """No payment_transactions row, but Paystack told us about a failed renewal."""
+    _customer("early@example.com", tier="free", expires=NOW - timedelta(hours=10), paid=False)
+    with db.get_conn() as c:
+        c.execute("UPDATE users SET paystack_subscription_tier = 'diamond', "
+                  "paystack_subscription_status = 'attention' WHERE email = ?", ("early@example.com",))
+        c.execute(
+            "INSERT INTO payment_events (event_key, provider, event_type, user_email, payload_hash, "
+            "first_received_at, last_received_at) VALUES ('e1', 'paystack', 'invoice.payment_failed', "
+            "'early@example.com', 'h', ?, ?)", (NOW.isoformat(), NOW.isoformat()),
+        )
+    box = Outbox()
+    box.run()
+    sent = box.to("early@example.com")
+    assert [kind for kind, _ in sent] == ["ended"]
+    assert sent[0][1]["tier"] == "diamond"
+
+
+def test_failed_payment_email_offers_transfer_or_ussd(monkeypatch):
+    email, captured = _capture(monkeypatch)
+    email.send_subscription_payment_failed(to_email="a@example.com", tier="gold",
+                                           access_until="2026-11-09T00:00:00+00:00")
+    assert "/subscribe/gold?pay=paystack" in captured["text"]
+    assert "bank transfer or USSD" in captured["text"]
+    assert "never charged twice" in captured["text"]
+
+
+def test_heads_up_email_names_date_and_amount(monkeypatch):
+    email, captured = _capture(monkeypatch)
+    email.send_renewal_heads_up(to_email="a@example.com", tier="silver",
+                                charge_on="2026-11-12T08:00:00+00:00", amount_naira=1500)
+    assert captured["subject"] == "Your Silver renews on 2026-11-12"
+    assert "₦1,500" in captured["text"]
