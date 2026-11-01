@@ -1,0 +1,156 @@
+"""Emails around the end of a paid period, for customers who will not be
+charged automatically.
+
+Pay-once (Naira card, bank transfer, USSD) and USDT customers lapse unless
+they come back and pay again, so the only thing standing between "forgot" and
+"left" is what we tell them. Three emails, each sent at most once per paid
+period (keyed on the expiry date in analytics_events):
+
+  reminder  6-8 days before expiry, worded for how they actually paid. It used
+            to say "your USDT payment" to Naira customers too.
+  ended     the day access ends, for every customer who had paid. A notice
+            about their own account, not marketing.
+  winback   3 days later, once, asking what would bring them back. Skipped for
+            anyone who cancelled their renewal on purpose: they already told us.
+
+Only customers with a successful payment on record are emailed, so trial
+grants never receive "your payment" wording.
+"""
+from __future__ import annotations
+
+import json
+from datetime import datetime, timedelta, timezone
+from typing import Any, Callable
+
+from nigeria.db import IS_POSTGRES, ensure_schema, get_conn, log_event
+from nigeria.email import send_access_ended, send_renewal_reminder, send_winback
+
+PAID_TIERS = ("silver", "gold", "diamond")
+
+_PAID_BEFORE = (
+    "EXISTS (SELECT 1 FROM payment_transactions p "
+    "WHERE p.email = users.email AND p.status = 'success')"
+)
+
+
+def _row(row: Any) -> dict[str, Any]:
+    if IS_POSTGRES and hasattr(row, "_d"):
+        return dict(row._d)
+    return dict(row)
+
+
+def _expiry_day(value: str) -> str:
+    return str(value)[:10]
+
+
+def _already_sent(c: Any, email: str, event_type: str, expiry_day: str) -> bool:
+    rows = c.execute(
+        "SELECT event_data FROM analytics_events WHERE user_email = ? AND event_type = ?",
+        (email, event_type),
+    ).fetchall()
+    for row in rows:
+        data = _row(row).get("event_data") or ""
+        try:
+            if json.loads(data).get("expires") == expiry_day:
+                return True
+        except (ValueError, AttributeError):
+            continue
+    return False
+
+
+def _paid_with(last_reference: str | None) -> str:
+    return "usdt" if str(last_reference or "").startswith("crypto:") else "naira"
+
+
+def run_renewal_emails(
+    now: datetime | None = None,
+    *,
+    reminder_sender: Callable[..., bool] = send_renewal_reminder,
+    ended_sender: Callable[..., bool] = send_access_ended,
+    winback_sender: Callable[..., bool] = send_winback,
+) -> dict[str, int]:
+    """One daily pass. Returns counts only, never addresses."""
+    ensure_schema()
+    now = now or datetime.now(timezone.utc)
+    iso = lambda d: d.astimezone(timezone.utc).isoformat()  # noqa: E731
+    tiers = ",".join(f"'{t}'" for t in PAID_TIERS)
+    queued: list[tuple[str, str, dict[str, Any]]] = []
+
+    with get_conn() as c:
+        # Still paid, ends in 6-8 days, and nothing will charge them.
+        for raw in c.execute(
+            "SELECT email, tier, tier_expires_at, paystack_last_reference FROM users "
+            f"WHERE tier IN ({tiers}) AND tier_expires_at BETWEEN ? AND ? "
+            "AND (paystack_subscription_code IS NULL "
+            "     OR substr(COALESCE(paystack_last_reference, ''), 1, 7) = 'crypto:') "
+            f"AND {_PAID_BEFORE}",
+            (iso(now + timedelta(days=6)), iso(now + timedelta(days=8))),
+        ).fetchall():
+            row = _row(raw)
+            day = _expiry_day(row["tier_expires_at"])
+            if not _already_sent(c, row["email"], "renewal_reminder_sent", day):
+                queued.append(("renewal_reminder_sent", row["email"], {**row, "expires": day}))
+
+        # Dropped to Free by the sweep within the last two days. Two days, so
+        # one missed cron run does not skip anyone; the dedupe stops repeats.
+        # tier_expires_at survives the sweep, which is what makes this work.
+        for raw in c.execute(
+            "SELECT email, tier_expires_at, paystack_subscription_tier, paystack_subscription_status "
+            "FROM users WHERE tier = 'free' AND tier_expires_at BETWEEN ? AND ? "
+            f"AND COALESCE(active, 1) = 1 AND {_PAID_BEFORE}",
+            (iso(now - timedelta(days=2)), iso(now)),
+        ).fetchall():
+            row = _row(raw)
+            day = _expiry_day(row["tier_expires_at"])
+            if not _already_sent(c, row["email"], "access_ended_sent", day):
+                queued.append(("access_ended_sent", row["email"], {**row, "expires": day}))
+
+        for raw in c.execute(
+            "SELECT email, tier_expires_at, paystack_subscription_tier, paystack_subscription_status "
+            "FROM users WHERE tier = 'free' AND tier_expires_at BETWEEN ? AND ? "
+            "AND COALESCE(paystack_subscription_status, '') NOT IN ('cancelled', 'non-renewing') "
+            f"AND COALESCE(active, 1) = 1 AND {_PAID_BEFORE}",
+            (iso(now - timedelta(days=5)), iso(now - timedelta(days=3))),
+        ).fetchall():
+            row = _row(raw)
+            day = _expiry_day(row["tier_expires_at"])
+            if not _already_sent(c, row["email"], "winback_sent", day):
+                queued.append(("winback_sent", row["email"], {**row, "expires": day}))
+
+        # The tier a lapsed customer had is not kept on the row once swept, so
+        # read it from their latest payment.
+        for _, email, row in queued:
+            if row.get("tier") in PAID_TIERS:
+                continue
+            last = c.execute(
+                "SELECT tier FROM payment_transactions WHERE email = ? AND status = 'success' "
+                "ORDER BY paid_at DESC LIMIT 1",
+                (email,),
+            ).fetchone()
+            row["tier"] = (_row(last).get("tier") if last else None) or "silver"
+
+    counts = {"renewal_reminder_sent": 0, "access_ended_sent": 0, "winback_sent": 0, "failed": 0}
+    for event_type, email, row in queued:
+        try:
+            if event_type == "renewal_reminder_sent":
+                expires = datetime.fromisoformat(str(row["tier_expires_at"]).replace("Z", "+00:00"))
+                sent = reminder_sender(
+                    to_email=email, tier=row["tier"],
+                    days_remaining=max(0, (expires - now).days),
+                    expires_at=row["tier_expires_at"],
+                    paid_with=_paid_with(row.get("paystack_last_reference")),
+                )
+            elif event_type == "access_ended_sent":
+                sent = ended_sender(to_email=email, tier=row["tier"], ended_on=row["expires"])
+            else:
+                sent = winback_sender(to_email=email, tier=row["tier"])
+        except Exception as exc:  # one bad address must not stop the batch
+            print(f"[renewals] {event_type} failed: {type(exc).__name__}")
+            sent = False
+        if sent:
+            counts[event_type] += 1
+            log_event(email=email, event_type=event_type,
+                      event_data=json.dumps({"tier": row["tier"], "expires": row["expires"]}))
+        else:
+            counts["failed"] += 1
+    return counts

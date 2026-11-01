@@ -80,7 +80,6 @@ from nigeria.db import (
 from nigeria.email import (
     send_welcome as email_welcome,
     send_payment_confirmed as email_payment_confirmed,
-    send_renewal_reminder as email_renewal_reminder,
     send_subscription_payment_failed as email_subscription_payment_failed,
 )
 from nigeria.h2h import team_form, head_to_head
@@ -3744,8 +3743,15 @@ def crypto_limits(request: Request) -> dict:
 # ---------------------------------------------------------------------------
 # User-initiated cancellation
 # ---------------------------------------------------------------------------
+CancelReason = Literal["not_winning", "confusing", "too_expensive", "not_using", "other"]
+
+
 class CancelSubRequest(BaseModel):
     email: EmailStr
+    # Optional and never required to cancel. Stored as an analytics event so
+    # churn can be counted by cause instead of guessed.
+    reason: CancelReason | None = None
+    reason_detail: str | None = Field(default=None, max_length=300)
 
 
 @app.post("/subscribe/manage")
@@ -3834,6 +3840,10 @@ def subscribe_cancel(
     )
     log_event(email=owner, event_type="subscription_cancelled",
               event_data=f"count={len(cancelled_codes)}")
+    if req.reason:
+        detail = (req.reason_detail or "").strip() if req.reason == "other" else ""
+        log_event(email=owner, event_type="subscription_cancel_reason",
+                  event_data=json.dumps({"reason": req.reason, "detail": detail[:300]}))
     return {
         "ok": True,
         "cancelled": len(cancelled_codes),
@@ -4364,65 +4374,17 @@ def admin_send_renewal_reminders(
     request: Request,
     x_admin_token: str = Header(default=""),
 ) -> dict:
-    """Email USDT-tier users whose expiry is 6-8 days away so they can top up
-    before they lose access. Paystack users auto-renew, so we skip them.
-
-    Wired into a daily Vercel Cron. Idempotent-ish — the 6-8 day window means
-    we send at most twice per user per cycle (Wed + Thu on a 32-day cycle),
-    and the log_event trail lets us de-dupe further if it becomes noisy.
-    """
-    from datetime import datetime, timedelta, timezone
-    from nigeria.db import get_conn, IS_POSTGRES
-
+    """Daily (Vercel Cron) pass over customers whose paid period is ending or
+    has just ended without automatic renewal. See nigeria/renewals.py.
+    Returns counts only."""
     expected = os.getenv("ADMIN_TOKEN", "").strip()
     if not expected:
         raise HTTPException(500, detail="ADMIN_TOKEN not configured")
     if not hmac.compare_digest(x_admin_token, expected):
         raise HTTPException(401, detail="invalid admin token")
-
-    now = datetime.now(timezone.utc)
-    window_start = (now + timedelta(days=6)).isoformat()
-    window_end = (now + timedelta(days=8)).isoformat()
-    reminded: list[str] = []
-    with get_conn() as c:
-        placeholder = "%s" if IS_POSTGRES else "?"
-        rows = c.execute(
-            f"SELECT email, tier, tier_expires_at FROM users "
-            f"WHERE tier IN ('silver','gold','diamond') "
-            f"AND tier_expires_at IS NOT NULL "
-            f"AND tier_expires_at BETWEEN {placeholder} AND {placeholder} "
-            # Remind everyone who will NOT be charged automatically. That
-            # used to mean "paid with crypto", because every Naira payment was
-            # a subscription. Naira can now also be a one-off charge (the only
-            # way to offer bank transfer, which Paystack does not allow on a
-            # subscription), and those customers lapse silently without this.
-            #
-            # Holding a subscription code is the discriminator: Paystack will
-            # bill those users itself, so reminding them would be wrong.
-            f"AND (paystack_subscription_code IS NULL "
-            f"     OR paystack_last_reference LIKE 'crypto:%%')",
-            (window_start, window_end),
-        ).fetchall()
-        for r in rows:
-            email = r["email"] if isinstance(r, dict) or hasattr(r, "keys") else r[0]
-            tier = r["tier"] if isinstance(r, dict) or hasattr(r, "keys") else r[1]
-            expires = r["tier_expires_at"] if isinstance(r, dict) or hasattr(r, "keys") else r[2]
-            try:
-                days_remaining = max(0, (datetime.fromisoformat(expires.replace("Z", "+00:00")) - now).days)
-            except Exception:
-                days_remaining = 7
-            sent = False
-            try:
-                sent = email_renewal_reminder(
-                    to_email=email, tier=tier, days_remaining=days_remaining, expires_at=expires,
-                )
-            except Exception as e:
-                print(f"[renewal] send to {email} failed: {e}")
-            if sent:
-                reminded.append(email)
-                log_event(email=email, event_type="renewal_reminder_sent",
-                          event_data=f'{{"tier":"{tier}","days_remaining":{days_remaining}}}')
-    return {"ok": True, "reminded": len(reminded), "emails": reminded[:20]}
+    from nigeria.renewals import run_renewal_emails
+    counts = run_renewal_emails()
+    return {"ok": True, "reminded": counts["renewal_reminder_sent"], **counts}
 
 
 @app.post("/admin/send_retention_emails")

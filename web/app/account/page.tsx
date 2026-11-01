@@ -108,6 +108,16 @@ const TIER_HERO: Record<DashboardTier, {
   },
 };
 
+type CancelReason = "not_winning" | "confusing" | "too_expensive" | "not_using" | "other";
+
+const CANCEL_REASONS: [CancelReason, string][] = [
+  ["not_winning", "I'm not winning enough"],
+  ["confusing", "It's confusing to use"],
+  ["too_expensive", "It costs too much"],
+  ["not_using", "I don't use it enough"],
+  ["other", "Something else"],
+];
+
 export default function AccountPage() {
   const router = useRouter();
   const { user, loading } = useSession();
@@ -118,6 +128,9 @@ export default function AccountPage() {
   const [me, setMe] = useState<MeResponse | null>(null);
   const [cancelState, setCancelState] = useState<"idle" | "working" | "done">("idle");
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const [cancelAsk, setCancelAsk] = useState(false);
+  const [cancelReason, setCancelReason] = useState<CancelReason | "">("");
+  const [cancelDetail, setCancelDetail] = useState("");
   const [paymentState, setPaymentState] = useState<"idle" | "working">("idle");
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [billingPayments, setBillingPayments] = useState<BillingPayment[]>([]);
@@ -237,10 +250,6 @@ export default function AccountPage() {
 
   async function cancelRenewal() {
     if (!user?.email || cancelState !== "idle") return;
-    const confirmed = window.confirm(
-      "Cancel future renewals? Your current access will remain active until the date shown on this page.",
-    );
-    if (!confirmed) return;
     setCancelState("working");
     setCancelError(null);
     try {
@@ -248,12 +257,17 @@ export default function AccountPage() {
       const response = await fetch(`${apiUrl.replace(/\/$/, "")}/subscribe/cancel`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(await authHeader()) },
-        body: JSON.stringify({ email: user.email }),
+        body: JSON.stringify({
+          email: user.email,
+          reason: cancelReason || undefined,
+          reason_detail: cancelReason === "other" && cancelDetail.trim() ? cancelDetail.trim().slice(0, 300) : undefined,
+        }),
       });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
         throw new Error(typeof body.detail === "string" ? body.detail : "Could not cancel renewal.");
       }
+      setCancelAsk(false);
       setCancelState("done");
       setMe((current) => current ? { ...current, auto_renews: false } : current);
     } catch (error) {
@@ -601,7 +615,7 @@ export default function AccountPage() {
               ? managePayment
               : () => window.open(whatsappLink(`Hi BankerAI — ${user.email}. I need payment help.`), "_blank")}
             onBillingHistory={() => document.getElementById("payment-history")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-            onCancel={me?.auto_renews ? cancelRenewal : undefined}
+            onCancel={me?.auto_renews ? () => setCancelAsk(true) : undefined}
             cancelling={cancelState === "working"}
             cancelled={cancelState === "done"}
             paymentLabel={me?.auto_renews ? "Manage payment method" : "Payment help"}
@@ -610,6 +624,63 @@ export default function AccountPage() {
               : "Contact support about a payment method"}
             paymentWorking={paymentState === "working"}
           />
+          {cancelAsk && cancelState !== "done" && (
+            <form
+              onSubmit={(event) => { event.preventDefault(); void cancelRenewal(); }}
+              className="space-y-3 rounded-2xl border border-outline-strong bg-surface-raised p-4"
+              aria-labelledby="cancel-ask-title"
+            >
+              <h3 id="cancel-ask-title" className="font-semibold text-ink-primary">Cancel future renewals?</h3>
+              <p className="text-body-sm text-ink-secondary">
+                Your current access stays active until {accessUntil ?? "the end of the paid period"}. Nothing else is charged.
+              </p>
+              <fieldset className="space-y-1">
+                <legend className="mb-1 text-body-sm text-ink-secondary">
+                  What&apos;s the main reason? <span className="text-ink-tertiary">Optional, and it helps us fix it.</span>
+                </legend>
+                {CANCEL_REASONS.map(([value, label]) => (
+                  <label key={value} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-ds-md px-2 text-body-sm text-ink-primary hover:bg-surface-hover">
+                    <input
+                      type="radio"
+                      name="cancel-reason"
+                      value={value}
+                      checked={cancelReason === value}
+                      onChange={() => setCancelReason(value)}
+                      className="h-4 w-4 shrink-0 accent-ds-accent"
+                    />
+                    {label}
+                  </label>
+                ))}
+                {cancelReason === "other" && (
+                  <input
+                    id="cancel-reason-detail"
+                    aria-label="Tell us more"
+                    value={cancelDetail}
+                    maxLength={300}
+                    onChange={(event) => setCancelDetail(event.target.value)}
+                    placeholder="Tell us more (optional)"
+                    className="mt-1 min-h-11 w-full rounded-ds-md border border-outline-strong bg-surface-base px-3 text-body-sm text-ink-primary"
+                  />
+                )}
+              </fieldset>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="submit"
+                  disabled={cancelState === "working"}
+                  className="inline-flex min-h-11 items-center rounded-ds-md border border-danger px-4 text-body-sm font-semibold text-danger disabled:opacity-60"
+                >
+                  {cancelState === "working" ? "Cancelling…" : "Cancel renewal"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCancelAsk(false)}
+                  className="inline-flex min-h-11 items-center rounded-ds-md bg-ds-accent px-4 text-body-sm font-semibold text-ds-accent-fg"
+                >
+                  Keep my plan
+                </button>
+              </div>
+            </form>
+          )}
           {cancelState === "done" && (
             <p role="status" className="text-caption text-ds-accent text-center">
               Future renewals are cancelled. Your current access remains active until {accessUntil ?? "the end of the paid period"}.

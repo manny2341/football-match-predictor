@@ -201,34 +201,137 @@ def send_payment_confirmed(*, to_email: str, tier: str, method: str,
 
 
 def send_renewal_reminder(*, to_email: str, tier: str, days_remaining: int,
-                          expires_at: str) -> bool:
+                          expires_at: str, paid_with: str) -> bool:
+    """A week's notice for a customer nothing will charge automatically.
+
+    ``paid_with`` is "usdt" or "naira". This email used to say "your USDT
+    payment" to everyone, including Naira customers who paid once by card or
+    bank transfer, and read as someone else's email.
+    """
     tier_label = tier.capitalize()
-    subject = f"Your {tier_label} tier expires in {days_remaining} days"
+    day = escape(expires_at[:10])
+    renew_url = f"{SITE_URL}/subscribe/{tier}"
+    days = f"{days_remaining} day{'s' if days_remaining != 1 else ''}"
+    subject = f"Your {tier_label} access ends in {days}"
+    if paid_with == "usdt":
+        how = "You paid with USDT, which does not renew by itself."
+        how_text = how
+        alt = (f'<p style="margin:20px 0 0;color:#7a8e88;font-size:13px;">Prefer not to remember each month? '
+               f'<a href="{renew_url}" style="color:#22c55e;">Pay in Naira with monthly auto-renewal</a>.</p>')
+        alt_text = f"Prefer automatic renewal? Pay in Naira monthly: {renew_url}"
+    else:
+        how = "You paid once, so it does not renew by itself. Renewing takes about a minute by card, bank transfer or USSD."
+        how_text = how
+        alt = ('<p style="margin:20px 0 0;color:#7a8e88;font-size:13px;">Want it to renew on its own? '
+               'Choose the monthly card option at checkout. You can cancel any time from your account page.</p>')
+        alt_text = "Want it to renew on its own? Choose the monthly card option at checkout. Cancel any time from your account page."
     inner = f"""
-<h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">Top up to keep {tier_label} 🔁</h1>
+<h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">Your {escape(tier_label)} access ends on {day}</h1>
 <p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
-  Your USDT payment for the <b style="color:#22c55e;">{tier_label}</b> tier expires on
-  <b style="color:#e8f0ee;">{expires_at[:10]}</b> — {days_remaining} days from now.
-</p>
-<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
-  USDT payments don't auto-renew (Paystack does). Send another payment now to avoid losing access mid-week.
-  It takes ~90 seconds.
+  That is {escape(days)} from now. {escape(how)}
 </p>
 <p style="margin:20px 0 0;">
-  <a href="{SITE_URL}/subscribe/{tier}" style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px;">
-    Renew {tier_label} →
+  <a href="{renew_url}" style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px;">
+    Renew {escape(tier_label)} →
   </a>
 </p>
-<p style="margin:20px 0 0;color:#7a8e88;font-size:13px;">
-  Prefer to switch to Naira auto-renewal? <a href="{SITE_URL}/subscribe/{tier}" style="color:#22c55e;">Pay with Paystack instead</a>.
+{alt}
+"""
+    text = (
+        f"Your {tier_label} access ends on {expires_at[:10]}, {days} from now.\n\n"
+        f"{how_text}\n\nRenew: {renew_url}\n\n{alt_text}\n\n— BankerAI"
+    )
+    return _send(to_email, subject, _shell(inner), text)
+
+
+def send_access_ended(*, to_email: str, tier: str, ended_on: str) -> bool:
+    """The day a paid period ends without a renewal. A notice about the
+    customer's own account: what changed and how to get it back."""
+    tier_label = tier.capitalize()
+    renew_url = f"{SITE_URL}/subscribe/{tier}"
+    subject = f"Your {tier_label} access has ended"
+    inner = f"""
+<h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">Your {escape(tier_label)} access has ended</h1>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  Your paid period finished on <b style="color:#e8f0ee;">{escape(ended_on[:10])}</b>, so your account is on the Free plan now.
+  Your saved picks, Bet Tracker and settings are all still there.
+</p>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  If you meant to keep {escape(tier_label)}, you can renew in about a minute and pick up where you left off.
+</p>
+<p style="margin:20px 0 0;">
+  <a href="{renew_url}" style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px;">
+    Renew {escape(tier_label)} →
+  </a>
 </p>
 """
     text = (
-        f"Your {tier_label} tier expires in {days_remaining} days ({expires_at[:10]}).\n\n"
-        f"USDT payments don't auto-renew. Top up now to avoid losing access:\n"
-        f"{SITE_URL}/subscribe/{tier}\n\n"
-        f"Or switch to Paystack auto-renewal from the same page.\n\n"
-        f"— BankerAI"
+        f"Your {tier_label} paid period finished on {ended_on[:10]}, so your account is on the Free plan now. "
+        "Your saved picks, Bet Tracker and settings are all still there.\n\n"
+        f"Renew {tier_label}: {renew_url}\n\n— BankerAI"
+    )
+    return _send(to_email, subject, _shell(inner), text)
+
+
+SUPPORT_WHATSAPP = os.environ.get("SUPPORT_WHATSAPP", "2348123112505").strip()
+
+WINBACK_REASONS = (
+    ("I wasn't winning enough", "I didn't renew BankerAI because I wasn't winning enough."),
+    ("It was confusing to use", "I didn't renew BankerAI because it was confusing to use."),
+    ("It costs too much", "I didn't renew BankerAI because it costs too much."),
+    ("I didn't use it enough", "I didn't renew BankerAI because I didn't use it enough."),
+)
+
+
+def send_winback(*, to_email: str, tier: str) -> bool:
+    """Sent once, three days after a lapse, to customers who did not cancel
+    on purpose. Asks why, rather than selling: the reason is what we lack.
+
+    No results are quoted here. The Track Record link lets the reader check
+    the record themselves, which is the only performance statement we make.
+    """
+    from urllib.parse import quote
+
+    tier_label = tier.capitalize()
+    renew_url = f"{SITE_URL}/subscribe/{tier}"
+    record_url = f"{SITE_URL}/track-record"
+    subject = "Can you tell us why you didn't renew?"
+    links_html = "".join(
+        f'<li style="margin:8px 0;"><a href="https://wa.me/{SUPPORT_WHATSAPP}?text={quote(message)}" '
+        f'style="color:#22c55e;font-weight:600;">{escape(label)}</a></li>'
+        for label, message in WINBACK_REASONS
+    )
+    links_text = "\n".join(
+        f"- {label}: https://wa.me/{SUPPORT_WHATSAPP}?text={quote(message)}"
+        for label, message in WINBACK_REASONS
+    )
+    inner = f"""
+<h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">What would bring you back?</h1>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  Your {escape(tier_label)} access ended a few days ago. If something didn't work for you, we'd like to know.
+  Tap the closest reason: it opens WhatsApp with the message written, and a person reads every one.
+</p>
+<ul style="margin:0 0 16px;padding-left:18px;color:#c8d5d0;">{links_html}</ul>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  Every pick is still published before kickoff, wins and losses alike, on the
+  <a href="{record_url}" style="color:#22c55e;">public Track Record</a>.
+</p>
+<p style="margin:20px 0 0;">
+  <a href="{renew_url}" style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px;">
+    Renew {escape(tier_label)} →
+  </a>
+</p>
+<p style="margin:20px 0 0;color:#7a8e88;font-size:12px;line-height:1.6;">
+  This is the only email we send about it. You won't get another.
+</p>
+"""
+    text = (
+        f"Your {tier_label} access ended a few days ago. If something didn't work for you, we'd like to know. "
+        "Tap the closest reason; it opens WhatsApp with the message written:\n\n"
+        f"{links_text}\n\n"
+        f"Every pick is still published before kickoff, wins and losses alike: {record_url}\n\n"
+        f"Renew {tier_label}: {renew_url}\n\n"
+        "This is the only email we send about it.\n\n— BankerAI"
     )
     return _send(to_email, subject, _shell(inner), text)
 
