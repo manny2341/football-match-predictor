@@ -1,7 +1,7 @@
 "use client";
 
-import { AlertTriangle, BarChart3, Goal, Lock, Stethoscope } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { AlertTriangle, BarChart3, Check, Goal, Lock, Plus, Stethoscope } from "lucide-react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { api, ApiUnreachableError, PredictLimitReachedError, PredictLoginRequiredError, type League, type Prediction,
          type Fixture, type FixtureList, type TeamForm, type H2H } from "@/lib/api";
@@ -9,6 +9,8 @@ import { eloFor, type EloPair } from "@/lib/elo";
 import { FixturePicker, SelectedFixtureBar } from "@/components/predict/FixturePicker";
 import { PredictionDisplay } from "@/components/predict/PredictionDisplay";
 import { ReasoningPanel } from "@/components/predict/ReasoningPanel";
+import { SlipTray } from "@/components/predict/SlipTray";
+import { addToSlip, slipMatchKey, useSlip, type SlipLeg } from "@/lib/predictorSlip";
 import { Button } from "@/components/ui/Button";
 import { teamInjuries, goalscorerProbs, type InjuryEntry } from "@/lib/playerProps";
 import { track } from "@vercel/analytics";
@@ -868,16 +870,34 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
               </Link>
             </section>
           ) : (
-            <MarketGrid pred={pred} />
+            <MarketGrid pred={pred} date={fixture?.date} leagueName={selectedMeta?.name || league} />
           )}
         </div>
       )}
+      <SlipTray />
     </div>
   );
 }
 
 // Bookmaker-style market panel. Each section shows selection · estimated chance % · fair odds.
-function MarketGrid({ pred }: { pred: Prediction }) {
+function MarketGrid({ pred, date, leagueName }: { pred: Prediction; date?: string; leagueName?: string }) {
+  const slip = useSlip();
+  const matchKey = slipMatchKey({ date, league: pred.league, home: pred.home, away: pred.away });
+  const slipContext = useMemo<MarketSlipContext>(() => ({
+    inSlip: slip.find((leg) => leg.matchKey === matchKey) ?? null,
+    add: (market, option) => addToSlip({
+      matchKey,
+      league: pred.league,
+      leagueName,
+      date,
+      home: pred.home,
+      away: pred.away,
+      market,
+      selection: option.name,
+      probability: option.p,
+      fairOdds: Math.round((1 / Math.max(0.001, option.p)) * 100) / 100,
+    }),
+  }), [date, leagueName, matchKey, pred.away, pred.home, pred.league, slip]);
   const m = pred.markets;
   if (pred.elo_only) {
     return (
@@ -905,8 +925,12 @@ function MarketGrid({ pred }: { pred: Prediction }) {
   const H = pred.home, A = pred.away;
 
   return (
+    <MarketSlip.Provider value={slipContext}>
     <div className="space-y-3">
       <h2 className="text-lg font-semibold"><BarChart3 size={16} strokeWidth={2} aria-hidden="true" /> All markets · estimated chance &amp; fair odds</h2>
+      <p className="text-ds-xs text-ds-subtle">
+        Tap any selection to add it to your own slip. One leg per match: picking another market for this match swaps it.
+      </p>
       <p className="rounded-ds-md border border-ds-border bg-ds-inset px-3 py-2 text-ds-xs leading-relaxed text-ds-subtle">
         Each percentage is BankerAI&apos;s estimated chance for that selection—not a guarantee. {" "}
         Bookmaker guide: 1 = home, X = draw, 2 = away; GG/NG means both teams to score Yes/No.
@@ -1062,6 +1086,7 @@ function MarketGrid({ pred }: { pred: Prediction }) {
           { name: "Decided",       p: 1 - m.draw_at_90 },
         ]} />
     </div>
+    </MarketSlip.Provider>
   );
 }
 
@@ -1071,8 +1096,17 @@ function ouRow(overP?: number): { name: string; p: number }[] {
 }
 
 interface MarketOption { name: string; p: number; }
+interface MarketSlipContext {
+  inSlip: SlipLeg | null;
+  add: (market: string, option: MarketOption) => void;
+}
+/** Lets every market row add itself to the user's slip without threading
+ *  props through forty MarketSection calls. Null outside MarketGrid. */
+const MarketSlip = createContext<MarketSlipContext | null>(null);
+
 function MarketSection({ title, options, highlight }:
   { title: string; options: MarketOption[]; highlight?: boolean }) {
+  const slip = useContext(MarketSlip);
   if (options.length === 0) return null;
   const best = Math.max(...options.map((o) => o.p));
   return (
@@ -1091,12 +1125,9 @@ function MarketSection({ title, options, highlight }:
       >
         {options.map((o) => {
           const isBest = o.p === best;
-          return (
-            <div key={o.name}
-              data-market-selection
-              className={`min-h-16 p-3 rounded-md flex items-center justify-between gap-3 ${
-                isBest ? "bg-ng-green/15 border border-ng-green/40" : "bg-bg-dark border border-bg-border"
-              }`}>
+          const inSlip = slip?.inSlip?.market === title && slip.inSlip.selection === o.name;
+          const body = (
+            <>
               <div className="min-w-0 break-words text-sm leading-snug [text-wrap:pretty]">{o.name}</div>
               <div className="text-right shrink-0">
                 <div className={`text-sm font-bold ${isBest ? "text-ds-accent" : ""}`}>
@@ -1105,8 +1136,32 @@ function MarketSection({ title, options, highlight }:
                 <div className="text-ds-subtle text-xs">
                   @ {(1 / Math.max(0.001, o.p)).toFixed(2)}
                 </div>
+                {slip && (
+                  <div className={`mt-0.5 inline-flex items-center gap-0.5 text-[11px] font-semibold ${inSlip ? "text-ds-accent" : "text-ds-muted"}`}>
+                    {inSlip
+                      ? <><Check size={11} strokeWidth={3} aria-hidden="true" /> In slip</>
+                      : <><Plus size={11} strokeWidth={3} aria-hidden="true" /> Add</>}
+                  </div>
+                )}
               </div>
-            </div>
+            </>
+          );
+          const rowClass = `min-h-16 p-3 rounded-md flex items-center justify-between gap-3 ${
+            inSlip
+              ? "border-2 border-ds-accent bg-ds-accent/10"
+              : isBest ? "bg-ng-green/15 border border-ng-green/40" : "bg-bg-dark border border-bg-border"
+          }`;
+          return slip ? (
+            <button key={o.name} type="button"
+              data-market-selection
+              aria-pressed={inSlip}
+              aria-label={`${inSlip ? "In your slip" : "Add to your slip"}: ${title}, ${o.name}, ${Math.round(o.p * 100)}%`}
+              onClick={() => slip.add(title, o)}
+              className={`${rowClass} w-full text-left transition-colors hover:border-ds-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent`}>
+              {body}
+            </button>
+          ) : (
+            <div key={o.name} data-market-selection className={rowClass}>{body}</div>
           );
         })}
       </div>

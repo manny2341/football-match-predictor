@@ -16,6 +16,7 @@ import {
 } from "@/lib/tracker";
 import { kellyRecommendation } from "@/lib/kelly";
 import { decisionFromSearch, pickFromDecision } from "@/lib/decision";
+import { readSlip, slipAsTrackerEntry } from "@/lib/predictorSlip";
 import { Button } from "@/components/ui/Button";
 import { Pagination } from "@/components/ui/Pagination";
 import { Input } from "@/components/ui";
@@ -37,6 +38,7 @@ export default function TrackerPage() {
   const [bankroll, setBankroll] = useState(10_000);
   const [showAdd, setShowAdd] = useState(false);
   const [prefillPick, setPrefillPick] = useState<Pick | null>(null);
+  const [prefillSlip, setPrefillSlip] = useState<SlipPrefill | null>(null);
   const [picks, setPicks] = useState<Pick[]>([]);
   const [filter, setFilter] = useState<"all" | "pending" | "settled">("all");
   const [page, setPage] = useState(1);
@@ -46,7 +48,18 @@ export default function TrackerPage() {
   const { user, loading: sessionLoading } = useSession();
 
   useEffect(() => {
-    const decision = decisionFromSearch(new URLSearchParams(window.location.search));
+    const params = new URLSearchParams(window.location.search);
+    // A slip from the match predictor arrives as ?slip=1 and is read from
+    // this browser, so the legs never travel in the URL.
+    if (params.get("slip") === "1") {
+      const legs = readSlip();
+      if (legs.length > 0) {
+        setPrefillSlip({ ...slipAsTrackerEntry(legs), legs: legs.length });
+        setShowAdd(true);
+      }
+      return;
+    }
+    const decision = decisionFromSearch(params);
     const pick = decision ? pickFromDecision(decision) : null;
     if (!pick) return;
     setPrefillPick(pick);
@@ -300,10 +313,11 @@ export default function TrackerPage() {
 
       {showAdd && (
         <AddBetForm
-          key={prefillPick ? `${prefillPick.league}-${prefillPick.home}-${prefillPick.away}-${prefillPick.pick_label}` : "custom"}
+          key={prefillPick ? `${prefillPick.league}-${prefillPick.home}-${prefillPick.away}-${prefillPick.pick_label}` : prefillSlip ? "slip" : "custom"}
           onSave={handleLog}
           picks={picks}
           initialPick={prefillPick}
+          initialSlip={prefillSlip}
           bankroll={bankroll}
         />
       )}
@@ -691,18 +705,24 @@ function Metric({ label, value, sub, color = "text-white" }:
   );
 }
 
-function AddBetForm({ onSave, picks, initialPick, bankroll }:
-  { onSave: (b: Omit<Bet, "id">) => void; picks: Pick[]; initialPick: Pick | null; bankroll: number }) {
-  const [selection, setSelection] = useState(initialPick ? displayPickTerms(initialPick).selection : "");
-  const [odds, setOdds] = useState(initialPick?.book_odds ? String(initialPick.book_odds) : "");
+interface SlipPrefill { selection: string; notes: string; odds: number | null; legs: number }
+
+function AddBetForm({ onSave, picks, initialPick, initialSlip = null, bankroll }:
+  { onSave: (b: Omit<Bet, "id">) => void; picks: Pick[]; initialPick: Pick | null; initialSlip?: SlipPrefill | null; bankroll: number }) {
+  const [selection, setSelection] = useState(initialPick ? displayPickTerms(initialPick).selection : initialSlip?.selection ?? "");
+  const [odds, setOdds] = useState(initialPick?.book_odds ? String(initialPick.book_odds) : initialSlip?.odds ? String(initialSlip.odds) : "");
   const [stake, setStake] = useState("");
   const [bookmaker, setBookmaker] = useState("");
-  const [notes, setNotes] = useState("");
+  const [notes, setNotes] = useState(initialSlip?.notes ?? "");
+  // A predictor slip is logged as one custom bet and settled by hand: its
+  // legs are the user's own selections, not gradable BankerAI picks.
+  const [slipMarket, setSlipMarket] = useState(initialSlip ? `Accumulator (${initialSlip.legs} legs)` : undefined);
   const [linkedPick, setLinkedPick] = useState<Pick | null>(initialPick);
   const [formError, setFormError] = useState<string | null>(null);
 
   function selectPick(p: Pick) {
     setLinkedPick(p);
+    setSlipMarket(undefined);
     setSelection(displayPickTerms(p).selection);
     setOdds(p.book_odds && p.book_odds > 1 ? String(p.book_odds) : "");
     setStake("");
@@ -728,12 +748,12 @@ function AddBetForm({ onSave, picks, initialPick, bankroll }:
       fair_odds: linkedPick?.fair_odds,
       match_date: linkedPick?.date || undefined,
       pick_label: linkedPick?.pick_label,
-      market: linkedPick?.market,
+      market: linkedPick?.market ?? slipMarket,
       league: linkedPick?.league,
       home: linkedPick?.home,
       away: linkedPick?.away,
     });
-    setSelection(""); setOdds(""); setStake(""); setBookmaker(""); setNotes(""); setLinkedPick(null); setFormError(null);
+    setSelection(""); setOdds(""); setStake(""); setBookmaker(""); setNotes(""); setLinkedPick(null); setSlipMarket(undefined); setFormError(null);
   }
 
   const linkedRecommendation = linkedPick && parseFloat(odds) > 1
@@ -742,6 +762,13 @@ function AddBetForm({ onSave, picks, initialPick, bankroll }:
 
   return (
     <form onSubmit={submit} className="card p-6 space-y-4" noValidate>
+      {slipMarket && (
+        <p className="rounded-ds-md border border-ds-border bg-ds-inset px-3 py-2 text-ds-xs text-ds-muted">
+          <b className="text-ds-fg">From your predictor slip.</b> The legs are listed in the notes.
+          {initialSlip?.odds == null && " Enter the total odds your bookmaker gave you."}{" "}
+          Mark it won or lost yourself once the matches finish.
+        </p>
+      )}
       <div className="grid md:grid-cols-2 gap-3">
         <div className="md:col-span-2">
           <label htmlFor="bet-selection" className="block text-ds-muted text-xs mb-1">

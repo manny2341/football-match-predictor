@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
-import { Calculator, ClipboardList, Layers3, Search } from "lucide-react";
+import { Calculator, ClipboardList, Layers3, ListPlus, Search } from "lucide-react";
 import { AskCoachButton } from "@/components/AskCoachButton";
 import { Input } from "@/components/ui";
 import { decisionHref, type DecisionContext, type DecisionOutcome } from "@/lib/decision";
+import { addToSlip, slipMatchKey } from "@/lib/predictorSlip";
 
 const oddsText = (odds?: number) => (odds && odds > 1 ? odds.toFixed(2) : "");
 
@@ -186,6 +187,28 @@ export function DecisionPanel({ context }: { context: DecisionContext }) {
       )}
 
       <div className="mt-4 flex flex-wrap gap-2">
+        {/* The predictor's own slip: any outcome, not only audited picks. */}
+        {context.source === "predictor" && chosen && (
+          <button
+            type="button"
+            onClick={() => addToSlip({
+              matchKey: slipMatchKey(context),
+              league: context.league,
+              leagueName: context.leagueName,
+              date: context.date,
+              home: context.home,
+              away: context.away,
+              market: context.market || "1X2",
+              selection: chosen.selection,
+              probability: chosen.probability,
+              fairOdds: chosen.fairOdds,
+              bookmakerOdds: chosenOdds ?? undefined,
+            })}
+            className={`${linkClass} border-ds-accent`}
+          >
+            <ListPlus size={16} aria-hidden="true" /> Add to my slip
+          </button>
+        )}
         {context.source !== "predictor" && (
           <Link href={decisionHref("/predict", pricedContext)} className={linkClass}>
             <Search size={16} aria-hidden="true" /> Predict match
