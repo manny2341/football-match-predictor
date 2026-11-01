@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ClipboardList, Layers3, Share2, Trash2, X } from "lucide-react";
+import { Check, ClipboardList, Copy, Layers3, Share2, Trash2, X } from "lucide-react";
 import { Input } from "@/components/ui";
 import { formatFixtureDate } from "@/lib/format";
 import {
@@ -41,6 +41,8 @@ function SlipTrayContent(): ReactNode {
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
   const titleId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
   const barRef = useRef<HTMLButtonElement>(null);
@@ -67,7 +69,7 @@ function SlipTrayContent(): ReactNode {
     if (legs.length === 0) { setOpen(false); setConfirmClear(false); }
   }, [legs.length]);
 
-  const closeSheet = () => { setOpen(false); setConfirmClear(false); barRef.current?.focus(); };
+  const closeSheet = () => { setOpen(false); setConfirmClear(false); setCopyError(null); barRef.current?.focus(); };
 
   if (legs.length === 0) {
     // Keep the live region mounted so a "slip is full / blocked" note is still read.
@@ -82,6 +84,17 @@ function SlipTrayContent(): ReactNode {
     totals.bookmakerOdds != null ? `Total odds ${totals.bookmakerOdds.toFixed(2)}` : "",
     "Checked on BankerAI: https://bankerai.ng/predict · 18+ · Bet responsibly",
   ].filter(Boolean).join("\n");
+
+  async function copySlip() {
+    try {
+      await navigator.clipboard.writeText(shareText);
+      setCopied(true);
+      setCopyError(null);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopyError("Your browser blocked copying. Use Share on WhatsApp instead.");
+    }
+  }
 
   return (
     <>
@@ -161,11 +174,19 @@ function SlipTrayContent(): ReactNode {
                 Combined chance multiplies the legs, treating the matches as independent. It is an
                 estimate, not a guarantee, and every extra leg lowers it.
               </p>
+              {copyError && <p role="alert" className="text-ds-xs text-danger">{copyError}</p>}
+              <p className="sr-only" role="status" aria-live="polite">{copied ? "Slip copied" : ""}</p>
               <div className="flex flex-wrap gap-2">
                 <Link href="/tracker?slip=1"
                       className="inline-flex min-h-11 items-center gap-2 rounded-ds-md bg-ds-accent px-4 text-ds-sm font-semibold text-ds-accent-fg hover:brightness-110">
                   <ClipboardList size={16} aria-hidden="true" /> Track this slip
                 </Link>
+                <button type="button" onClick={copySlip}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-ds-md border border-ds-border-strong px-4 text-ds-sm font-medium text-ds-fg hover:bg-ds-hover">
+                  {copied
+                    ? <><Check size={16} aria-hidden="true" className="text-ds-accent" /> Copied</>
+                    : <><Copy size={16} aria-hidden="true" /> Copy slip</>}
+                </button>
                 <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer"
                    className="inline-flex min-h-11 items-center gap-2 rounded-ds-md border border-ds-border-strong px-4 text-ds-sm font-medium text-ds-fg hover:bg-ds-hover">
                   <Share2 size={16} aria-hidden="true" /> Share on WhatsApp
@@ -220,7 +241,7 @@ function LegRow({ leg }: { leg: SlipLeg }) {
           <Trash2 size={16} aria-hidden="true" />
         </button>
       </div>
-      <div className="mt-2 grid grid-cols-[110px_1fr] items-center gap-2">
+      <div className="mt-2 grid grid-cols-[132px_1fr] items-center gap-2">
         <Input
           id={inputId}
           aria-label={`Bookmaker odds for ${leg.selection}, ${leg.home} v ${leg.away}`}

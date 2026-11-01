@@ -71,3 +71,11 @@ def test_tracked_slip_is_a_custom_bet():
     code = _code(TRACKER)
     assert 'market: linkedPick?.market ?? slipMarket' in code
     assert 'source: linkedPick ? "bankerai" : "custom"' in code
+
+
+def test_slip_can_be_copied():
+    tray = _code(TRAY)
+    assert "navigator.clipboard.writeText(shareText)" in tray
+    assert "Copy slip" in tray
+    # Copy and WhatsApp share the same text, so the two never disagree.
+    assert "encodeURIComponent(shareText)" in tray
