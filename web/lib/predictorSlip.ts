@@ -3,10 +3,11 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * The user's own slip, built from any market on the match predictor.
+ * The user's own slip, built from any market on the match predictor and from
+ * the cards on AI Picks.
  *
- * Kept in this browser only and never sent to the API: these are the user's
- * selections, not BankerAI picks, so they stay out of the published record
+ * Kept in this browser only and never sent to the API: the combination is the
+ * user's own, even when its legs are AI Picks, so it stays out of the published record
  * and the audited accumulator pool. One leg per match, because two legs from
  * the same match (Over 2.5 and GG, say) are correlated and the combined
  * chance below assumes legs are independent.

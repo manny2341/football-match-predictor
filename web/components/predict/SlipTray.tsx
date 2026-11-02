@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Check, ClipboardList, Copy, Layers3, Share2, Trash2, X } from "lucide-react";
 import { Input } from "@/components/ui";
+import { parsePickDate } from "@/lib/api";
 import { formatFixtureDate } from "@/lib/format";
 import {
   clearSlip,
@@ -22,9 +23,19 @@ function parseOdds(text: string): number | null {
   return text !== "" && Number.isFinite(odds) && odds > 1 && odds <= 10_000 ? odds : null;
 }
 
+/** AI Picks carry the match date only, which reads as midnight. Calling that
+ *  "Kicked off" all day is wrong, so a date-only leg counts as started only
+ *  once its day is over, the same rule the picks list uses. */
+function hasStarted(iso: string): boolean {
+  const { t, dateOnly } = parsePickDate(iso);
+  if (isNaN(t)) return false;
+  return (dateOnly ? t + 24 * 3600_000 : t) <= Date.now();
+}
+
 /**
- * The user's own slip from the match predictor: a bar that stays on screen
- * while they move between matches, opening into a sheet with every leg.
+ * The user's own slip, built on the match predictor and AI Picks: a bar that
+ * stays on screen while they move between matches, opening into a sheet with
+ * every leg.
  * Sits beside the WhatsApp button on phones and above the tab bar.
  */
 export function SlipTray() {
@@ -78,11 +89,11 @@ function SlipTrayContent(): ReactNode {
 
   const totals = slipTotals(legs);
   const shareText = [
-    "My football slip (my own selections, not BankerAI picks):",
+    "My football slip (legs I chose myself on BankerAI):",
     ...legs.map((leg, index) =>
       `${index + 1}. ${leg.home} v ${leg.away} · ${slipLegLabel(leg)}${leg.bookmakerOdds ? ` @ ${leg.bookmakerOdds.toFixed(2)}` : ""}`),
     totals.bookmakerOdds != null ? `Total odds ${totals.bookmakerOdds.toFixed(2)}` : "",
-    "Checked on BankerAI: https://bankerai.ng/predict · 18+ · Bet responsibly",
+    "Built on BankerAI: https://bankerai.ng · 18+ · Bet responsibly",
   ].filter(Boolean).join("\n");
 
   async function copySlip() {
@@ -140,7 +151,7 @@ function SlipTrayContent(): ReactNode {
               <div>
                 <h2 id={titleId} className="text-ds-base font-semibold text-ds-fg">Your slip</h2>
                 <p className="mt-1 text-ds-xs text-ds-subtle">
-                  Your own selections, one per match. Not BankerAI picks, and not counted in the Track Record.
+                  Your own selection, one leg per match. The slip as a whole is not a BankerAI pick and is not counted in the Track Record.
                 </p>
               </div>
               <button ref={closeRef} type="button" onClick={closeSheet} aria-label="Close slip"
@@ -217,7 +228,7 @@ function LegRow({ leg }: { leg: SlipLeg }) {
   const odds = parseOdds(text);
   const edge = odds != null ? leg.probability - 1 / odds : null;
   const kickoff = leg.date ? formatFixtureDate(leg.date) : null;
-  const started = leg.date ? Date.parse(leg.date) <= Date.now() : false;
+  const started = leg.date ? hasStarted(leg.date) : false;
 
   return (
     <li className="rounded-ds-md border border-ds-border bg-ds-raised p-3">

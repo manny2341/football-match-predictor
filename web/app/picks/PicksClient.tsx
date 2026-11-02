@@ -19,6 +19,7 @@ import { LiveCoverageCard } from "@/components/picks/LiveCoverageCard";
 import { StatsBar } from "@/components/picks/StatsBar";
 import { PreferencesCard } from "@/components/picks/PreferencesCard";
 import { PremiumMatchCard } from "@/components/picks/PremiumMatchCard";
+import { SlipTray } from "@/components/predict/SlipTray";
 import { FilterChip, ChipRow } from "@/components/picks/FilterChips";
 import { groupPicksByFixture } from "@/lib/groupPicks";
 import { limitForTier } from "@/lib/useTier";
@@ -831,6 +832,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
         </Link>
       </section>
 
+      <SlipTray />
     </CinematicPageShell>
   );
 }

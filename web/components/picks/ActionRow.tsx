@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bookmark, Plus, Search, Share2, Star } from "lucide-react";
+import { Bookmark, Check, Plus, Search, Share2, Star } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Pick } from "@/lib/api";
 import { AskCoachButton } from "@/components/AskCoachButton";
@@ -12,6 +12,7 @@ import { requestFavouritePickNotificationPrompt } from "@/lib/notificationPrompt
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/useSession";
 import { savedPickRevision, touchSavedPickRevision } from "@/lib/savedPickRevision";
+import { addToSlip, removeSlipLeg, slipMatchKey, useSlip, type SlipLeg } from "@/lib/predictorSlip";
 
 const SAVED_KEY = "bankerai_saved_picks";
 const FAV_KEY = "bankerai_fav_picks";
@@ -56,12 +57,30 @@ function writeSet(key: string, s: Set<string>) {
   try { localStorage.setItem(key, JSON.stringify([...s])); } catch { /* ignore */ }
 }
 
+/** The slip shared with Match Predictor holds one leg per match, so adding a
+ *  second pick from the same fixture swaps the first out. */
+function slipLegFromPick(pick: Pick): SlipLeg {
+  const date = pick.date ? String(pick.date).slice(0, 10) : undefined;
+  const leg = { date, league: pick.league, home: pick.home, away: pick.away };
+  return {
+    ...leg,
+    matchKey: slipMatchKey(leg),
+    leagueName: pick.league_name || undefined,
+    market: pick.market || "Pick",
+    selection: pick.selection || pick.pick_label,
+    probability: pick.pick_prob,
+    fairOdds: pick.fair_odds,
+    bookmakerOdds: pick.book_odds && pick.book_odds > 1 ? pick.book_odds : undefined,
+  };
+}
+
 interface Props {
   pick: Pick;
 }
 
 export function ActionRow({ pick }: Props) {
   const { user, loading: sessionLoading } = useSession();
+  const slip = useSlip();
   const [saved, setSaved] = useState(false);
   const [savedId, setSavedId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
@@ -176,7 +195,12 @@ export function ActionRow({ pick }: Props) {
 
   const btn = "motion-press inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border px-3 text-caption font-semibold transition-colors duration-200";
   const predictorHref = decisionHref("/predict", decisionFromPick(pick));
-  const accumulatorHref = decisionHref("/accumulator", decisionFromPick(pick));
+  const slipLeg = slipLegFromPick(pick);
+  const inSlip = slip.some((leg) => (
+    leg.matchKey === slipLeg.matchKey
+    && leg.market === slipLeg.market
+    && leg.selection === slipLeg.selection
+  ));
 
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-outline-subtle pt-3">
@@ -189,14 +213,22 @@ export function ActionRow({ pick }: Props) {
         <span>Analyse match</span>
       </Link>
 
-      <Link
-        href={accumulatorHref}
-        className={`${btn} border-transparent bg-ds-accent text-ds-accent-fg hover:brightness-110`}
-        aria-label={`Add ${pick.selection || pick.pick_label} for ${pick.home} v ${pick.away} to Accumulator`}
+      <button
+        type="button"
+        onClick={() => (inSlip ? removeSlipLeg(slipLeg.matchKey) : addToSlip(slipLeg))}
+        className={`${btn} ${inSlip
+          ? "border-ds-accent bg-transparent text-ds-accent hover:bg-surface-hover"
+          : "border-transparent bg-ds-accent text-ds-accent-fg hover:brightness-110"}`}
+        aria-pressed={inSlip}
+        aria-label={inSlip
+          ? `Remove ${slipLeg.selection} for ${pick.home} v ${pick.away} from your slip`
+          : `Add ${slipLeg.selection} for ${pick.home} v ${pick.away} to your slip`}
       >
-        <Plus size={16} aria-hidden="true" />
-        <span>Add to Accumulator</span>
-      </Link>
+        {inSlip
+          ? <Check size={16} strokeWidth={3} aria-hidden="true" />
+          : <Plus size={16} aria-hidden="true" />}
+        <span>{inSlip ? "In slip" : "Add to slip"}</span>
+      </button>
 
       <button
         onClick={onShare}

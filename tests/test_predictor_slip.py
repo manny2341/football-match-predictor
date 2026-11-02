@@ -62,8 +62,8 @@ def test_tray_is_portalled_out_of_the_glass_panels():
 
 def test_slip_is_labelled_as_the_users_own():
     tray = TRAY.read_text(encoding="utf-8")
-    assert "Not BankerAI picks, and not counted in the Track Record." in tray
-    assert "my own selections, not BankerAI picks" in tray
+    assert "The slip as a whole is not a BankerAI pick and is not counted in the Track Record." in tray
+    assert "legs I chose myself on BankerAI" in tray
     assert "treating the matches as independent" in tray
 
 
@@ -79,3 +79,26 @@ def test_slip_can_be_copied():
     assert "Copy slip" in tray
     # Copy and WhatsApp share the same text, so the two never disagree.
     assert "encodeURIComponent(shareText)" in tray
+
+
+PICK_ACTIONS = WEB / "components" / "picks" / "ActionRow.tsx"
+PICKS_PAGE = WEB / "app" / "picks" / "PicksClient.tsx"
+
+
+def test_ai_pick_cards_add_to_the_same_slip_in_place():
+    """Add to Accumulator navigated away with one pick, so a 4-leg slip took
+    four round trips. The card now adds in place to the predictor's slip."""
+    code = _code(PICK_ACTIONS)
+    assert "Add to Accumulator" not in code and '"/accumulator"' not in code
+    assert "inSlip ? removeSlipLeg(slipLeg.matchKey) : addToSlip(slipLeg)" in code
+    assert "aria-pressed={inSlip}" in code
+    assert "matchKey: slipMatchKey(leg)" in code
+    assert "<SlipTray />" in _code(PICKS_PAGE)
+
+
+def test_date_only_legs_are_not_called_kicked_off_all_day():
+    """AI Picks store the match date only, which parses as midnight."""
+    code = _code(TRAY)
+    assert "const { t, dateOnly } = parsePickDate(iso);" in code
+    assert "(dateOnly ? t + 24 * 3600_000 : t) <= Date.now()" in code
+    assert "Date.parse(leg.date) <= Date.now()" not in code
