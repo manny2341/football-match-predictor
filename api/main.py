@@ -4432,6 +4432,33 @@ def admin_send_retention_emails(
     return {"ok": True, **run_retention_email_batch(limit=50)}
 
 
+@app.post("/admin/whatsapp_drop")
+@limiter.limit("5/minute")
+def admin_whatsapp_drop(
+    request: Request,
+    force: bool = False,
+    x_admin_token: str = Header(default=""),
+) -> dict:
+    """Daily (Vercel Cron) WhatsApp Community post, emailed to the owner with
+    a one-tap share link. See nigeria/whatsapp_drop.py.
+
+    Built from the same slate /picks/commitment hashes for anonymous readers,
+    so the Community only ever gets picks that are already public."""
+    expected = os.getenv("ADMIN_TOKEN", "").strip()
+    if not expected:
+        raise HTTPException(500, detail="ADMIN_TOKEN not configured")
+    if not hmac.compare_digest(x_admin_token, expected):
+        raise HTTPException(401, detail="invalid admin token")
+    from nigeria.whatsapp_drop import run_whatsapp_drop
+
+    public_limit = TIER_PICK_LIMIT["waitlist"]
+    slate = _upcoming_slate_rows(minimum_n=public_limit)[:public_limit]
+    paid = [TIER_PICK_LIMIT[t] for t in ("silver", "gold", "diamond") if t in TIER_PICK_LIMIT]
+    return {"ok": True, **run_whatsapp_drop(
+        slate, paid_range=(min(paid), max(paid)), force=force,
+    )}
+
+
 # ---------------------------------------------------------------------------
 # Maintenance diagnostics — developer only
 # ---------------------------------------------------------------------------

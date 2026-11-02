@@ -652,3 +652,36 @@ def send_founding_cap_alert(*, count: int, cap: int, reached: bool,
 
     html = _shell(f"<h2 style='margin:0 0 12px'>{headline}</h2>{body}")
     return _send(to, subject, html, text)
+
+
+def send_whatsapp_drop(*, day_label: str, text: str, link: str, picks: int,
+                       results: int, to_email: str | None = None) -> bool:
+    """The morning WhatsApp Community post, ready for the owner to send.
+
+    WhatsApp's API cannot post into a Community, so the post comes here with
+    a wa.me link: tapping it on the phone opens WhatsApp with the message
+    written, and the owner picks the Community and presses send."""
+    to = (to_email or OWNER_ALERT_EMAIL).strip()
+    if not to:
+        return False
+    if picks:
+        subject = f"WhatsApp drop ready: {picks} pick{'s' if picks != 1 else ''} for {day_label}"
+    else:
+        subject = f"WhatsApp drop ready: results only for {day_label}"
+    body = (
+        "<p>Open this on your phone, tap the button, choose your Community's "
+        "announcement group and press send.</p>"
+        f'<p><a href="{escape(link)}" style="display:inline-block;background:#22c55e;'
+        'color:#0b1310;font-weight:700;padding:12px 18px;border-radius:8px;'
+        'text-decoration:none;">Open in WhatsApp →</a></p>'
+        "<p style='color:#7a8e88;font-size:13px;'>Or copy the message:</p>"
+        "<pre style='white-space:pre-wrap;font-family:inherit;font-size:14px;"
+        "line-height:1.5;background:#0b1310;border:1px solid #1e2b26;"
+        f"border-radius:8px;padding:12px;'>{escape(text)}</pre>"
+    )
+    plain = (
+        "Open this link on your phone, choose your Community and press send:\n"
+        f"{link}\n\nOr copy the message:\n\n{text}"
+    )
+    html = _shell(f"<h2 style='margin:0 0 12px'>Today's WhatsApp drop</h2>{body}")
+    return _send(to, subject, html, plain)
