@@ -204,7 +204,7 @@ export function DecisionPanel({ context }: { context: DecisionContext }) {
               fairOdds: chosen.fairOdds,
               bookmakerOdds: chosenOdds ?? undefined,
             })}
-            className={`${linkClass} border-ds-accent`}
+            className="inline-flex min-h-11 items-center gap-2 rounded-ds-md bg-ds-accent px-3 text-ds-sm font-semibold text-ds-accent-fg transition-[filter] hover:brightness-110"
           >
             <ListPlus size={16} aria-hidden="true" /> Add to my slip
           </button>
@@ -214,7 +214,9 @@ export function DecisionPanel({ context }: { context: DecisionContext }) {
             <Search size={16} aria-hidden="true" /> Predict match
           </Link>
         )}
-        {context.source !== "accumulator" && (
+        {/* On the predictor, Add to my slip already builds the accumulator;
+            a second "Add to accumulator" beside it did nearly the same. */}
+        {context.source !== "accumulator" && context.source !== "predictor" && (
           <Link href={decisionHref("/accumulator", pricedContext)} className={linkClass}>
             <Layers3 size={16} aria-hidden="true" /> Add to accumulator
           </Link>
@@ -224,8 +226,9 @@ export function DecisionPanel({ context }: { context: DecisionContext }) {
             <ClipboardList size={16} aria-hidden="true" /> Track this selection
           </Link>
         )}
+        {/* Secondary, like Track: the filled Coach button outranked the slip. */}
         <AskCoachButton
-          variant="full"
+          variant="compact"
           matchContext={{
             league: context.league,
             home: context.home,

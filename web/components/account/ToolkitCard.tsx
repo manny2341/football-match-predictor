@@ -25,41 +25,41 @@ interface Props {
 }
 
 /**
- * A premium feature card for the VIP toolkit grid. Large icon, feature title,
- * short description, coloured status badge, launch button.
+ * One tool on the member's plan, as a row: icon, name, what it does, and an
+ * action. These were tall cards, each with an "Available" badge (every tool
+ * on a plan is available, so the badge said nothing) and gold or teal
+ * buttons in no pattern a reader could learn. Badges now appear only for a
+ * state worth knowing: booked, used, coming soon, claim now.
  */
-export function ToolkitCard({ icon, title, desc, status, action, href, onClick, premium }: Props) {
+export function ToolkitCard({ icon, title, desc, status, action, href, onClick }: Props) {
   const meta = STATUS_META[status];
-  const surface = premium
-    ? "bg-gradient-to-br from-gold/8 via-surface-raised to-surface-hover border-gold/30 hover:border-gold/50"
-    : "bg-surface-raised/70 border-outline-subtle hover:border-ng-green/40";
-  const btn = premium
-    ? "bg-gradient-to-br from-gold via-amber-400 to-gold text-surface-base font-bold hover:brightness-105 shadow-glow-gold"
-    : "bg-gradient-brand text-white font-semibold hover:brightness-110 shadow-glow-brand";
+  const actionable = status !== "used" && status !== "coming_soon";
 
   const contents = (
     <>
-      <div className="flex items-start justify-between gap-3">
-        <div className="shrink-0 w-12 h-12 rounded-2xl bg-surface-hover border border-outline-subtle grid place-items-center text-2xl">
-          {icon}
+      <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-outline-subtle bg-surface-hover text-ds-accent">
+        {icon}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold text-body-sm text-ink-primary">{title}</span>
+          {status !== "available" && (
+            <span className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-widest ${meta.cls}`}>
+              {meta.label}
+            </span>
+          )}
         </div>
-        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase tracking-widest ${meta.cls}`}>
-          {meta.label}
-        </span>
+        <div className="mt-0.5 text-caption leading-snug text-ink-tertiary">{desc}</div>
       </div>
-      <div className="mt-3">
-        <div className="font-display font-bold text-ink-primary text-body">{title}</div>
-        <div className="text-body-sm text-ink-tertiary leading-relaxed mt-1">{desc}</div>
-      </div>
-      {status !== "used" && status !== "coming_soon" && (
-        <div className={`motion-press mt-4 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-caption ${btn} transition-all duration-200`}>
+      {actionable && (
+        <span className="shrink-0 text-caption font-semibold text-ds-accent">
           {action} <span aria-hidden="true">→</span>
-        </div>
+        </span>
       )}
     </>
   );
 
-  const wrapperCls = `group block rounded-2xl border p-4 shadow-md hover:shadow-lg transition-all duration-200 ${surface}`;
+  const wrapperCls = "group flex min-h-[64px] items-center gap-3 rounded-2xl border border-outline-subtle bg-surface-raised/70 p-3.5 transition-colors duration-200 hover:border-ng-green/40";
 
   if (href) {
     return <Link href={href} className={wrapperCls}>{contents}</Link>;

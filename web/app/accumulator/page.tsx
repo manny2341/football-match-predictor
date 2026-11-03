@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Calendar, Gem, Lightbulb, Lock, MessageCircle, RefreshCw, Settings, Ticket } from "lucide-react";
+import { AlertTriangle, Calendar, ChevronDown, Gem, Lightbulb, Lock, MessageCircle, RefreshCw, Settings, Ticket } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api, type Pick } from "@/lib/api";
@@ -204,7 +204,18 @@ export default function AccumulatorPage() {
 
   return (
     <CinematicPageShell variant="accumulator" contentClassName="space-y-8">
-      {/* Premium hero — glass surface, matches account/settings/coach language */}
+      {/* Members came here to build: a one-line header, then the controls.
+          The full hero, the coverage card and the top-selections preview are
+          for readers deciding whether to pay; above the builder they pushed
+          its controls ~3,300px down a phone (audit, 3 Nov 2026). */}
+      {!isLocked && tierResolved ? (
+        <header>
+          <h1 className="font-display text-h2 font-extrabold leading-tight text-ink-primary">Accumulator Builder</h1>
+          <p className="mt-1 text-body-sm leading-relaxed text-ink-secondary">
+            Pick the legs and stake, review the figures, then confirm live prices on your betting platform.
+          </p>
+        </header>
+      ) : (
       <header className="relative overflow-hidden rounded-3xl border border-gold/25 bg-gradient-to-br from-gold/10 via-surface-raised to-surface-hover p-5 shadow-xl">
         <div className="absolute -top-16 -right-12 w-52 h-52 rounded-full bg-gold opacity-15 blur-3xl pointer-events-none" aria-hidden="true" />
         <div className="absolute -bottom-20 -left-10 w-52 h-52 rounded-full bg-ng-green opacity-10 blur-3xl pointer-events-none" aria-hidden="true" />
@@ -233,8 +244,9 @@ export default function AccumulatorPage() {
           <MiniStat label="Diamond only" value="Accumulator Lab" />
         </div>
       </header>
+      )}
 
-      <LiveCoverageCard />
+      {isLocked && <LiveCoverageCard />}
 
       {(lockedPicks.length > 0 || handoffMessage) && (
         <section className="card p-4" aria-live="polite">
@@ -290,8 +302,9 @@ export default function AccumulatorPage() {
         </section>
       )}
 
-      {/* Bankers of the week — feature #4 */}
-      {bankers.length > 0 && (
+      {/* Bankers of the week — feature #4. A preview for readers without the
+          builder; members get the same selections inside their slips. */}
+      {isLocked && bankers.length > 0 && (
         <section className="card p-6 border-ng-green/40">
           <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
             <div>
@@ -356,7 +369,21 @@ export default function AccumulatorPage() {
           It was briefly inside the {!isLocked} branch, which hid the
           compounding warning from exactly the people deciding whether to pay
           for the builder — the worst possible audience to hide it from. */}
-      <AccaExplainer />
+      {/* Members see the risk in the summary line and can open the full
+          explainer; everyone else gets it open, above the paywall. */}
+      {isLocked || !tierResolved ? (
+        <AccaExplainer />
+      ) : (
+        <details className="card group/explain p-4">
+          <summary className="flex min-h-11 cursor-pointer select-none items-center justify-between gap-3 text-body-sm text-ink-secondary">
+            <span>
+              <b className="text-ink-primary">Every leg has to win.</b> Five 85% legs all land only 44% of the time.
+            </span>
+            <ChevronDown size={16} className="shrink-0 transition-transform duration-ds group-open/explain:rotate-180" aria-hidden="true" />
+          </summary>
+          <div className="pt-3"><AccaExplainer /></div>
+        </details>
+      )}
 
       {/* Paywall gate — Silver+ only. Bankers preview above stays visible so
           users can see what the tool would give them, but the slip builder
@@ -802,26 +829,15 @@ export default function AccumulatorPage() {
                     <div className="flex items-start gap-3">
                       <div className="text-ink-tertiary text-caption w-6 pt-0.5">{li + 1}.</div>
                       <div className="flex-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-lg">{leg.flag}</span>
-                          <span className="text-ink-tertiary text-body-sm truncate">
-                            {leg.home} vs {leg.away}
-                          </span>
-                          {leg.date && (
-                            <span className="text-[10px] uppercase tracking-widest bg-ng-green/10 text-ds-accent border border-ng-green/30 px-2 py-0.5 rounded-full font-semibold">
-                              {formatFixtureDate(leg.date)}
-                            </span>
-                          )}
-                          {displayPickTerms(leg).market && (
-                            <span className="text-[10px] uppercase tracking-widest bg-surface-hover border border-outline-subtle text-ink-secondary px-2 py-0.5 rounded-full">
-                              {displayPickTerms(leg).market}
-                            </span>
-                          )}
-                          {isBanker && (
-                            <span className="text-[10px] uppercase tracking-widest bg-ng-green/15 text-ds-accent border border-ng-green/40 px-2 py-0.5 rounded-full font-bold">
-                              High
-                            </span>
-                          )}
+                        {/* Plain text, not three pills, and names that wrap:
+                            "Stuttgart vs Werder …" hid which match it was. The
+                            risk colour on the left edge already marks a
+                            high-chance leg. */}
+                        <div className="text-body-sm leading-snug text-ink-secondary [overflow-wrap:anywhere]">
+                          <span aria-hidden="true">{leg.flag} </span>{leg.home} vs {leg.away}
+                        </div>
+                        <div className="text-caption text-ink-tertiary">
+                          {[leg.date ? formatFixtureDate(leg.date) : null, displayPickTerms(leg).market].filter(Boolean).join(" · ")}
                         </div>
                         <div className="font-semibold mt-1">
                           {displayPickTerms(leg).selection}
@@ -832,16 +848,10 @@ export default function AccumulatorPage() {
                         <div className="text-ink-tertiary text-caption">{Math.round(leg.pick_prob * 100)}%</div>
                       </div>
                     </div>
-                    {leg.reasons && leg.reasons.length > 0 && (
-                      <ul className="pl-9 space-y-0.5">
-                        {leg.reasons.slice(0, 3).map((r, ri) => (
-                          <li key={ri} className="text-caption text-ink-tertiary leading-relaxed flex gap-1.5">
-                            <span className="text-ds-accent shrink-0">·</span>
-                            <span>{r}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                    {/* Lock and Replace shape the slip, so they stay. The
+                        reasons, the Coach and tracking sit behind one tap:
+                        four buttons and three bullets on every leg made five
+                        slips run to 19 phone screens. */}
                     <div className="flex flex-wrap items-center gap-2 pl-9">
                       <Button
                         type="button"
@@ -868,25 +878,45 @@ export default function AccumulatorPage() {
                       >
                         Replace leg
                       </Button>
-                      <AskCoachButton
-                        variant="compact"
-                        matchContext={{
-                          league: leg.league,
-                          home: leg.home,
-                          away: leg.away,
-                          kickoff: leg.date || undefined,
-                          market: leg.market,
-                          pickLabel: leg.selection,
-                          pickProb: leg.pick_prob,
-                        }}
-                      />
-                      <Link
-                        href={decisionHref("/tracker", decisionFromPick(leg, "accumulator"))}
-                        className="inline-flex min-h-11 items-center rounded-ds-md border border-ds-border-strong px-3 text-caption font-semibold text-ink-secondary hover:border-ds-accent hover:text-ink-primary"
-                      >
-                        Track this leg
-                      </Link>
                     </div>
+                    <details className="group/leg pl-9">
+                      <summary className="inline-flex min-h-11 cursor-pointer select-none items-center gap-1 text-caption font-semibold text-ink-secondary hover:text-ink-primary">
+                        Why this leg
+                        <ChevronDown size={14} className="transition-transform duration-ds group-open/leg:rotate-180" aria-hidden="true" />
+                      </summary>
+                      <div className="space-y-2 pt-1">
+                        {leg.reasons && leg.reasons.length > 0 && (
+                          <ul className="space-y-0.5">
+                            {leg.reasons.slice(0, 3).map((r, ri) => (
+                              <li key={ri} className="text-caption text-ink-tertiary leading-relaxed flex gap-1.5">
+                                <span className="text-ds-accent shrink-0">·</span>
+                                <span>{r}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        <div className="flex flex-wrap items-center gap-2">
+                          <AskCoachButton
+                            variant="compact"
+                            matchContext={{
+                              league: leg.league,
+                              home: leg.home,
+                              away: leg.away,
+                              kickoff: leg.date || undefined,
+                              market: leg.market,
+                              pickLabel: leg.selection,
+                              pickProb: leg.pick_prob,
+                            }}
+                          />
+                          <Link
+                            href={decisionHref("/tracker", decisionFromPick(leg, "accumulator"))}
+                            className="inline-flex min-h-11 items-center rounded-ds-md border border-ds-border-strong px-3 text-caption font-semibold text-ink-secondary hover:border-ds-accent hover:text-ink-primary"
+                          >
+                            Track this leg
+                          </Link>
+                        </div>
+                      </div>
+                    </details>
                   </div>
                 );
               })}

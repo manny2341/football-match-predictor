@@ -1,7 +1,7 @@
 "use client";
 
 import { Activity, Lock, Search, ShieldCheck, SlidersHorizontal, Target } from "lucide-react";
-import { Fragment, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { api, type Pick, type PicksEnvelope } from "@/lib/api";
 import { usePreferences } from "@/lib/usePreferences";
@@ -94,7 +94,12 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
   );
   const [mode, setMode] = useState<"backtest" | "upcoming">("upcoming");
   const pricing = usePricing();
-  const [n, setN] = useState(10);
+  // The plan's full allowance by default. This started at 10 for everyone,
+  // so Gold (25) and Diamond (40) saw 10 unless they found the slider below
+  // the list. The seed carries the caller's limit; the effect further down
+  // raises it once the plan is known, unless the reader has moved the slider.
+  const [n, setN] = useState(seed?.envelope?.tier_limit ?? 10);
+  const nChosen = useRef(false);
   const [rawPicks, setRawPicks] = useState<Pick[] | null>(seed?.picks ?? null);
   const [envelope, setEnvelope] = useState<PicksEnvelope | null>(seed?.envelope ?? null);
   // How many leagues actually carry fixtures right now. Shown in the empty
@@ -278,6 +283,9 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
   // Group only those allowed rows; grouping must never become a way to reveal
   // additional markets that the browser did not receive.
   const fixtureGroups = useMemo(() => groupPicksByFixture(picks), [picks]);
+  // Paid lists get one line per prediction with details on tap: the full
+  // card is ~480px, which put Diamond's 40 picks at 24 phone screens.
+  const compactList = picks.length > 6;
   const filtersActive = searchQuery.trim().length > 0 || minConfidence > 0 || riskTier !== null || activeMarkets.length > 0 || activeLeagues.length > 0;
   const visibleConfidenceScores = picks
     .map((pick) => Math.round(pick.pick_prob * 100))
@@ -372,6 +380,9 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
     ?? envelope?.tier_label
     ?? (tier === "loading" ? "Loading…" : labelForTier(tier));
   const isPaid = tier === "silver" || tier === "gold" || tier === "diamond";
+  useEffect(() => {
+    if (tierResolved && !nChosen.current) setN(tierLimit);
+  }, [tierResolved, tierLimit]);
   const nextTierUp = tier === "waitlist" || tier === "free"
     ? { key: "silver",  label: "Silver",  picks: limitForTier("silver") ?? 10, price: pricing.available === false ? "See current price" : formatMonthly(planFrom(pricing, "silver").price) }
     : tier === "silver"
@@ -421,6 +432,11 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
                   <Link href={`/subscribe/${nextTierUp.key}`} className="inline-flex min-h-11 items-center font-semibold text-ds-accent hover:underline">
                     Upgrade →
                   </Link>
+                ) : null}
+                {tierResolved && tier === "diamond" ? (
+                  <a href="#top5-daily" className="inline-flex min-h-11 items-center font-semibold text-ds-accent hover:underline">
+                    Top 5 report ↓
+                  </a>
                 ) : null}
                 {tierResolved && !nextTierUp && isPaid ? (
                   <Link href="/account" className="inline-flex min-h-11 items-center font-semibold text-ds-accent hover:underline">
@@ -726,6 +742,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
                 fixtureId={group.fixtureId}
                 picks={group.picks}
                 rank={i + 1}
+                compact={compactList}
               />
             </Fragment>
           ))}
@@ -771,7 +788,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
           Picks requested
           <input
             type="range" min={3} max={tierLimit} value={Math.min(n, tierLimit)}
-            onChange={(e) => setN(+e.target.value)}
+            onChange={(e) => { nChosen.current = true; setN(+e.target.value); }}
             aria-label="Number of picks requested"
             aria-valuetext={`${Math.min(n, tierLimit)} picks`}
             className="min-h-11 w-32 accent-ng-green"
@@ -803,7 +820,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
       {/* Diamond perk: how the daily Top 5 has actually performed. Gated on the
           resolved tier, never on the loading state, so it can't flash in for a
           free user or flash out for a Diamond one mid-restore. */}
-      {tierResolved && tier === "diamond" && <Top5DailyPanel />}
+      {tierResolved && tier === "diamond" && <div id="top5-daily" className="scroll-mt-24"><Top5DailyPanel /></div>}
 
       {/* Stats bar — shows real numbers so users see the model working */}
       <StatsBar />

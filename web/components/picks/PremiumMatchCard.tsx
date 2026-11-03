@@ -4,19 +4,25 @@ import type { PersonalizedPick } from "@/lib/personalize";
 import type { Pick } from "@/lib/api";
 import { deriveReasons } from "@/lib/reasons";
 import { confidenceBand } from "@/lib/trackRecord";
-import { formatFixtureKickoff } from "@/lib/format";
+import { formatFixtureDate, formatFixtureKickoff } from "@/lib/format";
 import { TeamLogo } from "@/components/TeamLogo";
 import { AIInsightPanel } from "./AIInsightPanel";
-import { ActionRow } from "./ActionRow";
+import { ActionRow, SlipToggle } from "./ActionRow";
 import { DecisionPanel } from "@/components/DecisionPanel";
-import { decisionFromPick } from "@/lib/decision";
+import { decisionFromPick, decisionHref } from "@/lib/decision";
 import { displayPickTerms } from "@/lib/pickLabel";
 import { auditGroupedPredictions } from "@/lib/groupPicks";
+import Link from "next/link";
+import { useState } from "react";
+import { ChevronDown, Search } from "lucide-react";
 
 interface Props {
   fixtureId: string;
   picks: PersonalizedPick[];
   rank: number;
+  /** One line per prediction, details on tap. For paid lists: at ~480px a
+   *  card, Diamond's 40 picks ran to 24 phone screens. */
+  compact?: boolean;
 }
 
 type PickStatus = NonNullable<Pick["status"]>;
@@ -48,9 +54,10 @@ function fixtureStatus(picks: Pick[]): string {
   return "Part settled";
 }
 
-export function PremiumMatchCard({ fixtureId, picks, rank }: Props) {
+export function PremiumMatchCard({ fixtureId, picks, rank, compact = false }: Props) {
   const fixture = picks[0];
   if (!fixture) return null;
+  if (compact) return <CompactMatchCard fixtureId={fixtureId} picks={picks} rank={rank} />;
 
   const fixtureBand = confidenceBand(Math.max(...picks.map((pick) => pick.pick_prob)));
   const headingId = `fixture-${fixtureId.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
@@ -117,6 +124,11 @@ export function PremiumMatchCard({ fixtureId, picks, rank }: Props) {
                 </>
               )}
             </div>
+            {/* One Analyse for the match: each prediction row had its own,
+                three identical links on a three-prediction card. */}
+            {picks.length > 1 && (
+              <AnalyseLink pick={fixture} className="mt-2" />
+            )}
           </div>
         </div>
 
@@ -134,7 +146,7 @@ export function PremiumMatchCard({ fixtureId, picks, rank }: Props) {
       <ol className="divide-y divide-outline-subtle" aria-label={`Predictions for ${fixture.home} v ${fixture.away}`}>
         {picks.map((pick, index) => (
           <li key={`${pick.pick_label}-${pick.market || "market"}-${index}`} className="p-4 sm:p-5">
-            <PredictionRow pick={pick} number={index + 1} />
+            <PredictionRow pick={pick} number={index + 1} showAnalyse={picks.length === 1} />
           </li>
         ))}
       </ol>
@@ -156,8 +168,91 @@ export function PremiumMatchCard({ fixtureId, picks, rank }: Props) {
   );
 }
 
-function PredictionRow({ pick, number }: { pick: PersonalizedPick; number: number }) {
-  const reasons = deriveReasons(pick);
+function AnalyseLink({ pick, className = "" }: { pick: Pick; className?: string }) {
+  return (
+    <Link
+      href={decisionHref("/predict", decisionFromPick(pick))}
+      className={`inline-flex min-h-11 items-center gap-1.5 text-caption font-semibold text-ds-accent hover:underline ${className}`}
+      aria-label={`Analyse ${pick.home} v ${pick.away} yourself`}
+    >
+      <Search size={15} aria-hidden="true" />
+      Analyse this match
+    </Link>
+  );
+}
+
+function CompactMatchCard({ fixtureId, picks, rank }: Omit<Props, "compact">) {
+  const fixture = picks[0];
+  const headingId = `fixture-${fixtureId.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+  return (
+    <article aria-labelledby={headingId} className="picks-match-card picks-match-card--compact rounded-xl border">
+      <header className="flex items-start justify-between gap-3 px-4 pt-3">
+        <div className="min-w-0">
+          <p className="text-caption text-ink-tertiary">
+            <span className="font-bold tabular-nums text-ds-accent">#{rank}</span>
+            <span aria-hidden="true"> · {fixture.flag}</span> {fixture.league_name}
+            {" · "}<time dateTime={fixture.date || undefined}>{formatFixtureDate(fixture.date)}</time>
+          </p>
+          <h3 id={headingId} className="font-display text-body font-bold leading-snug text-ink-primary [overflow-wrap:anywhere]">
+            {fixture.home} v {fixture.away}
+          </h3>
+        </div>
+        <AnalyseLink pick={fixture} className="-mt-1 shrink-0" />
+      </header>
+      <ol className="divide-y divide-outline-subtle" aria-label={`Predictions for ${fixture.home} v ${fixture.away}`}>
+        {picks.map((pick, index) => (
+          <li key={`${pick.pick_label}-${pick.market || "market"}-${index}`}>
+            <CompactPredictionRow pick={pick} />
+          </li>
+        ))}
+      </ol>
+    </article>
+  );
+}
+
+function CompactPredictionRow({ pick }: { pick: PersonalizedPick }) {
+  const [open, setOpen] = useState(false);
+  const { market: marketLabel, selection: selectionLabel } = displayPickTerms(pick);
+  const status = statusFor(pick);
+  const statusView = statusPresentation(status);
+  const detailsId = `details-${pick.league}-${pick.home}-${pick.pick_label}`.replace(/[^a-zA-Z0-9_-]/g, "-");
+  return (
+    <div className="px-4 py-3">
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-ink-tertiary">{marketLabel || "Market"}</p>
+          <p className="font-display text-body-sm font-bold leading-snug text-ds-accent">{selectionLabel}</p>
+          <p className="mt-0.5 text-caption tabular-nums text-ink-secondary">
+            <strong className="text-ink-primary">{Math.round(pick.pick_prob * 100)}%</strong>
+            {" · fair "}{pick.fair_odds.toFixed(2)}
+            {pick.book_odds != null ? ` · book ${pick.book_odds.toFixed(2)}` : ""}
+            {status !== "pending" && (
+              <span className={`ml-2 rounded border px-1.5 py-0.5 font-bold ${statusView.className}`}>{statusView.label}</span>
+            )}
+          </p>
+        </div>
+        <SlipToggle pick={pick} compact />
+      </div>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-controls={detailsId}
+        className="mt-1 inline-flex min-h-11 items-center gap-1 text-caption font-semibold text-ink-secondary hover:text-ink-primary"
+      >
+        {open ? "Hide details" : "Details"}
+        <ChevronDown size={14} className={`transition-transform duration-ds ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+      {open && (
+        <div id={detailsId} className="space-y-3 pt-1">
+          <PredictionExtras pick={pick} showAnalyse={false} showSlip={false} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PredictionRow({ pick, number, showAnalyse = true }: { pick: PersonalizedPick; number: number; showAnalyse?: boolean }) {
   const { market: marketLabel, selection: selectionLabel } = displayPickTerms(pick);
   const status = statusFor(pick);
   const statusView = statusPresentation(status);
@@ -195,6 +290,18 @@ function PredictionRow({ pick, number }: { pick: PersonalizedPick; number: numbe
         </span>
       </div>
 
+      <PredictionExtras pick={pick} showAnalyse={showAnalyse} />
+    </section>
+  );
+}
+
+/** Everything under a prediction's headline figures: the result, why it was
+ *  picked, the actions and the full reasoning. */
+function PredictionExtras({ pick, showAnalyse = true, showSlip = true }: { pick: PersonalizedPick; showAnalyse?: boolean; showSlip?: boolean }) {
+  const reasons = deriveReasons(pick);
+  const status = statusFor(pick);
+  return (
+    <>
       {pick.actual_score ? (
         <p className="text-caption font-semibold text-ink-secondary">
           Final score: {pick.home} {pick.actual_score.home}–{pick.actual_score.away} {pick.away}
@@ -211,7 +318,7 @@ function PredictionRow({ pick, number }: { pick: PersonalizedPick; number: numbe
         </div>
       )}
 
-      <ActionRow pick={pick} />
+      <ActionRow pick={pick} showAnalyse={showAnalyse} showSlip={showSlip} />
 
       <details className="group/details rounded-ds-md border border-ds-border bg-ds-inset">
         <summary className="flex min-h-11 cursor-pointer select-none items-center justify-between gap-3 px-3 py-3 text-ds-sm font-semibold text-ds-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent">
@@ -233,6 +340,6 @@ function PredictionRow({ pick, number }: { pick: PersonalizedPick; number: numbe
           </div>
         </div>
       </details>
-    </section>
+    </>
   );
 }

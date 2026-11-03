@@ -385,6 +385,9 @@ export default function AccountPage() {
   }
 
   const created = user.created_at ? new Date(user.created_at) : null;
+  // "New here?" is for new accounts. A member since 1 October was still
+  // being sent to the handbook a month later.
+  const isNewAccount = created != null && Date.now() - created.getTime() < 14 * 24 * 3600 * 1000;
   const lastSignIn = user.last_sign_in_at ? new Date(user.last_sign_in_at) : null;
   const referredBy = (user.user_metadata?.referred_by as string) || null;
 
@@ -442,15 +445,8 @@ export default function AccountPage() {
           }`}>
             {hero.emoji} {hero.displayLabel}
           </h1>
-          {isPaid && (
-            <span className={`inline-flex items-center gap-1.5 text-caption font-bold uppercase tracking-widest px-2 py-0.5 rounded-md border ${
-              isDiamond
-                ? "bg-cyan-500/10 text-cyan-200 border-cyan-300/40"
-                : "bg-ng-green/10 text-ds-accent border-ng-green/40"
-            }`}>
-              {tierKey}
-            </span>
-          )}
+          {/* No plan pill here: the heading already names the plan, and the
+              card below shows it again with its status. */}
         </div>
         <p className="text-body-sm text-ink-secondary max-w-2xl leading-relaxed">
           Welcome back{firstName ? `, ${firstName}` : ""}. Review your plan, daily allowances,
@@ -506,7 +502,7 @@ export default function AccountPage() {
       {/* First-run pointer to the handbook. This is the landing screen after a
           magic-link signin, so it's the last moment before someone starts
           using the product with no idea how picks are chosen. */}
-      {showWelcome && (
+      {showWelcome && isNewAccount && (
         <div className="relative flex items-start gap-4 p-4 rounded-2xl border border-gold/40 bg-gold/10">
           <span className="shrink-0 w-11 h-11 rounded-xl bg-gold/20 border border-gold/40 grid place-items-center text-2xl" aria-hidden="true"><BookOpen size={16} strokeWidth={2} aria-hidden="true" /></span>
           <div className="flex-1 min-w-0 pr-6">
@@ -545,7 +541,9 @@ export default function AccountPage() {
         billingCycle={paymentNeedsAction
           ? "Payment action required"
           : me?.auto_renews ? "Monthly" : isPaid ? "Current access" : undefined}
-        benefits={hero.benefits}
+        // A paid plan's tools are listed, with links, in the toolkit below;
+        // the same five lines here said it twice.
+        benefits={isPaid ? [] : hero.benefits}
         usageLabel={tierConfig ? `${tierConfig.picks_per_day}` : undefined}
         variant={(tierKey === "waitlist" ? "free" : tierKey) as TierVariant}
       />

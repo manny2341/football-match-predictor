@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, BarChart3, Check, Goal, Lock, Plus, Stethoscope } from "lucide-react";
+import { AlertTriangle, BarChart3, Check, ChevronDown, Goal, Lock, Plus, Stethoscope } from "lucide-react";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { api, ApiUnreachableError, PredictLimitReachedError, PredictLoginRequiredError, type League, type Prediction,
@@ -56,6 +56,8 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production
  */
 const FIXTURE_HORIZON_DAYS = 90;
 
+
+const EXPLAINED_KEY = "bankerai_predict_first_check_done";
 export function Predictor({ compact = false }: { compact?: boolean }) {
   const { user } = useSession();
   const [leagues, setLeagues] = useState<League[]>([]);
@@ -65,6 +67,14 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
   const [home, setHome] = useState("");
   const [away, setAway] = useState("");
   const [pred, setPred] = useState<Prediction | null>(null);
+  // "What this match check will show you" is for a first check. Shown on
+  // every one, its four boxes pushed the Predict button under the tab bar
+  // even for Diamond members with unlimited checks. Hidden until we know
+  // this browser has not run one, so repeat readers never see it flash.
+  const [firstCheck, setFirstCheck] = useState(false);
+  useEffect(() => {
+    try { setFirstCheck(!localStorage.getItem(EXPLAINED_KEY)); } catch { /* storage blocked */ }
+  }, []);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [limitInfo, setLimitInfo] = useState<LimitInfo | null>(null);
@@ -294,6 +304,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
         neutral_site: Boolean(fixture?.neutral_site),
       });
       setPred(p);
+      try { localStorage.setItem(EXPLAINED_KEY, "1"); } catch { /* storage blocked */ }
       const anyP = p as unknown as Record<string, unknown>;
       setQuota({
         used: Number(anyP.used_today ?? 0),
@@ -500,7 +511,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
         />
       )}
 
-      {!pred && (fixture || (isScheduleless && pairReady)) && (
+      {firstCheck && !pred && (fixture || (isScheduleless && pairReady)) && (
         <section
           aria-labelledby="prediction-preview-title"
           className="rounded-ds-lg border border-ds-accent/30 bg-ds-accent/8 p-4"
@@ -820,9 +831,14 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           )}
 
           {/* --- EPL-only: injuries + goalscorers ------------------------ */}
+          {/* Folded: open, the two sections put the markets grid about three
+              phone screens below the result. Neither is an input to it. */}
           {injuries && (injuries.home.length > 0 || injuries.away.length > 0) && (
-            <section>
-              <h2 className="text-lg font-semibold mb-2"><Stethoscope size={16} strokeWidth={2} aria-hidden="true" /> Injury &amp; suspension watch</h2>
+            <details className="group/inj">
+              <summary className="flex min-h-11 cursor-pointer select-none items-center justify-between gap-3 text-lg font-semibold">
+                <span><Stethoscope size={16} strokeWidth={2} aria-hidden="true" /> Injury &amp; suspension watch</span>
+                <ChevronDown size={16} className="shrink-0 transition-transform duration-ds group-open/inj:rotate-180" aria-hidden="true" />
+              </summary>
               <div className="grid md:grid-cols-2 gap-3">
                 <InjuryList title={pred.home} list={injuries.home} />
                 <InjuryList title={pred.away} list={injuries.away} />
@@ -831,12 +847,15 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
                 Availability context from the FPL API. It is not an input to
                 the prediction above.
               </div>
-            </section>
+            </details>
           )}
 
           {scorers && (scorers.home.length > 0 || scorers.away.length > 0) && (
-            <section>
-              <h2 className="text-lg font-semibold mb-2"><Goal size={16} strokeWidth={2} aria-hidden="true" /> Anytime goalscorer probability</h2>
+            <details className="group/sc">
+              <summary className="flex min-h-11 cursor-pointer select-none items-center justify-between gap-3 text-lg font-semibold">
+                <span><Goal size={16} strokeWidth={2} aria-hidden="true" /> Anytime goalscorer probability</span>
+                <ChevronDown size={16} className="shrink-0 transition-transform duration-ds group-open/sc:rotate-180" aria-hidden="true" />
+              </summary>
               <div className="grid md:grid-cols-2 gap-3">
                 <ScorerList title={pred.home} list={scorers.home} />
                 <ScorerList title={pred.away} list={scorers.away} />
@@ -846,7 +865,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
                 team goal-expectation factor. Excludes players marked unavailable
                 in the scorer dataset.
               </div>
-            </section>
+            </details>
           )}
 
           {/* Full market list — Silver+ only. Free tier gets a locked teaser. */}
@@ -1080,11 +1099,15 @@ function MarketGrid({ pred, date, leagueName }: { pred: Prediction; date?: strin
         </>
       )}
 
-      <MarketSection title="Draw at 90'"
-        options={[
-          { name: "Yes → ET/pens", p: m.draw_at_90 },
-          { name: "Decided",       p: 1 - m.draw_at_90 },
-        ]} />
+      {/* Extra time only exists in a knockout tie. On a league match this
+          offered "Yes → ET/pens" for a game that simply ends level. */}
+      {pred.model_kind && pred.model_kind !== "domestic_model" && (
+        <MarketSection title="Draw at 90'"
+          options={[
+            { name: "Yes → ET/pens", p: m.draw_at_90 },
+            { name: "Decided",       p: 1 - m.draw_at_90 },
+          ]} />
+      )}
     </div>
     </MarketSlip.Provider>
   );
@@ -1215,7 +1238,8 @@ function ScorerList({ title, list }:
   return (
     <div className="card p-4">
       <div className="font-semibold mb-3">{title}</div>
-      {list.map((p) => (
+      {/* A 0% row ("0.00 G/90 · 0%") says only that a player will not score. */}
+      {list.filter((p) => Math.round(p.prob * 100) > 0).map((p) => (
         <div key={p.name} className="flex justify-between items-center mb-2 text-sm">
           <div>
             <span className="font-semibold">{p.name}</span>

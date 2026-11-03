@@ -1,6 +1,6 @@
 "use client";
 
-import { Siren } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 /**
  * Self-contained "Audit slip" button — owns its own modal state so
  * accumulator/Mega slip cards can drop one component in without wiring
@@ -47,13 +47,15 @@ export function SlipAuditButton({ legs, totalOdds, stake, variant = "compact" }:
         ref={launcherRef}
         type="button"
         onClick={() => setOpen(true)}
+        // Neutral, not danger red: the audit reads a slip, it does not delete
+        // one, and red beside Copy and Share looked like the destructive choice.
         className={
           variant === "compact"
-            ? "min-h-11 bg-surface-base border border-danger/40 text-danger hover:bg-danger/10 px-4 rounded-md text-body-sm font-semibold transition-colors"
-            : "min-h-11 bg-danger text-white font-bold px-4 rounded-md text-body-sm hover:brightness-110 transition-all"
+            ? "inline-flex min-h-11 items-center gap-1.5 bg-surface-base border border-outline-strong text-ink-primary hover:border-ds-accent px-4 rounded-md text-body-sm font-semibold transition-colors"
+            : "inline-flex min-h-11 items-center gap-1.5 border border-outline-strong bg-surface-base text-ink-primary font-semibold px-4 rounded-md text-body-sm hover:border-ds-accent transition-colors"
         }
       >
-        <Siren size={16} strokeWidth={2} aria-hidden="true" /> Audit slip
+        <ShieldCheck size={16} strokeWidth={2} aria-hidden="true" /> Audit slip
       </button>
       <SlipAuditModal
         open={open}

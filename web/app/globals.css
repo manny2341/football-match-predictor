@@ -689,6 +689,11 @@ main:has(.predict-page-scene) + footer {
   content-visibility: auto;
   contain-intrinsic-size: auto 520px;
 }
+/* Compact paid-list cards are ~150-260px; reserving the full card's 520px
+   for each one off screen made a 40-pick page scroll twice as far as it is. */
+.picks-workspace .picks-match-card--compact {
+  contain-intrinsic-size: auto 200px;
+}
 
 .picks-workspace .picks-filter-panel {
   position: sticky;

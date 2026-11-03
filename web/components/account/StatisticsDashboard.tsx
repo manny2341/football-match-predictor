@@ -25,48 +25,22 @@ interface Props {
   premium?: boolean;
 }
 
-interface RingProps {
+interface TileProps {
   label: string;
   value: string;
-  progress: number;      // 0..1
-  ring: string;          // hex
   accent: string;        // tailwind text-*
-  delay: number;
   hint?: string;
 }
 
-function CircularStat({ label, value, progress, ring, accent, delay, hint }: RingProps) {
-  const size = 84;
-  const stroke = 7;
-  const radius = (size - stroke) / 2;
-  const circ = 2 * Math.PI * radius;
-  const dash = circ * Math.max(0, Math.min(1, progress));
-  const gap = circ - dash;
-
+/** A number and what it counts. These were ring gauges, but the ring meant
+ *  nothing for half of them: "∞ unlimited", "100 settled" and "28 days" all
+ *  drew a full circle. Visible at rest, not faded in. */
+function StatTile({ label, value, accent, hint }: TileProps) {
   return (
-    <div
-      className="rounded-2xl border border-outline-subtle bg-surface-base/60 backdrop-blur-sm p-3 flex items-center gap-3 opacity-0 animate-slide-up"
-      style={{ animationDelay: `${delay}ms`, animationFillMode: "forwards" }}
-    >
-      <div className="relative shrink-0" style={{ width: size, height: size }}>
-        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
-          <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="currentColor" strokeWidth={stroke} className="text-outline-subtle" />
-          <circle
-            cx={size / 2} cy={size / 2} r={radius}
-            fill="none" stroke={ring} strokeWidth={stroke} strokeLinecap="round"
-            strokeDasharray={`${dash} ${gap}`}
-            style={{ transition: "stroke-dasharray 700ms ease-out" }}
-          />
-        </svg>
-        <div className={`absolute inset-0 grid place-items-center ${accent} font-display font-extrabold tabular-nums`}
-             style={{ fontSize: 16 }}>
-          {value}
-        </div>
-      </div>
-      <div className="min-w-0">
-        <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold">{label}</div>
-        {hint && <div className="text-caption text-ink-secondary mt-0.5 truncate">{hint}</div>}
-      </div>
+    <div className="rounded-2xl border border-outline-subtle bg-surface-base/60 p-3">
+      <div className={`font-display text-xl font-extrabold tabular-nums ${accent}`}>{value}</div>
+      <div className="mt-1 text-caption font-semibold uppercase tracking-widest text-ink-tertiary">{label}</div>
+      {hint && <div className="mt-0.5 text-caption leading-snug text-ink-secondary">{hint}</div>}
     </div>
   );
 }
@@ -115,8 +89,8 @@ export function StatisticsDashboard({ email, tierExpiresAt, premium }: Props) {
 
   if (status === "loading") {
     return (
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3" role="status" aria-label="Loading account overview">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" role="status" aria-label="Loading account overview">
+        {[0, 1, 2, 3].map((i) => (
           <div key={i} aria-hidden="true" className="h-24 rounded-2xl border border-outline-subtle bg-surface-hover/40 animate-pulse" />
         ))}
       </div>
@@ -133,68 +107,42 @@ export function StatisticsDashboard({ email, tierExpiresAt, premium }: Props) {
     );
   }
 
-  const ringColor = premium ? "#facc15" : "#22c55e";
   const accent = premium ? "text-ds-warn" : "text-ds-accent";
 
-  const predictsProgress = stats.predictsScope === "per_league"
-    ? 1
-    : stats.predictsLimit && stats.predictsUsed != null
-      ? Math.min(1, stats.predictsUsed / stats.predictsLimit)
-      : 1;
   const predictsValue = stats.predictsScope === "per_league" && stats.predictsLimit != null
     ? `${stats.predictsLimit}/league`
     : stats.predictsLimit != null
       ? `${stats.predictsUsed ?? 0}/${stats.predictsLimit}`
-      : "∞";
+      : "Unlimited";
 
-  const memberProgress = stats.daysRemaining != null ? Math.max(0, Math.min(1, stats.daysRemaining / 30)) : 1;
-
+  // Four tiles, not six: "Correct picks 62" restated "Published accuracy
+  // 62%" from the same 100 picks, so the count now sits under the rate.
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-      <CircularStat
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <StatTile
         label="Predictions used"
         value={predictsValue}
-        progress={predictsProgress}
-        ring={ringColor} accent={accent} delay={0}
-        hint={stats.predictsScope === "per_league" ? "per league daily" : stats.predictsLimit ? "today" : "unlimited"}
+        accent={accent}
+        hint={stats.predictsScope === "per_league" ? "per league daily" : stats.predictsLimit ? "today" : "on your plan"}
       />
-      <CircularStat
+      <StatTile
         label="Published accuracy"
         value={stats.sample === 0 ? "—" : `${Math.round(stats.accuracy * 100)}%`}
-        progress={stats.accuracy}
-        ring={ringColor} accent={accent} delay={60}
+        accent={accent}
         hint={stats.sample === 0
           ? "No settled picks yet"
-          : `Last ${stats.sample} settled pick${stats.sample === 1 ? "" : "s"}`}
+          : `${stats.hits} of the last ${stats.sample} settled`}
       />
-      <CircularStat
-        label="Settled picks"
-        value={String(stats.sample)}
-        progress={Math.min(1, stats.sample / 100)}
-        ring={ringColor}
-        accent={accent}
-        delay={120}
-        hint="Published before kickoff"
-      />
-      <CircularStat
-        label="Correct picks"
-        value={String(stats.hits)}
-        progress={stats.sample ? stats.hits / stats.sample : 0}
-        ring={ringColor} accent={accent} delay={180}
-        hint="From the settled sample"
-      />
-      <CircularStat
+      <StatTile
         label="Avg estimated chance"
         value={`${Math.round(stats.avgConfidence * 100)}%`}
-        progress={stats.avgConfidence}
-        ring={ringColor} accent={accent} delay={240}
-        hint="Avg across picks"
+        accent={accent}
+        hint="across those picks"
       />
-      <CircularStat
+      <StatTile
         label="Days remaining"
-        value={stats.daysRemaining != null ? String(stats.daysRemaining) : "∞"}
-        progress={memberProgress}
-        ring={ringColor} accent={accent} delay={300}
+        value={stats.daysRemaining != null ? String(stats.daysRemaining) : "—"}
+        accent={accent}
         hint={tierExpiresAt ? "until access ends" : "no expiry"}
       />
     </div>

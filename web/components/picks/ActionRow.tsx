@@ -73,18 +73,56 @@ function slipLegFromPick(pick: Pick): SlipLeg {
   };
 }
 
-interface Props {
-  pick: Pick;
+/** Add-to-slip toggle for one pick. Shared by the full action row and the
+ *  compact rows a paid list uses, so both write the same leg. */
+export function SlipToggle({ pick, compact = false }: { pick: Pick; compact?: boolean }) {
+  const slip = useSlip();
+  const slipLeg = slipLegFromPick(pick);
+  const inSlip = slip.some((leg) => (
+    leg.matchKey === slipLeg.matchKey
+    && leg.market === slipLeg.market
+    && leg.selection === slipLeg.selection
+  ));
+  return (
+    <button
+      type="button"
+      onClick={() => (inSlip ? removeSlipLeg(slipLeg.matchKey) : addToSlip(slipLeg))}
+      className={`motion-press inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border text-caption font-semibold transition-colors duration-200 min-h-11 px-3 ${inSlip
+        ? "border-ds-accent bg-transparent text-ds-accent hover:bg-surface-hover"
+        : "border-transparent bg-ds-accent text-ds-accent-fg hover:brightness-110"}`}
+      aria-pressed={inSlip}
+      aria-label={inSlip
+        ? `Remove ${slipLeg.selection} for ${pick.home} v ${pick.away} from your slip`
+        : `Add ${slipLeg.selection} for ${pick.home} v ${pick.away} to your slip`}
+    >
+      {inSlip
+        ? <Check size={16} strokeWidth={3} aria-hidden="true" />
+        : <Plus size={16} aria-hidden="true" />}
+      <span>{inSlip ? "In slip" : compact ? "Add" : "Add to slip"}</span>
+    </button>
+  );
 }
 
-export function ActionRow({ pick }: Props) {
+interface Props {
+  pick: Pick;
+  /** False on a fixture with several predictions: the card shows one
+   *  Analyse link for the match instead of one per prediction. */
+  showAnalyse?: boolean;
+  /** False where the row beside it already has the slip toggle. */
+  showSlip?: boolean;
+}
+
+export function ActionRow({ pick, showAnalyse = true, showSlip = true }: Props) {
   const { user, loading: sessionLoading } = useSession();
-  const slip = useSlip();
   const [saved, setSaved] = useState(false);
   const [savedId, setSavedId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [moreOpen, setMoreOpen] = useState(false);
+  // With neither primary action in this row (a compact row's details, where
+  // the slip toggle and Analyse sit beside it) the secondary actions show
+  // directly: a lone More button would hide the only things left.
+  const inline = !showSlip && !showAnalyse;
+  const [moreOpen, setMoreOpen] = useState(inline);
   const moreId = useId();
   const [copied, setCopied] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -189,12 +227,6 @@ export function ActionRow({ pick }: Props) {
 
   const btn = "motion-press inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border px-3 text-caption font-semibold transition-colors duration-200";
   const predictorHref = decisionHref("/predict", decisionFromPick(pick));
-  const slipLeg = slipLegFromPick(pick);
-  const inSlip = slip.some((leg) => (
-    leg.matchKey === slipLeg.matchKey
-    && leg.market === slipLeg.market
-    && leg.selection === slipLeg.selection
-  ));
 
   const iconBtn = "motion-press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border transition-colors duration-200";
 
@@ -205,33 +237,20 @@ export function ActionRow({ pick }: Props) {
   return (
     <div className="space-y-2 border-t border-outline-subtle pt-3">
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => (inSlip ? removeSlipLeg(slipLeg.matchKey) : addToSlip(slipLeg))}
-          className={`${btn} ${inSlip
-            ? "border-ds-accent bg-transparent text-ds-accent hover:bg-surface-hover"
-            : "border-transparent bg-ds-accent text-ds-accent-fg hover:brightness-110"}`}
-          aria-pressed={inSlip}
-          aria-label={inSlip
-            ? `Remove ${slipLeg.selection} for ${pick.home} v ${pick.away} from your slip`
-            : `Add ${slipLeg.selection} for ${pick.home} v ${pick.away} to your slip`}
-        >
-          {inSlip
-            ? <Check size={16} strokeWidth={3} aria-hidden="true" />
-            : <Plus size={16} aria-hidden="true" />}
-          <span>{inSlip ? "In slip" : "Add to slip"}</span>
-        </button>
+        {showSlip && <SlipToggle pick={pick} />}
 
-        <Link
-          href={predictorHref}
-          className={`${btn} border-outline-strong bg-transparent text-ink-primary hover:border-ng-green/50 hover:bg-surface-hover`}
-          aria-label={`Analyse ${pick.home} v ${pick.away} yourself`}
-        >
-          <Search size={16} aria-hidden="true" />
-          <span>Analyse</span>
-        </Link>
+        {showAnalyse && (
+          <Link
+            href={predictorHref}
+            className={`${btn} border-outline-strong bg-transparent text-ink-primary hover:border-ng-green/50 hover:bg-surface-hover`}
+            aria-label={`Analyse ${pick.home} v ${pick.away} yourself`}
+          >
+            <Search size={16} aria-hidden="true" />
+            <span>Analyse</span>
+          </Link>
+        )}
 
-        <button
+        {!inline && <button
           type="button"
           onClick={() => setMoreOpen((open) => !open)}
           className={`${iconBtn} relative ml-auto border-outline-subtle bg-transparent text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary`}
@@ -243,7 +262,7 @@ export function ActionRow({ pick }: Props) {
           {saved && (
             <Bookmark size={10} fill="currentColor" className="absolute right-1 top-1 text-ds-accent" aria-hidden="true" />
           )}
-        </button>
+        </button>}
       </div>
 
       {saveError && (

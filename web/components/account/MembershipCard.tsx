@@ -124,11 +124,6 @@ export function MembershipCard({
               ))}
             </svg>
           </div>
-          {/* Diamond seal chip in the top-right corner */}
-          <div className="absolute top-4 right-4 inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-cyan-300/40 bg-cyan-500/10 text-cyan-200 text-[9px] font-bold uppercase tracking-widest backdrop-blur-sm pointer-events-none">
-            <span aria-hidden="true">✦</span>
-            <span>Elite Tier</span>
-          </div>
         </>
       )}
 
