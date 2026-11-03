@@ -154,7 +154,8 @@ def send_welcome(*, to_email: str, name: str = "", referral_code: str | None = N
 
 def send_payment_confirmed(*, to_email: str, tier: str, method: str,
                            amount_display: str, expires_at: str,
-                           method_label: str | None = None) -> bool:
+                           method_label: str | None = None,
+                           auto_renews: bool = True) -> bool:
     """Confirm a payment. `method_label` names how they actually paid.
 
     This used to derive the label from a single hardcoded chain name — a
@@ -164,11 +165,25 @@ def send_payment_confirmed(*, to_email: str, tier: str, method: str,
     Callers pass the real network; the old constant is gone rather than
     defaulted to, so a caller that forgets says "Crypto" instead of
     something specific and wrong.
+
+    `auto_renews` is False for a one-off Naira payment (transfer, USSD, card
+    paid once, or a Week Pass). Every Naira receipt used to say "Paystack
+    will auto-renew your subscription monthly", including to customers who
+    had paid once and would never be charged again.
     """
     tier_label = tier.capitalize()
     subject = f"You're now {tier_label} tier · BankerAI"
     if not method_label:
         method_label = "Crypto" if method.lower() == "crypto" else "Paystack"
+    if method.lower() == "crypto":
+        renewal_html = "USDT payments are one-off. We'll email you 7 days before your tier expires so you can top up."
+        renewal_text = "USDT payments are one-off. We will email 7 days before expiry."
+    elif auto_renews:
+        renewal_html = "Paystack will auto-renew your subscription monthly. Cancel any time from your account page."
+        renewal_text = "Paystack auto-renews monthly. Cancel any time."
+    else:
+        renewal_html = "This was a one-off payment, so nothing renews and nothing more will be charged. We'll email you before your access ends."
+        renewal_text = "This was a one-off payment. Nothing renews. We will email you before your access ends."
     inner = f"""
 <h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">Payment confirmed ✅</h1>
 <p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
@@ -180,7 +195,7 @@ def send_payment_confirmed(*, to_email: str, tier: str, method: str,
   <tr><td style="padding:6px 0;color:#7a8e88;font-size:13px;">Renews / expires</td><td style="padding:6px 0;color:#e8f0ee;text-align:right;">{expires_at[:10]}</td></tr>
 </table>
 <p style="margin:12px 0;color:#c8d5d0;font-size:14px;line-height:1.5;">
-  {"Paystack will auto-renew your subscription monthly. Cancel any time from your account page." if method.lower() != "crypto" else "USDT payments are one-off. We'll email you 7 days before your tier expires so you can top up."}
+  {renewal_html}
 </p>
 <p style="margin:20px 0 0;">
   <a href="{SITE_URL}/picks" style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px;">
@@ -193,7 +208,7 @@ def send_payment_confirmed(*, to_email: str, tier: str, method: str,
         f"Amount:  {amount_display}\n"
         f"Paid via: {method_label}\n"
         f"Expires:  {expires_at[:10]}\n\n"
-        f"{'Paystack auto-renews monthly. Cancel any time.' if method.lower() != 'crypto' else 'USDT payments are one-off. We will email 7 days before expiry.'}\n\n"
+        f"{renewal_text}\n\n"
         f"Open your picks: {SITE_URL}/picks\n\n"
         f"— BankerAI"
     )
@@ -201,7 +216,8 @@ def send_payment_confirmed(*, to_email: str, tier: str, method: str,
 
 
 def send_renewal_reminder(*, to_email: str, tier: str, days_remaining: int,
-                          expires_at: str, paid_with: str) -> bool:
+                          expires_at: str, paid_with: str,
+                          week_pass: bool = False) -> bool:
     """A week's notice for a customer nothing will charge automatically.
 
     ``paid_with`` is "usdt" or "naira". This email used to say "your USDT
@@ -213,7 +229,18 @@ def send_renewal_reminder(*, to_email: str, tier: str, days_remaining: int,
     renew_url = f"{SITE_URL}/subscribe/{tier}"
     days = f"{days_remaining} day{'s' if days_remaining != 1 else ''}"
     subject = f"Your {tier_label} access ends in {days}"
-    if paid_with == "usdt":
+    if week_pass:
+        # Their renew button opens the Week Pass again, not the monthly
+        # checkout they did not choose. Monthly is offered beside it.
+        renew_url = f"{SITE_URL}/subscribe/{tier}?plan=week"
+        how = ("You bought a Week Pass, which does not renew by itself. Another week "
+               "is one payment by card, bank transfer or USSD.")
+        how_text = how
+        month_url = f"{SITE_URL}/subscribe/{tier}"
+        alt = (f'<p style="margin:20px 0 0;color:#7a8e88;font-size:13px;">Using it every week? '
+               f'<a href="{month_url}" style="color:#22c55e;">A month of {escape(tier_label)} costs less than four Week Passes</a>.</p>')
+        alt_text = f"Using it every week? A month costs less than four Week Passes: {month_url}"
+    elif paid_with == "usdt":
         how = "You paid with USDT, which does not renew by itself."
         how_text = how
         alt = (f'<p style="margin:20px 0 0;color:#7a8e88;font-size:13px;">Prefer not to remember each month? '

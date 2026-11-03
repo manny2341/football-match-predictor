@@ -2779,12 +2779,13 @@ def pricing_quote(
     """
     owner = _require_payment_owner(authorization, email)
     from nigeria.db import locked_price_for, paid_subscriber_count
-    from nigeria.pricing import plan_def, price_for_user
+    from nigeria.pricing import WEEK_PASS_DAYS, plan_def, price_for_user, week_price
 
     locked = locked_price_for(owner, tier)
     count = paid_subscriber_count()
     amount = price_for_user(tier, count, locked)
     plan = plan_def(tier)
+    week_amount = week_price(tier, count)
     return {
         "tier": tier,
         "amount_naira": amount,
@@ -2792,6 +2793,12 @@ def pricing_quote(
         "founding_price": plan["founding_price"],
         "grandfathered": locked is not None and amount == locked and amount < plan["list_price"],
         "founding_open": count < FOUNDING_CAP_VALUE,
+        # Null when this plan has no Week Pass on sale. The same function
+        # decides the checkout amount, so the quote cannot disagree with it.
+        "week_pass": (
+            {"amount_naira": week_amount, "days": WEEK_PASS_DAYS}
+            if week_amount is not None else None
+        ),
     }
 
 
@@ -2864,6 +2871,9 @@ class SubscribeRequest(BaseModel):
     #         are all offered. Defaults to the recurring behaviour so any
     #         client that predates this field keeps working unchanged.
     recurring: bool = True
+    # "week" buys a 7-day Week Pass: one-off only, Silver or Gold only, priced
+    # by nigeria.pricing.week_price(). "month" is every plan as before.
+    duration: Literal["month", "week"] = "month"
 
 
 def _retire_failed_renewal(*, intent: dict | None, email: str) -> None:
@@ -2927,6 +2937,14 @@ def subscribe_checkout(
     if not paystack_configured():
         raise HTTPException(500, detail="Paystack not configured on server")
 
+    week_pass = req.duration == "week"
+    if week_pass:
+        from nigeria.pricing import WEEK_PASS
+        if req.recurring:
+            raise HTTPException(400, detail="A Week Pass is paid once and cannot auto-renew.")
+        if req.tier not in WEEK_PASS:
+            raise HTTPException(400, detail=f"There is no Week Pass for {req.tier.title()}.")
+
     # Make sure the user exists in our own DB before the payment lands.
     upsert_waitlist_user(email=req.email)
 
@@ -2936,6 +2954,21 @@ def subscribe_checkout(
     # subscription and stops the situation getting worse.
     replacement_code: str | None = None
     account = get_user_by_email(owner) or {}
+
+    # A Week Pass adds 7 days to a running pass on the same plan. On a
+    # different plan it would replace access the customer has already paid
+    # for (Gold until the 30th becoming Silver until the 14th), so it is
+    # refused rather than sold.
+    current_tier = str(account.get("tier") or "").lower()
+    if (week_pass and current_tier in PAID_TIERS and current_tier != req.tier
+            and _future_iso(account.get("tier_expires_at"))):
+        until = str(account.get("tier_expires_at"))[:10]
+        raise HTTPException(
+            409,
+            detail=(f"You already have {current_tier.title()} until {until}. "
+                    f"A {req.tier.title()} Week Pass can start after that."),
+        )
+
     current_code = str(account.get("paystack_subscription_code") or "").strip()
     customer_code = str(account.get("paystack_customer_code") or "").strip()
     if current_code or customer_code:
@@ -3001,25 +3034,41 @@ def subscribe_checkout(
     # is already locked at. The browser sends a plan id and nothing else — an
     # amount from the client is an amount the client can edit.
     from nigeria.db import paid_subscriber_count, locked_price_for
-    from nigeria.pricing import price_for_user
+    from nigeria.pricing import ONE_OFF_DAYS, WEEK_PASS_DAYS, price_for_user, week_price
     from nigeria.paystack import PlanNotConfigured
 
-    locked = locked_price_for(owner, req.tier)
-    amount_naira = price_for_user(req.tier, paid_subscriber_count(), locked)
+    if week_pass:
+        # No founding rate applies to a pass, so a member's locked monthly
+        # price is not consulted. None means no pass price is approved for
+        # the current window: refuse, never guess.
+        week_amount = week_price(req.tier, paid_subscriber_count())
+        if week_amount is None:
+            raise HTTPException(503, detail="The Week Pass is not available right now.")
+        amount_naira = week_amount
+        duration_days = WEEK_PASS_DAYS
+    else:
+        locked = locked_price_for(owner, req.tier)
+        amount_naira = price_for_user(req.tier, paid_subscriber_count(), locked)
+        duration_days = ONE_OFF_DAYS
     reference = "bai-" + secrets.token_hex(16)
 
     from nigeria.db import (
         complete_payment_checkout_reservation, create_payment_intent,
-        mark_payment_intent, release_payment_checkout_reservation,
-        reserve_payment_checkout,
+        get_payment_intent, mark_payment_intent,
+        release_payment_checkout_reservation, reserve_payment_checkout,
     )
     reservation = reserve_payment_checkout(
         reference=reference, email=owner, tier=req.tier, recurring=req.recurring,
     )
     if not reservation["acquired"]:
+        # The open checkout's amount was fixed when it was created, so only
+        # the same product may resume it. A monthly link handed back to a
+        # Week Pass request would charge ₦1,500 for what was shown as ₦500.
+        held = get_payment_intent(str(reservation["reference"])) or {}
         same_checkout = (
             reservation["tier"] == req.tier
             and bool(reservation["recurring"]) == bool(req.recurring)
+            and int(held.get("duration_days") or ONE_OFF_DAYS) == duration_days
         )
         if same_checkout and reservation.get("authorization_url"):
             return {
@@ -3042,6 +3091,7 @@ def subscribe_checkout(
             currency="NGN",
             recurring=req.recurring,
             replaces_subscription_code=replacement_code,
+            duration_days=duration_days,
         )
     except Exception:
         release_payment_checkout_reservation(reference)
@@ -3084,7 +3134,7 @@ def subscribe_checkout(
         email=owner,
         event_type="paystack_checkout_initiated",
         event_data=f'{{"tier":"{req.tier}","reference":"{data.get("reference","")}",'
-                   f'"recurring":{str(req.recurring).lower()}}}',
+                   f'"recurring":{str(req.recurring).lower()},"days":{duration_days}}}',
     )
 
     return {
@@ -3383,6 +3433,7 @@ async def subscribe_webhook(request: Request) -> dict:
                 email_payment_confirmed(
                     to_email=email, tier=tier, method="paystack",
                     amount_display=amount_display, expires_at=result["expires_at"],
+                    auto_renews=bool(sub_code),
                 )
             except Exception as e:
                 print(f"[webhook] payment-confirmed email failed: {e}")

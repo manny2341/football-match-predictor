@@ -67,7 +67,13 @@ export default function TermsPage() {
           <strong>One-off payment</strong> — a single charge payable by bank transfer,
           USSD, card or eligible Google Pay. Tier access lasts 32 days per payment,
           nothing renews automatically, and you will receive a reminder email before
-          expiry.
+          expiry.{" "}
+          <strong>Week Pass</strong> — where offered, a one-off payment, by the same
+          methods, for 7 days of Silver or Gold at the price shown on the pricing page
+          and at checkout. It never renews automatically. A Week Pass bought while one
+          on the same plan is still running adds 7 days to it. A Week Pass does not
+          lock an early member price and does not count towards the early member
+          places.
         </p>
         <p>
           USDT payments are processed by <strong>CryptAPI</strong> and are one-off on
@@ -78,8 +84,8 @@ export default function TermsPage() {
         <p>
           Monthly subscriptions can be cancelled at any time from your account page.
           Cancellation takes effect at the end of the current paid period. One-off
-          payments require no cancellation — access simply ends when the 32 days
-          expire. Contact support with any refund or payment dispute. Nothing in
+          payments and Week Passes require no cancellation — access simply ends
+          when the paid period expires. Contact support with any refund or payment dispute. Nothing in
           these Terms limits rights that applicable law gives you.
         </p>
       </Section>

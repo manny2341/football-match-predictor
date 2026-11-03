@@ -22,7 +22,7 @@ import { SlipTray } from "@/components/predict/SlipTray";
 import { FilterChip, ChipRow } from "@/components/picks/FilterChips";
 import { groupPicksByFixture } from "@/lib/groupPicks";
 import { limitForTier } from "@/lib/useTier";
-import { planFrom, formatMonthly } from "@/lib/pricing";
+import { planFrom, formatMonthly, formatNaira, weekPassFrom } from "@/lib/pricing";
 import { usePricing } from "@/lib/usePricing";
 import { NotificationOptInPrompt } from "@/components/notifications/NotificationOptInPrompt";
 import { CinematicPageShell } from "@/components/CinematicPageShell";
@@ -773,8 +773,23 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
               >
                 Upgrade to {nextTierUp.label} · {nextTierUp.price}
               </Link>
+              {(() => {
+                const week = weekPassFrom(pricing, nextTierUp.key as "silver" | "gold");
+                return week ? (
+                  <div>
+                    <Link
+                      href={`/subscribe/${nextTierUp.key}?plan=week`}
+                      className="inline-flex min-h-11 items-center text-body-sm font-semibold text-ds-accent hover:underline"
+                    >
+                      Or {formatNaira(week.price)} for {week.days} days →
+                    </Link>
+                  </div>
+                ) : null;
+              })()}
+              {/* This said "Auto-renews via Paystack", but checkout defaults
+                  to a one-off payment that never renews. */}
               <div className="text-caption text-ink-tertiary">
-                Cancel anytime. Auto-renews via Paystack.
+                Pay once by transfer, USSD or card, or subscribe monthly by card. 18+.
               </div>
             </div>
           )}

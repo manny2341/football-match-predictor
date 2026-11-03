@@ -13,6 +13,11 @@ period (keyed on the expiry date in analytics_events):
   winback   3 days later, once, asking what would bring them back. Skipped for
             anyone who cancelled their renewal on purpose: they already told us.
 
+A Week Pass lasts 7 days, so the 6-8 day reminder would land the morning
+after purchase. Its reminder goes 1-2 days before the end instead. It gets
+no win-back: a pass ending is the product working, and asking "why didn't
+you renew?" every week would be noise.
+
 And one for card subscribers, who are charged automatically:
 
   heads_up  ~3 days before Paystack's next charge, with the date and amount
@@ -44,6 +49,18 @@ _PAID_BEFORE = (
     " OR EXISTS (SELECT 1 FROM payment_events pe "
     "         WHERE lower(pe.user_email) = lower(users.email) "
     "         AND pe.event_type IN ('charge.success', 'invoice.payment_failed', 'subscription.create')))"
+)
+
+
+#: The entitlement running now was bought as a Week Pass. Matched on the
+#: expiry because a pass that extended another one stores the combined end
+#: on both the account and its own ledger row.
+_WEEK_PASS = (
+    "EXISTS (SELECT 1 FROM payment_transactions wp "
+    "        JOIN payment_intents wi ON wi.reference = wp.intent_reference "
+    "        WHERE wp.email = users.email "
+    "        AND wp.entitlement_expires_at = users.tier_expires_at "
+    "        AND wi.duration_days < 32)"
 )
 
 
@@ -106,19 +123,27 @@ def run_renewal_emails(
     queued: list[tuple[str, str, dict[str, Any]]] = []
 
     with get_conn() as c:
-        # Still paid, ends in 6-8 days, and nothing will charge them.
-        for raw in c.execute(
+        # Still paid, and nothing will charge them: monthly payments end in
+        # 6-8 days, Week Passes in 1-2.
+        unrenewed = (
             "SELECT email, tier, tier_expires_at, paystack_last_reference FROM users "
             f"WHERE tier IN ({tiers}) AND tier_expires_at BETWEEN ? AND ? "
             "AND (paystack_subscription_code IS NULL "
             "     OR substr(COALESCE(paystack_last_reference, ''), 1, 7) = 'crypto:') "
-            f"AND {_PAID_BEFORE}",
-            (iso(now + timedelta(days=6)), iso(now + timedelta(days=8))),
-        ).fetchall():
-            row = _row(raw)
-            day = _expiry_day(row["tier_expires_at"])
-            if not _already_sent(c, row["email"], "renewal_reminder_sent", day):
-                queued.append(("renewal_reminder_sent", row["email"], {**row, "expires": day}))
+            f"AND {_PAID_BEFORE} "
+        )
+        for week_pass, sql, window in (
+            (False, unrenewed + f"AND NOT {_WEEK_PASS}", (6, 8)),
+            (True, unrenewed + f"AND {_WEEK_PASS}", (1, 2)),
+        ):
+            for raw in c.execute(
+                sql, (iso(now + timedelta(days=window[0])), iso(now + timedelta(days=window[1]))),
+            ).fetchall():
+                row = _row(raw)
+                day = _expiry_day(row["tier_expires_at"])
+                if not _already_sent(c, row["email"], "renewal_reminder_sent", day):
+                    queued.append(("renewal_reminder_sent", row["email"],
+                                   {**row, "expires": day, "week_pass": week_pass}))
 
         # Dropped to Free by the sweep within the last two days. Two days, so
         # one missed cron run does not skip anyone; the dedupe stops repeats.
@@ -138,7 +163,7 @@ def run_renewal_emails(
             "SELECT email, tier_expires_at, paystack_subscription_tier, paystack_subscription_status "
             "FROM users WHERE tier = 'free' AND tier_expires_at BETWEEN ? AND ? "
             "AND COALESCE(paystack_subscription_status, '') NOT IN ('cancelled', 'non-renewing') "
-            f"AND COALESCE(active, 1) = 1 AND {_PAID_BEFORE}",
+            f"AND COALESCE(active, 1) = 1 AND {_PAID_BEFORE} AND NOT {_WEEK_PASS}",
             (iso(now - timedelta(days=5)), iso(now - timedelta(days=3))),
         ).fetchall():
             row = _row(raw)
@@ -214,6 +239,7 @@ def run_renewal_emails(
                     days_remaining=max(0, (expires - now).days),
                     expires_at=row["tier_expires_at"],
                     paid_with=_paid_with(row.get("paystack_last_reference")),
+                    week_pass=bool(row.get("week_pass")),
                 )
             elif event_type == "renewal_heads_up_sent":
                 sent = heads_up_sender(to_email=email, tier=row["tier"], charge_on=row["charge_on"],

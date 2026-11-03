@@ -17,7 +17,7 @@ import { track } from "@vercel/analytics";
 import { ANONYMOUS_PREDICTS_PER_DAY, FREE_PREDICTS_PER_DAY } from "@/lib/tiers";
 import { useSession } from "@/lib/useSession";
 import { authHeader } from "@/lib/supabase";
-import { planFrom, formatMonthly } from "@/lib/pricing";
+import { planFrom, formatMonthly, formatNaira, weekPassFrom } from "@/lib/pricing";
 import { usePricing } from "@/lib/usePricing";
 import { DecisionPanel } from "@/components/DecisionPanel";
 import { decisionFromPrediction, decisionFromSearch, type DecisionContext } from "@/lib/decision";
@@ -705,6 +705,19 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
             >
               Upgrade to {limitInfo.upgrade_tier} · {pricing.available === false ? "See current price" : formatMonthly(planFrom(pricing, limitInfo.upgrade_tier.toLowerCase() as "silver" | "gold" | "diamond").price)}
             </Link>}
+            {limitInfo.upgrade_tier && (() => {
+              const tierKey = limitInfo.upgrade_tier.toLowerCase() as "silver" | "gold" | "diamond";
+              const week = weekPassFrom(pricing, tierKey);
+              return week ? (
+                <Link
+                  href={`/subscribe/${tierKey}?plan=week`}
+                  onClick={() => track("checkout_started", { from: "predict_paywall_week", tier: tierKey })}
+                  className="inline-flex min-h-11 items-center border border-ng-green/40 text-ink-primary font-semibold px-5 rounded-lg hover:bg-surface-hover transition-colors"
+                >
+                  {formatNaira(week.price)} for {week.days} days
+                </Link>
+              ) : null;
+            })()}
             <Link
               href="/pricing"
               onClick={() => track("pricing_viewed", { from: "predict_paywall" })}

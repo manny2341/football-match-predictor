@@ -54,12 +54,53 @@ PLANS: tuple[PlanDef, ...] = (
 
 _BY_ID = {p["id"]: p for p in PLANS}
 
+#: The Week Pass: seven days of a plan, paid once, never renewed.
+#:
+#: Monthly was the only way to pay, in a market that buys data, airtime and
+#: tips by the week. Paid tipsters sell weekly VIP access at ₦2,000-₦13,500.
+#: The pass gives a weekend punter a way in under ₦1,000. Monthly stays
+#: clearly better value: ₦1,500 buys about four weeks of Silver, against three
+#: Week Passes for the same money.
+#:
+#: Approved by the owner on 3 Nov 2026 at ₦500 (Silver) and ₦1,200 (Gold),
+#: during the founding window only. No price after the window closes has been
+#: approved, so `list_price` is None and week_price() returns None once the
+#: cap is reached. Checkout then refuses with 503, the same rule the monthly
+#: plans follow, rather than inventing a number. Diamond has no Week Pass.
+#:
+#: A pass is not a subscription. It never locks a founding rate and never
+#: uses one of the 500 founding spots: paid_subscriber_count() counts locked
+#: rates, and fulfill_paystack_payment() does not set one for a pass.
+WEEK_PASS_DAYS = 7
+WEEK_PASS: dict[str, dict[str, int | None]] = {
+    "silver": {"founding_price": 500, "list_price": None},
+    "gold":   {"founding_price": 1200, "list_price": None},
+}
+
+#: How long one monthly one-off payment (card, transfer, USSD or USDT) lasts.
+ONE_OFF_DAYS = 32
+
 
 def plan_def(plan_id: str) -> PlanDef:
     p = _BY_ID.get(plan_id)
     if p is None:
         raise ValueError(f"Unknown plan: {plan_id}")
     return p
+
+
+def week_price(plan_id: str, paid_subscribers: int) -> int | None:
+    """What a Week Pass costs right now, or None when none is on sale.
+
+    Server-side and pure, like price_for_user(). None means "do not sell":
+    Diamond and Free have no pass, and no price has been approved for after
+    the founding window.
+    """
+    row = WEEK_PASS.get(plan_id)
+    if row is None:
+        return None
+    price = (row["founding_price"] if int(paid_subscribers) < FOUNDING_CAP
+             else row["list_price"])
+    return int(price) if price else None
 
 
 def resolve_pricing(paid_subscribers: int) -> dict:
@@ -75,12 +116,14 @@ def resolve_pricing(paid_subscribers: int) -> dict:
             "price": price,
             "discounted": discounted,
             "discount_pct": round((1 - price / p["list_price"]) * 100) if discounted else 0,
+            "week_price": week_price(p["id"], count),
         })
     return {
         "paid_subscribers": count,
         "cap": FOUNDING_CAP,
         "founding_open": founding_open,
         "spots_left": max(0, FOUNDING_CAP - count),
+        "week_pass_days": WEEK_PASS_DAYS,
         "plans": plans,
     }
 
@@ -168,6 +211,7 @@ def public_snapshot(snap: dict) -> dict:
     return {
         "cap": snap["cap"],
         "founding_open": snap["founding_open"],
+        "week_pass_days": snap["week_pass_days"],
         "plans": snap["plans"],
     }
 

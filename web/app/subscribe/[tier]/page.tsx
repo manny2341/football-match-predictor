@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CreditCard, Landmark, PartyPopper, Wallet, type LucideIcon } from "lucide-react";
+import { CalendarDays, Check, CreditCard, Landmark, PartyPopper, Wallet, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -11,7 +11,7 @@ import { useInstalledApp } from "@/lib/useInstalledApp";
 import { authHeader } from "@/lib/supabase";
 import { formatNaira } from "@/lib/pricing";
 
-type PaymentChoice = "recurring" | "oneoff" | "usdt";
+type PaymentChoice = "recurring" | "oneoff" | "week" | "usdt";
 
 const PAYMENT_OPTIONS: {
   id: PaymentChoice;
@@ -33,6 +33,14 @@ const PAYMENT_OPTIONS: {
     detail: "Transfer, USSD, card or eligible Google Pay · 32 days · no auto-renewal",
     badge: "Recommended",
     Icon: Landmark,
+  },
+  {
+    id: "week",
+    title: "Week Pass",
+    // The day count is filled in from the server's quote at render time.
+    detail: "Transfer, USSD, card or eligible Google Pay · {days} days · no auto-renewal",
+    badge: "Try a week",
+    Icon: CalendarDays,
   },
   {
     id: "usdt",
@@ -85,6 +93,8 @@ export default function SubscribeTierPage() {
   const [quote, setQuote] = useState<{
     amount_naira: number; list_price: number;
     grandfathered: boolean; founding_open: boolean;
+    /** Null when this plan has no Week Pass on sale. */
+    week_pass?: { amount_naira: number; days: number } | null;
   } | null>(null);
   const [quoteState, setQuoteState] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [quoteRetry, setQuoteRetry] = useState(0);
@@ -110,14 +120,34 @@ export default function SubscribeTierPage() {
   // Read from location rather than useSearchParams so this page does not
   // need a Suspense boundary. Both rails remain available here.
   const [paymentChoice, setPaymentChoice] = useState<PaymentChoice>("oneoff");
+  // ?plan=week arrives from the Week Pass links. It is only honoured once
+  // the quote confirms a pass is on sale for this plan, below.
+  const [wantsWeek, setWantsWeek] = useState(false);
   useEffect(() => {
     try {
-      const v = new URLSearchParams(window.location.search).get("pay");
+      const q = new URLSearchParams(window.location.search);
+      const v = q.get("pay");
       if (v === "paystack" || v === "usdt") {
         setPaymentChoice(v === "usdt" ? "usdt" : "oneoff");
       }
+      if (q.get("plan") === "week") setWantsWeek(true);
     } catch { /* no query string is not an error */ }
   }, []);
+  const weekPass = quote?.week_pass ?? null;
+  // The Week Pass is listed only when the server's quote offers one: Diamond
+  // has none, and none is sold once no approved price applies.
+  const visibleOptions = PAYMENT_OPTIONS.filter((o) => o.id !== "week" || weekPass != null);
+  useEffect(() => {
+    // Preselect once. Leaving wantsWeek set would snap the choice back to
+    // the pass every time the customer picked something else.
+    if (wantsWeek && weekPass) {
+      setPaymentChoice("week");
+      setWantsWeek(false);
+    }
+    if (!weekPass && paymentChoice === "week" && quoteState !== "loading") {
+      setPaymentChoice("oneoff");
+    }
+  }, [wantsWeek, weekPass, paymentChoice, quoteState]);
 
   useEffect(() => {
     if (!tier || tier.key === "free") return;
@@ -275,7 +305,7 @@ export default function SubscribeTierPage() {
    * integration has enabled, and access is time-boxed to 32 days with a
    * renewal reminder, exactly like the USDT route.
    */
-  async function goToPaystack(recurring: boolean) {
+  async function goToPaystack(recurring: boolean, duration: "month" | "week" = "month") {
     if (!user) return;
     if (!quote) {
       setError("We could not confirm the current Naira price. Retry the price check before continuing.");
@@ -295,6 +325,7 @@ export default function SubscribeTierPage() {
           callback_url: callbackUrl,
           referred_by: getReferredBy(),
           recurring,
+          duration,
         }),
       });
       if (!r.ok) {
@@ -347,9 +378,8 @@ export default function SubscribeTierPage() {
     const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
     if (!keys.includes(event.key)) return;
     event.preventDefault();
-    const options: PaymentChoice[] = usdtPayable === false
-      ? ["recurring", "oneoff"]
-      : ["recurring", "oneoff", "usdt"];
+    const options: PaymentChoice[] = visibleOptions.map((o) => o.id)
+      .filter((id) => !(id === "usdt" && usdtPayable === false));
     const index = Math.max(0, options.indexOf(paymentChoice));
     const direction = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1;
     const nextIndex = event.key === "Home"
@@ -367,17 +397,23 @@ export default function SubscribeTierPage() {
   function continueToPayment() {
     if (paymentChoice === "recurring") return goToPaystack(true);
     if (paymentChoice === "oneoff") return goToPaystack(false);
+    if (paymentChoice === "week") return goToPaystack(false, "week");
     return goToUsdt();
   }
 
+  const choosingWeek = paymentChoice === "week" && weekPass != null;
   const paymentAmount = paymentChoice === "usdt"
     ? (usdtAmount == null ? "Checking price…" : `$${usdtAmount} USDT`)
-    : (quote ? formatNaira(quote.amount_naira) : "Checking price…");
-  const paymentAccess = paymentChoice === "recurring" ? "Monthly access" : "32 days";
+    : choosingWeek
+      ? formatNaira(weekPass!.amount_naira)
+      : (quote ? formatNaira(quote.amount_naira) : "Checking price…");
+  const paymentAccess = paymentChoice === "recurring"
+    ? "Monthly access"
+    : choosingWeek ? `${weekPass!.days} days` : "32 days";
   const paymentNext = paymentChoice === "recurring" ? "Renews monthly" : "No automatic renewal";
   const paymentReady = paymentChoice === "usdt"
     ? Boolean(usdtPayable && usdtAmount != null && usdtCoin)
-    : Boolean(quote);
+    : paymentChoice === "week" ? choosingWeek : Boolean(quote);
 
   return (
     <div className="max-w-md mx-auto px-4 py-12">
@@ -390,19 +426,26 @@ export default function SubscribeTierPage() {
             {tier.label} tier
           </h1>
           <div className="my-4 space-y-1">
-            {quote && quote.amount_naira < quote.list_price && (
+            {quote && !choosingWeek && quote.amount_naira < quote.list_price && (
               <div className="text-body-sm text-ink-tertiary line-through">
                 {formatNaira(quote.list_price)}/mo
               </div>
             )}
             <div className="font-display text-hero text-brand-gradient font-extrabold">
-              {quote
-                ? `${formatNaira(quote.amount_naira)}/mo`
-                : quoteState === "error"
-                  ? "Price unavailable"
-                  : "Checking current price…"}
+              {choosingWeek
+                ? `${formatNaira(weekPass!.amount_naira)} for ${weekPass!.days} days`
+                : quote
+                  ? `${formatNaira(quote.amount_naira)}/mo`
+                  : quoteState === "error"
+                    ? "Price unavailable"
+                    : "Checking current price…"}
             </div>
-            {quote && quote.amount_naira < quote.list_price && (
+            {choosingWeek && quote && (
+              <div className="text-caption text-ink-tertiary">
+                Paid once. Or {formatNaira(quote.amount_naira)}/mo for the whole month.
+              </div>
+            )}
+            {quote && !choosingWeek && quote.amount_naira < quote.list_price && (
               <div className="text-caption text-ds-accent font-semibold">
                 {quote.grandfathered
                   ? "Your early member price — locked while you stay subscribed"
@@ -444,7 +487,7 @@ export default function SubscribeTierPage() {
             aria-describedby="payment-choice-help"
             className="space-y-2"
           >
-            {PAYMENT_OPTIONS.map((option) => {
+            {visibleOptions.map((option) => {
               const selected = paymentChoice === option.id;
               const unavailable = option.id === "usdt" && usdtPayable === false;
               return (
@@ -481,7 +524,11 @@ export default function SubscribeTierPage() {
                         {option.badge}
                       </span>
                     </span>
-                    <span className="mt-1 block text-caption leading-snug text-ink-tertiary">{option.detail}</span>
+                    <span className="mt-1 block text-caption leading-snug text-ink-tertiary">
+                      {option.id === "week" && weekPass
+                        ? option.detail.replace("{days}", String(weekPass.days))
+                        : option.detail}
+                    </span>
                   </span>
                   <span className="pt-2 text-ds-accent" aria-hidden="true">{selected ? "●" : "○"}</span>
                 </button>

@@ -25,6 +25,11 @@ export interface PricedPlan {
   price: number;
   discounted: boolean;
   discount_pct: number;
+  /** Week Pass price right now, or null when this plan has none on sale
+   *  (Diamond, Free, or no approved price for the current window). Absent
+   *  from the offline fallback on purpose: a pass is never advertised from a
+   *  number the server has not just confirmed. */
+  week_price?: number | null;
 }
 
 /**
@@ -36,6 +41,8 @@ export interface PricedPlan {
 export interface PricingSnapshot {
   cap: number;
   founding_open: boolean;
+  /** How long one Week Pass lasts, from the server. */
+  week_pass_days?: number;
   plans: PricedPlan[];
   /** Client-only availability marker. The API omits it, which means live. */
   available?: boolean;
@@ -43,6 +50,19 @@ export interface PricingSnapshot {
 
 export const formatNaira = (n: number) =>
   "₦" + n.toLocaleString("en-NG", { maximumFractionDigits: 0 });
+
+/** The Week Pass offer for a plan, or null when none is on sale or the live
+ *  snapshot has not arrived. Every surface asks this one function, so none of
+ *  them can show a pass the server would refuse to sell. */
+export function weekPassFrom(
+  snap: PricingSnapshot, id: PlanId,
+): { price: number; days: number } | null {
+  if (snap.available === false) return null;
+  const plan = snap.plans.find((p) => p.id === id);
+  if (!plan || typeof plan.week_price !== "number" || plan.week_price <= 0) return null;
+  if (typeof snap.week_pass_days !== "number") return null;
+  return { price: plan.week_price, days: snap.week_pass_days };
+}
 
 /** Price with the /mo suffix the cards and upsells use. Free has no period. */
 export const formatMonthly = (n: number) =>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Check, ArrowRight } from "lucide-react";
 import { TIERS } from "@/lib/tiers";
 import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
-import { fetchPricing, fetchUsdtPricing, formatNaira, planFrom, type PlanId } from "@/lib/pricing";
+import { fetchPricing, fetchUsdtPricing, formatNaira, planFrom, weekPassFrom, type PlanId } from "@/lib/pricing";
 import { CinematicPageShell } from "@/components/CinematicPageShell";
 
 /**
@@ -107,6 +107,7 @@ export default async function PricingPage() {
         {TIERS.map((t) => {
           const includes = INCLUDES[t.key];
           const plan = planFrom(snap, t.key as PlanId);
+          const week = weekPassFrom(snap, t.key as PlanId);
           return (
             <section
               key={t.key}
@@ -159,6 +160,16 @@ export default async function PricingPage() {
                 </div>
               )}
 
+              {/* Weekly, for punters who buy data and tips by the week. Only
+                  when the live snapshot offers a pass for this plan. */}
+              {week && (
+                <Link
+                  href={`/subscribe/${t.key}?plan=week`}
+                  className="mt-2 inline-flex min-h-[44px] w-fit items-center text-ds-xs text-ds-muted underline-offset-2 hover:text-ds-fg hover:underline"
+                >
+                  or&nbsp;<b className="text-ds-fg">{formatNaira(week.price)} for {week.days} days</b>, paid once
+                </Link>
+              )}
               <div className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-lg border border-ds-border bg-ds-base px-2.5 py-1.5 text-ds-xs font-semibold text-ds-fg">
                 <span className="h-1.5 w-1.5 rounded-full bg-ds-accent" aria-hidden="true" />
                 {t.picks_per_day}

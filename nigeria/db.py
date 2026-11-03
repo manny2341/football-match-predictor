@@ -433,6 +433,7 @@ CREATE TABLE IF NOT EXISTS payment_intents (
     new_subscription_code TEXT,
     replacement_status TEXT NOT NULL DEFAULT 'none',
     replacement_error TEXT,
+    duration_days   INTEGER NOT NULL DEFAULT 32,
     created_at      TEXT NOT NULL,
     updated_at      TEXT NOT NULL
 );
@@ -885,6 +886,7 @@ CREATE TABLE IF NOT EXISTS payment_intents (
     new_subscription_code TEXT,
     replacement_status TEXT NOT NULL DEFAULT 'none',
     replacement_error TEXT,
+    duration_days   INTEGER NOT NULL DEFAULT 32,
     created_at      TEXT NOT NULL,
     updated_at      TEXT NOT NULL
 );
@@ -1279,6 +1281,9 @@ def _run_migrations() -> None:
             ("new_subscription_code", "TEXT"),
             ("replacement_status", "TEXT NOT NULL DEFAULT 'none'"),
             ("replacement_error", "TEXT"),
+            # How long the payment buys. 32 for every monthly one-off and
+            # every row that predates the Week Pass, 7 for a Week Pass.
+            ("duration_days", "INTEGER NOT NULL DEFAULT 32"),
         ]
         for col, ddl in payment_intent_migrations:
             if col not in _columns(c, "payment_intents"):
@@ -2535,8 +2540,14 @@ def release_payment_checkout_reservation(reference: str) -> None:
 def create_payment_intent(*, reference: str, email: str, tier: str,
                           amount_minor: int, currency: str,
                           recurring: bool,
-                          replaces_subscription_code: str | None = None) -> dict:
-    """Bind a provider reference to server-decided checkout facts."""
+                          replaces_subscription_code: str | None = None,
+                          duration_days: int = 32) -> dict:
+    """Bind a provider reference to server-decided checkout facts.
+
+    `duration_days` is what the payment buys, decided here and never read
+    from the provider: 32 for a monthly payment, 7 for a Week Pass. A
+    recurring checkout is always monthly.
+    """
     ensure_schema()
     ref = reference.strip()
     addr = email.strip().lower()
@@ -2545,16 +2556,20 @@ def create_payment_intent(*, reference: str, email: str, tier: str,
         raise ValueError("invalid payment intent")
     if amount_minor <= 0 or currency_norm != "NGN":
         raise ValueError("invalid payment amount or currency")
+    if duration_days not in (7, 32) or (recurring and duration_days != 32):
+        raise ValueError("invalid payment duration")
     ts = now_iso()
     with get_conn() as c:
         c.execute(
             "INSERT INTO payment_intents "
             "(reference,email,tier,amount_minor,currency,recurring,status,"
-            "replaces_subscription_code,replacement_status,created_at,updated_at) "
-            "VALUES (?,?,?,?,?,?, 'pending',?,?,?,?)",
+            "replaces_subscription_code,replacement_status,duration_days,"
+            "created_at,updated_at) "
+            "VALUES (?,?,?,?,?,?, 'pending',?,?,?,?,?)",
             (ref, addr, tier, int(amount_minor), currency_norm,
              1 if recurring else 0, replaces_subscription_code,
-             "pending" if replaces_subscription_code else "none", ts, ts),
+             "pending" if replaces_subscription_code else "none",
+             int(duration_days), ts, ts),
         )
     return get_payment_intent(ref) or {}
 
@@ -2685,8 +2700,14 @@ def finish_payment_event(event_key: str, *, error: str | None = None) -> None:
         )
 
 
-def _payment_expiry(paid_at: str) -> tuple[str, str]:
-    """Return normalized paid time and its deterministic 32-day entitlement."""
+def _payment_expiry(paid_at: str, days: int = 32,
+                    extend_from: str | None = None) -> tuple[str, str]:
+    """Return normalized paid time and its deterministic entitlement end.
+
+    `extend_from` is an entitlement still running on the same tier. A Week
+    Pass bought before the last one ends adds its days to that end rather
+    than restarting the clock, which would throw the unused days away.
+    """
     raw = (paid_at or "").strip()
     try:
         parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
@@ -2695,7 +2716,16 @@ def _payment_expiry(paid_at: str) -> tuple[str, str]:
         parsed = parsed.astimezone(timezone.utc)
     except (TypeError, ValueError):
         parsed = datetime.now(timezone.utc)
-    return parsed.isoformat(), (parsed + timedelta(days=32)).isoformat()
+    start = parsed
+    if extend_from:
+        try:
+            running = datetime.fromisoformat(str(extend_from).replace("Z", "+00:00"))
+            if running.tzinfo is None:
+                running = running.replace(tzinfo=timezone.utc)
+            start = max(parsed, running.astimezone(timezone.utc))
+        except (TypeError, ValueError):
+            pass
+    return parsed.isoformat(), (start + timedelta(days=days)).isoformat()
 
 
 def fulfill_paystack_payment(*, reference: str, email: str, tier: str,
@@ -2711,6 +2741,11 @@ def fulfill_paystack_payment(*, reference: str, email: str, tier: str,
     provider reference is the idempotency key, so whichever path wins grants
     one fixed period and every replay returns that same period without moving
     the expiry.
+
+    The period comes from the checkout intent: 32 days, or 7 for a Week Pass.
+    A payment with no intent (a Paystack auto-renewal) is always 32 days. A
+    Week Pass extends a same-tier entitlement that is still running, and it
+    never locks a founding rate, so it does not use a founding spot either.
     """
     ensure_schema()
     ref = reference.strip()
@@ -2718,7 +2753,7 @@ def fulfill_paystack_payment(*, reference: str, email: str, tier: str,
     currency_norm = currency.strip().upper()
     if not ref or not addr or tier not in {"silver", "gold", "diamond"}:
         raise ValueError("invalid settled payment")
-    paid_iso, expires_at = _payment_expiry(paid_at)
+    paid_iso, _ = _payment_expiry(paid_at)
     created = now_iso()
     with get_conn() as c:
         existing = c.execute(
@@ -2762,9 +2797,25 @@ def fulfill_paystack_payment(*, reference: str, email: str, tier: str,
         if immutable != (addr, tier, int(amount_minor), currency_norm):
             raise ValueError("payment reference conflicts with recorded facts")
 
-        user = c.execute("SELECT email FROM users WHERE email = ?", (addr,)).fetchone()
+        user = c.execute(
+            "SELECT email, tier, tier_expires_at FROM users WHERE email = ?", (addr,),
+        ).fetchone()
         if not user:
             raise ValueError("payment account does not exist")
+        account = user._d if IS_POSTGRES else dict(user)
+        duration_days = 32
+        if intent_reference:
+            intent_row = c.execute(
+                "SELECT duration_days FROM payment_intents WHERE reference = ?",
+                (intent_reference,),
+            ).fetchone()
+            if intent_row:
+                duration_days = int((intent_row._d if IS_POSTGRES else dict(intent_row))
+                                    .get("duration_days") or 32)
+        week_pass = duration_days < 32
+        running = (account.get("tier_expires_at")
+                   if week_pass and account.get("tier") == tier else None)
+        _, expires_at = _payment_expiry(paid_at, duration_days, extend_from=running)
         if subscription_code:
             c.execute(
                 "UPDATE users SET tier = ?, tier_expires_at = ?, "
@@ -2783,12 +2834,13 @@ def fulfill_paystack_payment(*, reference: str, email: str, tier: str,
                 "WHERE email = ?",
                 (tier, expires_at, customer_code, ref, addr),
             )
-        c.execute(
-            "UPDATE users SET locked_price_naira = ?, founding_member = ? "
-            "WHERE email = ? AND locked_price_naira IS NULL",
-            (int(locked_price_naira), 1 if founding else 0, addr),
-        )
-        if founding:
+        if not week_pass:
+            c.execute(
+                "UPDATE users SET locked_price_naira = ?, founding_member = ? "
+                "WHERE email = ? AND locked_price_naira IS NULL",
+                (int(locked_price_naira), 1 if founding else 0, addr),
+            )
+        if founding and not week_pass:
             lock_ts = now_iso()
             c.execute(
                 "INSERT INTO founding_price_locks "
