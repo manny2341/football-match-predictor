@@ -98,3 +98,33 @@ def test_paused_international_rows_are_filtered_before_public_cap(api, monkeypat
 
     assert payload["pick_count"] == 3
     assert {pick["league"] for pick in payload["picks"]} == {"E0"}
+
+
+def test_free_slate_spends_its_three_picks_on_three_matches(api):
+    """On 2 Nov the free three were Benfica "1X", Benfica "Draw No Bet" and one
+    other match: two picks on one fixture are close to the same bet."""
+    from nigeria.db import record_pick
+
+    client, _, _ = api
+    day = _future(1)
+    rows = [
+        ("Benfica", "Alverca", "1X", 0.935),
+        ("Benfica", "Alverca", "DNB_H", 0.928),
+        ("Derby", "Norwich", "X2", 0.81),
+        ("Porto", "Braga", "H", 0.70),
+    ]
+    for home, away, label, prob in rows:
+        record_pick(
+            match_date=day, league="P1", home=home, away=away, pick_label=label,
+            pick_team=home, pick_prob=prob, confidence=prob,
+            fair_odds=round(1 / prob, 2), market="x", selection=label,
+        )
+
+    free = client.get("/picks?mode=upcoming&n=3").json()["picks"]
+    assert [(p["home"], p["pick_label"]) for p in free] == [
+        ("Benfica", "1X"), ("Derby", "X2"), ("Porto", "H"),
+    ]
+    committed = client.get("/picks/commitment").json()["picks"]
+    assert [(p["home"], p["pick_prob"]) for p in committed] == [
+        (p["home"], p["pick_prob"]) for p in free
+    ]

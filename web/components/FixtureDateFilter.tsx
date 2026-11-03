@@ -15,7 +15,7 @@ const OPTIONS: { key: FilterKey; label: string }[] = [
   { key: "today",    label: "Today" },
   { key: "tomorrow", label: "Tomorrow" },
   { key: "weekend",  label: "Weekend" },
-  { key: "all",      label: "All (1 month)" },
+  { key: "all",      label: "All" },
 ];
 
 const STORAGE_KEY = "bankerai.fixtureDateFilter";
@@ -45,7 +45,8 @@ interface Props {
 
 export function FixtureDateFilter({ value, onChange, counts, className }: Props) {
   return (
-    <div className={`flex flex-wrap gap-2 ${className || ""}`} role="group" aria-label="Fixture date">
+    // One scrolling row: wrapped, the four chips took two rows of a phone screen.
+    <div className={`flex gap-2 overflow-x-auto pb-0.5 ${className || ""}`} role="group" aria-label="Fixture date">
       {OPTIONS.map((opt) => {
         const n = counts?.[opt.key];
         const disabled = n === 0;
@@ -57,7 +58,7 @@ export function FixtureDateFilter({ value, onChange, counts, className }: Props)
             disabled={disabled}
             aria-pressed={active}
             className={
-              "inline-flex min-h-11 items-center rounded-md px-3 text-caption font-semibold transition-colors " +
+              "inline-flex min-h-11 shrink-0 items-center rounded-md px-3 text-caption font-semibold transition-colors " +
               (active
                 ? "bg-ds-accent text-ds-accent-fg"
                 : disabled

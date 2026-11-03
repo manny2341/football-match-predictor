@@ -136,13 +136,13 @@ export function NotificationOptInPrompt({
         </div>
         <div className="min-w-0 flex-1">
           <h2 id="notification-opt-in-title" className="font-display text-ds-lg font-bold text-ds-fg">
-            {favourite ? "Pick saved as a favourite" : "Don&apos;t miss the next relevant match"}
+            {favourite ? "Pick saved" : "Don't miss the next relevant match"}
           </h2>
           <p className="mt-1 text-ds-sm leading-relaxed text-ds-muted">
             {favourite ? (
               <>
-                You favourited {favourite.home} v {favourite.away}. Turn on favourite-match email
-                reminders to hear when one accountable fixture from your saved leagues is ready.
+                You saved {favourite.home} v {favourite.away}. Turn on match email reminders
+                to hear when one accountable fixture from your saved leagues is ready.
               </>
             ) : (
               <>

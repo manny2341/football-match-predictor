@@ -23,6 +23,7 @@ export interface PersonalizedPick extends Pick {
  */
 export function personalizePicks(
   picks: Pick[], prefs: UserPreferences, limit = 10,
+  { explainBand = true }: { explainBand?: boolean } = {},
 ): PersonalizedPick[] {
   const band = RISK_BANDS[prefs.risk_tolerance];
 
@@ -80,7 +81,10 @@ export function personalizePicks(
     }
     // If none of the above, say how it sits against the chosen risk profile.
     // Honest either way: a pick outside the band is still shown, ranked lower.
-    if (reasons.length === 0) {
+    // Only for a reader who chose a profile: a visitor on the default was
+    // told every banker sat "outside your Balanced band", a band they never
+    // picked, under a star that read as praise.
+    if (reasons.length === 0 && explainBand) {
       const inBand = p.pick_prob >= band.min && p.pick_prob <= band.max;
       reasons.push(inBand
         ? `Matches your ${band.label} risk profile (${Math.round(p.pick_prob * 100)}% estimated chance)`

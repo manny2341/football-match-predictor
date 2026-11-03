@@ -453,15 +453,16 @@ test.describe("Picks", () => {
 
     await expect(page.getByRole("heading", { name: "Arsenal v Chelsea" })).toHaveCount(2);
     await expect(page.getByText("2 predictions", { exact: true })).toBeVisible();
-    await expect(page.getByText("1 prediction", { exact: true })).toBeVisible();
+    // A single prediction is not counted: "1 prediction" only took a line.
+    await expect(page.getByText("1 prediction", { exact: true })).toHaveCount(0);
     await expect(page.getByText("Match ID fx_arsenal_chelsea", { exact: true })).toBeVisible();
-    await expect(page.getByText(/kickoff time unavailable \(WAT\)/i).first()).toBeVisible();
+    await expect(page.getByText(/time TBC/i).first()).toBeVisible();
     await expect(page.getByText("Pending", { exact: true })).toHaveCount(3);
     await expect(page.getByRole("heading", { name: "Don't miss the next relevant match" })).toBeVisible();
     await expect(page.getByRole("link", { name: /Sign in and choose/i })).toHaveAttribute("href", "/login?next=/notifications");
     await expect(page.getByRole("button", { name: "Maybe later" })).toBeVisible();
-    const accumulatorLink = page.getByRole("link", { name: /Add Arsenal to win.*Accumulator/i });
-    await expect(accumulatorLink).toHaveAttribute("href", /\/accumulator\?.*home=Arsenal&away=Chelsea.*pickLabel=H/);
+    // Cards add to the slip in place; the per-card Accumulator link is gone.
+    await expect(page.getByRole("button", { name: /^Add .* for Arsenal v Chelsea to your slip$/ }).first()).toBeVisible();
 
     const details = page.locator("summary").filter({ hasText: "Show prediction details" }).first();
     await details.focus();
@@ -477,15 +478,13 @@ test.describe("Picks", () => {
   test("shows current filters and honest load state", async ({ page }) => {
     await page.goto("/picks");
     await expect(page.getByRole("heading", { name: /Today's AI Picks/i })).toBeVisible();
-    const mobileFilters = page.getByRole("button", { name: /More filters|Adjust active filters/i });
+    const mobileFilters = page.getByRole("button", { name: /Search and filters|Adjust active filters/i });
     if (await mobileFilters.isVisible()) await mobileFilters.click();
     await expect(page.getByRole("group", { name: "Minimum estimated chance" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Full-time (1X2)" })).toBeVisible();
     await expect(page.getByRole("button", { name: "BTTS / GG–NG" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Total goals O/U" })).toBeVisible();
     await expect(page.getByRole("heading", { name: /Upcoming picks/i })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Not convinced by an AI Pick?" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Open Match Predictor" })).toHaveAttribute("href", "/predict");
     await expect(page.getByRole("searchbox", { name: "Search picks" })).toBeVisible();
     const analyseLink = page.getByRole("link", { name: /Analyse .* yourself/ }).first();
     await expect(analyseLink).toBeVisible();
@@ -494,7 +493,7 @@ test.describe("Picks", () => {
 
   test("estimated-chance and market filters are keyboard-operable", async ({ page }) => {
     await page.goto("/picks");
-    const mobileFilters = page.getByRole("button", { name: /More filters|Adjust active filters/i });
+    const mobileFilters = page.getByRole("button", { name: /Search and filters|Adjust active filters/i });
     if (await mobileFilters.isVisible()) await mobileFilters.click();
     const confidence = page.getByRole("button", { name: "65%+" });
     await confidence.focus();

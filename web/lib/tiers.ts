@@ -51,9 +51,11 @@ export const TIERS: TierConfig[] = [
     picks_per_day: "3 picks/day",
     predicts_per_day: 5,
     predicts_scope: "daily",
+    // "3 daily picks" repeated the badge above the list on every Free card,
+    // and "Basic dashboard" said nothing. Same shape as the paid cards now.
     features: [
-      "3 daily picks",
-      "Basic dashboard",
+      "5 Match Predictor analyses/day",
+      "Full public track record",
     ],
   },
   {

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Bookmark, Check, Plus, Search, Share2, Star } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Bookmark, Check, MoreHorizontal, Plus, Search, Share2 } from "lucide-react";
+import { useEffect, useId, useState } from "react";
 import type { Pick } from "@/lib/api";
 import { AskCoachButton } from "@/components/AskCoachButton";
 import { decisionFromPick, decisionHref } from "@/lib/decision";
@@ -15,7 +15,6 @@ import { savedPickRevision, touchSavedPickRevision } from "@/lib/savedPickRevisi
 import { addToSlip, removeSlipLeg, slipMatchKey, useSlip, type SlipLeg } from "@/lib/predictorSlip";
 
 const SAVED_KEY = "bankerai_saved_picks";
-const FAV_KEY = "bankerai_fav_picks";
 
 let savedOwner: string | null = null;
 let savedRevision = "";
@@ -85,14 +84,14 @@ export function ActionRow({ pick }: Props) {
   const [savedId, setSavedId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [fav, setFav] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreId = useId();
   const [copied, setCopied] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [shareError, setShareError] = useState(false);
 
   useEffect(() => {
     const key = pickKey(pick);
-    setFav(readSet(FAV_KEY).has(key));
     if (sessionLoading) return;
     if (!user?.email) {
       setSaved(readSet(SAVED_KEY).has(key));
@@ -156,16 +155,11 @@ export function ActionRow({ pick }: Props) {
     }
   };
 
-  const onFavourite = () => {
-    const next = !fav;
-    toggleSet(FAV_KEY, next, setFav);
-    if (next) {
-      requestFavouritePickNotificationPrompt({ home: pick.home, away: pick.away });
-    }
-  };
-
+  // Save and Favourite both bookmarked the pick, side by side. Save stays;
+  // saving now offers the match reminder that Favourite used to.
   const onSave = async () => {
     setSaveError(null);
+    if (!saved) requestFavouritePickNotificationPrompt({ home: pick.home, away: pick.away });
     if (!user?.email) {
       toggleSet(SAVED_KEY, !saved, setSaved);
       return;
@@ -202,95 +196,111 @@ export function ActionRow({ pick }: Props) {
     && leg.selection === slipLeg.selection
   ));
 
+  const iconBtn = "motion-press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border transition-colors duration-200";
+
+  // Seven equal buttons gave no action priority and doubled each card's
+  // height. The two that move a reader forward stay in view, on one row at
+  // 390px; Save, Share and the Coach sit behind More, which shows a filled
+  // bookmark when the pick is saved so that state is never hidden.
   return (
-    <div className="flex flex-wrap items-center gap-2 border-t border-outline-subtle pt-3">
-      <Link
-        href={predictorHref}
-        className={`${btn} border-outline-strong bg-transparent text-ink-primary hover:border-ng-green/50 hover:bg-surface-hover`}
-        aria-label={`Analyse ${pick.home} v ${pick.away} yourself`}
-      >
-        <Search size={16} aria-hidden="true" />
-        <span>Analyse match</span>
-      </Link>
+    <div className="space-y-2 border-t border-outline-subtle pt-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => (inSlip ? removeSlipLeg(slipLeg.matchKey) : addToSlip(slipLeg))}
+          className={`${btn} ${inSlip
+            ? "border-ds-accent bg-transparent text-ds-accent hover:bg-surface-hover"
+            : "border-transparent bg-ds-accent text-ds-accent-fg hover:brightness-110"}`}
+          aria-pressed={inSlip}
+          aria-label={inSlip
+            ? `Remove ${slipLeg.selection} for ${pick.home} v ${pick.away} from your slip`
+            : `Add ${slipLeg.selection} for ${pick.home} v ${pick.away} to your slip`}
+        >
+          {inSlip
+            ? <Check size={16} strokeWidth={3} aria-hidden="true" />
+            : <Plus size={16} aria-hidden="true" />}
+          <span>{inSlip ? "In slip" : "Add to slip"}</span>
+        </button>
 
-      <button
-        type="button"
-        onClick={() => (inSlip ? removeSlipLeg(slipLeg.matchKey) : addToSlip(slipLeg))}
-        className={`${btn} ${inSlip
-          ? "border-ds-accent bg-transparent text-ds-accent hover:bg-surface-hover"
-          : "border-transparent bg-ds-accent text-ds-accent-fg hover:brightness-110"}`}
-        aria-pressed={inSlip}
-        aria-label={inSlip
-          ? `Remove ${slipLeg.selection} for ${pick.home} v ${pick.away} from your slip`
-          : `Add ${slipLeg.selection} for ${pick.home} v ${pick.away} to your slip`}
-      >
-        {inSlip
-          ? <Check size={16} strokeWidth={3} aria-hidden="true" />
-          : <Plus size={16} aria-hidden="true" />}
-        <span>{inSlip ? "In slip" : "Add to slip"}</span>
-      </button>
+        <Link
+          href={predictorHref}
+          className={`${btn} border-outline-strong bg-transparent text-ink-primary hover:border-ng-green/50 hover:bg-surface-hover`}
+          aria-label={`Analyse ${pick.home} v ${pick.away} yourself`}
+        >
+          <Search size={16} aria-hidden="true" />
+          <span>Analyse</span>
+        </Link>
 
-      <button
-        onClick={onShare}
-        disabled={sharing}
-        className={`${btn} border-outline-subtle bg-transparent text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary`}
-        aria-label="Share prediction"
-      >
-        {copied || sharing ? <span aria-hidden="true">{copied ? "✓" : "…"}</span> : <Share2 size={15} aria-hidden="true" />}
-        <span>{copied ? "Copied" : sharing ? "Verifying…" : "Share"}</span>
-      </button>
-
-      {shareError && (
-        <span role="alert" className="basis-full text-ds-xs text-danger">
-          This pick could not be verified for sharing. Refresh the slate and try again.
-        </span>
-      )}
-
-      <AskCoachButton
-        variant="compact"
-        matchContext={{
-          league: pick.league,
-          home: pick.home,
-          away: pick.away,
-          kickoff: pick.date || undefined,
-          market: pick.market,
-          pickLabel: pick.selection || (pick.pick_team ? `${pick.pick_team} to win` : undefined),
-          pickProb: pick.pick_prob,
-        }}
-      />
-
-      <button
-        onClick={onSave}
-        disabled={saving || sessionLoading}
-        className={`${btn} ${
-          saved
-            ? "border-ng-green/40 bg-ng-green/10 text-ds-accent"
-            : "border-outline-subtle bg-transparent text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary"
-        }`}
-        aria-pressed={saved}
-        aria-label={saved ? "Remove saved pick" : "Save pick"}
-      >
-        <Bookmark size={15} fill={saved ? "currentColor" : "none"} aria-hidden="true" />
-        <span>{saving ? "Saving…" : saved ? "Saved" : "Save"}</span>
-      </button>
+        <button
+          type="button"
+          onClick={() => setMoreOpen((open) => !open)}
+          className={`${iconBtn} relative ml-auto border-outline-subtle bg-transparent text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary`}
+          aria-expanded={moreOpen}
+          aria-controls={moreId}
+          aria-label={saved ? "More actions: saved, share or ask the Coach" : "More actions: save, share or ask the Coach"}
+        >
+          <MoreHorizontal size={18} aria-hidden="true" />
+          {saved && (
+            <Bookmark size={10} fill="currentColor" className="absolute right-1 top-1 text-ds-accent" aria-hidden="true" />
+          )}
+        </button>
+      </div>
 
       {saveError && (
-        <span role="alert" className="basis-full text-ds-xs text-danger">{saveError}</span>
+        <p role="alert" className="text-ds-xs text-danger">{saveError}</p>
       )}
 
-      <button
-        onClick={onFavourite}
-        className={`${btn} ${
-          fav
-            ? "border-gold/40 bg-gold/10 text-ds-warn"
-            : "border-outline-subtle bg-transparent text-ink-secondary hover:border-gold/40 hover:text-ink-primary"
-        }`}
-        aria-pressed={fav}
-        aria-label={fav ? "Unfavourite pick" : "Favourite pick"}
-      >
-        <Star size={15} fill={fav ? "currentColor" : "none"} aria-hidden="true" />
-        <span>Favourite</span>
-      </button>
+      {/* Rendered only when open: a `flex` class beats the hidden attribute,
+          so the panel showed while the button said it was closed. */}
+      {moreOpen && (
+      <div id={moreId} className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={onSave}
+          disabled={saving || sessionLoading}
+          className={`${btn} ${
+            saved
+              ? "border-ng-green/40 bg-ng-green/10 text-ds-accent"
+              : "border-outline-subtle bg-transparent text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary"
+          }`}
+          aria-pressed={saved}
+          aria-label={saved ? "Remove saved pick" : "Save pick"}
+        >
+          <Bookmark size={15} fill={saved ? "currentColor" : "none"} aria-hidden="true" />
+          <span>{saving ? "Saving…" : saved ? "Saved" : "Save"}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onShare}
+          disabled={sharing}
+          className={`${btn} border-outline-subtle bg-transparent text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary`}
+          aria-label="Share prediction"
+        >
+          {copied || sharing ? <span aria-hidden="true">{copied ? "✓" : "…"}</span> : <Share2 size={15} aria-hidden="true" />}
+          <span>{copied ? "Copied" : sharing ? "Verifying…" : "Share"}</span>
+        </button>
+
+        <AskCoachButton
+          variant="compact"
+          matchContext={{
+            league: pick.league,
+            home: pick.home,
+            away: pick.away,
+            kickoff: pick.date || undefined,
+            market: pick.market,
+            pickLabel: pick.selection || (pick.pick_team ? `${pick.pick_team} to win` : undefined),
+            pickProb: pick.pick_prob,
+          }}
+        />
+      </div>
+      )}
+
+      {shareError && (
+        <p role="alert" className="text-ds-xs text-danger">
+          This pick could not be verified for sharing. Refresh the slate and try again.
+        </p>
+      )}
     </div>
   );
 }

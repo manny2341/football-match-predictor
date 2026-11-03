@@ -37,8 +37,7 @@ def test_chip_rail_never_scrolls_the_page():
 def test_picks_feed_comes_before_secondary_cards():
     code = _code(WEB / "app" / "picks" / "PicksClient.tsx")
     feed = code.index("<PremiumMatchCard")
-    for secondary in ("<LiveCoverageCard", "<StatsBar", "<PreferencesCard",
-                      "Not convinced by an AI Pick?"):
+    for secondary in ("<StatsBar", "<PreferencesCard", "<NotificationOptInPrompt"):
         assert secondary in code, f"{secondary} disappeared from the picks page"
         assert code.index(secondary) > feed, (
             f"{secondary} renders above the picks feed again; on a phone that "

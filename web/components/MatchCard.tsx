@@ -20,6 +20,10 @@ export interface MatchCardProps {
 /**
  * Bookmaker-style match card. Team crests on either side of the versus panel,
  * pick label + confidence chip inline, optional final-score box on the right.
+ *
+ * Team names wrap rather than truncate, and the initials badges step aside on
+ * phones: at 390px they left "Mj… v Ka…" and "N… v Ev…" on the home page,
+ * a results record nobody could read.
  */
 export function MatchCard({
   home, away, league, flag, date,
@@ -49,9 +53,9 @@ export function MatchCard({
 
       <div className="flex items-center gap-3">
         <div className="flex-1 flex items-center gap-3 min-w-0">
-          <TeamLogo team={home} size={compact ? 28 : 36} />
+          <span className="hidden sm:block"><TeamLogo team={home} size={compact ? 28 : 36} /></span>
           <div className="min-w-0">
-            <div className="font-semibold text-ink-primary truncate">{home}</div>
+            <div className="font-semibold leading-tight text-ink-primary [overflow-wrap:anywhere]">{home}</div>
             <div className="text-caption text-ink-tertiary">Home</div>
           </div>
         </div>
@@ -68,10 +72,10 @@ export function MatchCard({
 
         <div className="flex-1 flex items-center gap-3 min-w-0 justify-end">
           <div className="min-w-0 text-right">
-            <div className="font-semibold text-ink-primary truncate">{away}</div>
+            <div className="font-semibold leading-tight text-ink-primary [overflow-wrap:anywhere]">{away}</div>
             <div className="text-caption text-ink-tertiary">Away</div>
           </div>
-          <TeamLogo team={away} size={compact ? 28 : 36} />
+          <span className="hidden sm:block"><TeamLogo team={away} size={compact ? 28 : 36} /></span>
         </div>
       </div>
 

@@ -15,7 +15,6 @@ import { EmptyState } from "@/components/EmptyState";
 import { Top5DailyPanel } from "@/components/Top5DailyPanel";
 import { useSession } from "@/lib/useSession";
 import { authHeader } from "@/lib/supabase";
-import { LiveCoverageCard } from "@/components/picks/LiveCoverageCard";
 import { StatsBar } from "@/components/picks/StatsBar";
 import { PreferencesCard } from "@/components/picks/PreferencesCard";
 import { PremiumMatchCard } from "@/components/picks/PremiumMatchCard";
@@ -274,7 +273,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
     return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
   }, [rawPicks]);
 
-  const picks: PersonalizedPick[] = personalizePicks(filteredRaw ?? [], prefs, n);
+  const picks: PersonalizedPick[] = personalizePicks(filteredRaw ?? [], prefs, n, { explainBand: hasPrefs });
   // Entitlement and the prediction cap have already been enforced by the API.
   // Group only those allowed rows; grouping must never become a way to reveal
   // additional markets that the browser did not receive.
@@ -392,19 +391,15 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
               <Activity size={20} aria-hidden="true" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="font-display text-h2 font-bold leading-tight text-ink-primary sm:text-h1 lg:text-[38px]">
-                  {modeLabel}
-                </h1>
-                <span className="inline-flex items-center gap-1.5 rounded border border-ng-green/30 bg-ng-green/10 px-2 py-1 text-caption font-semibold text-ds-accent">
-                  <span className="h-1.5 w-1.5 rounded-full bg-ng-green-light" aria-hidden="true" />
-                  Live slate
-                </span>
-              </div>
+              {/* No "Live slate" badge: a pulsing dot on a list published once
+                  a day said live while "Updated …" below already said when. */}
+              <h1 className="font-display text-h2 font-bold leading-tight text-ink-primary sm:text-h1 lg:text-[38px]">
+                {modeLabel}
+              </h1>
               <p className="mt-2 hidden max-w-2xl text-body-sm leading-relaxed text-ink-secondary sm:block">
                 Model-published football picks with an estimated chance and calculated fair odds for every selection.
               </p>
-              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-outline-subtle pt-4 text-caption text-ink-tertiary">
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-ink-tertiary sm:mt-4 sm:border-t sm:border-outline-subtle sm:pt-4">
                 <span className="inline-flex items-center gap-1.5">
                   <ShieldCheck size={14} className="text-ds-accent" aria-hidden="true" />
                   Recorded before kickoff
@@ -417,7 +412,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
                 ) : null}
               </div>
               {/* Below lg the plan card is folded into this line. */}
-              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-caption lg:hidden" aria-label="Subscription and allowance">
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 text-caption sm:mt-3 lg:hidden" aria-label="Subscription and allowance">
                 <span className="font-semibold text-ink-primary">
                   {tierResolved ? tierLabel : "Confirming plan…"}
                 </span>
@@ -478,9 +473,13 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
         </aside>
       </section>
 
-      <section className="picks-filter-panel space-y-4 rounded-xl border p-3 sm:p-4" aria-labelledby="upcoming-picks-heading">
+      {/* On a phone this panel and the title card filled the first screen,
+          so pick #1 started under the tab bar. The heading is for screen
+          readers there, the date chips keep to one row, and search moves in
+          with the other filters. */}
+      <section className="picks-filter-panel space-y-3 rounded-xl border p-3 sm:space-y-4 sm:p-4" aria-labelledby="upcoming-picks-heading">
         <div className="flex flex-wrap items-center gap-2">
-        <h2 id="upcoming-picks-heading" className="mr-auto font-display text-h3 font-semibold text-ink-primary">
+        <h2 id="upcoming-picks-heading" className="sr-only mr-auto font-display text-h3 font-semibold text-ink-primary sm:not-sr-only">
           Upcoming picks
         </h2>
         {mode === "upcoming" && (
@@ -498,17 +497,6 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
         )}
         </div>
 
-        <label className="relative block">
-          <span className="sr-only">Search picks</span>
-          <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-tertiary" aria-hidden="true" />
-          <Input
-            type="search"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search team, competition or market"
-            className="pl-10"
-          />
-        </label>
 
         <Button
           type="button"
@@ -521,11 +509,22 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
           className="sm:hidden"
           fullWidth
         >
-          {filtersExpanded ? "Hide filters" : filtersActive ? "Adjust active filters" : "More filters"}
+          {filtersExpanded ? "Hide filters" : filtersActive ? "Adjust active filters" : "Search and filters"}
         </Button>
 
       {/* Filter chips — inline, no dropdowns */}
       <div id="advanced-pick-filters" className={`${filtersExpanded ? "block" : "hidden"} space-y-3 sm:block`}>
+        <label className="relative block">
+          <span className="sr-only">Search picks</span>
+          <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-tertiary" aria-hidden="true" />
+          <Input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search team, competition or market"
+            className="pl-10"
+          />
+        </label>
         <ChipRow label="Risk" active={riskTier !== null} onClear={() => setRiskTier(null)}>
           {RISK_TIERS.map((t) => (
             <FilterChip key={t.key} active={riskTier === t.key}
@@ -581,11 +580,11 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
         <div className="flex flex-wrap items-center gap-2 text-caption text-ink-tertiary">
           <div className="flex flex-wrap items-center gap-2" role="status" aria-live="polite">
             <span>
-              Showing <b className="text-ink-primary tabular-nums">{fixtureGroups.length}</b>{" "}
-              match{fixtureGroups.length === 1 ? "" : "es"} with{" "}
               <b className="text-ink-primary tabular-nums">{picks.length}</b>{" "}
-              prediction{picks.length === 1 ? "" : "s"} from
-              <b className="text-ink-secondary tabular-nums"> {rawPicks.length}</b> in your pool
+              pick{picks.length === 1 ? "" : "s"}
+              {fixtureGroups.length !== picks.length && (
+                <> across <b className="text-ink-primary tabular-nums">{fixtureGroups.length}</b> match{fixtureGroups.length === 1 ? "" : "es"}</>
+              )}
               {filtersActive && (
                 <span> · <b className="text-ink-tertiary tabular-nums">{rawPicks.length - (filteredRaw?.length ?? 0)}</b> hidden by filters</span>
               )}
@@ -728,14 +727,17 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
                 picks={group.picks}
                 rank={i + 1}
               />
-              {i === 0 && mode === "upcoming" && (
-                <NotificationOptInPrompt
-                  identity={user?.email}
-                  sessionLoading={sessionLoading}
-                />
-              )}
             </Fragment>
           ))}
+
+          {/* After the list, not between pick #1 and #2, where it split the
+              feed a reader came for. */}
+          {mode === "upcoming" && (
+            <NotificationOptInPrompt
+              identity={user?.email}
+              sessionLoading={sessionLoading}
+            />
+          )}
 
           {/* Paywall CTA */}
           {nextTierUp && picks.length >= tierLimit && (
@@ -779,26 +781,24 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
       </div>
       )}
 
-      {/* Everything that is not a pick sits below the feed. On a phone it
-          used to sit above it: the first pick started ~1,900px down, under
-          seven cards, for a reader who had tapped "Picks". */}
-      <LiveCoverageCard compact />
-
-      <div className="grid gap-3 md:grid-cols-2">
-        {!user ? (
-          <div className="rounded-lg border border-info/30 bg-info/8 p-4">
-            <div className="flex items-start gap-3">
-              <Lock size={18} className="mt-0.5 shrink-0 text-info" aria-hidden="true" />
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold text-ink-primary">Log in to sync across devices</p>
-                <p className="mt-1 text-caption leading-relaxed text-ink-tertiary">Keep your plan and saved picks with your account.</p>
-              </div>
-              <Link href="/login?next=/picks" className="inline-flex min-h-11 shrink-0 items-center text-caption font-semibold text-ds-accent hover:underline">Log in →</Link>
+      {/* Everything that is not a pick sits below the feed, and only one
+          prompt at a time: sign in if signed out, otherwise personalise. Six
+          stacked sections after three picks buried the upgrade card. The
+          fixture-coverage strip (an operations metric) stays on the
+          Accumulator, and "Not convinced by an AI Pick?" repeated what every
+          card's Analyse match button and the Predict tab already offer. */}
+      {!user ? (
+        <div className="rounded-lg border border-info/30 bg-info/8 p-4">
+          <div className="flex items-start gap-3">
+            <Lock size={18} className="mt-0.5 shrink-0 text-info" aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-ink-primary">Log in to sync across devices</p>
+              <p className="mt-1 text-caption leading-relaxed text-ink-tertiary">Keep your plan and saved picks with your account.</p>
             </div>
+            <Link href="/login?next=/picks" className="inline-flex min-h-11 shrink-0 items-center text-caption font-semibold text-ds-accent hover:underline">Log in →</Link>
           </div>
-        ) : null}
-        {!hasPrefs ? <PreferencesCard /> : null}
-      </div>
+        </div>
+      ) : !hasPrefs ? <PreferencesCard /> : null}
 
       {/* Diamond perk: how the daily Top 5 has actually performed. Gated on the
           resolved tier, never on the loading state, so it can't flash in for a
@@ -807,30 +807,6 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
 
       {/* Stats bar — shows real numbers so users see the model working */}
       <StatsBar />
-
-      {/* AI Picks are the model's published opinion, not the user's only path.
-          Keep the independent Match Predictor visible without suggesting that
-          a reader can rewrite the accountable pick or its ledger record. */}
-      <section
-        aria-labelledby="analyse-your-own-match"
-        className="flex flex-col gap-4 rounded-lg border border-ng-green/25 bg-ng-green/8 p-4 sm:flex-row sm:items-center sm:justify-between"
-      >
-        <div>
-          <h2 id="analyse-your-own-match" className="font-semibold text-ink-primary">
-            Not convinced by an AI Pick?
-          </h2>
-          <p className="mt-1 text-body-sm leading-relaxed text-ink-secondary">
-            Choose any scheduled fixture, compare all three outcome probabilities and make your own decision.
-          </p>
-        </div>
-        <Link
-          href="/predict"
-          className="motion-press inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-ds-accent px-4 text-body-sm font-semibold text-ds-accent-fg transition-[filter] hover:brightness-110"
-        >
-          <Target size={17} aria-hidden="true" />
-          Open Match Predictor
-        </Link>
-      </section>
 
       <SlipTray />
     </CinematicPageShell>

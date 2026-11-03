@@ -28,12 +28,13 @@ import { useSession } from "@/lib/useSession";
 import { useTier } from "@/lib/useTier";
 import { displayPickTerms } from "@/lib/pickLabel";
 
+// Match-check allowances are not listed here: the badge above each list
+// already states them, and every card said it twice.
 const PLAN_UI: Record<string, { tagline: string; cta: string; highlights: string[] }> = {
   free: {
     tagline: "Start here",
     cta: "Start Free",
     highlights: [
-      `${FREE_PREDICTS_PER_DAY} match checks a day`,
       "3 published AI picks a day",
       "Clear reasons and fair odds",
       "See the full public record",
@@ -43,7 +44,6 @@ const PLAN_UI: Record<string, { tagline: string; cta: string; highlights: string
     tagline: "For a few more checks",
     cta: "Upgrade to Silver",
     highlights: [
-      "20 match checks a day",
       "10 published picks a day",
       "Every available prediction market",
       "Quick Build or choose every accumulator leg yourself",
@@ -53,7 +53,6 @@ const PLAN_UI: Record<string, { tagline: string; cta: string; highlights: string
     tagline: "For regular match research",
     cta: "Choose Gold",
     highlights: [
-      "60 match checks a day",
       "25 published picks a day",
       "AI Coach — 30 questions daily",
       "Correlation-adjusted hit chance",
@@ -63,7 +62,6 @@ const PLAN_UI: Record<string, { tagline: string; cta: string; highlights: string
     tagline: "For heavy daily use",
     cta: "Go Diamond",
     highlights: [
-      "Unlimited match checks",
       "40 published picks a day",
       "Top 5 daily performance report",
       "Everything in Gold",
@@ -225,9 +223,9 @@ export default function HomeClient({ seedPick, halloween = false }: { seedPick?:
             You already have an opinion. BankerAI lets you test it against the numbers before kickoff.
           </p>
           <div className="mt-6 grid gap-3">
-            <Benefit number="01" title="Get a second opinion" body="Compare your choice with BankerAI's home, draw and away chances." />
-            <Benefit number="02" title="Check whether the odds make sense" body="Compare the model's fair odds with the price you have been offered." />
-            <Benefit number="03" title="Know the weak spots" body="Read the evidence and risks behind the prediction, not just one percentage." />
+            <Benefit title="Get a second opinion" body="Compare your choice with BankerAI's home, draw and away chances." />
+            <Benefit title="Check whether the odds make sense" body="Compare the model's fair odds with the price you have been offered." />
+            <Benefit title="Know the weak spots" body="Read the evidence and risks behind the prediction, not just one percentage." />
           </div>
         </div>
       </section>
@@ -264,10 +262,15 @@ export default function HomeClient({ seedPick, halloween = false }: { seedPick?:
           </div>
         ) : (
           <NotificationFeed className="mt-7 space-y-3">
-            <span className="inline-flex items-center gap-2 rounded-ds-full border border-ds-accent/35 bg-ds-accent/10 px-3 py-1.5 text-ds-xs font-bold text-ds-accent">
-              <Target size={16} strokeWidth={2} aria-hidden="true" />
-              <AnimatedCount value={correctCount} />/{picks.length} correct in this recent settled sample
-            </span>
+            {/* One text run: as separate flex items the count wrapped away
+                from "/10 correct" on a phone. */}
+            <p className="flex items-start gap-2 text-ds-sm font-semibold text-ds-accent">
+              <Target size={16} strokeWidth={2} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <span>
+                <span className="whitespace-nowrap"><AnimatedCount value={correctCount} />/{picks.length} correct</span>{" "}
+                in this recent settled sample
+              </span>
+            </p>
             {visibleSettledPicks.map((pick, index) => (
               <MatchCard
                 key={`${pick.date}-${pick.home}-${pick.away}-${index}`}
@@ -298,7 +301,7 @@ export default function HomeClient({ seedPick, halloween = false }: { seedPick?:
             {pricing.founding_open && (
               <p className="mt-4 inline-flex flex-wrap items-center justify-center gap-x-2 rounded-ds-lg border border-ds-accent/40 bg-ds-accent/10 px-4 py-2">
                 <span className="rounded-ds-sm bg-ds-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ds-accent-fg">Early member price</span>
-                <span className="text-ds-sm font-semibold text-ds-fg">Early-member price for the first {pricing.cap.toLocaleString("en-NG")} members</span>
+                <span className="text-ds-sm font-semibold text-ds-fg">for the first {pricing.cap.toLocaleString("en-NG")} members</span>
               </p>
             )}
           </div>
@@ -419,10 +422,12 @@ function Metric({ value, label }: { value: string; label: string }) {
   );
 }
 
-function Benefit({ number, title, body }: { number: string; title: string; body: string }) {
+/** Three things you get, not three steps: numbering them 01-03 and boxing each
+ *  one implied a sequence and added a card inside the card. */
+function Benefit({ title, body }: { title: string; body: string }) {
   return (
-    <div className="flex gap-3 rounded-ds-md border border-ds-border bg-ds-inset p-3">
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-ds-sm bg-ds-accent text-ds-xs font-bold text-ds-accent-fg">{number}</span>
+    <div className="flex gap-3">
+      <Check size={18} strokeWidth={2.5} className="mt-0.5 shrink-0 text-ds-accent" aria-hidden="true" />
       <div>
         <h3 className="text-ds-sm font-semibold text-ds-fg">{title}</h3>
         <p className="mt-0.5 text-ds-xs leading-relaxed text-ds-muted">{body}</p>

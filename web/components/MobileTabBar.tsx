@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/lib/useSession";
 import { useUnreadUpdates } from "@/lib/useUnreadUpdates";
 import { getSupabase } from "@/lib/supabase";
-import { Bot, Circle } from "lucide-react";
+import { Bot, Circle, Compass } from "lucide-react";
+import { openGuide } from "@/components/guide/GuideLauncher";
 import { MOBILE_PRIMARY, MOBILE_MORE_SECTIONS, MOBILE_MORE_ICON, MOBILE_MORE_TILE_HUE } from "@/lib/nav";
 import { MenuItem, SectionHeader, IconTile } from "@/components/more/primitives";
 import { ProfileCard } from "@/components/more/ProfileCard";
@@ -296,6 +297,21 @@ export function MobileTabBar() {
                 </div>
               </div>
             ))}
+
+            {/* On phones the Guide lives here rather than as a second floating
+                button, which sat over the right edge of every page. */}
+            <div className="mb-7 md:hidden">
+              <SectionHeader title="Help" />
+              <MenuItem
+                title="BankerAI Guide"
+                desc="How picks, fair odds and your slip work"
+                onClick={() => {
+                  setMoreOpen(false);
+                  openGuide();
+                }}
+                icon={<IconTile icon={Compass} hue="violet" />}
+              />
+            </div>
 
             {/* Contact support — dedicated block with Email / WhatsApp / Live Chat */}
             <div className="mb-7">

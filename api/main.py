@@ -1321,6 +1321,36 @@ def _upcoming_slate_rows(minimum_n: int = 40) -> list[dict]:
     return rows
 
 
+def _one_per_fixture(rows: list[dict]) -> list[dict]:
+    """First row per match, in slate order.
+
+    The free allowance is three picks. The slate is ordered by date then
+    confidence, so two markets on one heavy favourite sit side by side: on
+    2 Nov the free three were Benfica "1X", Benfica "Draw No Bet" and one
+    other match. Two picks on one fixture are close to the same bet, so a
+    free reader got two matches for three picks. Paid allowances keep every
+    market; their cards group by fixture.
+    """
+    seen: set[tuple] = set()
+    out = []
+    for r in rows:
+        key = (r.get("league"), r.get("home"), r.get("away"), _day_key(r.get("date")))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(r)
+    return out
+
+
+def _day_key(value) -> str:
+    if value is None:
+        return ""
+    try:
+        return pd.Timestamp(value).date().isoformat()
+    except Exception:
+        return str(value)[:10]
+
+
 def _commitment_pick(row: dict) -> dict:
     """The minimal public fields covered by the anonymous-slate hash."""
     date = row.get("date")
@@ -1405,7 +1435,7 @@ def picks_commitment(request: Request) -> JSONResponse:
     waitlist-sized slate and no subscriber entitlement can leak through it.
     """
     public_limit = TIER_PICK_LIMIT["waitlist"]
-    rows = _upcoming_slate_rows(minimum_n=public_limit)[:public_limit]
+    rows = _one_per_fixture(_upcoming_slate_rows(minimum_n=public_limit))[:public_limit]
     public_picks = [_commitment_pick(row) for row in rows]
     canonical_rows = [_commitment_row(pick) for pick in public_picks]
     digest = hashlib.sha256("\n".join(canonical_rows).encode()).hexdigest()
@@ -1527,6 +1557,11 @@ def picks(
         hi = max_odds or float("inf")
         rows = [r for r in rows
                 if lo <= float(r.get("fair_odds") or 0) <= hi]
+
+    # The free allowance is spent on distinct matches (see _one_per_fixture),
+    # before personalisation trims to the cap, so three picks mean three games.
+    if mode == "upcoming" and limit <= TIER_PICK_LIMIT["waitlist"]:
+        rows = _one_per_fixture(rows)
 
     # Signed-in personalisation also happens before the cap. Filtering the
     # already-trimmed browser response meant a Silver user with ten picks
@@ -4452,7 +4487,7 @@ def admin_whatsapp_drop(
     from nigeria.whatsapp_drop import run_whatsapp_drop
 
     public_limit = TIER_PICK_LIMIT["waitlist"]
-    slate = _upcoming_slate_rows(minimum_n=public_limit)[:public_limit]
+    slate = _one_per_fixture(_upcoming_slate_rows(minimum_n=public_limit))[:public_limit]
     paid = [TIER_PICK_LIMIT[t] for t in ("silver", "gold", "diamond") if t in TIER_PICK_LIMIT]
     return {"ok": True, **run_whatsapp_drop(
         slate, paid_range=(min(paid), max(paid)), force=force,

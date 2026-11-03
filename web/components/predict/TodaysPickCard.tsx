@@ -9,7 +9,8 @@ import { displayPickTerms } from "@/lib/pickLabel";
  *
  * Recovered from the old landing-page hero rather than rebuilt: it was the
  * right card all along — a fixture, the market, a banded confidence meter and
- * an honest "BOOK —" where a bookmaker price would go if we had one. Replacing
+ * the fair price. The bookmaker leg of the price strip appears only when there
+ * is a price: an empty "BOOK — →" read as a broken component. Replacing
  * it with the full PremiumMatchCard on the homepage made the first screen a
  * wall of reasoning bullets when what it needed was a glanceable sample.
  *
@@ -51,13 +52,13 @@ export function TodaysPickCard({ pick }: { pick: Pick | undefined }) {
   return (
     <div className="rounded-ds-lg border border-ds-border bg-ds-raised p-5">
       <div>
-        {/* Header — "Today's AI Pick" tag */}
+        {/* Header — "Today's AI Pick" tag. It also said "Live" for a match
+            that had not kicked off. */}
         <div className="flex items-center justify-between gap-2 mb-3">
           <span className="inline-flex items-center gap-1.5 text-ds-xs font-medium text-ds-subtle">
             <span className="w-1.5 h-1.5 rounded-ds-full bg-ds-accent" aria-hidden="true" />
             Today&apos;s pick
           </span>
-          <span className="text-ds-xs text-ds-subtle">Live</span>
         </div>
 
         {/* Match */}
@@ -107,8 +108,8 @@ export function TodaysPickCard({ pick }: { pick: Pick | undefined }) {
           <div className="flex justify-between text-[9px] text-ink-tertiary mt-1 tabular-nums">
             <span>0</span>
             <span>50%</span>
-            <span>65% Strong</span>
-            <span>80% High</span>
+            <span>65%</span>
+            <span>80%</span>
           </div>
         </div>
 
@@ -118,12 +119,17 @@ export function TodaysPickCard({ pick }: { pick: Pick | undefined }) {
           <span className="font-display font-bold text-ds-base tabular-nums text-ds-fg">
             {p.fair_odds.toFixed(2)}
           </span>
-          <span className="text-ink-tertiary text-caption" aria-hidden="true">→</span>
-          <span className="text-[10px] uppercase tracking-widest font-bold text-ink-tertiary">Book</span>
-          <span className="font-display font-extrabold text-body tabular-nums text-ink-primary">
-            {p.book_odds ? p.book_odds.toFixed(2) : "—"}
-          </span>
-          <span className="text-ink-tertiary text-caption" aria-hidden="true">→</span>
+          {p.book_odds ? (
+            <>
+              <span className="text-ink-tertiary text-caption" aria-hidden="true">→</span>
+              <span className="text-[10px] uppercase tracking-widest font-bold text-ink-tertiary">Book</span>
+              <span className="font-display font-extrabold text-body tabular-nums text-ink-primary">
+                {p.book_odds.toFixed(2)}
+              </span>
+            </>
+          ) : (
+            <span className="text-caption text-ink-tertiary">· compare with your bookmaker&apos;s price</span>
+          )}
           {edge !== null && (
             <span className="ml-auto inline-flex items-center gap-1 px-2 py-0.5 rounded-ds-sm border border-ds-border text-ds-win text-body-sm font-black tabular-nums">
               {Number(edge) >= 0 ? "+" : ""}{edge}% edge
@@ -134,7 +140,7 @@ export function TodaysPickCard({ pick }: { pick: Pick | undefined }) {
         {/* Bottom CTA */}
         <Link
           href="/picks"
-          className="mt-4 block text-center bg-surface-hover border border-outline-subtle hover:border-ng-green/40 text-ink-primary text-caption font-semibold py-2.5 rounded-xl transition-all"
+          className="mt-4 flex min-h-11 items-center justify-center bg-surface-hover border border-outline-subtle hover:border-ng-green/40 text-ink-primary text-caption font-semibold rounded-xl transition-all"
         >
           View analysis →
         </Link>

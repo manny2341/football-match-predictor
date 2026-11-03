@@ -253,7 +253,7 @@ export function FixturePicker({
                           : "bg-ds-raised hover:bg-ds-hover"
                     }`}
                   >
-                    <span className={`w-20 shrink-0 text-ds-xs tabular-nums leading-tight ${
+                    <span className={`w-[4.5rem] shrink-0 text-ds-xs tabular-nums leading-tight ${
                       unpriceable ? "text-ds-muted" : "text-ds-subtle"
                     }`}>
                       {k.day}
@@ -261,7 +261,9 @@ export function FixturePicker({
                       {k.time}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className={`block text-ds-sm truncate ${
+                      {/* Wraps instead of truncating: at 390px the home page
+                          picker cut "Everton v Cove…" and "Leeds v Tottenh…". */}
+                      <span className={`block text-ds-sm leading-snug [overflow-wrap:anywhere] ${
                         unpriceable ? "text-ds-muted" : "text-ds-fg"
                       }`}>
                         {f.home} <span className="text-ds-subtle">v</span> {f.away}

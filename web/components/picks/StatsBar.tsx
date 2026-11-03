@@ -4,8 +4,6 @@ import { useSettledMetrics } from "@/lib/useSettledMetrics";
 
 interface Stats {
   winRate: number;      // 0..1
-  streak: number;
-  streakType: "W" | "L" | null;
   recentAcc: number;    // last-7-day hit rate
   recentTotal: number;
   /** How many settled picks these figures are computed from. A percentage
@@ -20,22 +18,22 @@ interface TileProps {
   label: string;
   value: string;
   hint?: string;
-  accent: "green" | "gold" | "cyan" | "danger";
+  accent: "green" | "cyan";
   delay: number;
 }
 
 const ACCENT: Record<TileProps["accent"], string> = {
   green:  "text-ds-accent",
-  gold:   "text-ds-warn",
   cyan:   "text-[#7dd3fc]",
-  danger: "text-danger",
 };
 
+// Visible at rest: the tiles used to start at opacity 0 and rely on an
+// animation to appear, so a stalled animation hid the record entirely.
 function Tile({ label, value, hint, accent, delay }: TileProps) {
   return (
     <div
-      className="rounded-2xl border border-outline-subtle bg-surface-base/60 backdrop-blur-sm p-3 shadow-sm opacity-0 animate-slide-up"
-      style={{ animationDelay: `${delay}ms`, animationFillMode: "forwards" }}
+      className="motion-rise rounded-2xl border border-outline-subtle bg-surface-base/60 p-3"
+      style={{ animationDelay: `${delay}ms` }}
     >
       <div className={`font-display font-extrabold tabular-nums leading-tight text-xl md:text-2xl ${ACCENT[accent]}`}>
         {value}
@@ -61,8 +59,6 @@ export function StatsBar() {
   const data = useSettledMetrics(100);
   const stats: Stats | null = data && {
     winRate:     data.metrics.hit_rate,
-    streak:      data.metrics.current_streak?.length ?? 0,
-    streakType:  data.metrics.current_streak?.type ?? null,
     // Derived from the SAME rows the headline uses, never a second fetch —
     // two fetches could disagree and the page would show both.
     recentAcc:   data.recent.hit_rate,
@@ -73,12 +69,9 @@ export function StatsBar() {
   };
 
   const winPct = !stats ? "…" : stats.sample === 0 ? "—" : `${(stats.winRate * 100).toFixed(0)}%`;
-  const streakValue = stats?.streakType
-    ? `${stats.streak}${stats.streakType}`
-    : "—";
+  const showRecent = stats != null && stats.recentTotal > 0 && stats.recentTotal < stats.sample;
   const recentPct = !stats ? "…"
     : stats.recentTotal === 0 ? "—" : `${(stats.recentAcc * 100).toFixed(0)}%`;
-  const streakAccent: TileProps["accent"] = stats?.streakType === "L" ? "danger" : "gold";
 
   // The denominator travels with the percentage AND names its source. This
   // said "Last N settled picks" whatever the source, so when the live fetch
@@ -96,7 +89,11 @@ export function StatsBar() {
 
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+      {/* Two tiles were dropped. "Winning streak" picked out the best run
+          rather than the record, and "Recent accuracy" repeated the win rate
+          whenever the last 7 days held the same picks (both read 62% on
+          3 Nov). It shows only when it covers a genuinely smaller window. */}
+      <div className={`grid grid-cols-2 gap-2.5 ${showRecent ? "md:grid-cols-3" : ""}`}>
         <Tile label="Win rate" value={winPct} hint={sampleHint} accent="green" delay={0} />
         <Tile
           label="Settled picks"
@@ -105,23 +102,19 @@ export function StatsBar() {
           accent="cyan"
           delay={60}
         />
-        <Tile
-          label={stats?.streakType === "L" ? "Cold streak" : "Winning streak"}
-          value={streakValue}
-          hint={stats?.streakType ? (stats.isLive ? "current" : "in backtest") : ""}
-          accent={streakAccent}
-          delay={120}
-        />
-        <Tile
-          label="Recent accuracy"
-          value={recentPct}
-          hint={!stats ? "" : stats.recentTotal === 0
-            ? (stats.isLive ? "Last 7 days · none settled yet" : "Last 7 days · backtest")
-            : `Last 7 days · ${stats.recentTotal}${stats.isLive ? " settled" : " backtest"}`}
-          accent="cyan"
-          delay={180}
-        />
+        {showRecent && (
+          <Tile
+            label="Last 7 days"
+            value={recentPct}
+            hint={`${stats.recentTotal}${stats.isLive ? " settled" : " backtest"}`}
+            accent="cyan"
+            delay={120}
+          />
+        )}
       </div>
+      <a href="/track-record" className="inline-flex min-h-11 items-center text-caption font-semibold text-ds-accent hover:underline">
+        See every result on the Track Record →
+      </a>
       {stats && !stats.isLive && (
         // Saying nothing here would let backtest figures read as the live
         // record, which is the specific claim this product must never make.

@@ -9,11 +9,9 @@ import { TeamLogo } from "@/components/TeamLogo";
 import { AIInsightPanel } from "./AIInsightPanel";
 import { ActionRow } from "./ActionRow";
 import { DecisionPanel } from "@/components/DecisionPanel";
-import { decisionFromPick, decisionHref } from "@/lib/decision";
+import { decisionFromPick } from "@/lib/decision";
 import { displayPickTerms } from "@/lib/pickLabel";
 import { auditGroupedPredictions } from "@/lib/groupPicks";
-import Link from "next/link";
-import { Search } from "lucide-react";
 
 interface Props {
   fixtureId: string;
@@ -57,7 +55,6 @@ export function PremiumMatchCard({ fixtureId, picks, rank }: Props) {
   const fixtureBand = confidenceBand(Math.max(...picks.map((pick) => pick.pick_prob)));
   const headingId = `fixture-${fixtureId.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
   const audit = auditGroupedPredictions(picks);
-  const predictorHref = decisionHref("/predict", decisionFromPick(fixture));
 
   return (
     <article
@@ -67,8 +64,6 @@ export function PremiumMatchCard({ fixtureId, picks, rank }: Props) {
         animationDelay: `calc(var(--motion-stagger) * ${Math.min(rank - 1, 8)})`,
       }}
     >
-      <div className="h-0.5 w-full bg-ds-accent/70" aria-hidden="true" />
-
       <header className="space-y-3 border-b border-outline-subtle p-4 sm:space-y-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2 text-caption text-ink-tertiary">
           <span className={`inline-flex h-7 min-w-7 items-center justify-center rounded border px-1.5 font-display text-body-sm font-bold tabular-nums ${fixtureBand.fg} ${fixtureBand.bg} ${fixtureBand.border}`}>
@@ -115,21 +110,16 @@ export function PremiumMatchCard({ fixtureId, picks, rank }: Props) {
               <time dateTime={fixture.date || undefined}>
                 Kickoff · {formatFixtureKickoff(fixture.date, fixture.kickoff_precision)}
               </time>
-              <span aria-hidden="true">·</span>
-              <span>
-                {picks.length} prediction{picks.length === 1 ? "" : "s"}
-              </span>
+              {picks.length > 1 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{picks.length} predictions</span>
+                </>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Once per list, on the first card: repeated on every card it cost
-            each phone screen three lines that said the same thing. */}
-        {rank === 1 && (
-          <p className="text-caption leading-relaxed text-ink-tertiary">
-            Each estimated chance applies only to the prediction beside it. These estimates are not promises.
-          </p>
-        )}
         {(audit.duplicateRows > 0 || audit.conflictingMarkets.length > 0) && (
           <p role="alert" className="rounded-ds-sm border border-ds-warn/40 bg-gold/10 px-3 py-2 text-caption leading-relaxed text-ink-secondary">
             This published fixture contains {audit.duplicateRows > 0 ? `${audit.duplicateRows} repeated prediction row${audit.duplicateRows === 1 ? "" : "s"}` : "multiple selections for the same market"}.
@@ -139,24 +129,28 @@ export function PremiumMatchCard({ fixtureId, picks, rank }: Props) {
         )}
       </header>
 
-      <ol className="space-y-2 p-3 sm:p-4" aria-label={`Predictions for ${fixture.home} v ${fixture.away}`}>
+      {/* Rows are separated by a rule, not a bordered box inside the card:
+          six nested borders made every layer compete with the pick. */}
+      <ol className="divide-y divide-outline-subtle" aria-label={`Predictions for ${fixture.home} v ${fixture.away}`}>
         {picks.map((pick, index) => (
-          <li key={`${pick.pick_label}-${pick.market || "market"}-${index}`} className="rounded-lg border border-outline-subtle bg-surface-base/45 p-3 sm:p-4">
+          <li key={`${pick.pick_label}-${pick.market || "market"}-${index}`} className="p-4 sm:p-5">
             <PredictionRow pick={pick} number={index + 1} />
           </li>
         ))}
       </ol>
 
-      <footer className="flex flex-col gap-3 border-t border-outline-subtle px-4 py-1 text-caption text-ink-tertiary sm:flex-row sm:items-center sm:justify-between sm:py-3">
-        <span className="hidden sm:inline">Published before kickoff · Every result remains on the track record.</span>
-        <Link
-          href={predictorHref}
-          className="inline-flex min-h-11 shrink-0 items-center gap-2 font-semibold text-ds-accent hover:underline"
-          aria-label={`Make my own prediction for ${fixture.home} v ${fixture.away}`}
-        >
-          <Search size={15} aria-hidden="true" />
-          Make my own prediction
-        </Link>
+      {/* Once per list, on the first card, and after its predictions: in the
+          header it pushed pick #1's selection under the phone's tab bar. */}
+      {rank === 1 && (
+        <p className="px-4 pb-4 text-caption leading-relaxed text-ink-tertiary sm:px-5">
+          Each estimated chance applies only to the prediction beside it. These estimates are not promises.
+        </p>
+      )}
+
+      {/* "Make my own prediction" lived here and went where each row's
+          Analyse match button already goes. */}
+      <footer className="hidden border-t border-outline-subtle px-4 py-3 text-caption text-ink-tertiary sm:block">
+        Published before kickoff · Every result remains on the track record.
       </footer>
     </article>
   );
@@ -210,10 +204,7 @@ function PredictionRow({ pick, number }: { pick: PersonalizedPick; number: numbe
       {pick.personal_reasons.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {pick.personal_reasons.map((reason, index) => (
-            <span
-              key={index}
-              className="rounded border border-ng-green/25 bg-ng-green/8 px-2 py-1 text-caption text-ds-accent"
-            >
+            <span key={index} className="text-caption text-ds-accent">
               <span aria-hidden="true">★ </span>{reason}
             </span>
           ))}

@@ -22,7 +22,10 @@ import { TUCKED_CLASSES, useTuckOnScroll } from "@/lib/useTuckOnScroll";
  * what makes it clickable on sight, and it costs about 50px of a corner
  * nobody was using.
  *
- * Except on phones. There the corner is not empty: at 390px the 140px pill
+ * Phones get no floating button at all: even at 44px it sat over pick
+ * labels, fixture arrows and the Pricing button beside WhatsApp (audit,
+ * 3 Nov 2026). There the Guide opens from the More menu, through the same
+ * `open-guide` event. Before that, on phones: the corner is not empty: at 390px the 140px pill
  * sat over body text on every page (track record title, update notes, the
  * accumulator stats), even at rest. Below md it is a 44px round button the
  * size of the WhatsApp one; the label returns from md up.
@@ -65,7 +68,7 @@ export function GuideLauncher({ className = "" }: { className?: string }) {
           aria-expanded={open}
           title="BankerAI Guide"
           className={
-            "motion-press fixed z-30 inline-flex items-center justify-center gap-2 h-11 w-11 rounded-full md:w-auto md:pl-3.5 md:pr-4 " +
+            "motion-press fixed z-30 hidden md:inline-flex items-center justify-center gap-2 h-11 w-11 rounded-full md:w-auto md:pl-3.5 md:pr-4 " +
             // Same right edge as the WhatsApp action, stacked 12px above it.
             "right-4 bottom-[140px] md:bottom-[70px] " +
             // Deliberately quieter than WhatsApp, which is filled accent. This

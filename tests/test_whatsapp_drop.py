@@ -160,13 +160,20 @@ def test_admin_endpoint_is_token_gated_and_never_reaches_past_the_free_slate(api
     assert client.post("/admin/whatsapp_drop",
                        headers={"X-Admin-Token": "wrong"}).status_code == 401
 
-    # The fourth row is a paid pick: subscribers see it, the free slate does not.
-    paid_only = _row("Porto", "Braga", "1", "Porto to win", 0.80, 1.25)
-    monkeypatch.setattr(m, "_upcoming_slate_rows", lambda minimum_n=40: SLATE + [paid_only])
+    # The free three are three distinct matches; the fourth match is a paid
+    # pick: subscribers see it, the free slate does not.
+    # The endpoint uses the real clock, so the slate is dated today in Lagos.
+    from nigeria.whatsapp_drop import LAGOS
+    today = datetime.now(LAGOS).date().isoformat()
+    slate = [{**r, "date": pd.Timestamp(today)} for r in SLATE] + [
+        _row("Derby", "Norwich", "X2", "Draw or Norwich", 0.81, 1.23, day=today),
+        _row("Porto", "Braga", "1", "Porto to win", 0.80, 1.25, day=today),
+    ]
+    monkeypatch.setattr(m, "_upcoming_slate_rows", lambda minimum_n=40: slate)
     response = client.post("/admin/whatsapp_drop", headers={"X-Admin-Token": "drop-test-token"})
     assert response.status_code == 200
     body = response.json()
-    assert body["picks"] == 2 and "Porto" not in body["text"]
+    assert body["picks"] == 3 and "Derby" in body["text"] and "Porto" not in body["text"]
     assert "Subscribers get 10–40 picks a day" in body["text"]
     # No mail provider in tests, so nothing was sent and nothing is recorded.
     assert body["sent"] is False
