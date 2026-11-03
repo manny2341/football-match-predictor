@@ -12,7 +12,7 @@
 
 1. **Let free users taste Silver for one weekend.** Free accounts never touch the Accumulator builder or the AI Coach, so they are asked to pay for tools they have never seen. The existing `/admin/grant_trial` endpoint can give every free account Silver from Friday to Monday with no new code. Measure who pays within 14 days.
 2. **Rewrite the four upgrade prompts.** They say "Auto-renews via Paystack" when checkout actually defaults to a 32-day transfer or USSD payment. They don't show what is locked, and nothing prompts Gold members to move up to Diamond. Gold also carries a "Most popular" badge, but Gold had no subscribers on 1 November.
-3. **Add a Week Pass:** ₦500 for 7 days of Silver, ₦1,200 for Gold. Nigerian punters buy data and tips by the week. Competitors' weekly VIP plans cost ₦2,000 to ₦13,500. It reuses the one-off checkout that already exists. It needs the owner's price approval and a small code change.
+3. **Add a Week Pass:** ₦500 for 7 days of Silver, ₦1,200 for Gold. Nigerian punters buy data and tips by the week. Competitors' weekly VIP plans cost ₦2,000 to ₦13,500. It reuses the one-off checkout that already exists. **Prices approved by the owner on 3 Nov 2026.** It still needs a small code change.
 4. **Onboard new signups instead of telling them they're "on the waitlist".** The welcome email still says "waitlist", and its two versions disagree on the free allowance. After it, a free account gets no further email unless it opts in. Fix the welcome email, add a short activation sequence, invite every signup to the WhatsApp Community and give new accounts 72 hours of Silver.
 5. **Make the WhatsApp Community a measured channel.** Tag every link in the daily drop (`?ref=WACOMMUNITY`, which the site already records with no code change). Add two weekly rituals, and grow the Community from 32 members by linking it from the welcome email and the account page.
 
@@ -131,7 +131,7 @@ Reference points for what a punter spends *(assumptions, from third-party guides
 |---|---|---|
 | Tiers | **Keep Free / Silver / Gold / Diamond and the allowances.** | 5 payers is far too few data to restructure. Diamond is the tier that actually sells (2 of 5). |
 | Monthly prices | **Keep the founding prices** (₦1,500 / ₦3,500 / ₦10,000). Don't discount further. Revisit at 50 paying accounts. | Already the cheapest paid option in the market. The lever is the unit, not the level. |
-| **Week Pass (new)** | **Silver Week ₦500, Gold Week ₦1,200, 7 days, one-off (transfer, USSD or card), no auto-renewal.** No Diamond week. After the founding window: Silver Week ₦1,000, Gold Week ₦2,400, about a third of the monthly list price. | Matches prepaid habits and the weekly norm of paid tipsters, at a quarter of their price or less. Priced so that monthly is clearly better value (₦1,500 ≈ 3 weeks for the price of 4.3). Uses the existing one-off checkout, which already grants time-boxed access (32 days), so the code change is a duration and an amount. **Needs owner approval: it is a new price.** |
+| **Week Pass (new)** | **Silver Week ₦500, Gold Week ₦1,200, 7 days, one-off (transfer, USSD or card), no auto-renewal.** No Diamond week. After the founding window: Silver Week ₦1,000, Gold Week ₦2,400, about a third of the monthly list price. | Matches prepaid habits and the weekly norm of paid tipsters, at a quarter of their price or less. Priced so that monthly is clearly better value (₦1,500 ≈ 3 weeks for the price of 4.3). Uses the existing one-off checkout, which already grants time-boxed access (32 days), so the code change is a duration and an amount. **₦500 and ₦1,200 approved by the owner, 3 Nov 2026. The after-window prices (₦1,000 / ₦2,400) are not yet approved.** |
 | Weekend or day pass | **Not yet.** Test the Week Pass first. If Q7 shows many small one-off payments, try a Weekend Pass (Fri 12:00 → Mon 12:00 Lagos, Silver) at ₦300. | One new product at a time, so the result can be read. Tiny payments add support load. |
 | Free trial for new signups | **72 hours of Silver for every new account** (a "reverse trial"), then back to Free. No card asked. | Endowment effect: people value what they've used. The trial and expiry machinery already exists (`tier_expires_at`, daily `sweep-subs` cron). |
 | One-off Silver weekend for the existing base | **Yes, once**, using `/admin/grant_trial` (dry run first). | Fastest test of the core diagnosis, with no new code. |
@@ -190,7 +190,7 @@ Ranked by expected revenue in the next 30 days against effort. Effort: **S** < 1
 |---|---|---|---|---|---|
 | 1 | **Silver weekend for the whole free base** | Free users feel the builder and the Coach. If 25% use it and 5–8% of *those* pay within 14 days: **5–8 new payers** *(assumption)* | S | Q10: trialists who paid within 14 days of the grant. Q6 during the weekend | **No** for the grant (`/admin/grant_trial`, dry run first). An end-of-trial email is S code. Without it, the owner posts the end notice in the Community |
 | 2 | **Rewrite the four upgrade moments** (copy in §6.2) | Lifts prompt → checkout. A 20–40% relative lift on a small base is +1–3 payers a month *(assumption, offer playbook range)* | M | Q6 steps b→c→d by week, before and after | **Yes**: copy in `PicksClient.tsx`, `Predictor.tsx`, `accumulator/page.tsx`. Show locked items (league + kickoff of the hidden picks). Add a Gold → Diamond prompt. Replace "Auto-renews via Paystack" with the real options |
-| 3 | **Week Pass ₦500 / ₦1,200** | Gives the weekend punter an entry point under ₦1,000. Base case 20 passes a month ≈ ₦10,000, and some convert to monthly | M | New `payment_intents` rows by duration (extend Q7). Repeat Week Pass buyers. Week → monthly upgrades | **Yes**: a new one-off duration and amount in `nigeria/pricing.py` and the checkout. **Owner approves the price first** |
+| 3 | **Week Pass ₦500 / ₦1,200** | Gives the weekend punter an entry point under ₦1,000. Base case 20 passes a month ≈ ₦10,000, and some convert to monthly | M | New `payment_intents` rows by duration (extend Q7). Repeat Week Pass buyers. Week → monthly upgrades | **Yes**: a new one-off duration and amount in `nigeria/pricing.py` and the checkout. **Price approved 3 Nov 2026** |
 | 4 | **Onboard new signups**: fix the welcome email, 72-hour Silver on signup, emails on day 1 and day 3, Community invite | Raises 7-day activation (Q4) and gives every new account a trial end with a decision point | M | Q4 activation by signup week. Q5 return days. Q10 for the automatic trials | **Yes**: `send_welcome`, a trial grant in `/auth/ensure_user`, 2 short emails within Brevo's 300/day cap |
 | 5 | **WhatsApp Community: tag, ritualise, grow** | Turns 32 members into a traceable source. Aim for 100 members in 30 days *(assumption)* | S | Q8 channel tags (`WACOMMUNITY`). Member count each Monday | **No** to start: the owner adds `?ref=WACOMMUNITY` to links when posting. S code to add the tag to `compose()` in `whatsapp_drop.py` |
 | 6 | **Referral reward**: a friend who creates an account and runs one Predictor check gives the referrer 3 days of Silver (capped at 30 days a month). The friend gets 72 hours of Silver | Gives existing users a reason to share. Referred users tend to stay longer (referrals playbook) | M | Q8: member-referred signups and how many paid | **Yes**: set `referrals.rewarded` and extend `tier_expires_at` |
@@ -250,7 +250,7 @@ Ranked by expected revenue in the next 30 days against effort. Effort: **S** < 1
 
 | Week | Owner (no code) | Build work for a coding session (needs the owner's go-ahead) | Check at the end of the week |
 |---|---|---|---|
-| **1: 3–9 Nov. Baseline and quick fixes** | Run `docs/growth-plan-2026-11.sql` and share the output. Start tagging Community links `?ref=WACOMMUNITY`. Personally message the 10 failed-renewal customers. Decide on: the Week Pass price, the founding date, USDT pricing. | Action 8 (pricing and home fixes, "Most popular"). Action 2 copy changes. Fix the welcome email. | Baseline: conversion, activation, the Q6 funnel. Community member count. |
+| **1: 3–9 Nov. Baseline and quick fixes** | Run `docs/growth-plan-2026-11.sql` and share the output. Start tagging Community links `?ref=WACOMMUNITY`. Personally message the 10 failed-renewal customers. Decide on: the founding date, USDT pricing. (Week Pass prices: approved 3 Nov.) | Action 8 (pricing and home fixes, "Most popular"). Action 2 copy changes. Fix the welcome email. | Baseline: conversion, activation, the Q6 funnel. Community member count. |
 | **2: 10–16 Nov. Build the offers** *(assumption: international break, quieter football)* | Write the pinned Community welcome post. Shortlist 5 creators and 3 campus ambassadors (no payments yet). Set up Google Search Console. | Action 3 (Week Pass). Action 4 (72-hour trial on signup, day 1 and day 3 emails). Tag the WhatsApp drop's links in code. A trial-ending email for admin grants. | Week Pass works end to end in Paystack test mode. Email volume is under the cap. |
 | **3: 17–23 Nov. Silver weekend** | Thu 19: announce. Fri 20 12:00: run `grant_trial` (dry run first). Mon 23: post the trial-ended message with the Week Pass. | Monitor only. No new releases during the trial. | Q6 and Q10 daily from Fri. Coach use (Q9) during the trial. |
 | **4: 24–30 Nov. Referrals and partners** | Launch the first 2–3 partner tags. Run the Community rituals. | Action 6 (referral reward). Action 9 (fixture page titles and CTA). | Q10 at 7 days after the trial. Q8 per tag. |
@@ -367,7 +367,7 @@ Ranked by expected revenue in the next 30 days against effort. Effort: **S** < 1
 
 ### 6.3 Action 3: Week Pass
 
-**Pricing card line (under Silver and Gold):**
+**Pricing card line (under Silver, and under Gold with ₦1,200):**
 
 > Or **₦500 for 7 days**, paid once by transfer, USSD or card. No auto-renewal.
 
@@ -387,7 +387,7 @@ Ranked by expected revenue in the next 30 days against effort. Effort: **S** < 1
 
 ## 7. Open decisions for the owner
 
-1. Approve or change the Week Pass prices (₦500 Silver, ₦1,200 Gold; after the founding window ₦1,000 / ₦2,400).
+1. ~~Approve or change the Week Pass prices.~~ **Approved 3 Nov 2026: ₦500 Silver Week, ₦1,200 Gold Week.** Still open: the Week Pass prices after the founding window closes (suggested ₦1,000 / ₦2,400).
 2. Add a closing date to the founding offer (suggested 31 Jan 2027 or 500 members, whichever comes first)?
 3. Are the USDT prices ($5 / $10 / $15) meant to be 2–4.5× the naira prices?
 4. The Silver weekend dates, and whether to send an announcement email as well as the Community post.
