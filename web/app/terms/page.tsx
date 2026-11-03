@@ -67,7 +67,9 @@ export default function TermsPage() {
           <strong>One-off payment</strong> — a single charge payable by bank transfer,
           USSD, card or eligible Google Pay. Tier access lasts 32 days per payment,
           nothing renews automatically, and you will receive a reminder email before
-          expiry.{" "}
+          expiry. A one-off payment for the same plan made before your access ends
+          adds the new period to the end of the current one, so no paid days are lost.
+          A monthly subscription starts on the day you subscribe.{" "}
           <strong>Week Pass</strong> — where offered, a one-off payment, by the same
           methods, for 7 days of Silver or Gold at the price shown on the pricing page
           and at checkout. It never renews automatically. A Week Pass bought while one
@@ -77,7 +79,8 @@ export default function TermsPage() {
         </p>
         <p>
           USDT payments are processed by <strong>CryptAPI</strong> and are one-off on
-          the same 32-day terms. The current USDT prices are $5 for Silver,
+          the same 32-day terms, including adding an early renewal to the end of the
+          current period. The current USDT prices are $5 for Silver,
           $10 for Gold, and $15 for Diamond. The checkout screen confirms the
           exact amount and network before a payment address is created.
         </p>

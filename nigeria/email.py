@@ -234,24 +234,30 @@ def send_renewal_reminder(*, to_email: str, tier: str, days_remaining: int,
         # checkout they did not choose. Monthly is offered beside it.
         renew_url = f"{SITE_URL}/subscribe/{tier}?plan=week"
         how = ("You bought a Week Pass, which does not renew by itself. Another week "
-               "is one payment by card, bank transfer or USSD.")
+               "is one payment by card, bank transfer or USSD, and it starts when "
+               "this one ends.")
         how_text = how
         month_url = f"{SITE_URL}/subscribe/{tier}"
         alt = (f'<p style="margin:20px 0 0;color:#7a8e88;font-size:13px;">Using it every week? '
                f'<a href="{month_url}" style="color:#22c55e;">A month of {escape(tier_label)} costs less than four Week Passes</a>.</p>')
         alt_text = f"Using it every week? A month costs less than four Week Passes: {month_url}"
     elif paid_with == "usdt":
-        how = "You paid with USDT, which does not renew by itself."
+        how = ("You paid with USDT, which does not renew by itself. Renew now and "
+               "the new month starts when this one ends, so you keep the days left.")
         how_text = how
         alt = (f'<p style="margin:20px 0 0;color:#7a8e88;font-size:13px;">Prefer not to remember each month? '
                f'<a href="{renew_url}" style="color:#22c55e;">Pay in Naira with monthly auto-renewal</a>.</p>')
         alt_text = f"Prefer automatic renewal? Pay in Naira monthly: {renew_url}"
     else:
-        how = "You paid once, so it does not renew by itself. Renewing takes about a minute by card, bank transfer or USSD."
+        how = ("You paid once, so it does not renew by itself. Paying once again takes about "
+               "a minute by card, bank transfer or USSD, and the new month starts when this one "
+               "ends, so renewing early keeps the days you have left.")
         how_text = how
         alt = ('<p style="margin:20px 0 0;color:#7a8e88;font-size:13px;">Want it to renew on its own? '
-               'Choose the monthly card option at checkout. You can cancel any time from your account page.</p>')
-        alt_text = "Want it to renew on its own? Choose the monthly card option at checkout. Cancel any time from your account page."
+               'Choose the monthly card option at checkout. It starts on the day you subscribe, '
+               'and you can cancel any time from your account page.</p>')
+        alt_text = ("Want it to renew on its own? Choose the monthly card option at checkout. "
+                    "It starts on the day you subscribe. Cancel any time from your account page.")
     inner = f"""
 <h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">Your {escape(tier_label)} access ends on {day}</h1>
 <p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">

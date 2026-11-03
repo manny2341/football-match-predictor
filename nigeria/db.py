@@ -2728,6 +2728,28 @@ def _payment_expiry(paid_at: str, days: int = 32,
     return parsed.isoformat(), (start + timedelta(days=days)).isoformat()
 
 
+def _running_same_tier(account: dict, tier: str) -> str | None:
+    """The end of paid access a new one-off payment should extend, if any.
+
+    Paying again before access ends used to restart the clock at the payment
+    time, so the days left were thrown away. The renewal reminder goes out 6-8
+    days early, which made early renewal the normal case: a customer who
+    renewed on the reminder lost up to 8 of the days they had paid for.
+
+    Extends only the same plan. Paying for a different plan is a change of
+    plan, and carrying Silver days over as Gold days would give away the
+    difference. An active card subscription is left alone too: Paystack
+    resets the end date on every renewal, which would cut extended days off
+    again.
+    """
+    if str(account.get("tier") or "").lower() != tier:
+        return None
+    if (account.get("paystack_subscription_code")
+            and str(account.get("paystack_subscription_status") or "active") == "active"):
+        return None
+    return account.get("tier_expires_at") or None
+
+
 def fulfill_paystack_payment(*, reference: str, email: str, tier: str,
                              amount_minor: int, currency: str, paid_at: str,
                              customer_code: str | None,
@@ -2743,9 +2765,10 @@ def fulfill_paystack_payment(*, reference: str, email: str, tier: str,
     the expiry.
 
     The period comes from the checkout intent: 32 days, or 7 for a Week Pass.
-    A payment with no intent (a Paystack auto-renewal) is always 32 days. A
-    Week Pass extends a same-tier entitlement that is still running, and it
-    never locks a founding rate, so it does not use a founding spot either.
+    A payment with no intent (a Paystack auto-renewal) is always 32 days.
+    A one-off payment, monthly or Week Pass, extends same-plan access that
+    is still running instead of restarting it (see _running_same_tier). A
+    Week Pass never locks a founding rate, so it does not use a founding spot.
     """
     ensure_schema()
     ref = reference.strip()
@@ -2798,23 +2821,28 @@ def fulfill_paystack_payment(*, reference: str, email: str, tier: str,
             raise ValueError("payment reference conflicts with recorded facts")
 
         user = c.execute(
-            "SELECT email, tier, tier_expires_at FROM users WHERE email = ?", (addr,),
+            "SELECT email, tier, tier_expires_at, paystack_subscription_code, "
+            "paystack_subscription_status FROM users WHERE email = ?", (addr,),
         ).fetchone()
         if not user:
             raise ValueError("payment account does not exist")
         account = user._d if IS_POSTGRES else dict(user)
         duration_days = 32
+        one_off = False
         if intent_reference:
             intent_row = c.execute(
-                "SELECT duration_days FROM payment_intents WHERE reference = ?",
+                "SELECT duration_days, recurring FROM payment_intents WHERE reference = ?",
                 (intent_reference,),
             ).fetchone()
             if intent_row:
-                duration_days = int((intent_row._d if IS_POSTGRES else dict(intent_row))
-                                    .get("duration_days") or 32)
+                intent_facts = intent_row._d if IS_POSTGRES else dict(intent_row)
+                duration_days = int(intent_facts.get("duration_days") or 32)
+                one_off = not intent_facts.get("recurring")
         week_pass = duration_days < 32
-        running = (account.get("tier_expires_at")
-                   if week_pass and account.get("tier") == tier else None)
+        # Only a one-off payment extends. A subscription charge (the first one
+        # or a renewal) is on Paystack's monthly schedule from paid_at.
+        running = (_running_same_tier(account, tier)
+                   if one_off and not subscription_code else None)
         _, expires_at = _payment_expiry(paid_at, duration_days, extend_from=running)
         if subscription_code:
             c.execute(
@@ -4092,7 +4120,15 @@ def fulfill_crypto_payment(*, payment_id: str, value_received: float,
                 "expires_at": prior["entitlement_expires_at"],
             }
 
-        expires_at = (datetime.now(timezone.utc) + timedelta(days=32)).isoformat()
+        account_row = c.execute(
+            "SELECT tier, tier_expires_at, paystack_subscription_code, "
+            "paystack_subscription_status FROM users WHERE email = ?",
+            (payment["email"],),
+        ).fetchone()
+        account = (account_row._d if IS_POSTGRES else dict(account_row)) if account_row else {}
+        _, expires_at = _payment_expiry(
+            ts, 32, extend_from=_running_same_tier(account, payment["tier"]),
+        )
         amount_minor = int(round(received * 1_000_000))
         currency = f"USDT:{payment['coin']}".upper()
         c.execute(
