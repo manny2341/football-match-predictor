@@ -85,6 +85,27 @@ CREATE INDEX IF NOT EXISTS idx_users_referral_code ON users (referral_code);
 CREATE INDEX IF NOT EXISTS idx_users_referred_by ON users (referred_by);
 CREATE INDEX IF NOT EXISTS idx_users_tier ON users (tier);
 
+CREATE TABLE IF NOT EXISTS partner_attributions (
+    user_email      TEXT PRIMARY KEY,
+    partner_code    TEXT NOT NULL,
+    campaign_code   TEXT NOT NULL,
+    captured_at     TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_partner_attributions_campaign
+    ON partner_attributions (campaign_code, partner_code);
+
+CREATE TABLE IF NOT EXISTS partner_conversions (
+    provider_reference TEXT PRIMARY KEY,
+    user_email          TEXT NOT NULL,
+    partner_code        TEXT NOT NULL,
+    campaign_code       TEXT NOT NULL,
+    tier                TEXT NOT NULL,
+    provider            TEXT NOT NULL,
+    verified_at         TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_partner_conversions_campaign
+    ON partner_conversions (campaign_code, partner_code, verified_at);
+
 CREATE TABLE IF NOT EXISTS founding_price_locks (
     email           TEXT NOT NULL,
     tier            TEXT NOT NULL,
@@ -538,6 +559,27 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE INDEX IF NOT EXISTS idx_users_referral_code ON users (referral_code);
 CREATE INDEX IF NOT EXISTS idx_users_referred_by ON users (referred_by);
 CREATE INDEX IF NOT EXISTS idx_users_tier ON users (tier);
+
+CREATE TABLE IF NOT EXISTS partner_attributions (
+    user_email      TEXT PRIMARY KEY,
+    partner_code    TEXT NOT NULL,
+    campaign_code   TEXT NOT NULL,
+    captured_at     TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_partner_attributions_campaign
+    ON partner_attributions (campaign_code, partner_code);
+
+CREATE TABLE IF NOT EXISTS partner_conversions (
+    provider_reference TEXT PRIMARY KEY,
+    user_email          TEXT NOT NULL,
+    partner_code        TEXT NOT NULL,
+    campaign_code       TEXT NOT NULL,
+    tier                TEXT NOT NULL,
+    provider            TEXT NOT NULL,
+    verified_at         TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_partner_conversions_campaign
+    ON partner_conversions (campaign_code, partner_code, verified_at);
 
 CREATE TABLE IF NOT EXISTS founding_price_locks (
     email           TEXT NOT NULL,
@@ -1538,6 +1580,87 @@ def get_user_by_email(email: str) -> dict | None:
             "SELECT * FROM users WHERE email = ?", (email.strip().lower(),),
         ).fetchone()
         return (row._d if row and IS_POSTGRES else (dict(row) if row else None))
+
+
+def record_partner_attribution(*, email: str, partner_code: str | None) -> bool:
+    """Bind a newly created account to its first valid partner campaign.
+
+    The caller supplies only the short link code.  The campaign is resolved
+    from the server registry, and the primary key makes attribution immutable.
+    Returning users can therefore never be reassigned by opening another link.
+    """
+    from nigeria.partner_attribution import resolve_partner_campaign
+
+    campaign = resolve_partner_campaign(partner_code)
+    email_norm = email.strip().lower()
+    if not campaign or not email_norm:
+        return False
+    ensure_schema()
+    with get_conn() as c:
+        inserted = c.execute(
+            "INSERT INTO partner_attributions "
+            "(user_email,partner_code,campaign_code,captured_at) "
+            "VALUES (?,?,?,?) ON CONFLICT(user_email) DO NOTHING",
+            (email_norm, campaign.partner_code, campaign.campaign_code, now_iso()),
+        )
+    return bool(inserted.rowcount)
+
+
+def partner_attribution_for_email(email: str) -> dict | None:
+    """Return internal first-touch attribution for one account."""
+    ensure_schema()
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT user_email,partner_code,campaign_code,captured_at "
+            "FROM partner_attributions WHERE user_email = ?",
+            (email.strip().lower(),),
+        ).fetchone()
+    return row._d if row and IS_POSTGRES else (dict(row) if row else None)
+
+
+def partner_campaign_summary() -> list[dict]:
+    """Return aggregate campaign results without exposing account identities."""
+    from nigeria.partner_attribution import resolve_partner_campaign
+
+    ensure_schema()
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT a.campaign_code,a.partner_code,COUNT(*) AS registrations,"
+            "COUNT(DISTINCT p.user_email) AS verified_paid_customers,"
+            "COUNT(DISTINCT p.provider_reference) AS verified_payments "
+            "FROM partner_attributions a LEFT JOIN partner_conversions p "
+            "ON p.user_email = a.user_email "
+            "AND p.campaign_code = a.campaign_code "
+            "AND p.partner_code = a.partner_code "
+            "GROUP BY a.campaign_code,a.partner_code "
+            "ORDER BY a.campaign_code,a.partner_code"
+        ).fetchall()
+    result = []
+    for row in rows:
+        item = row._d if IS_POSTGRES else dict(row)
+        definition = resolve_partner_campaign(item["partner_code"])
+        result.append({
+            **item,
+            "partner_name": definition.partner_name if definition else item["partner_code"],
+        })
+    return result
+
+
+def _record_partner_conversion(
+    c, *, provider_reference: str, email: str, tier: str, provider: str,
+) -> None:
+    """Write an idempotent conversion beside an already verified payment."""
+    c.execute(
+        "INSERT INTO partner_conversions "
+        "(provider_reference,user_email,partner_code,campaign_code,tier,provider,verified_at) "
+        "SELECT ?,user_email,partner_code,campaign_code,?,?,? "
+        "FROM partner_attributions WHERE user_email = ? "
+        "ON CONFLICT(provider_reference) DO NOTHING",
+        (
+            provider_reference, tier, provider, now_iso(),
+            email.strip().lower(),
+        ),
+    )
 
 
 def update_user_preferences(
@@ -2903,6 +3026,13 @@ def fulfill_paystack_payment(*, reference: str, email: str, tier: str,
                     "DELETE FROM payment_checkout_reservations WHERE reference = ?",
                     (intent_reference,),
                 )
+        _record_partner_conversion(
+            c,
+            provider_reference=ref,
+            email=addr,
+            tier=tier,
+            provider="paystack",
+        )
     return {"applied": True, "tier": tier, "expires_at": expires_at}
 
 
@@ -4174,6 +4304,13 @@ def fulfill_crypto_payment(*, payment_id: str, value_received: float,
             "WHERE id = ?",
             (received, tx, confs, expires_at, ts, payment_id),
         )
+        _record_partner_conversion(
+            c,
+            provider_reference=provider_reference,
+            email=payment["email"],
+            tier=payment["tier"],
+            provider="cryptapi",
+        )
     return {
         "applied": True,
         "status": "paid",
@@ -4282,7 +4419,23 @@ def delete_user_account(email: str) -> dict:
         c.execute("UPDATE feedback SET user_email = ? WHERE user_email = ?", (tomb, addr))
         c.execute("UPDATE referrals SET referred_email = ? WHERE referred_email = ?", (tomb, addr))
         c.execute("UPDATE payment_events SET user_email = ? WHERE user_email = ?", (tomb, addr))
+        attribution = c.execute(
+            "SELECT partner_code,campaign_code,captured_at "
+            "FROM partner_attributions WHERE user_email = ?",
+            (addr,),
+        ).fetchone()
+        c.execute("DELETE FROM partner_attributions WHERE user_email = ?", (addr,))
+        if attribution:
+            item = attribution._d if IS_POSTGRES else dict(attribution)
+            c.execute(
+                "INSERT INTO partner_attributions "
+                "(user_email,partner_code,campaign_code,captured_at) "
+                "VALUES (?,?,?,?) ON CONFLICT(user_email) DO NOTHING",
+                (tomb, item["partner_code"], item["campaign_code"], item["captured_at"]),
+            )
+        c.execute("UPDATE partner_conversions SET user_email = ? WHERE user_email = ?", (tomb, addr))
         out["analytics_events"] = out["feedback"] = out["referrals"] = "anonymised"
+        out["partner_attribution"] = "anonymised"
 
         if paid_history:
             # Financial record: retained under the accounting schedule, no longer personal.

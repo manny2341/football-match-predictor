@@ -13,6 +13,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
 import { ReferralTracker } from "@/components/ReferralTracker";
 import { ProductActivityTracker } from "@/components/ProductActivityTracker";
+import { PartnerAttributionTracker } from "@/components/PartnerAttributionTracker";
 import { SITE_URL, SUPPORT_EMAIL } from "@/lib/site";
 import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 
@@ -154,6 +155,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <FeedbackModal />
         <PWAInstallPrompt />
         <ReferralTracker />
+        <PartnerAttributionTracker />
         <ProductActivityTracker />
         <GuideLauncher />
         <Analytics />

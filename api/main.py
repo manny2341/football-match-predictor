@@ -55,6 +55,7 @@ from nigeria.db import (
     ensure_schema, log_event, save_feedback, redeem_invite,
     all_picks,
     get_user_by_email, upsert_waitlist_user, update_user_tier,
+    record_partner_attribution,
     update_user_preferences,
     notification_preferences,
     touch_user_activity,
@@ -2126,6 +2127,7 @@ class SignupRequest(BaseModel):
     tier_interest: str = Field("", max_length=64)
     referral_source: str = Field("", max_length=64)
     referred_by: str | None = Field(default=None, max_length=64)
+    partner_code: str | None = Field(default=None, max_length=64)
     invite_code: str | None = Field(default=None, max_length=64)
 
 
@@ -2233,6 +2235,8 @@ def signup(request: Request, req: SignupRequest) -> dict:
         referral_source=req.referral_source,
         referred_by=req.referred_by,
     )
+    if is_new:
+        record_partner_attribution(email=str(req.email), partner_code=req.partner_code)
     log_event(email=req.email, event_type="signup_api",
               event_data=f'{{"tier":"{tier}"}}')
     # Welcome email — only for genuinely new signups, don't spam re-signups.
@@ -3558,6 +3562,7 @@ async def subscribe_webhook(request: Request) -> dict:
 class OnSigninRequest(BaseModel):
     email: EmailStr
     name: str | None = Field(default=None, max_length=100)
+    partner_code: str | None = Field(default=None, max_length=64)
 
 
 @app.post("/auth/on_signin")
@@ -3578,11 +3583,16 @@ def auth_on_signin(
         raise HTTPException(401, detail={"error": "login_required"})
     if owner != email:
         raise HTTPException(403, detail="signin email does not match the signed-in account")
-    existing = get_user_by_email(email)
-    if existing:
-        return {"is_new": False, "referral_code": existing.get("referral_code")}
-
-    code = upsert_waitlist_user(email=email, name=req.name or "")
+    from nigeria.db import create_user
+    code, is_new = create_user(
+        email=email,
+        name=req.name or email.split("@", 1)[0],
+        whatsapp="",
+        signup_source="magic_link",
+    )
+    if not is_new:
+        return {"is_new": False, "referral_code": code}
+    record_partner_attribution(email=email, partner_code=req.partner_code)
     log_event(email=email, event_type="signin_bootstrap",
               event_data='{"source":"magic_link"}')
     try:
@@ -4085,7 +4095,7 @@ def admin_stats(request: Request, x_admin_token: str = Header(default="")) -> di
         n_trial = on_trial["n"] if hasattr(on_trial, "keys") else on_trial[0]
     # Founding-spot position. It lives HERE, behind the admin token, and not
     # on the public /pricing snapshot — the count is the business's own number.
-    from nigeria.db import paid_subscriber_count
+    from nigeria.db import paid_subscriber_count, partner_campaign_summary
     from nigeria.pricing import FOUNDING_CAP, FOUNDING_WARN_AT
     used = paid_subscriber_count()
     return {
@@ -4099,12 +4109,14 @@ def admin_stats(request: Request, x_admin_token: str = Header(default="")) -> di
             "open": used < FOUNDING_CAP,
             "warn_at": FOUNDING_WARN_AT,
         },
+        "partner_campaigns": partner_campaign_summary(),
         "as_of": now_iso,
     }
 
 
 class EnsureUserRequest(BaseModel):
     referred_by: str | None = Field(default=None, max_length=64)
+    partner_code: str | None = Field(default=None, max_length=64)
 
 
 @app.delete("/account")
@@ -4259,6 +4271,7 @@ def auth_ensure_user(request: Request, req: EnsureUserRequest,
         referred_by=(req.referred_by or None),
     )
     if _is_new:
+        record_partner_attribution(email=email, partner_code=req.partner_code)
         # Record the network this account came from, so the one conversion that
         # matters can eventually be answered: of the networks shown the signup
         # prompt, how many created an account?
