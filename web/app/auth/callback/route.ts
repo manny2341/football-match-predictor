@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { normalizePartnerCode } from "@/lib/partnerAttribution";
 
 /**
  * Supabase auth callback — reached when a user clicks a magic-link email
@@ -17,6 +18,9 @@ export async function GET(request: Request) {
   }
 
   const cookieStore = await cookies();
+  const partnerCode = normalizePartnerCode(
+    cookieStore.get("bankerai_partner")?.value,
+  );
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL || "",
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "",
@@ -53,7 +57,7 @@ export async function GET(request: Request) {
           "Content-Type": "application/json",
           Authorization: `Bearer ${accessToken}`,
         },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, partner_code: partnerCode }),
       }).catch(() => { /* silent — auth already succeeded */ });
     }
   }

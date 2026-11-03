@@ -30,6 +30,7 @@ function ensureUserRow(session: Session): Promise<void> {
   const request = (async () => {
     try {
       const { getReferredBy } = await import("@/lib/referrals");
+      const { getPartnerCode } = await import("@/lib/partnerAttribution");
       const base = process.env.NEXT_PUBLIC_API_URL
         || "https://bankerai-production.up.railway.app";
       const response = await fetch(`${base.replace(/\/$/, "")}/auth/ensure_user`, {
@@ -38,7 +39,10 @@ function ensureUserRow(session: Session): Promise<void> {
           "Content-Type": "application/json",
           Authorization: `Bearer ${session.access_token}`,
         },
-        body: JSON.stringify({ referred_by: getReferredBy() || null }),
+        body: JSON.stringify({
+          referred_by: getReferredBy() || null,
+          partner_code: getPartnerCode(),
+        }),
       });
       if (response.ok) ensuredUsers.add(userId);
     } catch { /* never block sign-in on this */ }

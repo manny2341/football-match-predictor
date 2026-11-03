@@ -11,6 +11,7 @@
 import { authHeader } from "@/lib/supabase";
 import type { Bet } from "@/lib/tracker";
 import type { UserPreferences } from "@/lib/preferences";
+import { getPartnerCode } from "@/lib/partnerAttribution";
 
 // .trim() is not defensive padding — NEXT_PUBLIC_API_URL currently carries a
 // trailing newline in production, so every request URL was built as
@@ -1270,12 +1271,16 @@ export const api = {
                  state?: string; favourite_team?: string;
                  tier_interest?: string; referral_source?: string;
                  referred_by?: string | null; invite_code?: string | null;
+                 partner_code?: string | null;
                }) => {
                  try {
                    const r = await fetch(`${API_BASE}/signup`, {
                      method: "POST",
                      headers: { "Content-Type": "application/json", ...(await authHeader()) },
-                     body: JSON.stringify(payload),
+                     body: JSON.stringify({
+                       ...payload,
+                       partner_code: payload.partner_code ?? getPartnerCode(),
+                     }),
                      cache: "no-store",
                      signal: AbortSignal.timeout(20_000),
                    });
