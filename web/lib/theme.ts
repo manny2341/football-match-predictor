@@ -1,7 +1,10 @@
 /**
- * Tiny theme helper — persists the user's dark/light choice in localStorage
- * and applies the corresponding class to <html>. Falls back to the OS
- * preference on first load.
+ * Tiny theme helper. Light is the default for everyone; dark is only ever the
+ * reader's own choice, made with the toggle and kept in localStorage.
+ *
+ * The OS setting is deliberately not consulted. It used to be, which meant a
+ * phone in dark mode got the dark site without anyone choosing it, and the
+ * owner decided the product's primary face is light.
  */
 
 export type Theme = "dark" | "light";
@@ -9,74 +12,31 @@ export type Theme = "dark" | "light";
 const STORAGE_KEY = "bankerai_theme";
 
 export function getInitialTheme(): Theme {
-  if (typeof window === "undefined") return "dark";
+  if (typeof window === "undefined") return "light";
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === "dark" || saved === "light") return saved;
+    if (localStorage.getItem(STORAGE_KEY) === "dark") return "dark";
   } catch { /* ignore */ }
-  return window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  return "light";
 }
 
-/** True only when the user has explicitly chosen — not merely followed the OS. */
-export function hasManualOverride(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    const v = localStorage.getItem(STORAGE_KEY);
-    return v === "dark" || v === "light";
-  } catch {
-    return false;
-  }
-}
-
-/**
- * `persist` defaults to true because the only caller is the toggle, and a
- * manual choice must stick. Applying the OS preference must pass
- * `persist: false` — writing it would record a preference the user never
- * expressed and permanently detach them from their system setting.
- */
-export function applyTheme(theme: Theme, opts: { persist?: boolean } = {}) {
+/** Apply a theme to <html> and remember it, since only the toggle calls this. */
+export function applyTheme(theme: Theme) {
   if (typeof document === "undefined") return;
   const html = document.documentElement;
   if (theme === "light") html.classList.add("light");
   else                   html.classList.remove("light");
-  if (opts.persist ?? true) {
-    try { localStorage.setItem(STORAGE_KEY, theme); } catch { /* ignore */ }
-  }
-}
-
-/** Drop the manual override and fall back to following the OS. */
-export function clearOverride() {
-  try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+  try { localStorage.setItem(STORAGE_KEY, theme); } catch { /* ignore */ }
 }
 
 /**
- * Follow the OS while no manual override exists. Without this the app only
- * read prefers-color-scheme once at boot, so switching your Mac to light at
- * sunset did nothing until a reload.
- *
- * Returns an unsubscribe function.
+ * Inline script that runs before first paint. The server already renders
+ * <html class="light">, so this only has to remove it for a saved dark choice,
+ * which keeps dark readers from seeing a light flash.
  */
-export function watchSystemTheme(onChange: (t: Theme) => void): () => void {
-  if (typeof window === "undefined" || !window.matchMedia) return () => {};
-  const mq = window.matchMedia("(prefers-color-scheme: light)");
-  const handler = (e: MediaQueryListEvent) => {
-    if (hasManualOverride()) return;      // user's choice wins
-    const next: Theme = e.matches ? "light" : "dark";
-    applyTheme(next, { persist: false });
-    onChange(next);
-  };
-  mq.addEventListener("change", handler);
-  return () => mq.removeEventListener("change", handler);
-}
-
-/** Inline script that runs before hydration to avoid a dark→light flash. */
 export const THEME_INIT_SCRIPT = `
 (function () {
   try {
-    var saved = localStorage.getItem("${STORAGE_KEY}");
-    var prefLight = window.matchMedia("(prefers-color-scheme: light)").matches;
-    var theme = saved === "light" || saved === "dark" ? saved : (prefLight ? "light" : "dark");
-    if (theme === "light") document.documentElement.classList.add("light");
+    if (localStorage.getItem("${STORAGE_KEY}") === "dark") document.documentElement.classList.remove("light");
   } catch (e) {}
 })();
 `.trim();

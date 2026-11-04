@@ -9,7 +9,7 @@ import { applyTheme, getInitialTheme, type Theme } from "@/lib/theme";
  * inline script in layout.tsx BEFORE React mounts, so we just mirror it.
  */
 export function ThemeToggle({ className = "" }: { className?: string }) {
-  const [theme, setTheme] = useState<Theme>("dark");
+  const [theme, setTheme] = useState<Theme>("light");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {

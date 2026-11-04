@@ -96,7 +96,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${spaceGrotesk.variable} ${instrumentSerif.variable}`}
+      // Light is the default theme, so it ships in the server HTML: crawlers,
+      // no-JS visitors and first paint all get it. THEME_INIT_SCRIPT removes
+      // it before paint for anyone who chose dark.
+      className={`light ${inter.variable} ${spaceGrotesk.variable} ${instrumentSerif.variable}`}
     >
       <head>
         <link rel="icon" href="/favicon.ico" sizes="48x48" />
