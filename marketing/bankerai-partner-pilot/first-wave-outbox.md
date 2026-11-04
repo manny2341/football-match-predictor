@@ -59,7 +59,7 @@ https://bankerai.ng
 **Recipient:** 08074746090  
 **Official source:** https://www.playportgaminglounge.com/sports-viewing  
 **Pilot link:** https://bankerai.ng/predict?partner=playport-ibadan  
-**Status:** HELD. Official site returned 503 on 4 Nov 2026, so the number could not be confirmed
+**Status:** HELD. Official site returned 503 on 4 Nov 2026, so the number could not be confirmed. Rechecked the afternoon of 4 Nov: still 503. Recheck before 11 Nov, and send only once the official page confirms the number.
 
 Hello PLAYPORT team. My name is Ovowero Itoje, Founder of BankerAI. I saw that PLAYPORT hosts football watch parties and screenings for competitions including the Premier League, Champions League and NPFL.
 
