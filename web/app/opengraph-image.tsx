@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
+import { OgBrandIcon, OgWordmark } from "@/lib/ogBrand";
 
 /**
  * The social card. There wasn't one.
@@ -32,18 +33,8 @@ export default async function Image() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-          <div
-            style={{
-              display: "flex", alignItems: "center", justifyContent: "center",
-              width: 64, height: 64, borderRadius: 16, background: "#00A19B",
-              color: "#090C0C", fontSize: 38, fontWeight: 800,
-            }}
-          >
-            B
-          </div>
-          <div style={{ fontSize: 38, fontWeight: 700, letterSpacing: -0.5 }}>
-            BankerAI
-          </div>
+          <OgBrandIcon size={64} radius={16} />
+          <OgWordmark capHeight={30} color="#E4DDD3" />
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>

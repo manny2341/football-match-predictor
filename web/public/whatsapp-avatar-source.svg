@@ -1,18 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2ABAB3"/>
-      <stop offset="1" stop-color="#00A19B"/>
-    </linearGradient>
-  </defs>
-  <!-- Full-bleed green gradient — circle crop shows only the green disc, no rounded-corner artifact -->
-  <rect width="1024" height="1024" fill="url(#g)"/>
-  <!-- Bold B, tuned for circle safe zone (subject stays within 70% of frame) -->
-  <text x="50%" y="50%" text-anchor="middle" dominant-baseline="central"
-        font-family="Space Grotesk, Helvetica Neue, Arial, sans-serif"
-        font-weight="800" font-size="560" fill="#090C0C" letter-spacing="-16">
-    B
-  </text>
-  <!-- Gold accent dot repositioned to stay well inside the circle crop -->
-  <circle cx="740" cy="284" r="52" fill="#F0C34A"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><title>BankerAI</title><rect width="1024" height="1024" rx="0" fill="#00A19B"/><g transform="translate(168.91 196.13) scale(2.43)"><path fill="#090C0C" fill-rule="evenodd" d="M40 40H139A41 41 0 0 1 139 122H143A47 47 0 0 1 143 216H40ZM88 76H123A15 15 0 0 1 123 106H88ZM88 138H127A19 19 0 0 1 127 176H88Z"/><circle fill="#F0C34A" cx="217" cy="56" r="25"/></g></svg>

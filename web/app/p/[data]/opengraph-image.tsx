@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { decodeVerifiedPickParam } from "@/lib/shareSignature";
 import { bookmakerMarketLabel, bookmakerSelectionLabel } from "@/lib/marketTerms";
+import { OgBrandIcon, OgWordmark } from "@/lib/ogBrand";
 
 export const runtime = "edge";
 export const alt = "Verified BankerAI pick snapshot";
@@ -22,11 +23,11 @@ export default async function Image({ params }: Props) {
           style={{
             width: "100%", height: "100%",
             background: "linear-gradient(135deg, #090C0C 0%, #123D39 100%)",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            color: "white", fontSize: 72, fontWeight: 800,
+            display: "flex", alignItems: "center", justifyContent: "center", gap: 28,
           }}
         >
-          BankerAI
+          <OgBrandIcon size={120} radius={30} />
+          <OgWordmark capHeight={64} color="white" />
         </div>
       ),
       { ...size },
@@ -53,17 +54,8 @@ export default async function Image({ params }: Props) {
         {/* Top brand row */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div
-              style={{
-                width: 44, height: 44, borderRadius: 12,
-                background: "linear-gradient(135deg, #2ABAB3 0%, #00A19B 100%)",
-                display: "flex", alignItems: "center", justifyContent: "center",
-                fontSize: 24, fontWeight: 900,
-              }}
-            >
-              B
-            </div>
-            <div style={{ fontSize: 32, fontWeight: 800, letterSpacing: -0.5 }}>BankerAI</div>
+            <OgBrandIcon size={44} radius={12} />
+            <OgWordmark capHeight={24} color="white" />
           </div>
           <div style={{ fontSize: 24, color: "#94a3b8", display: "flex", gap: 12 }}>
             <span>{pick.f}</span>

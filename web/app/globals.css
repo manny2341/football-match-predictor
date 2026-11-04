@@ -73,21 +73,18 @@
 
 html, body { padding: 0; margin: 0; }
 
-/* Transparent, token-coloured brand assets avoid the light sticker treatment
-   while keeping the deep wordmark readable in both themes. */
-.brand-logo-mask {
-  background: var(--brand-primary);
+/* The lockup is inline SVG (components/BrandLogo.tsx): teal on the dark
+   surfaces, deep teal on light ones, and the pick dot gold in both. */
+.brand-logo-svg {
   display: block;
-  height: 2rem;
-  width: 5.75rem;
-  -webkit-mask: url("/bankerai-logo-dark.png") center / contain no-repeat;
-  mask: url("/bankerai-logo-dark.png") center / contain no-repeat;
+  height: 1.75rem;
+  width: auto;
+  aspect-ratio: 824.14 / 182; /* BRAND_LOCKUP_VIEWBOX, for Safari's inline-SVG sizing */
 }
-.brand-logo-mask-footer {
-  height: 2.25rem;
-  width: 6.5rem;
-}
-:root.light .brand-logo-mask { background: var(--brand-dark); }
+.brand-logo-svg-footer { height: 2rem; }
+.brand-logo-ink { fill: var(--brand-primary); }
+.brand-logo-dot { fill: var(--gold); }
+:root.light .brand-logo-ink { fill: var(--brand-dark); }
 
 /* Stray horizontal overflow guard.
    Decorative blur orbs and a few offset containers push a handful of pages
