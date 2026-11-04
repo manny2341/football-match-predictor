@@ -1,6 +1,6 @@
 # BankerAI first partner campaign — approval Outbox
 
-**Status:** 4 of 6 sent by email from oitechdev@bankerai.ng (Zoho EU) on 4 Nov 2026, 01:09–01:11. PLAYPORT held (site down, number unconfirmed). Fusion to be sent by WhatsApp from the owner's phone. Brila replied the same day and a call is proposed for Fri 6 Nov, 2:00 PM WAT. Single follow-up allowed from Wed 11 Nov 2026 for the others if no reply.
+**Status:** 4 of 6 sent by email from oitechdev@bankerai.ng (Zoho EU) on 4 Nov 2026, 01:09–01:11. PLAYPORT held (site down, number unconfirmed). Fusion to be sent by WhatsApp from the owner's phone. Brila replied the same day and confirmed a call for Fri 6 Nov, 2:00 PM WAT; the Meet link and outline were sent 4 Nov 19:43. Single follow-up allowed from Wed 11 Nov 2026 for the others if no reply.
 
 **Campaign:** `partner-pilot-2026-10`  
 **Attribution:** Each link below is first-touch, server-validated and records a
@@ -78,7 +78,7 @@ https://bankerai.ng
 **Recipient:** hello@brila.net  
 **Official source:** https://brila.net/contact  
 **Pilot link:** https://bankerai.ng/predict?partner=brila-media  
-**Status:** SENT 4 Nov 2026 01:10. Auto-reply received: "We will revert soon." REPLIED 4 Nov 2026 06:42 WAT: "we can schedule a meeting". Owner proposed Friday 6 Nov 2026, 2:00 PM WAT on Google Meet (sent 4 Nov), link to follow once they confirm, plus a one-page outline before the call. No follow-up needed.
+**Status:** SENT 4 Nov 2026 01:10. Auto-reply received: "We will revert soon." REPLIED 4 Nov 2026 06:42 WAT: "we can schedule a meeting". Owner proposed Friday 6 Nov 2026, 2:00 PM WAT on Google Meet (sent 4 Nov). Brila CONFIRMED 4 Nov 14:39: "We can work with that". Meet link email with the outline PDF SENT 4 Nov 19:43. Call: Fri 6 Nov, 2:00 PM WAT, https://meet.google.com/uwk-civx-wwz. No follow-up needed.
 
 **Subject:** A football-probability explainer for Brila’s audience
 
@@ -99,12 +99,12 @@ Founder, BankerAI
 oitechdev@bankerai.ng  
 https://bankerai.ng
 
-### Brila: Meet link email (draft, not sent)
+### Brila: Meet link email (SENT)
 
 **Send only after:** Brila confirms Friday 6 Nov 2026, 2:00 PM WAT, and the owner has created the Google Meet link.  
 **Channel:** reply in the existing Zoho thread to hello@brila.net  
 **Attachment:** `bankerai-brila-pilot-outline.pdf` (this folder)  
-**Status:** DRAFT. Approved wording, waiting on Brila's confirmation and the Meet link.
+**Status:** SENT 4 Nov 2026 19:43, as a reply in the Zoho thread to hello@brila.net with the PDF attached (82.9 KB). Brila had confirmed at 14:39 ("We can work with that"). The Meet link is on the owner's Google Calendar (event 6 Nov, 13:00-13:15 GMT = 14:00-14:15 WAT, no guests).
 
 **Subject:** Re: A football-probability explainer for Brila’s audience
 
@@ -113,7 +113,7 @@ Hello Brila team,
 Thank you for confirming. Here are the details for our call:
 
 **When:** Friday 6 November, 2:00 PM WAT (15 minutes)  
-**Where:** Google Meet, [paste Meet link]
+**Where:** Google Meet, https://meet.google.com/uwk-civx-wwz
 
 I’ve attached a two-page outline of the pilot. It covers the explainer format, the adult-only guardrails, how the Brila link counts sign-ups and payments, and what we’d agree on the call.
 
