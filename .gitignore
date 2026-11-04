@@ -40,3 +40,6 @@ web/android/
 
 # graphify code graph — generated, rebuildable with `graphify update .`
 graphify-out/
+
+# Playwright run output — regenerated on every e2e run
+web/test-results/
