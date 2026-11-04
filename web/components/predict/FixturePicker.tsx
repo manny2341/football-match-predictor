@@ -19,6 +19,9 @@ import { Select } from "@/components/ui/Select";
  * "just now" asserts the data is current when it may be days old, which is the
  * failure this is meant to prevent.
  */
+/** Leagues shown as quick buttons; every other one is in the dropdown. */
+const POPULAR_LEAGUES = 8;
+
 export function kickoff(iso: string) {
   const d = new Date(iso);
   const day = d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
@@ -78,9 +81,24 @@ export function FixturePicker({
   const [fixtureWindow, setFixtureWindow] = useState({ key: "", count: pageSize });
   const visibleCount = fixtureWindow.key === listKey ? fixtureWindow.count : pageSize;
   const visibleFixtures = list?.fixtures.slice(0, visibleCount) ?? [];
-  // The rail is the discoverable control; the select below stays as the
-  // accessible one and the only practical way to reach the fortieth league.
-  const rail = <LeagueChips leagues={leagues} value={league} onChange={onLeague} />;
+
+  // One competition control, in two parts. The rail used to list all fifty
+  // competitions beside a dropdown that listed them again, so the same choice
+  // appeared twice and the dropdown read "Select..." until the rail loaded
+  // and pushed it down. Now the rail holds the leagues people actually open
+  // (those with a schedule, in the API's order, plus whichever is selected),
+  // and the dropdown beside the heading is the way to every other one.
+  const popular = leagues.filter((l) => l.has_fixtures !== false).slice(0, POPULAR_LEAGUES);
+  const selectedLeague = leagues.find((l) => l.code === league);
+  const railLeagues = selectedLeague && !popular.some((l) => l.code === league)
+    ? [selectedLeague, ...popular]
+    : popular;
+  const rail = leagues.length === 0
+    // Same height as the rail, so nothing moves when the leagues arrive.
+    ? <div className="mb-3 flex gap-2" aria-hidden="true">
+        {[0, 1, 2].map((i) => <div key={i} className="h-11 w-28 shrink-0 rounded-ds-md bg-ds-hover animate-pulse" />)}
+      </div>
+    : <LeagueChips leagues={railLeagues} value={league} onChange={onLeague} />;
 
   // The same control the track record uses, for the same reason: a native
   // <select> cannot show a flag, cannot mark an option as unavailable, and on
@@ -91,15 +109,7 @@ export function FixturePicker({
   //
   // Ordered the same way too: competitions with a schedule first, the rest
   // listed but marked, rather than hidden. A missing schedule is temporary.
-  const competition = (
-    <Select
-      label="Competition"
-      value={league}
-      onChange={onLeague}
-      size="md"
-      className="w-full"
-      ariaLabel="Choose a competition"
-      options={[
+  const competitionOptions = [
         ...leagues
           .filter((l) => l.has_fixtures !== false)
           .map((l) => ({ value: l.code, label: `${l.flag} ${l.name}` })),
@@ -110,7 +120,16 @@ export function FixturePicker({
             label: `${l.flag} ${l.name}`,
             hint: "no schedule",
           })),
-      ]}
+  ];
+  const competition = (
+    <Select
+      label="Competition"
+      value={league}
+      onChange={onLeague}
+      size="md"
+      className="w-full"
+      ariaLabel="Choose a competition"
+      options={competitionOptions}
     />
   );
 
@@ -162,36 +181,41 @@ export function FixturePicker({
 
   return (
     <Card as="section" className="predict-glass-card">
-      {rail}
-      <div className="grid gap-3 sm:grid-cols-2">
-        {competition}
-
-        {/* Same row as the competition control, so it has to match it. One
-            styled dropdown beside a native one reads as an unfinished page,
-            and on iOS the native one is replaced by the system picker
-            entirely. */}
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <span className="text-[10px] font-bold uppercase tracking-widest text-ds-muted">Competition</span>
         <Select
-          label="Team (optional)"
-          value={team}
-          onChange={onTeam}
+          value={league}
+          onChange={onLeague}
           size="md"
-          className="w-full"
-          disabled={teams.length === 0}
-          options={[
-            { value: "", label: "All teams in this league" },
-            ...teams.map((t) => ({ value: t, label: t })),
-          ]}
+          className="w-auto max-w-[62%]"
+          ariaLabel="Competition"
+          placeholder="All competitions"
+          options={competitionOptions}
         />
       </div>
+      {rail}
 
-      <div className="mt-4 flex items-baseline justify-between gap-2">
+      <Select
+        label="Team (optional)"
+        value={team}
+        onChange={onTeam}
+        size="md"
+        className="w-full"
+        disabled={teams.length === 0}
+        options={[
+          { value: "", label: "All teams in this league" },
+          ...teams.map((t) => ({ value: t, label: t })),
+        ]}
+      />
+
+      <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <span className="text-ds-xs font-medium uppercase tracking-wide text-ds-subtle">
-          Upcoming fixture
+          Upcoming matches
         </span>
         {list?.updated && (
           <span className="inline-flex items-center gap-1.5 text-ds-xs text-ds-subtle">
             <RefreshCw size={11} strokeWidth={2} aria-hidden="true" />
-            Schedule synced {relativeAge(list.updated)}
+            Synced {relativeAge(list.updated)}
           </span>
         )}
       </div>
@@ -229,8 +253,10 @@ export function FixturePicker({
             aria-label={`Upcoming fixtures${list.league_name ? ` for ${list.league_name}` : ""}`}
             className="divide-y divide-ds-border border border-ds-border rounded-ds-md overflow-hidden"
           >
-            {visibleFixtures.map((f) => {
+            {visibleFixtures.map((f, index) => {
               const k = kickoff(f.date);
+              // One heading per day instead of the date repeated on every row.
+              const newDay = index === 0 || kickoff(visibleFixtures[index - 1].date).day !== k.day;
               const isSel = selected?.date === f.date && selected?.home === f.home;
               // Three states, not two. A fixture can be fully grounded,
               // priceable only from a lower division (offered, flagged), or
@@ -239,6 +265,11 @@ export function FixturePicker({
               const unpriceable = f.predictable === false && !provisional;
               return (
                 <li key={`${f.date}-${f.home}`}>
+                  {newDay && (
+                    <div className="bg-ds-inset px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-ds-subtle">
+                      {k.day}
+                    </div>
+                  )}
                   <button
                     type="button"
                     data-fixture
@@ -253,11 +284,9 @@ export function FixturePicker({
                           : "bg-ds-raised hover:bg-ds-hover"
                     }`}
                   >
-                    <span className={`w-[4.5rem] shrink-0 text-ds-xs tabular-nums leading-tight ${
+                    <span className={`w-12 shrink-0 text-ds-sm font-medium tabular-nums ${
                       unpriceable ? "text-ds-muted" : "text-ds-subtle"
                     }`}>
-                      {k.day}
-                      <br />
                       {k.time}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -356,7 +385,10 @@ export function SelectedFixtureBar({
 }) {
   const k = kickoff(fixture.date);
   return (
-    <div className="sticky top-0 z-20 -mx-4 px-4 py-2.5 bg-ds-bg/95 backdrop-blur-sm border-b border-ds-border">
+    // Pinned just under the 69px site header. It used to target top-0, behind
+    // the header, and sat inside a panel with overflow:hidden, which stops
+    // sticky positioning altogether, so it scrolled away with the page.
+    <div className="sticky top-[calc(69px+env(safe-area-inset-top,0px))] z-20 -mx-4 px-4 py-2.5 bg-ds-bg/95 backdrop-blur-sm border-b border-ds-border">
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 text-ds-xs text-ds-subtle">

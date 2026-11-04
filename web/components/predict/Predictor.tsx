@@ -20,7 +20,7 @@ import { authHeader } from "@/lib/supabase";
 import { planFrom, formatMonthly, formatNaira, weekPassFrom } from "@/lib/pricing";
 import { usePricing } from "@/lib/usePricing";
 import { DecisionPanel } from "@/components/DecisionPanel";
-import { decisionFromPrediction, decisionFromSearch, type DecisionContext } from "@/lib/decision";
+import { decisionFromPrediction, decisionFromSearch, decisionHref, type DecisionContext } from "@/lib/decision";
 
 interface LimitInfo {
   tier: string;
@@ -57,7 +57,6 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production
 const FIXTURE_HORIZON_DAYS = 90;
 
 
-const EXPLAINED_KEY = "bankerai_predict_first_check_done";
 export function Predictor({ compact = false }: { compact?: boolean }) {
   const { user } = useSession();
   const [leagues, setLeagues] = useState<League[]>([]);
@@ -67,14 +66,6 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
   const [home, setHome] = useState("");
   const [away, setAway] = useState("");
   const [pred, setPred] = useState<Prediction | null>(null);
-  // "What this match check will show you" is for a first check. Shown on
-  // every one, its four boxes pushed the Predict button under the tab bar
-  // even for Diamond members with unlimited checks. Hidden until we know
-  // this browser has not run one, so repeat readers never see it flash.
-  const [firstCheck, setFirstCheck] = useState(false);
-  useEffect(() => {
-    try { setFirstCheck(!localStorage.getItem(EXPLAINED_KEY)); } catch { /* storage blocked */ }
-  }, []);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [limitInfo, setLimitInfo] = useState<LimitInfo | null>(null);
@@ -137,6 +128,25 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
     setInvitedWelcome(invited);
     if (invited) track("invited_match_predictor_view", {});
   }, []);
+
+  useEffect(() => {
+    if (compact) return;
+    const onPop = () => {
+      const incoming = decisionFromSearch(new URLSearchParams(window.location.search));
+      setPred(null); setError(null); setInjuries(null); setScorers(null);
+      if (incoming) {
+        setFixture(null);
+        setHandoff(incoming);
+        setLeague(incoming.league);
+      } else {
+        setFixture(null);
+        setHandoff(null);
+        setHandoffError(null);
+      }
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [compact]);
 
   // Pre-submit quota check — fetch once when the user is known, and re-fetch
   // after each successful predict so the counter stays accurate.
@@ -283,11 +293,12 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
     return () => { cancelled = true; };
   }, [pairHome, pairAway, league]);
 
-  async function predict() {
+  async function predict(target: Fixture | null = fixture) {
     // Two ways in: a scheduled fixture, or a hand-picked pairing in a league
-    // we have no schedule for.
-    const h = fixture ? fixture.home : home;
-    const a = fixture ? fixture.away : away;
+    // we have no schedule for. A tap passes its fixture in directly, since
+    // the state set in the same handler has not landed yet.
+    const h = target ? target.home : home;
+    const a = target ? target.away : away;
     if (!h || !a) { setError("Choose a fixture first."); return; }
     if (h === a) { setError("Pick two different teams."); return; }
     // No client-side refusal for signed-out visitors any more. The server
@@ -301,10 +312,9 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
         home: h,
         away: a,
         email: user?.email,
-        neutral_site: Boolean(fixture?.neutral_site),
+        neutral_site: Boolean(target?.neutral_site),
       });
       setPred(p);
-      try { localStorage.setItem(EXPLAINED_KEY, "1"); } catch { /* storage blocked */ }
       const anyP = p as unknown as Record<string, unknown>;
       setQuota({
         used: Number(anyP.used_today ?? 0),
@@ -362,6 +372,42 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
     } finally { setLoading(false); }
   }
 
+  // One tap opens a match: tapping a fixture IS the request, so it runs the
+  // model at once. It used to stop at a second screen with its own Predict
+  // button. A match arriving by link (AI Picks, a shared URL, a refresh) is
+  // still only selected, with one button, so a link never spends an
+  // allowance the reader did not choose to spend.
+  //
+  // On /predict each opened match gets its own address, so refresh, Back and
+  // sharing all work. The homepage copy keeps the homepage URL.
+  function openFixture(f: Fixture) {
+    setFixture(f); setPred(null); setError(null); setLimitInfo(null);
+    if (!compact) {
+      const href = decisionHref("/predict", {
+        league, leagueName: selectedMeta?.name, date: f.date,
+        home: f.home, away: f.away, source: "predictor",
+      });
+      window.history.pushState({ bankeraiPredict: true }, "", href);
+    }
+    scrollToTool();
+    void predict(f);
+  }
+
+  function clearFixture() {
+    setFixture(null); setPred(null); setError(null); setInjuries(null); setScorers(null);
+    if (compact || !new URLSearchParams(window.location.search).get("ctx")) return;
+    // Back to the list we pushed from, or drop the match from an address we
+    // arrived on (an AI Picks link), without adding a history entry.
+    if (window.history.state?.bankeraiPredict) window.history.back();
+    else window.history.replaceState(window.history.state, "", "/predict");
+  }
+
+  function scrollToTool() {
+    requestAnimationFrame(() => {
+      document.getElementById("match-predictor-tool")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
   return (
     <div
       className={
@@ -374,7 +420,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           : "max-w-3xl mx-auto px-4 py-8 space-y-5"
       }
     >
-      {invitedWelcome && (
+      {invitedWelcome && !fixture && (
         <section
           aria-labelledby="invited-predictor-title"
           className="rounded-ds-lg border border-ds-accent/35 bg-gradient-glow p-5 sm:p-6"
@@ -404,16 +450,6 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
         </section>
       )}
 
-      {/* The chosen fixture stays pinned while everything below is read or
-          re-run, so the user can never lose track of which match this is. */}
-      {fixture && (
-        <SelectedFixtureBar
-          fixture={fixture}
-          leagueName={selectedMeta?.name || league}
-          flag={selectedMeta?.flag}
-          onChange={() => { setFixture(null); setPred(null); }}
-        />
-      )}
 
       {/* Visible on the homepage too.
       
@@ -433,10 +469,10 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
         ) : (
           <h1 className="text-ds-xl font-bold text-ds-fg">Match predictor</h1>
         )}
-        <p className="mt-1 text-ds-sm text-ds-muted">
+        {!fixture && <p className="mt-1 text-ds-sm text-ds-muted">
           {isScheduleless
             ? "Choose two teams and we'll run the numbers."
-            : "Pick a scheduled match and we'll run the numbers."}
+            : "Tap a match to see the chance of each result, fair odds and why the model leans that way."}
           {compact && !user?.email && (
             <>
               {" "}
@@ -445,8 +481,19 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
               </span>
             </>
           )}
-        </p>
+        </p>}
       </header>
+
+      {/* The chosen fixture stays pinned while everything below is read or
+          re-run, so the user can never lose track of which match this is. */}
+      {fixture && (
+        <SelectedFixtureBar
+          fixture={fixture}
+          leagueName={selectedMeta?.name || league}
+          flag={selectedMeta?.flag}
+          onChange={clearFixture}
+        />
+      )}
 
       {!fixture && !handoffChecked && (
         <div
@@ -489,6 +536,42 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
         </div>
       )}
 
+      {/* Pre-submit allowance banner. The server owns the count and cap. */}
+      {meQuota && !fixture && (() => {
+        const isPerLeague = meQuota.predicts_limit_scope === "per_league";
+        const isUnlimited = meQuota.predicts_limit_scope === "unlimited";
+        const used = meQuota.predicts_today ?? 0;
+        const left = meQuota.predicts_daily_limit == null
+          ? null : Math.max(0, meQuota.predicts_daily_limit - used);
+        const exhausted = !isPerLeague && !isUnlimited && left === 0;
+        const nextTier = meQuota.tier === "silver" ? "gold" : meQuota.tier === "gold" ? "diamond" : meQuota.tier === "diamond" ? null : "silver";
+        return (
+          <div className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-lg border text-body-sm ${
+            exhausted
+              ? "bg-danger/10 border-danger/40 text-danger"
+              : left === 1
+                ? "bg-gold/10 border-gold/40 text-ds-warn"
+                : "bg-ng-green/10 border-ng-green/30 text-ink-primary"
+          }`}>
+            <div>
+              <b className="font-semibold">{meQuota.tier_label} plan</b>
+              <span className="opacity-80"> · </span>
+              {isUnlimited
+                ? <>Unlimited Match Predictor analyses.</>
+                : isPerLeague
+                  ? <><b>{meQuota.predicts_per_league_limit ?? meQuota.predicts_daily_limit}</b> unique match analyses per league, per day.</>
+                  : exhausted
+                ? <>Daily allowance reached — resets at 00:00 UTC.</>
+                : <><b>{left}</b> of {meQuota.predicts_daily_limit} unique match analys{meQuota.predicts_daily_limit === 1 ? "is" : "es"} left today.</>}
+            </div>
+            {nextTier && <Link
+              href={`/subscribe/${nextTier}`}
+              className="inline-flex min-h-11 items-center text-caption bg-gradient-brand text-white px-3 rounded-lg font-semibold hover:brightness-110 transition-all"
+            >Upgrade to {nextTier[0].toUpperCase() + nextTier.slice(1)}</Link>}
+          </div>
+        );
+      })()}
+
       {!fixture && handoffChecked && !handoff && (
         <FixturePicker
           leagues={availableLeagues}
@@ -505,47 +588,27 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           onHome={(v) => { setHome(v); setPred(null); setError(null); }}
           onAway={(v) => { setAway(v); setPred(null); setError(null); }}
           loading={fixturesLoading}
-          onSelect={(f) => { setFixture(f); setPred(null); setError(null); }}
+          onSelect={openFixture}
           selected={fixture}
           pageSize={compact ? 6 : 10}
         />
       )}
 
-      {firstCheck && !pred && (fixture || (isScheduleless && pairReady)) && (
-        <section
-          aria-labelledby="prediction-preview-title"
-          className="rounded-ds-lg border border-ds-accent/30 bg-ds-accent/8 p-4"
-        >
-          <h2 id="prediction-preview-title" className="text-ds-sm font-semibold text-ds-fg">
-            What this match check will show you
-          </h2>
-          <ul className="mt-3 grid gap-2 text-ds-xs leading-relaxed text-ds-muted sm:grid-cols-2">
-            <li className="rounded-ds-md border border-ds-border bg-ds-raised px-3 py-2">
-              <b className="text-ds-fg">Result chances</b> — home win, draw and away win, including how close the call is.
-            </li>
-            <li className="rounded-ds-md border border-ds-border bg-ds-raised px-3 py-2">
-              <b className="text-ds-fg">Fair-odds check</b> — BankerAI&apos;s fair-odds estimate beside the odds on your betting platform when available.
-            </li>
-            <li className="rounded-ds-md border border-ds-border bg-ds-raised px-3 py-2">
-              <b className="text-ds-fg">Why it leans that way</b> — recent form, past meetings and team-strength evidence when available.
-            </li>
-            <li className="rounded-ds-md border border-ds-border bg-ds-raised px-3 py-2">
-              <b className="text-ds-fg">Extra markets</b> — scorelines and other markets when BankerAI and your plan support them.
-            </li>
-          </ul>
-          <p className="mt-3 text-ds-xs text-ds-subtle">
-            Missing evidence is labelled plainly. Every result is an estimate, not a promise or a bet.
-          </p>
-        </section>
+
+      {fixture && !pred && !loading && !signupPrompt && !limitInfo && (
+        <div className="space-y-2">
+          <Button variant="primary" size="lg" fullWidth onClick={() => predict()}>
+            {error ? "Try again" : `Show the prediction`}
+          </Button>
+          {!error && (
+            <p className="text-center text-ds-xs text-ds-subtle">
+              Opening a match uses one of today&apos;s checks. Reopening one you have already checked today is free.
+            </p>
+          )}
+        </div>
       )}
 
-      {fixture && !pred && (
-        <Button variant="primary" size="lg" fullWidth onClick={predict} disabled={loading}>
-          {loading
-            ? "Running the model…"
-            : `Predict ${fixture.home} v ${fixture.away}`}
-        </Button>
-      )}
+      {fixture && loading && <ResultSkeleton />}
 
       {/* Team-vs-team flow: no fixture to pin, so the button drives off the
           chosen pair. Disabled until two different teams are picked. */}
@@ -554,7 +617,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           variant="primary"
           size="lg"
           fullWidth
-          onClick={predict}
+          onClick={() => predict()}
           disabled={loading || !pairReady}
         >
           {loading
@@ -586,71 +649,9 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           <b>{selectedMeta?.name}</b> isn&apos;t live yet — vote for it in the feedback form.
         </div>
       )}
-      {error && <div role="alert" data-predict-error className="mt-4 text-red-400 text-sm">{error}</div>}
+      {error && <div role="alert" data-predict-error className="rounded-ds-md border border-danger/40 bg-danger/10 px-4 py-3 text-ds-sm text-ds-fg">{error}</div>}
 
-      {/* Pre-submit allowance banner. The server owns the count and cap. */}
-      {meQuota && (() => {
-        const isPerLeague = meQuota.predicts_limit_scope === "per_league";
-        const isUnlimited = meQuota.predicts_limit_scope === "unlimited";
-        const used = meQuota.predicts_today ?? 0;
-        const left = meQuota.predicts_daily_limit == null
-          ? null : Math.max(0, meQuota.predicts_daily_limit - used);
-        const exhausted = !isPerLeague && !isUnlimited && left === 0;
-        const nextTier = meQuota.tier === "silver" ? "gold" : meQuota.tier === "gold" ? "diamond" : meQuota.tier === "diamond" ? null : "silver";
-        return (
-          <div className={`mt-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-lg border text-body-sm ${
-            exhausted
-              ? "bg-danger/10 border-danger/40 text-danger"
-              : left === 1
-                ? "bg-gold/10 border-gold/40 text-ds-warn"
-                : "bg-ng-green/10 border-ng-green/30 text-ink-primary"
-          }`}>
-            <div>
-              <b className="font-semibold">{meQuota.tier_label} plan</b>
-              <span className="opacity-80"> · </span>
-              {isUnlimited
-                ? <>Unlimited Match Predictor analyses.</>
-                : isPerLeague
-                  ? <><b>{meQuota.predicts_per_league_limit ?? meQuota.predicts_daily_limit}</b> unique match analyses per league, per day.</>
-                  : exhausted
-                ? <>Daily allowance reached — resets at 00:00 UTC.</>
-                : <><b>{left}</b> of {meQuota.predicts_daily_limit} unique match analys{meQuota.predicts_daily_limit === 1 ? "is" : "es"} left today.</>}
-            </div>
-            {nextTier && <Link
-              href={`/subscribe/${nextTier}`}
-              className="inline-flex min-h-11 items-center text-caption bg-gradient-brand text-white px-3 rounded-lg font-semibold hover:brightness-110 transition-all"
-            >Upgrade to {nextTier[0].toUpperCase() + nextTier.slice(1)}</Link>}
-          </div>
-        );
-      })()}
 
-      {/* Free-tier limit reached — paywall overlay */}
-      {/* Allowance countdown. Reported by the endpoint that enforces it, so it
-          can never claim a number the server would refuse. */}
-      {quota && quota.limit != null && quota.limit > 0 && !signupPrompt && !limitInfo && (
-        <p className="mt-4 text-ds-xs text-ds-muted text-center">
-          {quota.repeated ? (
-            <>Previously analysed today — this did not use another slot.</>
-          ) : quota.limit - quota.used > 0 ? (
-            <>
-              <b className="text-ds-fg tabular-nums">{quota.limit - quota.used}</b> of{" "}
-              {quota.limit} unique match analys{quota.limit === 1 ? "is" : "es"} left
-              {quota.scope === "per_league" && ` in ${selectedMeta?.name || quota.league || league}`} today
-              {quota.anon && " — no account needed"}
-            </>
-          ) : (
-            <>{quota.scope === "per_league"
-              ? `That was your last prediction in ${selectedMeta?.name || quota.league || league} today`
-              : "That was your last free prediction today"}</>
-          )}
-        </p>
-      )}
-
-      {quota?.grandfatheredUntil && !signupPrompt && !limitInfo && (
-        <p className="mt-4 text-ds-xs text-ds-muted text-center">
-          Your existing paid access remains uncapped until {new Date(quota.grandfatheredUntil).toLocaleDateString()}.
-        </p>
-      )}
 
       {/* An anonymous visitor has spent their allowance. They have now seen the
           product work twice, which is the only moment an account is genuinely
@@ -770,22 +771,6 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
             </div>
           )}
 
-          {/* Free-tier tier badge + usage counter */}
-          {pred.markets_locked && pred.daily_limit != null && (
-            <div className="card p-3 flex flex-wrap items-center justify-between gap-2 border-info/30">
-              <div className="text-body-sm">
-                <span className="text-ink-tertiary">Plan:</span>{" "}
-                <b className="text-ink-primary">{pred.tier_label || "Free"}</b>
-                <span className="text-ink-tertiary"> · {pred.used_today ?? 0}/{pred.daily_limit} unique match analyses used today</span>
-              </div>
-              <Link
-                href="/subscribe/silver"
-                className="inline-flex min-h-11 items-center text-caption bg-gradient-brand text-white px-3 rounded-lg font-semibold shadow-glow-brand hover:brightness-110 transition-all"
-              >
-                Upgrade for all markets · Silver
-              </Link>
-            </div>
-          )}
           <PredictionDisplay
             fixture={fixture}
             leagueName={selectedMeta?.name || league}
@@ -905,6 +890,33 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
             <MarketGrid pred={pred} date={fixture?.date} leagueName={selectedMeta?.name || league} />
           )}
         </div>
+      )}
+      {/* Free-tier limit reached — paywall overlay */}
+      {/* Allowance countdown. Reported by the endpoint that enforces it, so it
+          can never claim a number the server would refuse. */}
+      {quota && quota.limit != null && quota.limit > 0 && !signupPrompt && !limitInfo && (
+        <p className="mt-4 text-ds-xs text-ds-muted text-center">
+          {quota.repeated ? (
+            <>Previously analysed today — this did not use another slot.</>
+          ) : quota.limit - quota.used > 0 ? (
+            <>
+              <b className="text-ds-fg tabular-nums">{quota.limit - quota.used}</b> of{" "}
+              {quota.limit} unique match analys{quota.limit === 1 ? "is" : "es"} left
+              {quota.scope === "per_league" && ` in ${selectedMeta?.name || quota.league || league}`} today
+              {quota.anon && " — no account needed"}
+            </>
+          ) : (
+            <>{quota.scope === "per_league"
+              ? `That was your last prediction in ${selectedMeta?.name || quota.league || league} today`
+              : "That was your last free prediction today"}</>
+          )}
+        </p>
+      )}
+
+      {quota?.grandfatheredUntil && !signupPrompt && !limitInfo && (
+        <p className="mt-4 text-ds-xs text-ds-muted text-center">
+          Your existing paid access remains uncapped until {new Date(quota.grandfatheredUntil).toLocaleDateString()}.
+        </p>
       )}
       <SlipTray />
     </div>
@@ -1265,6 +1277,25 @@ function ScorerList({ title, list }:
           </div>
         </div>
       ))}
+    </div>
+  );
+}
+
+/** The shape of a result, held while the model runs, so the page does not
+ *  jump from a button to a full prediction. */
+function ResultSkeleton() {
+  return (
+    <div role="status" aria-label="Running the model" className="space-y-4">
+      <div className="rounded-ds-lg border border-ds-border bg-ds-raised p-5 space-y-3">
+        <div className="h-3 w-32 rounded bg-ds-hover animate-pulse" />
+        <div className="h-8 w-56 rounded bg-ds-hover animate-pulse" />
+        <div className="h-3 w-full rounded-full bg-ds-hover animate-pulse" />
+        <div className="grid grid-cols-3 gap-3">
+          {[0, 1, 2].map((i) => <div key={i} className="h-10 rounded bg-ds-hover animate-pulse" />)}
+        </div>
+      </div>
+      <div className="h-24 rounded-ds-lg border border-ds-border bg-ds-raised animate-pulse" />
+      <span className="sr-only">Running the model…</span>
     </div>
   );
 }

@@ -172,9 +172,11 @@ test.describe("Predict", () => {
       "/predict?ctx=1&league=E0&leagueName=Premier+League&date=2026-10-10T00%3A00%3A00&home=Arsenal&away=Leeds&source=picks",
     );
 
-    await expect(page.getByRole("button", { name: "Predict Arsenal v Leeds" })).toBeVisible();
+    // A match that arrives by link is selected, not run: one button, no spent allowance.
+    await expect(page.getByRole("button", { name: "Show the prediction" })).toBeVisible();
     await page.waitForTimeout(500);
-    await expect(page.getByRole("button", { name: "Predict Arsenal v Leeds" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Show the prediction" })).toBeVisible();
+    await expect(page.getByText("Arsenal v Leeds").first()).toBeVisible();
     await expect(page.getByRole("list", { name: /Upcoming fixtures/i })).toHaveCount(0);
     await expect(page.getByRole("combobox", { name: "Competition" })).toHaveCount(0);
   });
@@ -182,8 +184,12 @@ test.describe("Predict", () => {
   test("league picker distinguishes unavailable schedules", async ({ page }) => {
     await page.goto("/predict");
     await expect(page.getByRole("radiogroup", { name: /Choose a league/i })).toBeVisible();
-    await expect(page.getByRole("radio", { name: /no fixtures/i }).first()).toBeVisible();
-    await expect(page.getByRole("combobox", { name: "Competition" })).toBeVisible();
+    // The rail holds leagues with a schedule; the rest are in the dropdown, marked.
+    await expect(page.getByRole("radio", { name: /no fixtures/i })).toHaveCount(0);
+    const competition = page.getByRole("combobox", { name: "Competition" });
+    await expect(competition).toBeVisible();
+    await competition.click();
+    await expect(page.getByRole("option", { name: /no schedule/i }).first()).toBeVisible();
   });
 
   test("selecting a live league loads teams", async ({ page }) => {
@@ -257,8 +263,8 @@ test.describe("Predict", () => {
     await competition.press("Home");
     await competition.press("Enter");
     await expect(competition).toContainText("UEFA Nations League");
+    // One tap on the match runs it.
     await page.getByRole("button", { name: /Croatia v Spain/ }).click();
-    await page.getByRole("button", { name: "Predict Croatia v Spain" }).click();
 
     await expect(page.getByText("Too close to call")).toBeVisible();
     await expect(page.getByText("Slight lean: Spain to win")).toBeVisible();
@@ -340,7 +346,7 @@ test.describe("Predict", () => {
     await page.goto(
       "/predict?ctx=1&league=E0&leagueName=Premier+League&date=2026-10-21T19%3A45%3A00Z&home=Ipswich&away=Nottingham+Forest&source=picks",
     );
-    await page.getByRole("button", { name: "Predict Ipswich v Nottingham Forest" }).click();
+    await page.getByRole("button", { name: "Show the prediction" }).click();
 
     const market = page.getByRole("region", { name: "Full-time result (1X2)" });
     await expect(market).toBeVisible();

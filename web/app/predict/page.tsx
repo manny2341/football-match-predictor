@@ -21,7 +21,10 @@ export default function PredictPage() {
       <div className="predict-page-scrim fixed inset-0 z-[2]" aria-hidden="true" />
 
       <div className="relative z-10 mx-auto max-w-4xl px-3 py-6 sm:px-4 sm:py-10">
-        <div className="predict-page-panel relative overflow-hidden rounded-ds-lg border shadow-card">
+        {/* overflow:clip rounds the corners like hidden did, but without
+            making the panel a scroll container, so the pinned match bar
+            inside it can stick. Browsers without clip keep hidden. */}
+        <div className="predict-page-panel relative overflow-hidden [overflow:clip] rounded-ds-lg border shadow-card">
           <Predictor />
         </div>
       </div>

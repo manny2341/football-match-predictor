@@ -110,17 +110,21 @@ export function DecisionPanel({ context }: { context: DecisionContext }) {
       )}
 
       {multi ? (
+        // One row per outcome with the price box beside it. Each used to be a
+        // stacked card repeating "Enter the price offered by your bookmaker",
+        // and the three together took a full phone screen.
         <fieldset className="mt-4 space-y-2">
           <legend className="mb-1 text-ds-xs font-medium text-ds-muted">
-            Your bookmaker&apos;s decimal odds
+            Your bookmaker&apos;s decimal odds (optional)
           </legend>
           {outcomes.map((row) => {
             const inputId = `${oddsId}-${row.label}`;
             const selected = row.label === chosen?.label;
+            const text = entered[row.label] ?? "";
             return (
               <div
                 key={row.label}
-                className={`grid gap-2 rounded-ds-md border p-3 sm:grid-cols-[minmax(0,1fr)_120px_minmax(0,1.4fr)] sm:items-center ${
+                className={`grid grid-cols-[minmax(0,1fr)_96px] items-center gap-x-3 gap-y-1 rounded-ds-md border px-3 py-2 ${
                   selected ? "border-ds-accent bg-ds-inset" : "border-ds-border"
                 }`}
               >
@@ -152,11 +156,13 @@ export function DecisionPanel({ context }: { context: DecisionContext }) {
                   onChange={(event) => setEntered((prev) => ({ ...prev, [row.label]: event.target.value }))}
                   onFocus={() => setChosenLabel(row.label)}
                   placeholder="e.g. 2.10"
-                  invalid={(entered[row.label] ?? "") !== "" && parseOdds(entered[row.label] ?? "") == null}
+                  invalid={text !== "" && parseOdds(text) == null}
                 />
-                <div className="text-ds-xs tabular-nums">
-                  <PriceCheck text={entered[row.label] ?? ""} probability={row.probability} />
-                </div>
+                {text !== "" && (
+                  <div className="col-span-2 text-ds-xs tabular-nums">
+                    <PriceCheck text={text} probability={row.probability} />
+                  </div>
+                )}
               </div>
             );
           })}

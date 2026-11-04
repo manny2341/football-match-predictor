@@ -36,10 +36,10 @@ export function LeagueChips({
   if (leagues.length === 0) return null;
 
   return (
+    // No visible heading: the picker's "Competition" row, with the dropdown
+    // that reaches every other league, sits directly above this rail.
     <ScrollChips
       className="mb-3"
-      label="Choose a league"
-      count={`${leagues.length} covered`}
       ariaLabel="Choose a league"
       value={value}
       onChange={(code) => {
