@@ -1,0 +1,40 @@
+{
+  "brand": "BankerAI",
+  "tagline": "AI football predictions, with the losses shown",
+  "brief": "One mark to replace two: the green hexagon logo in the header and the teal B-and-dot icon everywhere else. It has to read at 16 px in a browser tab and on a phone home screen, work in one colour, and belong to a prediction service that publishes every pick before kickoff and grades it after.",
+  "adjectives": ["accountable", "sharp", "confident", "plain-spoken"],
+  "criteria": "Success: one look across header, icons, avatar and share images; legible at 16 px; works in one colour; no gambling clichés.",
+  "mockups": ["app-icon", "favicon-tab", "website", "social", "sticker", "business-card"],
+  "nav": ["Picks", "Track Record", "Pricing"],
+  "brand_color": "#00A19B",
+  "tile_color": "#00A19B",
+  "greyscale": false,
+  "final": true,
+  "designer": "BankerAI",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "The called B",
+      "symbol": "../svg/bankerai-symbol-deep.svg",
+      "lockup": "../svg/bankerai-horizontal-deep.svg",
+      "symbol_on_tile": "../svg/bankerai-symbol-ink.svg",
+      "lockup_on_tile": "../svg/bankerai-horizontal-ink.svg",
+      "stacked_on_tile": "../svg/bankerai-stacked-ink.svg",
+      "symbol_on_dark": "../svg/bankerai-symbol.svg",
+      "lockup_on_dark": "../svg/bankerai-horizontal-teal.svg",
+      "stacked_on_dark": "../svg/bankerai-stacked-teal.svg",
+      "idea": "A custom heavy B with the pick marked beside it: called before kickoff.",
+      "rationale": [
+        "Keeps the B and gold dot people already have on their home screens and in WhatsApp",
+        "Drawn on a 256 grid from arcs and straight lines; the small-size cut enlarges the dot so it survives 16 px",
+        "The dot is the only accent, so it stays gold on every background except one-colour use"
+      ]
+    }
+  ],
+  "recommendation": "The called B, now live on bankerai.ng: header, footer, favicon, home-screen icons, WhatsApp avatar and share images.",
+  "next_steps": [
+    "Run a trademark search on the mark before printing anything at volume",
+    "Rebuild the Android app with the new store icon",
+    "Use the stacked lockup on venue QR cards for the partner pilot"
+  ]
+}
