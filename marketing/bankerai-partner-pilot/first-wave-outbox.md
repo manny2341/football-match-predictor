@@ -99,6 +99,33 @@ Founder, BankerAI
 oitechdev@bankerai.ng  
 https://bankerai.ng
 
+### Brila: Meet link email (draft, not sent)
+
+**Send only after:** Brila confirms Friday 6 Nov 2026, 2:00 PM WAT, and the owner has created the Google Meet link.  
+**Channel:** reply in the existing Zoho thread to hello@brila.net  
+**Attachment:** `bankerai-brila-pilot-outline.pdf` (this folder)  
+**Status:** DRAFT. Approved wording, waiting on Brila's confirmation and the Meet link.
+
+**Subject:** Re: A football-probability explainer for Brila’s audience
+
+Hello Brila team,
+
+Thank you for confirming. Here are the details for our call:
+
+**When:** Friday 6 November, 2:00 PM WAT (15 minutes)  
+**Where:** Google Meet, [paste Meet link]
+
+I’ve attached a two-page outline of the pilot. It covers the explainer format, the adult-only guardrails, how the Brila link counts sign-ups and payments, and what we’d agree on the call.
+
+If a different time suits you better, just let me know.
+
+Regards,
+
+Ovowero Itoje  
+Founder, BankerAI  
+oitechdev@bankerai.ng  
+https://bankerai.ng
+
 ## 4. Made In Africa Sport
 
 **Channel:** Official partnership form  
