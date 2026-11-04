@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSession } from "@/lib/useSession";
 import { useUnreadUpdates } from "@/lib/useUnreadUpdates";
 import { getSupabase } from "@/lib/supabase";
-import { Bot, Circle, Compass } from "lucide-react";
+import { useSheet } from "@/lib/useSheet";
+import { Bot, Circle, Compass, Search } from "lucide-react";
+import { openCommandMenu } from "@/components/CommandMenu";
 import { openGuide } from "@/components/guide/GuideLauncher";
 import { MOBILE_PRIMARY, MOBILE_MORE_SECTIONS, MOBILE_MORE_ICON, MOBILE_MORE_TILE_HUE } from "@/lib/nav";
 import { MenuItem, SectionHeader, IconTile } from "@/components/more/primitives";
@@ -39,69 +41,13 @@ export function MobileTabBar() {
 
   // Close the sheet on route change so tapping a link doesn't leave it hovering.
   useEffect(() => { setMoreOpen(false); }, [path]);
-  // Lock body scroll while the sheet is open
-  useEffect(() => {
-    if (typeof document === "undefined") return;
-    document.body.style.overflow = moreOpen ? "hidden" : "";
-    return () => { document.body.style.overflow = ""; };
-  }, [moreOpen]);
-  // Escape key closes the sheet — keyboard/desktop accessibility win.
-  useEffect(() => {
-    if (!moreOpen || typeof window === "undefined") return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMoreOpen(false); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [moreOpen]);
-
-  // -------- Swipe-down-to-dismiss --------
-  // Track a pointer drag on the handle/header. If the user pulls the sheet
-  // down past a threshold (150px) OR flings fast (>=0.6 px/ms), we close
-  // it. Otherwise the sheet snaps back to its resting position.
-  const sheetRef = useRef<HTMLDivElement | null>(null);
-  const dragState = useRef({ active: false, startY: 0, lastY: 0, lastT: 0, offset: 0 });
-  const [dragOffset, setDragOffset] = useState(0);
-
-  const onDragStart = (e: React.PointerEvent) => {
-    // Ignore right-clicks + secondary buttons.
-    if (e.button && e.button !== 0) return;
-    dragState.current = {
-      active: true,
-      startY: e.clientY,
-      lastY: e.clientY,
-      lastT: performance.now(),
-      offset: 0,
-    };
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-  };
-  const onDragMove = (e: React.PointerEvent) => {
-    if (!dragState.current.active) return;
-    const dy = Math.max(0, e.clientY - dragState.current.startY);
-    dragState.current.lastY = e.clientY;
-    dragState.current.lastT = performance.now();
-    dragState.current.offset = dy;
-    setDragOffset(dy);
-  };
-  const onDragEnd = (e: React.PointerEvent) => {
-    if (!dragState.current.active) return;
-    const { startY, lastY, lastT, offset } = dragState.current;
-    dragState.current.active = false;
-    try { (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId); } catch { /* ignore */ }
-    // Fling velocity in px/ms based on the very last delta.
-    const t = performance.now();
-    const dt = Math.max(1, t - lastT);
-    const dy = lastY - startY;
-    const velocity = Math.abs(dy) / dt;
-    if (offset > 150 || velocity > 0.6) {
-      setMoreOpen(false);
-      // Reset offset AFTER close so the next open starts flat.
-      setTimeout(() => setDragOffset(0), 250);
-    } else {
-      setDragOffset(0);
-    }
-  };
+  // Swipe-down, the back gesture, Escape, scroll lock and interruptible
+  // open/close all come from the shared sheet hook.
+  const sheet = useSheet(moreOpen, () => setMoreOpen(false));
 
   async function signOut() {
     await getSupabase().auth.signOut();
+    sheet.leave();
     setMoreOpen(false);
     router.replace("/");
   }
@@ -116,7 +62,11 @@ export function MobileTabBar() {
         // later at the same z, covered it, so the sheet ended in an empty
         // blurred strip with no tabs. The top header stays under the overlay.
         className="md:hidden fixed bottom-0 left-0 right-0 z-[41] bg-surface-raised/95 backdrop-blur-xl border-t border-outline-subtle"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        style={{
+          paddingBottom: "env(safe-area-inset-bottom)",
+          paddingLeft: "env(safe-area-inset-left)",
+          paddingRight: "env(safe-area-inset-right)",
+        }}
       >
         <div className="grid grid-cols-5 h-[64px]">
           {PRIMARY_TABS.map((t) => {
@@ -167,31 +117,25 @@ export function MobileTabBar() {
       {/* More bottom-sheet — profile hub. Swipe-down-to-dismiss + explicit
           close button + Escape key + backdrop tap. Four dismissals so no
           user gets stuck. */}
-      {moreOpen && (
+      {sheet.mounted && (
         <div
-          className="md:hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-md animate-fade-in"
+          className="md:hidden fixed inset-0 z-40"
           onClick={() => setMoreOpen(false)}
           role="dialog"
           aria-modal="true"
           aria-label="More options"
         >
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-md" style={sheet.backdropStyle} aria-hidden="true" />
           <div
-            ref={sheetRef}
-            className="more-menu-surface absolute bottom-0 left-0 right-0 backdrop-blur-2xl border-t border-outline-strong rounded-t-3xl pb-[calc(84px+env(safe-area-inset-bottom))] max-h-[94vh] flex flex-col shadow-2xl animate-slide-up"
-            style={{
-              transform: dragOffset ? `translateY(${dragOffset}px)` : undefined,
-              transition: dragOffset ? "none" : "transform 220ms cubic-bezier(0.2, 0.9, 0.2, 1)",
-            }}
+            className="more-menu-surface absolute bottom-0 left-0 right-0 backdrop-blur-2xl border-t border-outline-strong rounded-t-3xl pb-[calc(84px+env(safe-area-inset-bottom))] max-h-[94vh] flex flex-col shadow-2xl"
+            style={sheet.sheetStyle}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Grip zone — drag handle + swipe-down gesture surface. Touch
                 anywhere on this strip and pull down to dismiss. */}
             <div
               className="shrink-0 px-4 pt-3 pb-2 cursor-grab active:cursor-grabbing select-none touch-none"
-              onPointerDown={onDragStart}
-              onPointerMove={onDragMove}
-              onPointerUp={onDragEnd}
-              onPointerCancel={onDragEnd}
+              {...sheet.grip}
               aria-label="Drag down to close"
               role="button"
             >
@@ -214,6 +158,18 @@ export function MobileTabBar() {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                 </svg>
+              </button>
+            </div>
+
+            {/* Phones have no Ctrl+K, so search gets a visible way in. */}
+            <div className="shrink-0 px-4 pb-4">
+              <button
+                type="button"
+                onClick={() => { setMoreOpen(false); openCommandMenu(); }}
+                className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-outline-subtle bg-surface-raised px-4 text-left text-body-sm text-ink-tertiary"
+              >
+                <Search size={16} aria-hidden="true" />
+                Search pages and actions
               </button>
             </div>
 

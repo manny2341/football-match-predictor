@@ -23,6 +23,48 @@
   vertical-align: -0.125em;
 }
 
+/* ---- Platform polish ---------------------------------------------------- */
+
+/* Landscape phones put the notch at the side. viewport-fit=cover (layout.tsx)
+   lets the page reach the edges, so the content steps in by the inset. */
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* Headlines break into even lines instead of leaving one word alone on the
+   last, and body copy avoids orphans. Both are no-ops where unsupported. */
+:where(h1, h2, h3, h4) { text-wrap: balance; }
+:where(p, li, dd, figcaption, blockquote) { text-wrap: pretty; }
+
+/* Figures that sit in columns line up digit for digit. Odds and prices
+   already opt in with tabular-nums; this makes it the default for tables,
+   times and keyboard hints. */
+:where(table, time, output, kbd, [data-numeric]) { font-variant-numeric: tabular-nums; }
+
+/* Continuous (squircle) corners, as on iOS, where the browser supports them.
+   Pills keep their round ends. */
+@supports (corner-shape: squircle) {
+  :where([class*="rounded-"]:not([class*="-full"]), .card) { corner-shape: squircle; }
+}
+
+/* Hit slop: a larger invisible touch area around a small control, without
+   moving anything. Wider on touch screens, where fingers are the pointer. */
+.hit-slop { position: relative; }
+.hit-slop::after { content: ""; position: absolute; inset: -8px; }
+@media (pointer: coarse) { .hit-slop::after { inset: -12px; } }
+
+/* Cross-fade full page loads (the Android app, links opened from WhatsApp)
+   and the theme switch, which runs inside document.startViewTransition. */
+@view-transition { navigation: auto; }
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 220ms; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}
+
 /* Theme colour tokens live as RGB triplets so Tailwind's <alpha-value> syntax
    works for utilities like bg-surface-base/50. Toggling the .light class on
    <html> flips every theme-varying token in one shot. */
@@ -351,7 +393,7 @@ a { color: inherit; text-decoration: none; }
 
 .predict-page-picture {
   animation: predict-page-camera 20s cubic-bezier(0.45, 0, 0.25, 1) infinite alternate;
-  background-image: url("/bankerai-predict-stadium.webp");
+  background-image: url("/bankerai-predict-stadium.webp"), url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAMABgDASIAAhEBAxEB/8QAGAAAAwEBAAAAAAAAAAAAAAAAAAUGBAf/xAAgEAABBQABBQEAAAAAAAAAAAACAAEDBBEFISIxMoFS/8QAFgEBAQEAAAAAAAAAAAAAAAAAAgED/8QAGhEBAAIDAQAAAAAAAAAAAAAAAQACAxEhMf/aAAwDAQACEQMRAD8A51WNwlE88OqerUpcgLE3YWdWUvA+OntCY4x0cb4hksnSSqb0xjZ46jSgab3P8oWS3ZkOLCx/iFkK+xWvp5P/2Q==");
   background-position: 68% center;
   background-repeat: no-repeat;
   background-size: cover;
@@ -526,43 +568,43 @@ main:has(.predict-page-scene) + footer {
 /* Homepage: the footballer photo that used to sit boxed in the hero. The
    wide shot keeps him right of centre, clear of the copy column. */
 .cinematic-page-picture--home {
-  background-image: url("/bankerai-football-hero.webp");
+  background-image: url("/bankerai-football-hero.webp"), url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAOABgDASIAAhEBAxEB/8QAGAAAAgMAAAAAAAAAAAAAAAAAAAQDBQf/xAAgEAABBAIBBQAAAAAAAAAAAAABAAIDBAUREhMUMUFR/8QAFQEBAQAAAAAAAAAAAAAAAAAAAwL/xAAYEQEBAQEBAAAAAAAAAAAAAAABAAIRQf/aAAwDAQACEQMRAD8AzYAp/H0u6mDfAKXjkZyG2bVxQyMcBAbXG/qU5DpaeKhUimMc5Om+whFjJsc5x6A2UKjRCr5f/9k=");
   background-position: 72% center;
   transform-origin: 76% 56%;
 }
 
 .cinematic-page-picture--picks {
-  background-image: url("/bankerai-picks-stadium.webp");
+  background-image: url("/bankerai-picks-stadium.webp"), url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAOABgDASIAAhEBAxEB/8QAFwAAAwEAAAAAAAAAAAAAAAAAAAMEBv/EAB8QAAAHAAMBAQAAAAAAAAAAAAABAgMEERIUIlEhQv/EABYBAQEBAAAAAAAAAAAAAAAAAAABAv/EABcRAQEBAQAAAAAAAAAAAAAAAAASARH/2gAMAwEAAhEDEQA/AMkUhqSmnU9vRIuOjk4/JhLUjH3NhvN7XgrG6Q01MxyptFq9AJHJOjvIAo5j/9k=");
   background-position: center 48%;
   transform-origin: 50% 52%;
 }
 
 .cinematic-page-picture--accumulator {
-  background-image: url("/bankerai-accumulator-stadium.webp");
+  background-image: url("/bankerai-accumulator-stadium.webp"), url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAOABgDASIAAhEBAxEB/8QAFwABAQEBAAAAAAAAAAAAAAAABQAEB//EAB4QAAICAgMBAQAAAAAAAAAAAAECAAMEERIhMQUU/8QAFgEBAQEAAAAAAAAAAAAAAAAAAgED/8QAGBEAAwEBAAAAAAAAAAAAAAAAAAERAhP/2gAMAwEAAhEDEQA/AOeu1TuCo1FPlV4ps3cxAgqv35NuPk8TriINNyFy0nR1s+mp3StDxHhlDv2LrusSmVH0P//Z");
   background-position: 68% center;
   transform-origin: 72% 54%;
 }
 
 .cinematic-page-picture--coach {
-  background-image: url("/bankerai-coach-stadium.webp");
+  background-image: url("/bankerai-coach-stadium.webp"), url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAOABgDASIAAhEBAxEB/8QAFwAAAwEAAAAAAAAAAAAAAAAAAAMFB//EAB8QAAEFAAIDAQAAAAAAAAAAAAEAAgMEERIxBRQzQf/EABUBAQEAAAAAAAAAAAAAAAAAAAMC/8QAGhEBAAMAAwAAAAAAAAAAAAAAAQACERITQf/aAAwDAQACEQMRAD8AzuxxdKS3pOp1WyyDmcCQ2UfrVQqWo2D5aU3Ou6wUcwlT061GITZz3rUJMnkWyRBrodAQp73yC0Vn/9k=");
   background-position: 72% center;
   transform-origin: 74% 54%;
 }
 
 .cinematic-page-picture--tracker {
-  background-image: url("/bankerai-tracker-stadium.webp");
+  background-image: url("/bankerai-tracker-stadium.webp"), url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAOABgDASIAAhEBAxEB/8QAFwAAAwEAAAAAAAAAAAAAAAAAAAQFBv/EAB0QAAIDAQADAQAAAAAAAAAAAAECAAMEERMhMXH/xAAWAQEBAQAAAAAAAAAAAAAAAAAEAQL/xAAZEQEAAwEBAAAAAAAAAAAAAAABAAIREyH/2gAMAwEAAhEDEQA/AMJaxWwgfI7hZbLFBX9ihtV26UjuW9K/YrmW5mSh7sv07seeogAswhJhtUp3xjphDNKrsX2Sf//Z");
   background-position: 64% center;
   transform-origin: 68% 52%;
 }
 
 .cinematic-page-picture--performance {
-  background-image: url("/bankerai-performance-stadium.webp");
+  background-image: url("/bankerai-performance-stadium.webp"), url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAOABgDASIAAhEBAxEB/8QAFwAAAwEAAAAAAAAAAAAAAAAAAAQFBv/EAB4QAAICAgIDAAAAAAAAAAAAAAEDAAIEEQUiMUJR/8QAFgEBAQEAAAAAAAAAAAAAAAAAAwAB/8QAGhEAAgIDAAAAAAAAAAAAAAAAAAECAxEhUf/aAAwDAQACEQMRAD8AwYYbHdhuM416i2zUmT6tMaQ4/JORi0aRHKKUkVXj9h5MJJXlGnruEHC4K7Gf/9k=");
   background-position: 72% center;
   transform-origin: 75% 54%;
 }
 
 .cinematic-page-picture--conversion {
-  background-image: url("/bankerai-conversion-stadium.webp");
+  background-image: url("/bankerai-conversion-stadium.webp"), url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAOABgDASIAAhEBAxEB/8QAFwAAAwEAAAAAAAAAAAAAAAAAAAQFB//EAB8QAAICAQQDAAAAAAAAAAAAAAECAAMRBAUTIRIxUf/EABUBAQEAAAAAAAAAAAAAAAAAAAIE/8QAGxEAAgIDAQAAAAAAAAAAAAAAAAECEQMSIUH/2gAMAwEAAhEDEQA/AM6RGz0JQ0CLyjlU+I9xKvVshyFEco3NlPdamCTdAjafS7RuFOltzVTn4TCS7d2yoxSohJtL8KVlP//Z");
   background-position: 72% center;
   transform-origin: 74% 52%;
 }
@@ -788,7 +830,7 @@ main:has(.cinematic-page-scene) + footer {
 
 .more-menu-surface::before {
   z-index: 0;
-  background-image: url("/bankerai-more-stadium.webp");
+  background-image: url("/bankerai-more-stadium.webp"), url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAOABgDASIAAhEBAxEB/8QAFwABAQEBAAAAAAAAAAAAAAAABQAGB//EAB4QAAICAgMBAQAAAAAAAAAAAAECAAMEERIhIgVB/8QAFgEBAQEAAAAAAAAAAAAAAAAABAID/8QAGREAAgMBAAAAAAAAAAAAAAAAAAECEyER/9oADAMBAAIRAxEAPwDn9i1izy2xEsCmoe37EFU7MSw34rob7ms5JomGM02D9g4iMaq9L+EygTs7rrloCUFUnoq3h//Z");
   background-position: 67% center;
   background-repeat: no-repeat;
   background-size: cover;
@@ -828,7 +870,7 @@ main:has(.cinematic-page-scene) + footer {
 @media (max-width: 767px) {
   /* Portrait cut: player and goal in the lower half of the screen. */
   .cinematic-page-picture--home {
-    background-image: url("/bankerai-football-hero-mobile.webp");
+    background-image: url("/bankerai-football-hero-mobile.webp"), url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAArABgDASIAAhEBAxEB/8QAGwABAAICAwAAAAAAAAAAAAAAAAIGAwUBBAf/xAAjEAACAgEDAwUAAAAAAAAAAAABAgARAwQFEyExcQYSIjKB/8QAFgEBAQEAAAAAAAAAAAAAAAAAAgMA/8QAGxEAAwACAwAAAAAAAAAAAAAAAAECAxESITH/2gAMAwEAAhEDEQA/APNJyBEkJQAAiTC2LiLQdkApnb02kyZiKU1GLCz5BSEfks+3IU0jpw/KvtUUyCrNfpdifU9FIHmJnw5dRiVwgariJaJumn6a7T7uuMg8a34m2weol429yKBUpoJmWzx95DmytYkWht+xqCFResSqEmu8TKmF4JfbP//Z");
     background-position: center 70%;
     transform-origin: 50% 70%;
   }

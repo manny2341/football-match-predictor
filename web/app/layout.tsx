@@ -7,6 +7,8 @@ import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 import { Nav } from "@/components/Nav";
 import { MobileTabBar } from "@/components/MobileTabBar";
+import { CommandMenu } from "@/components/CommandMenu";
+import { Toaster } from "@/components/ui/Toaster";
 import { Footer } from "@/components/Footer";
 import { FeedbackModal } from "@/components/FeedbackModal";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -89,6 +91,11 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
+  // Without "cover", iOS reports every env(safe-area-inset-*) as 0, so the
+  // padding the tab bar, slip tray and sheets already ask for did nothing,
+  // and with the black-translucent status bar the home-screen app drew the
+  // header under the clock.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -162,6 +169,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <PartnerAttributionTracker />
         <ProductActivityTracker />
         <GuideLauncher />
+        <CommandMenu />
+        <Toaster />
         <Analytics />
         <SpeedInsights />
       </body>

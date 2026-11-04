@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarDays, Check, CreditCard, Landmark, PartyPopper, Wallet, type LucideIcon } from "lucide-react";
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useSession } from "@/lib/useSession";
@@ -63,6 +63,10 @@ export default function SubscribeTierPage() {
   const router = useRouter();
   const { user, loading: sessionLoading } = useSession();
   const [busy, setBusy] = useState(false);
+  // `busy` disables the buttons, but only after React re-renders; two taps
+  // inside one frame both started a checkout. A ref is set synchronously, so
+  // the second tap returns before it reaches the network.
+  const checkoutInFlight = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const installedApp = useInstalledApp();
 
@@ -311,6 +315,8 @@ export default function SubscribeTierPage() {
       setError("We could not confirm the current Naira price. Retry the price check before continuing.");
       return;
     }
+    if (checkoutInFlight.current) return;
+    checkoutInFlight.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -337,6 +343,7 @@ export default function SubscribeTierPage() {
       window.location.href = data.authorization_url;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
+      checkoutInFlight.current = false;
       setBusy(false);
     }
   }
@@ -347,6 +354,8 @@ export default function SubscribeTierPage() {
       setError("We could not confirm a payable USDT amount and network. Try again later or use Naira.");
       return;
     }
+    if (checkoutInFlight.current) return;
+    checkoutInFlight.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -368,6 +377,7 @@ export default function SubscribeTierPage() {
       router.push(`/subscribe/crypto/${data.payment_id}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't start USDT checkout.");
+      checkoutInFlight.current = false;
       setBusy(false);
     }
   }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { toast } from "@/lib/toast";
 
 /**
  * The user's own slip, built from any market on the match predictor and from
@@ -129,6 +130,11 @@ export function clearSlip(): void {
   writeSlip([]);
 }
 
+/** Puts back a slip exactly as it was, for Undo after a remove or a clear. */
+export function restoreSlip(legs: SlipLeg[]): void {
+  writeSlip(legs.filter(isLeg).slice(0, MAX_SLIP_LEGS));
+}
+
 export interface SlipTotals {
   legs: number;
   /** Product of the legs' model chances: assumes the matches are independent. */
@@ -200,7 +206,13 @@ export function addToSlip(leg: SlipLeg): AddResult {
         : result.status === "full"
           ? `Your slip is full at ${MAX_SLIP_LEGS} legs. Remove one to add another.`
           : "Your browser blocked saving the slip. Check that site data is allowed.";
-  window.dispatchEvent(new CustomEvent<string>(NOTE_EVENT, { detail: note }));
+  if (result.status === "replaced") {
+    // A swap throws away the leg the user had chosen; offer it back.
+    const previous = result.previous;
+    toast({ message: note, action: { label: "Undo", run: () => { addSlipLeg(previous); } } });
+  } else {
+    window.dispatchEvent(new CustomEvent<string>(NOTE_EVENT, { detail: note }));
+  }
   return result;
 }
 

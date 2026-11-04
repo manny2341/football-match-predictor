@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { applyTheme, getInitialTheme, type Theme } from "@/lib/theme";
+import { THEME_EVENT, getInitialTheme, switchTheme, type Theme } from "@/lib/theme";
 
 /**
  * Sun/moon toggle button. Sits in the desktop Nav (see Nav.tsx) — visible
@@ -15,12 +15,15 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
   useEffect(() => {
     setTheme(getInitialTheme());
     setMounted(true);
+    // The command menu can switch the theme too; keep the icon in step.
+    const onTheme = (event: Event) => setTheme((event as CustomEvent<Theme>).detail);
+    window.addEventListener(THEME_EVENT, onTheme);
+    return () => window.removeEventListener(THEME_EVENT, onTheme);
   }, []);
 
   function toggle() {
-    const next: Theme = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    applyTheme(next);
+    // Cross-fades the page where view transitions exist; swaps elsewhere.
+    switchTheme(theme === "dark" ? "light" : "dark");
   }
 
   if (!mounted) {

@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Search } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { openCommandMenu } from "@/components/CommandMenu";
+import { Kbd } from "@/components/ui/Kbd";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useSession } from "@/lib/useSession";
 import { useTier } from "@/lib/useTier";
@@ -60,7 +63,7 @@ export function Nav() {
   const moreActive = MORE_LINKS.some((l) => path === l.href);
 
   return (
-    <nav className="sticky top-0 z-40 bg-surface-base/80 backdrop-blur-xl border-b border-outline-subtle">
+    <nav className="sticky top-0 z-40 bg-surface-base/80 backdrop-blur-xl border-b border-outline-subtle pt-[env(safe-area-inset-top)]">
       <div className="max-w-6xl mx-auto flex items-center justify-between px-4 py-3">
         <Link
           href="/"
@@ -164,6 +167,19 @@ export function Nav() {
               Upgrade
             </Link>
           )}
+          {/* Search opens the command menu; the hint teaches the shortcut.
+              Desktop only, where there is a keyboard to press it on. */}
+          <button
+            type="button"
+            onClick={openCommandMenu}
+            aria-label="Search BankerAI"
+            aria-keyshortcuts="Control+K Meta+K"
+            className="hidden min-h-11 items-center gap-2 rounded-lg border border-outline-subtle bg-surface-raised px-3 text-caption text-ink-secondary hover:border-outline-strong hover:text-ink-primary transition-colors lg:inline-flex"
+          >
+            <Search size={15} aria-hidden="true" />
+            <span>Search</span>
+            <Kbd mod>K</Kbd>
+          </button>
           <ThemeToggle />
           {/* One conditional governs all three states. "Join waitlist" used to
               sit outside it, so a signed-in customer was invited to join a

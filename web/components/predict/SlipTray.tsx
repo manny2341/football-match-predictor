@@ -7,10 +7,14 @@ import { Check, ClipboardList, Copy, Layers3, Share2, Trash2, X } from "lucide-r
 import { Input } from "@/components/ui";
 import { parsePickDate } from "@/lib/api";
 import { formatFixtureDate } from "@/lib/format";
+import { toast } from "@/lib/toast";
+import { useSheet } from "@/lib/useSheet";
 import {
   clearSlip,
   onSlipNote,
+  readSlip,
   removeSlipLeg,
+  restoreSlip,
   setSlipLegOdds,
   slipLegLabel,
   slipTotals,
@@ -51,7 +55,6 @@ function SlipTrayContent(): ReactNode {
   const legs = useSlip();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-  const [confirmClear, setConfirmClear] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState<string | null>(null);
   const titleId = useId();
@@ -69,18 +72,16 @@ function SlipTrayContent(): ReactNode {
   }, []);
 
   useEffect(() => {
-    if (!open) return;
-    closeRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    if (open) closeRef.current?.focus();
   }, [open]);
 
   useEffect(() => {
-    if (legs.length === 0) { setOpen(false); setConfirmClear(false); }
+    if (legs.length === 0) setOpen(false);
   }, [legs.length]);
 
-  const closeSheet = () => { setOpen(false); setConfirmClear(false); setCopyError(null); barRef.current?.focus(); };
+  const closeSheet = () => { setOpen(false); setCopyError(null); barRef.current?.focus(); };
+  // Escape, the back gesture, swipe-down and interruptible motion.
+  const sheet = useSheet(open, closeSheet);
 
   if (legs.length === 0) {
     // Keep the live region mounted so a "slip is full / blocked" note is still read.
@@ -95,6 +96,17 @@ function SlipTrayContent(): ReactNode {
     totals.bookmakerOdds != null ? `Total odds ${totals.bookmakerOdds.toFixed(2)}` : "",
     "Built on BankerAI: https://bankerai.ng · 18+ · Bet responsibly",
   ].filter(Boolean).join("\n");
+
+  // Clearing happens at once and the toast offers to put every leg back,
+  // rather than a second "are you sure" tap in front of the action.
+  function clearWithUndo() {
+    const before = readSlip();
+    clearSlip();
+    toast({
+      message: `Cleared ${before.length} ${before.length === 1 ? "leg" : "legs"} from your slip`,
+      action: { label: "Undo", run: () => restoreSlip(before) },
+    });
+  }
 
   async function copySlip() {
     try {
@@ -137,16 +149,22 @@ function SlipTrayContent(): ReactNode {
         </button>
       </div>
 
-      {open && (
-        <div className="fixed inset-0 z-[45] grid place-items-end bg-black/60 backdrop-blur-sm md:place-items-center"
+      {sheet.mounted && (
+        <div className="fixed inset-0 z-[45] grid place-items-end md:place-items-center"
              onClick={closeSheet}>
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" style={sheet.backdropStyle} aria-hidden="true" />
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
             onClick={(event) => event.stopPropagation()}
-            className="flex max-h-[88vh] w-full flex-col rounded-t-ds-xl border border-ds-border-strong bg-ds-bg shadow-2xl md:max-w-lg md:rounded-ds-xl"
+            style={sheet.sheetStyle}
+            className="relative flex max-h-[88vh] w-full flex-col rounded-t-ds-xl border border-ds-border-strong bg-ds-bg shadow-2xl md:max-w-lg md:rounded-ds-xl"
           >
+            <div className="shrink-0 cursor-grab touch-none select-none pb-1 pt-3 active:cursor-grabbing md:hidden"
+                 aria-hidden="true" {...sheet.grip}>
+              <div className="mx-auto h-1.5 w-12 rounded-full bg-ds-border-strong" />
+            </div>
             <div className="flex items-start justify-between gap-3 border-b border-ds-border p-4">
               <div>
                 <h2 id={titleId} className="text-ds-base font-semibold text-ds-fg">Your slip</h2>
@@ -202,17 +220,10 @@ function SlipTrayContent(): ReactNode {
                    className="inline-flex min-h-11 items-center gap-2 rounded-ds-md border border-ds-border-strong px-4 text-ds-sm font-medium text-ds-fg hover:bg-ds-hover">
                   <Share2 size={16} aria-hidden="true" /> Share on WhatsApp
                 </a>
-                {confirmClear ? (
-                  <button type="button" onClick={() => clearSlip()}
-                          className="inline-flex min-h-11 items-center gap-2 rounded-ds-md border border-danger px-4 text-ds-sm font-semibold text-danger">
-                    <Trash2 size={16} aria-hidden="true" /> Yes, clear all legs
-                  </button>
-                ) : (
-                  <button type="button" onClick={() => setConfirmClear(true)}
-                          className="inline-flex min-h-11 items-center gap-2 rounded-ds-md px-3 text-ds-sm font-medium text-ds-muted hover:bg-ds-hover">
-                    <Trash2 size={16} aria-hidden="true" /> Clear slip
-                  </button>
-                )}
+                <button type="button" onClick={clearWithUndo}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-ds-md px-3 text-ds-sm font-medium text-ds-muted hover:bg-ds-hover">
+                  <Trash2 size={16} aria-hidden="true" /> Clear slip
+                </button>
               </div>
             </div>
           </div>
@@ -246,7 +257,14 @@ function LegRow({ leg }: { leg: SlipLeg }) {
             Model {(leg.probability * 100).toFixed(0)}% · fair {leg.fairOdds.toFixed(2)}
           </div>
         </div>
-        <button type="button" onClick={() => removeSlipLeg(leg.matchKey)}
+        <button type="button" onClick={() => {
+                  const before = readSlip();
+                  removeSlipLeg(leg.matchKey);
+                  toast({
+                    message: `Removed ${leg.selection} · ${leg.home} v ${leg.away}`,
+                    action: { label: "Undo", run: () => restoreSlip(before) },
+                  });
+                }}
                 aria-label={`Remove ${leg.selection}, ${leg.home} v ${leg.away}`}
                 className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-ds-md text-ds-muted hover:bg-ds-hover hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent">
           <Trash2 size={16} aria-hidden="true" />

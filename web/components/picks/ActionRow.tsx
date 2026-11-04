@@ -12,6 +12,7 @@ import { requestFavouritePickNotificationPrompt } from "@/lib/notificationPrompt
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/useSession";
 import { savedPickRevision, touchSavedPickRevision } from "@/lib/savedPickRevision";
+import { toast } from "@/lib/toast";
 import { addToSlip, removeSlipLeg, slipMatchKey, useSlip, type SlipLeg } from "@/lib/predictorSlip";
 
 const SAVED_KEY = "bankerai_saved_picks";
@@ -202,23 +203,48 @@ export function ActionRow({ pick, showAnalyse = true, showSlip = true }: Props) 
       toggleSet(SAVED_KEY, !saved, setSaved);
       return;
     }
-    setSaving(true);
+    if (saving) return;
     const key = pickKey(pick);
+    const removing = saved && savedId != null;
+    const removedId = savedId;
+
+    const saveToAccount = async () => {
+      const item = await api.savePick(pick);
+      savedAccountCache.set(key, item.saved_id);
+      savedRevision = touchSavedPickRevision();
+      setSaved(true);
+      setSavedId(item.saved_id);
+    };
+
+    // Optimistic: the bookmark changes on the tap, and flips back with an
+    // error if the server refuses. It used to sit unchanged until the round
+    // trip finished, which on a slow connection read as a missed tap.
+    setSaved(!removing);
+    setSaving(true);
     try {
-      if (saved && savedId != null) {
-        await api.deleteSavedPick(savedId);
+      if (removing && removedId != null) {
+        await api.deleteSavedPick(removedId);
         savedAccountCache.delete(key);
         savedRevision = touchSavedPickRevision();
-        setSaved(false);
         setSavedId(null);
+        toast({
+          message: `Removed ${pick.home} v ${pick.away} from saved picks`,
+          action: {
+            label: "Undo",
+            run: () => {
+              setSaved(true);
+              saveToAccount().catch(() => {
+                setSaved(false);
+                setSaveError("Could not restore this saved pick.");
+              });
+            },
+          },
+        });
       } else {
-        const item = await api.savePick(pick);
-        savedAccountCache.set(key, item.saved_id);
-        savedRevision = touchSavedPickRevision();
-        setSaved(true);
-        setSavedId(item.saved_id);
+        await saveToAccount();
       }
     } catch (error) {
+      setSaved(removing);
       setSaveError(error instanceof Error ? error.message : "Could not update this saved pick.");
     } finally {
       setSaving(false);
@@ -276,7 +302,8 @@ export function ActionRow({ pick, showAnalyse = true, showSlip = true }: Props) 
         <button
           type="button"
           onClick={onSave}
-          disabled={saving || sessionLoading}
+          disabled={sessionLoading}
+          aria-busy={saving}
           className={`${btn} ${
             saved
               ? "border-ng-green/40 bg-ng-green/10 text-ds-accent"
@@ -286,7 +313,7 @@ export function ActionRow({ pick, showAnalyse = true, showSlip = true }: Props) 
           aria-label={saved ? "Remove saved pick" : "Save pick"}
         >
           <Bookmark size={15} fill={saved ? "currentColor" : "none"} aria-hidden="true" />
-          <span>{saving ? "Saving…" : saved ? "Saved" : "Save"}</span>
+          <span>{saved ? "Saved" : "Save"}</span>
         </button>
 
         <button
