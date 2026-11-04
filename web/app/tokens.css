@@ -139,19 +139,27 @@
 }
 
 /* ---- Light ---------------------------------------------------------- */
+/* Light became the default theme on 2026-11-04, and on the old ice-latte
+   canvas (#E4DDD3, luminance 0.73) it read as dim and grey: the photo veils
+   tinted every page beige and the accent had to sit at a heavy #006B67 to
+   pass AA. The canvas is now a warm off-white with white cards, which lets
+   the accent brighten while every text pairing gains contrast. */
 :root.light {
-  --bg:            #E4DDD3;
-  --bg-raised:     #F5F1EB;
-  --bg-inset:      #D9D1C6;
-  --bg-hover:      #D9D1C6;
-  --border:        #BDB3A7;
-  --border-strong: #9F9487;
+  --bg:            #F7F4EF;
+  --bg-raised:     #FFFFFF;
+  --bg-inset:      #EFEAE3;
+  --bg-hover:      #EFEAE2;
+  --border:        #D6CEC3;
+  --border-strong: #A99E91;
   --fg:            #171A19;
-  --fg-muted:      #4F5956;
+  --fg-muted:      #4F5956;          /* 6.6:1 on the canvas */
   --fg-subtle:     #56615E;
-  --accent:        var(--a-600);
+  /* #00736E: white label on the fill 5.71:1, as text 5.21:1 on the canvas
+     and 4.77:1 on the hover surface. A brighter #00807A failed the canvas
+     at 4.43:1. The logo keeps #006B67, per marketing/brand/README.md. */
+  --accent:        #00736E;
   --accent-fg:     #FFFFFF;
-  --focus:         var(--a-600);
+  --focus:         #00736E;
 
   --sem-info: #1F5FBF;             /* 5.29:1 on white */
   --sem-win:  #0B7A46;             /* 5.40:1 on white */
