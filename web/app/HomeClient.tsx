@@ -15,7 +15,7 @@ import { Predictor } from "@/components/predict/Predictor";
 import { TodaysPrediction } from "@/components/predict/TodaysPrediction";
 import { ReturnHook } from "@/components/retention/ReturnHook";
 import { api, domesticLeagueCount, type Pick } from "@/lib/api";
-import { formatNaira, planFrom, type PlanId } from "@/lib/pricing";
+import { formatNaira, planFrom, weekPassFrom, type PlanId } from "@/lib/pricing";
 import {
   ANONYMOUS_PREDICTS_PER_DAY,
   formatPredictorAllowance,
@@ -324,6 +324,7 @@ export default function HomeClient({ seedPick, halloween = false }: { seedPick?:
             {TIER_CATALOG.map((tier) => {
               const ui = PLAN_UI[tier.key];
               const plan = planFrom(pricing, tier.key as PlanId);
+              const week = weekPassFrom(pricing, tier.key as PlanId);
               return (
                 <div key={tier.key} className={`relative flex w-[85%] shrink-0 snap-center flex-col rounded-ds-lg border bg-ds-raised p-5 transition-all sm:h-full sm:w-auto sm:p-6 ${tier.featured ? "border-ds-accent shadow-ds-glow ring-1 ring-ds-accent/30 lg:-translate-y-2" : "border-ds-border hover:border-ds-border-strong"}`}>
                   {tier.featured && <div className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-ds-full bg-ds-accent px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-ds-accent-fg">Most popular</div>}
@@ -345,6 +346,18 @@ export default function HomeClient({ seedPick, halloween = false }: { seedPick?:
                       <span className="w-fit rounded-ds-sm border border-ds-accent/40 bg-ds-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ds-accent">Early member saving −{plan.discount_pct}%</span>
                       <span className="text-[11px] leading-snug text-ds-subtle">Locked at this rate while subscribed</span>
                     </div>
+                  )}
+
+                  {/* The same weekly line /pricing shows. These cards are what a
+                      signed-in free member sees, and they had no Week Pass. */}
+                  {week && (
+                    <Link
+                      href={`/subscribe/${tier.key}?plan=week`}
+                      onClick={() => track("landing_plan_cta", { tier: tier.key, plan: "week" })}
+                      className="mt-2 inline-flex min-h-[44px] w-fit items-center text-ds-xs text-ds-muted underline-offset-2 hover:text-ds-fg hover:underline"
+                    >
+                      or&nbsp;<b className="text-ds-fg">{formatNaira(week.price)} for {week.days} days</b>, paid once
+                    </Link>
                   )}
 
                   <div className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-ds-sm border border-ds-border bg-ds-inset px-2.5 py-1.5 text-ds-xs font-semibold text-ds-fg">

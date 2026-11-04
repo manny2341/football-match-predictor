@@ -18,7 +18,8 @@ import { PrioritySupportCard } from "@/components/account/PrioritySupportCard";
 import { StatisticsDashboard } from "@/components/account/StatisticsDashboard";
 import { AccountDetails } from "@/components/account/AccountDetails";
 import { authHeader } from "@/lib/supabase";
-import { usePlanPrice } from "@/lib/usePricing";
+import { usePlanPrice, usePricing } from "@/lib/usePricing";
+import { formatNaira, weekPassFrom } from "@/lib/pricing";
 
 interface MeResponse {
   exists: boolean;
@@ -919,6 +920,7 @@ function UpgradeCTA({ currentTier }: { currentTier: DashboardTier }) {
   const next: Tier = currentTier === "silver" ? "gold" : currentTier === "gold" ? "diamond" : "silver";
   const meta = tierByKey(next);
   const currentPrice = usePlanPrice(next);
+  const week = weekPassFrom(usePricing(), next);
   if (!meta) return null;
   return (
     <div className="relative overflow-hidden rounded-3xl border-2 border-dashed border-gold/40 bg-gradient-glow p-5 text-center space-y-3">
@@ -935,6 +937,16 @@ function UpgradeCTA({ currentTier }: { currentTier: DashboardTier }) {
       >
         Upgrade to {meta.label} · {currentPrice}
       </Link>
+      {week && (
+        <div>
+          <Link
+            href={`/subscribe/${next}?plan=week`}
+            className="inline-flex min-h-11 items-center text-body-sm font-semibold text-ds-accent hover:underline"
+          >
+            Or {formatNaira(week.price)} for {week.days} days, paid once →
+          </Link>
+        </div>
+      )}
     </div>
   );
 }
