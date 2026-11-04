@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertTriangle, BarChart3, Check, ChevronDown, Goal, Lock, Plus, Stethoscope } from "lucide-react";
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { Children, createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { api, ApiUnreachableError, PredictLimitReachedError, PredictLoginRequiredError, type League, type Prediction,
          type Fixture, type FixtureList, type TeamForm, type H2H } from "@/lib/api";
@@ -968,18 +968,40 @@ function MarketGrid({ pred, date, leagueName }: { pred: Prediction; date?: strin
   if (!m) return null;   // Free tier: markets stripped server-side, teaser shown by caller
   const H = pred.home, A = pred.away;
 
+  // Titles written out in full: they are the slip's market names and the
+  // terms the mobile app shares (tests/test_market_terminology.py).
+  const goalLines: { line: string; title: string; over?: number; under?: number }[] = [
+    { line: "0.5", title: "Total goals — Over/Under 0.5", over: m.over_0_5, under: m.over_0_5 === undefined ? undefined : 1 - m.over_0_5 },
+    { line: "1.5", title: "Total goals — Over/Under 1.5", over: m.over_1_5, under: m.under_1_5 },
+    { line: "2.5", title: "Total goals — Over/Under 2.5", over: m.over_2_5, under: m.under_2_5 },
+    { line: "3.5", title: "Total goals — Over/Under 3.5", over: m.over_3_5, under: m.under_3_5 },
+    { line: "4.5", title: "Total goals — Over/Under 4.5", over: m.over_4_5, under: m.over_4_5 === undefined ? undefined : 1 - m.over_4_5 },
+    { line: "5.5", title: "Total goals — Over/Under 5.5", over: m.over_5_5, under: m.over_5_5 === undefined ? undefined : 1 - m.over_5_5 },
+  ];
+
+  // Main markets stay open; the rest fold into groups. Every market used to
+  // render as its own expanded card, three-way options stacked full width on
+  // a phone and six separate Over/Under cards, so a paid member scrolled
+  // through about twenty screens of markets to reach the bottom.
   return (
     <MarketSlip.Provider value={slipContext}>
     <div className="space-y-3">
       <h2 className="text-lg font-semibold"><BarChart3 size={16} strokeWidth={2} aria-hidden="true" /> All markets · estimated chance &amp; fair odds</h2>
       <p className="text-ds-xs text-ds-subtle">
-        Tap any selection to add it to your own slip. One leg per match: picking another market for this match swaps it.
+        Tap a selection to add it to your own slip. One leg per match: picking another market for this match swaps it.
       </p>
-      <p className="rounded-ds-md border border-ds-border bg-ds-inset px-3 py-2 text-ds-xs leading-relaxed text-ds-subtle">
-        Each percentage is BankerAI&apos;s estimated chance for that selection—not a guarantee. {" "}
-        Bookmaker guide: 1 = home, X = draw, 2 = away; GG/NG means both teams to score Yes/No.
-        Use the code in brackets when searching Bet9ja, BetKing, SportyBet or 1xBet. Market names and availability can vary by match.
-      </p>
+      <details className="group/guide rounded-ds-md border border-ds-border bg-ds-inset px-3 text-ds-xs leading-relaxed text-ds-subtle">
+        <summary className="flex min-h-11 cursor-pointer select-none items-center justify-between gap-2 font-medium text-ds-muted">
+          How to read these
+          <ChevronDown size={14} className="shrink-0 transition-transform duration-ds group-open/guide:rotate-180" aria-hidden="true" />
+        </summary>
+        <p className="pb-3">
+          Each percentage is BankerAI&apos;s estimated chance for that selection, not a guarantee; the
+          number after @ is the fair odds (1 ÷ chance). Bookmaker guide: 1 = home, X = draw, 2 = away;
+          GG/NG means both teams to score Yes/No. Use the code in brackets when searching Bet9ja,
+          BetKing, SportyBet or 1xBet. Market names and availability can vary by match.
+        </p>
+      </details>
 
       <MarketSection title="Full-time result (1X2)"
         options={[
@@ -1001,13 +1023,22 @@ function MarketGrid({ pred, date, leagueName }: { pred: Prediction; date?: strin
           { name: "No (NG)",  p: m.btts_no },
         ]} />
 
-      {m.btts_2plus !== undefined && (
-        <MarketSection title="Both teams to score 2+ goals"
-          options={[
-            { name: "Yes", p: m.btts_2plus },
-            { name: "No",  p: 1 - m.btts_2plus },
-          ]} />
-      )}
+      {/* Six Over/Under lines in one card: a row per line, Over and Under
+          side by side. Each row keeps its own market title, so a leg added
+          here reads exactly as it did on the slip before. */}
+      <section aria-label="Total goals — Over/Under" className="card p-3 border-ng-green/40">
+        <div className="mb-2 text-xs uppercase tracking-wider text-ds-muted">Total goals — Over/Under</div>
+        <div className="space-y-2">
+          {goalLines.filter((g) => g.over !== undefined && g.under !== undefined).map((g) => (
+            <MarketSection key={g.line} inline label={g.line}
+              title={g.title}
+              options={[
+                { name: `Over ${g.line}`, short: "Over", p: g.over! },
+                { name: `Under ${g.line}`, short: "Under", p: g.under! },
+              ]} />
+          ))}
+        </div>
+      </section>
 
       <MarketSection title="Half-time result (HT 1X2)"
         options={[
@@ -1016,91 +1047,101 @@ function MarketGrid({ pred, date, leagueName }: { pred: Prediction; date?: strin
           { name: `${A} (2)`, p: m.ht_away },
         ]} />
 
-      {m.first_home !== undefined && (
-        <MarketSection title="First team to score (1st goal)"
+      {/* Extra time only exists in a knockout tie. On a league match this
+          offered "Yes → ET/pens" for a game that simply ends level. */}
+      {pred.model_kind && pred.model_kind !== "domestic_model" && (
+        <MarketSection title="Draw at 90'"
           options={[
-            { name: H,      p: m.first_home! },
-            { name: "None", p: m.first_none! },
-            { name: A,      p: m.first_away! },
+            { name: "Yes → ET/pens", p: m.draw_at_90 },
+            { name: "Decided",       p: 1 - m.draw_at_90 },
           ]} />
       )}
 
-      <MarketSection title="Total goals — Over/Under 0.5" options={ouRow(m.over_0_5)} />
-      <MarketSection title="Total goals — Over/Under 1.5" options={[{name: "Over 1.5", p: m.over_1_5}, {name: "Under 1.5", p: m.under_1_5}]} />
-      <MarketSection title="Total goals — Over/Under 2.5" options={[{name: "Over 2.5", p: m.over_2_5}, {name: "Under 2.5", p: m.under_2_5}]} highlight />
-      <MarketSection title="Total goals — Over/Under 3.5" options={[{name: "Over 3.5", p: m.over_3_5}, {name: "Under 3.5", p: m.under_3_5}]} />
-      <MarketSection title="Total goals — Over/Under 4.5" options={ouRow(m.over_4_5)} />
-      <MarketSection title="Total goals — Over/Under 5.5" options={ouRow(m.over_5_5)} />
-
-      {m.early_over_1_5 !== undefined && (
-        <>
-          <MarketSection title="Early goals (first ~20 min) · Over 1.5"
-            options={ouRow(m.early_over_1_5)} />
-          <MarketSection title="Early goals · Over 2.5"
-            options={ouRow(m.early_over_2_5)} />
-        </>
-      )}
-
-      <MarketSection title="Clean sheet"
-        options={[
-          { name: `${H} keep CS`, p: m.clean_sheet_home },
-          { name: `${A} keep CS`, p: m.clean_sheet_away },
-        ]} />
-
-      <MarketSection title={`${H} winning margin`}
-        options={[
-          { name: "by 1",  p: m.home_margin_1 },
-          { name: "by 2",  p: m.home_margin_2 },
-          { name: "by 3+", p: m.home_margin_3plus },
-        ]} />
-      <MarketSection title={`${A} winning margin`}
-        options={[
-          { name: "by 1",  p: m.away_margin_1 },
-          { name: "by 2",  p: m.away_margin_2 },
-          { name: "by 3+", p: m.away_margin_3plus },
-        ]} />
-
-      {m.handicap_home_minus_1 && (
-        <MarketSection title={`3-way handicap 0:1 — ${H} −1 (away starts 1–0)`}
+      <MarketGroup title="Goals & timing">
+        {m.btts_2plus !== undefined && (
+          <MarketSection title="Both teams to score 2+ goals"
+            options={[
+              { name: "Yes", p: m.btts_2plus },
+              { name: "No",  p: 1 - m.btts_2plus },
+            ]} />
+        )}
+        {m.first_home !== undefined && (
+          <MarketSection title="First team to score (1st goal)"
+            options={[
+              { name: H,      p: m.first_home! },
+              { name: "None", p: m.first_none! },
+              { name: A,      p: m.first_away! },
+            ]} />
+        )}
+        {m.early_over_1_5 !== undefined && (
+          <>
+            <MarketSection title="Early goals (first ~20 min) · Over 1.5"
+              options={ouRow(m.early_over_1_5)} />
+            <MarketSection title="Early goals · Over 2.5"
+              options={ouRow(m.early_over_2_5)} />
+          </>
+        )}
+        <MarketSection title="Clean sheet"
           options={[
-            { name: H, p: m.handicap_home_minus_1.home },
-            { name: "Draw", p: m.handicap_home_minus_1.draw },
-            { name: A, p: m.handicap_home_minus_1.away },
+            { name: `${H} keep CS`, p: m.clean_sheet_home },
+            { name: `${A} keep CS`, p: m.clean_sheet_away },
           ]} />
-      )}
-      {m.handicap_home_plus_1 && (
-        <MarketSection title={`3-way handicap 1:0 — ${H} +1 (home starts 1–0)`}
-          options={[
-            { name: H, p: m.handicap_home_plus_1.home },
-            { name: "Draw", p: m.handicap_home_plus_1.draw },
-            { name: A, p: m.handicap_home_plus_1.away },
-          ]} />
-      )}
+      </MarketGroup>
 
-      {m.asian_home_minus_1_5 && (
-        <MarketSection title={`Asian Handicap −1.5 (${H})`}
+      <MarketGroup title="Margins & handicaps">
+        <MarketSection title={`${H} winning margin`}
           options={[
-            { name: `${H} −1.5`, p: m.asian_home_minus_1_5.home },
-            { name: `${A} +1.5`, p: m.asian_home_minus_1_5.away },
+            { name: "by 1",  p: m.home_margin_1 },
+            { name: "by 2",  p: m.home_margin_2 },
+            { name: "by 3+", p: m.home_margin_3plus },
           ]} />
-      )}
-      {m.asian_home_minus_0_5 && (
-        <MarketSection title={`Asian Handicap −0.5 (${H})`}
+        <MarketSection title={`${A} winning margin`}
           options={[
-            { name: `${H} −0.5`, p: m.asian_home_minus_0_5.home },
-            { name: `${A} +0.5`, p: m.asian_home_minus_0_5.away },
+            { name: "by 1",  p: m.away_margin_1 },
+            { name: "by 2",  p: m.away_margin_2 },
+            { name: "by 3+", p: m.away_margin_3plus },
           ]} />
-      )}
-      {m.asian_home_plus_0_5 && (
-        <MarketSection title={`Asian Handicap +0.5 (${H})`}
-          options={[
-            { name: `${H} +0.5`, p: m.asian_home_plus_0_5.home },
-            { name: `${A} −0.5`, p: m.asian_home_plus_0_5.away },
-          ]} />
-      )}
+        {m.handicap_home_minus_1 && (
+          <MarketSection title={`3-way handicap 0:1 — ${H} −1 (away starts 1–0)`}
+            options={[
+              { name: H, p: m.handicap_home_minus_1.home },
+              { name: "Draw", p: m.handicap_home_minus_1.draw },
+              { name: A, p: m.handicap_home_minus_1.away },
+            ]} />
+        )}
+        {m.handicap_home_plus_1 && (
+          <MarketSection title={`3-way handicap 1:0 — ${H} +1 (home starts 1–0)`}
+            options={[
+              { name: H, p: m.handicap_home_plus_1.home },
+              { name: "Draw", p: m.handicap_home_plus_1.draw },
+              { name: A, p: m.handicap_home_plus_1.away },
+            ]} />
+        )}
+        {m.asian_home_minus_1_5 && (
+          <MarketSection title={`Asian Handicap −1.5 (${H})`}
+            options={[
+              { name: `${H} −1.5`, p: m.asian_home_minus_1_5.home },
+              { name: `${A} +1.5`, p: m.asian_home_minus_1_5.away },
+            ]} />
+        )}
+        {m.asian_home_minus_0_5 && (
+          <MarketSection title={`Asian Handicap −0.5 (${H})`}
+            options={[
+              { name: `${H} −0.5`, p: m.asian_home_minus_0_5.home },
+              { name: `${A} +0.5`, p: m.asian_home_minus_0_5.away },
+            ]} />
+        )}
+        {m.asian_home_plus_0_5 && (
+          <MarketSection title={`Asian Handicap +0.5 (${H})`}
+            options={[
+              { name: `${H} +0.5`, p: m.asian_home_plus_0_5.home },
+              { name: `${A} −0.5`, p: m.asian_home_plus_0_5.away },
+            ]} />
+        )}
+      </MarketGroup>
 
       {m.home_lead_1 !== undefined && (
-        <>
+        <MarketGroup title="Leads at any time">
           <MarketSection title={`${H} to lead by 1+ at any time`}
             options={[
               { name: "Yes", p: m.home_lead_1! },
@@ -1121,20 +1162,26 @@ function MarketGrid({ pred, date, leagueName }: { pred: Prediction; date?: strin
               { name: "Yes", p: m.any_team_lead_2! },
               { name: "No",  p: 1 - m.any_team_lead_2! },
             ]} />
-        </>
-      )}
-
-      {/* Extra time only exists in a knockout tie. On a league match this
-          offered "Yes → ET/pens" for a game that simply ends level. */}
-      {pred.model_kind && pred.model_kind !== "domestic_model" && (
-        <MarketSection title="Draw at 90'"
-          options={[
-            { name: "Yes → ET/pens", p: m.draw_at_90 },
-            { name: "Decided",       p: 1 - m.draw_at_90 },
-          ]} />
+        </MarketGroup>
       )}
     </div>
     </MarketSlip.Provider>
+  );
+}
+
+/** A folded group of secondary markets. The count tells the reader what is
+ *  inside before they open it. */
+function MarketGroup({ title, children }: { title: string; children: React.ReactNode }) {
+  const count = Children.toArray(children).filter(Boolean).length;
+  if (count === 0) return null;
+  return (
+    <details className="group/mg rounded-ds-lg border border-ds-border bg-ds-raised">
+      <summary className="flex min-h-12 cursor-pointer select-none items-center justify-between gap-3 px-4 text-ds-sm font-semibold text-ds-fg">
+        <span>{title} <span className="font-normal text-ds-subtle">· {count} {count === 1 ? "market" : "markets"}</span></span>
+        <ChevronDown size={16} className="shrink-0 transition-transform duration-ds group-open/mg:rotate-180" aria-hidden="true" />
+      </summary>
+      <div className="space-y-3 px-3 pb-3">{children}</div>
+    </details>
   );
 }
 
@@ -1143,7 +1190,14 @@ function ouRow(overP?: number): { name: string; p: number }[] {
   return [{ name: "Over", p: overP }, { name: "Under", p: 1 - overP }];
 }
 
-interface MarketOption { name: string; p: number; }
+interface MarketOption {
+  /** The selection as the slip records it. */
+  name: string;
+  p: number;
+  /** Shorter on-screen text where the row already says the rest ("Over"
+   *  beside the 2.5 line). Defaults to `name`. */
+  short?: string;
+}
 interface MarketSlipContext {
   inSlip: SlipLeg | null;
   add: (market: string, option: MarketOption) => void;
@@ -1152,67 +1206,85 @@ interface MarketSlipContext {
  *  props through forty MarketSection calls. Null outside MarketGrid. */
 const MarketSlip = createContext<MarketSlipContext | null>(null);
 
-function MarketSection({ title, options, highlight }:
-  { title: string; options: MarketOption[]; highlight?: boolean }) {
+function MarketSection({ title, options, highlight, inline, label }:
+  { title: string; options: MarketOption[]; highlight?: boolean;
+    /** A row inside a combined card (the Over/Under table): no card chrome,
+     *  `label` on the left instead of the title. */
+    inline?: boolean; label?: string }) {
   const slip = useContext(MarketSlip);
   if (options.length === 0) return null;
   const best = Math.max(...options.map((o) => o.p));
+  const grid = (
+    <div
+      data-market-options={options.length}
+      className={`grid gap-2 ${
+        options.length === 2
+          ? "grid-cols-2"
+          : "grid-cols-1 sm:grid-cols-3"
+      }`}
+    >
+      {options.map((o) => {
+        const isBest = o.p === best;
+        const inSlip = slip?.inSlip?.market === title && slip.inSlip.selection === o.name;
+        // One line for the figures and a small +/✓ instead of an "Add" line,
+        // so a row is ~48px rather than 64.
+        const body = (
+          <>
+            {/* Short labels never wrap: in a two-up cell "Under" was split
+                mid-word into "Und / er". Long ones still wrap by word. */}
+            <span className={`min-w-0 text-sm leading-snug ${
+              (o.short ?? o.name).length <= 12 ? "whitespace-nowrap" : "[overflow-wrap:break-word] [text-wrap:pretty]"
+            }`}>{o.short ?? o.name}</span>
+            <span className={`flex shrink-0 items-center ${inline ? "gap-1.5" : "gap-2"}`}>
+              <span className="text-right leading-tight">
+                <span className={`block text-sm font-bold tabular-nums ${isBest ? "text-ds-accent" : ""}`}>
+                  {Math.round(o.p * 100)}%
+                </span>
+                <span className="block text-ds-subtle text-[11px] tabular-nums">@ {(1 / Math.max(0.001, o.p)).toFixed(2)}</span>
+              </span>
+              {slip && (
+                inSlip
+                  ? <Check size={14} strokeWidth={3} aria-hidden="true" className="text-ds-accent" />
+                  : <Plus size={14} strokeWidth={2.5} aria-hidden="true" className="text-ds-muted" />
+              )}
+            </span>
+          </>
+        );
+        const rowClass = `min-h-12 ${inline ? "px-2" : "px-3"} py-2 rounded-md flex items-center justify-between gap-2 ${
+          inSlip
+            ? "border-2 border-ds-accent bg-ds-accent/10"
+            : isBest ? "bg-ng-green/15 border border-ng-green/40" : "bg-bg-dark border border-bg-border"
+        }`;
+        return slip ? (
+          <button key={o.name} type="button"
+            data-market-selection
+            aria-pressed={inSlip}
+            aria-label={`${inSlip ? "In your slip" : "Add to your slip"}: ${title}, ${o.name}, ${Math.round(o.p * 100)}%`}
+            onClick={() => slip.add(title, o)}
+            className={`${rowClass} w-full text-left transition-colors hover:border-ds-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent`}>
+            {body}
+          </button>
+        ) : (
+          <div key={o.name} data-market-selection className={rowClass}>{body}</div>
+        );
+      })}
+    </div>
+  );
+  if (inline) {
+    return (
+      <div role="group" aria-label={title} className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-2">
+        <span className="text-sm font-semibold tabular-nums text-ds-muted">{label}</span>
+        {grid}
+      </div>
+    );
+  }
   return (
     <section
       aria-label={title}
       className={`card p-3 ${highlight ? "border-ng-green/40" : ""}`}
     >
       <div className="text-ds-muted text-xs uppercase tracking-wider mb-2">{title}</div>
-      <div
-        data-market-options={options.length}
-        className={`grid gap-2 ${
-          options.length === 2
-            ? "grid-cols-1 min-[360px]:grid-cols-2"
-            : "grid-cols-1 sm:grid-cols-3"
-        }`}
-      >
-        {options.map((o) => {
-          const isBest = o.p === best;
-          const inSlip = slip?.inSlip?.market === title && slip.inSlip.selection === o.name;
-          const body = (
-            <>
-              <div className="min-w-0 break-words text-sm leading-snug [text-wrap:pretty]">{o.name}</div>
-              <div className="text-right shrink-0">
-                <div className={`text-sm font-bold ${isBest ? "text-ds-accent" : ""}`}>
-                  {Math.round(o.p * 100)}%
-                </div>
-                <div className="text-ds-subtle text-xs">
-                  @ {(1 / Math.max(0.001, o.p)).toFixed(2)}
-                </div>
-                {slip && (
-                  <div className={`mt-0.5 inline-flex items-center gap-0.5 text-[11px] font-semibold ${inSlip ? "text-ds-accent" : "text-ds-muted"}`}>
-                    {inSlip
-                      ? <><Check size={11} strokeWidth={3} aria-hidden="true" /> In slip</>
-                      : <><Plus size={11} strokeWidth={3} aria-hidden="true" /> Add</>}
-                  </div>
-                )}
-              </div>
-            </>
-          );
-          const rowClass = `min-h-16 p-3 rounded-md flex items-center justify-between gap-3 ${
-            inSlip
-              ? "border-2 border-ds-accent bg-ds-accent/10"
-              : isBest ? "bg-ng-green/15 border border-ng-green/40" : "bg-bg-dark border border-bg-border"
-          }`;
-          return slip ? (
-            <button key={o.name} type="button"
-              data-market-selection
-              aria-pressed={inSlip}
-              aria-label={`${inSlip ? "In your slip" : "Add to your slip"}: ${title}, ${o.name}, ${Math.round(o.p * 100)}%`}
-              onClick={() => slip.add(title, o)}
-              className={`${rowClass} w-full text-left transition-colors hover:border-ds-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent`}>
-              {body}
-            </button>
-          ) : (
-            <div key={o.name} data-market-selection className={rowClass}>{body}</div>
-          );
-        })}
-      </div>
+      {grid}
     </section>
   );
 }
