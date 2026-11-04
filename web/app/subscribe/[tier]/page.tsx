@@ -51,6 +51,16 @@ const PAYMENT_OPTIONS: {
   },
 ];
 
+/** A v4 UUID. `randomUUID` is missing from WebViews older than Chrome 92. */
+function newIdempotencyKey(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
 /**
  * /subscribe/[tier] — the last screen the user sees before Paystack.
  *   1. If they're not logged in → bounce to /login?next=here
@@ -67,6 +77,12 @@ export default function SubscribeTierPage() {
   // inside one frame both started a checkout. A ref is set synchronously, so
   // the second tap returns before it reaches the network.
   const checkoutInFlight = useRef(false);
+  // The ref stops a double tap. It cannot stop a retry whose first response
+  // was lost on the network, so each checkout attempt also carries an
+  // Idempotency-Key the server replays instead of opening a second charge.
+  // A retry of the same request reuses the key; any change of plan, duration
+  // or network is a new attempt with a new key.
+  const checkoutAttempt = useRef<{ request: string; key: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const installedApp = useInstalledApp();
 
@@ -300,6 +316,14 @@ export default function SubscribeTierPage() {
     );
   }
 
+  function idempotencyKeyFor(path: string, body: string): string {
+    const request = `${path}\n${body}`;
+    if (checkoutAttempt.current?.request !== request) {
+      checkoutAttempt.current = { request, key: newIdempotencyKey() };
+    }
+    return checkoutAttempt.current.key;
+  }
+
   /**
    * `recurring` picks the billing model, and with it the payment methods the
    * customer is offered. Paystack only allows a subscription to be charged to
@@ -321,18 +345,24 @@ export default function SubscribeTierPage() {
     setError(null);
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
+      const path = "/subscribe/checkout";
       const callbackUrl = `${window.location.origin}/subscribe/callback?tier=${tier!.key}`;
-      const r = await fetch(`${apiUrl.replace(/\/$/, "")}/subscribe/checkout`, {
+      const body = JSON.stringify({
+        email: user.email,
+        tier: tier!.key,
+        callback_url: callbackUrl,
+        referred_by: getReferredBy(),
+        recurring,
+        duration,
+      });
+      const r = await fetch(`${apiUrl.replace(/\/$/, "")}${path}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...(await authHeader()) },
-        body: JSON.stringify({
-          email: user.email,
-          tier: tier!.key,
-          callback_url: callbackUrl,
-          referred_by: getReferredBy(),
-          recurring,
-          duration,
-        }),
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKeyFor(path, body),
+          ...(await authHeader()),
+        },
+        body,
       });
       if (!r.ok) {
         const detail = await r.json().catch(() => ({}));
@@ -360,13 +390,19 @@ export default function SubscribeTierPage() {
     setError(null);
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
-      const r = await fetch(`${apiUrl.replace(/\/$/, "")}/subscribe/crypto/checkout`, {
+      const path = "/subscribe/crypto/checkout";
+      const body = JSON.stringify({
+        email: user.email, tier: tier!.key,
+        ...(usdtCoin ? { coin: usdtCoin } : {}),
+      });
+      const r = await fetch(`${apiUrl.replace(/\/$/, "")}${path}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...(await authHeader()) },
-        body: JSON.stringify({
-          email: user.email, tier: tier!.key,
-          ...(usdtCoin ? { coin: usdtCoin } : {}),
-        }),
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKeyFor(path, body),
+          ...(await authHeader()),
+        },
+        body,
       });
       if (!r.ok) {
         const detail = await r.json().catch(() => ({}));

@@ -471,6 +471,21 @@ CREATE TABLE IF NOT EXISTS payment_checkout_reservations (
     updated_at        TEXT NOT NULL
 );
 
+-- Idempotency-Key replay for the checkout-start endpoints. key_hash is a
+-- SHA-256 of route, owner email and the client key, so the raw key is never
+-- stored. response_json stays NULL while the first request is in flight.
+CREATE TABLE IF NOT EXISTS checkout_idempotency_keys (
+    key_hash      TEXT PRIMARY KEY,
+    email         TEXT NOT NULL,
+    route         TEXT NOT NULL,
+    fingerprint   TEXT NOT NULL,
+    response_json TEXT,
+    created_at    TEXT NOT NULL,
+    updated_at    TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_checkout_idempotency_created
+    ON checkout_idempotency_keys (created_at);
+
 CREATE TABLE IF NOT EXISTS payment_transactions (
     provider_reference     TEXT PRIMARY KEY,
     intent_reference       TEXT,
@@ -944,6 +959,21 @@ CREATE TABLE IF NOT EXISTS payment_checkout_reservations (
     created_at        TEXT NOT NULL,
     updated_at        TEXT NOT NULL
 );
+
+-- Idempotency-Key replay for the checkout-start endpoints. key_hash is a
+-- SHA-256 of route, owner email and the client key, so the raw key is never
+-- stored. response_json stays NULL while the first request is in flight.
+CREATE TABLE IF NOT EXISTS checkout_idempotency_keys (
+    key_hash      TEXT PRIMARY KEY,
+    email         TEXT NOT NULL,
+    route         TEXT NOT NULL,
+    fingerprint   TEXT NOT NULL,
+    response_json TEXT,
+    created_at    TEXT NOT NULL,
+    updated_at    TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_checkout_idempotency_created
+    ON checkout_idempotency_keys (created_at);
 
 CREATE TABLE IF NOT EXISTS payment_transactions (
     provider_reference     TEXT PRIMARY KEY,
@@ -2657,6 +2687,86 @@ def release_payment_checkout_reservation(reference: str) -> None:
         c.execute(
             "DELETE FROM payment_checkout_reservations WHERE reference = ?",
             (reference.strip(),),
+        )
+
+
+def claim_checkout_idempotency_key(*, key_hash: str, email: str, route: str,
+                                   fingerprint: str, window_seconds: int,
+                                   lease_seconds: int) -> dict:
+    """Claim an Idempotency-Key for one checkout start, or report its state.
+
+    Returns ``{"state": ...}`` with one of:
+
+      * ``acquired``    this request owns the key and must start the checkout
+      * ``replay``      the key already succeeded; ``response`` is the body
+      * ``conflict``    the key was used with a different request body
+      * ``in_progress`` the first request with this key has not finished
+
+    The claim lives in the database, not in process memory, because Railway
+    may run more than one replica and a retry can land on either. The primary
+    key is the contention point, the same way the checkout reservation is.
+
+    Rows older than the window are pruned on every claim. A claim that never
+    stored a response (the process died mid-request) is abandoned after
+    ``lease_seconds``, so a retry is not locked out for the whole window.
+    """
+    ensure_schema()
+    now = datetime.now(timezone.utc)
+    ts = now.isoformat(timespec="seconds")
+    expired = (now - timedelta(seconds=window_seconds)).isoformat(timespec="seconds")
+    abandoned = (now - timedelta(seconds=lease_seconds)).isoformat(timespec="seconds")
+    with get_conn() as c:
+        c.execute(
+            "DELETE FROM checkout_idempotency_keys WHERE created_at < ?",
+            (expired,),
+        )
+        c.execute(
+            "DELETE FROM checkout_idempotency_keys "
+            "WHERE key_hash = ? AND response_json IS NULL AND updated_at < ?",
+            (key_hash, abandoned),
+        )
+        inserted = c.execute(
+            "INSERT INTO checkout_idempotency_keys "
+            "(key_hash,email,route,fingerprint,created_at,updated_at) "
+            "VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING",
+            (key_hash, email.strip().lower(), route, fingerprint, ts, ts),
+        ).rowcount
+        row = c.execute(
+            "SELECT fingerprint, response_json FROM checkout_idempotency_keys "
+            "WHERE key_hash = ?",
+            (key_hash,),
+        ).fetchone()
+    if inserted:
+        return {"state": "acquired"}
+    data = (row._d if IS_POSTGRES else dict(row)) if row else None
+    if not data:
+        # Released between our insert and our read: the first attempt failed.
+        # Asking the client to retry is safe, and the retry will acquire it.
+        return {"state": "in_progress"}
+    if data["fingerprint"] != fingerprint:
+        return {"state": "conflict"}
+    if data["response_json"] is None:
+        return {"state": "in_progress"}
+    return {"state": "replay", "response": json.loads(data["response_json"])}
+
+
+def complete_checkout_idempotency_key(key_hash: str, response: dict) -> None:
+    ensure_schema()
+    with get_conn() as c:
+        c.execute(
+            "UPDATE checkout_idempotency_keys SET response_json = ?, updated_at = ? "
+            "WHERE key_hash = ?",
+            (json.dumps(response, sort_keys=True), now_iso(), key_hash),
+        )
+
+
+def release_checkout_idempotency_key(key_hash: str) -> None:
+    """Forget a claim whose checkout failed. Errors are never replayed."""
+    ensure_schema()
+    with get_conn() as c:
+        c.execute(
+            "DELETE FROM checkout_idempotency_keys WHERE key_hash = ?",
+            (key_hash,),
         )
 
 

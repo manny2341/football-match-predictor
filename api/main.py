@@ -31,6 +31,7 @@ import secrets
 import sys
 import time
 import threading
+import uuid
 from fastapi.responses import JSONResponse
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -77,6 +78,8 @@ from nigeria.cryptapi import (
 )
 from nigeria.db import (
     create_crypto_payment, get_crypto_payment, fulfill_crypto_payment,
+    claim_checkout_idempotency_key, complete_checkout_idempotency_key,
+    release_checkout_idempotency_key,
 )
 from nigeria.email import (
     send_welcome as email_welcome,
@@ -2928,16 +2931,91 @@ def _process_subscription_replacement(*, intent: dict | None,
         )
 
 
+# How long a checkout start can be replayed by its Idempotency-Key. A retry
+# after a dropped connection lands within seconds. Fifteen minutes also covers
+# a phone that slept on the payment page and resent on wake.
+CHECKOUT_IDEMPOTENCY_WINDOW_SECONDS = 15 * 60
+# A claim with no stored response after this long belongs to a request that
+# died mid-flight. Every provider call on these paths times out at 15s, so a
+# live request is never this old.
+CHECKOUT_IDEMPOTENCY_LEASE_SECONDS = 120
+
+
+def _idempotent_checkout(*, route: str, owner: str, key: str | None,
+                         req: BaseModel, start) -> dict:
+    """Run ``start()`` at most once per (owner, route, Idempotency-Key).
+
+    A double tap, a retry after a dropped connection, or the same request
+    landing on two replicas must not open a second Paystack transaction or
+    issue a second deposit address. The first successful body is stored and
+    handed back to every repeat inside the window. The same key with a
+    different body is a client bug and gets 409, never someone else's
+    checkout. A failure is never stored: the claim is released so a retry
+    with the same key starts a fresh attempt.
+
+    No key means the behaviour every client had before this existed.
+    """
+    if key is None or not key.strip():
+        return start()
+    try:
+        canonical = str(uuid.UUID(key.strip()))
+    except ValueError:
+        raise HTTPException(400, detail="Idempotency-Key must be a UUID.")
+    key_hash = hashlib.sha256(f"{route}\n{owner}\n{canonical}".encode()).hexdigest()
+    fingerprint = hashlib.sha256(
+        _json.dumps(req.model_dump(mode="json"), sort_keys=True).encode()
+    ).hexdigest()
+
+    claim = claim_checkout_idempotency_key(
+        key_hash=key_hash, email=owner, route=route, fingerprint=fingerprint,
+        window_seconds=CHECKOUT_IDEMPOTENCY_WINDOW_SECONDS,
+        lease_seconds=CHECKOUT_IDEMPOTENCY_LEASE_SECONDS,
+    )
+    if claim["state"] == "replay":
+        return claim["response"]
+    if claim["state"] == "conflict":
+        raise HTTPException(
+            409,
+            detail="This payment attempt was already used for a different plan. Start the payment again.",
+        )
+    if claim["state"] == "in_progress":
+        raise HTTPException(
+            409,
+            detail="This payment is still being set up. Wait a moment and try again.",
+        )
+
+    try:
+        response = start()
+    except BaseException:
+        release_checkout_idempotency_key(key_hash)
+        raise
+    try:
+        complete_checkout_idempotency_key(key_hash, response)
+    except Exception as e:
+        # The checkout exists and the customer needs its URL. Without the
+        # stored body a retry waits out the lease and then starts another.
+        print(f"! [checkout] idempotency response not stored: {type(e).__name__}")
+    return response
+
+
 @app.post("/subscribe/checkout")
 @limiter.limit("10/minute")
 def subscribe_checkout(
     request: Request,
     req: SubscribeRequest,
     authorization: str | None = Header(default=None),
+    idempotency_key: str | None = Header(default=None),
 ) -> dict:
     """Kick off a Paystack subscription. Returns the hosted checkout URL for
     the client to redirect the user to. Called from web/app/subscribe/[tier]."""
     owner = _require_payment_owner(authorization, str(req.email))
+    return _idempotent_checkout(
+        route="/subscribe/checkout", owner=owner, key=idempotency_key, req=req,
+        start=lambda: _start_paystack_checkout(req, owner),
+    )
+
+
+def _start_paystack_checkout(req: SubscribeRequest, owner: str) -> dict:
     if not paystack_configured():
         raise HTTPException(500, detail="Paystack not configured on server")
 
@@ -3621,11 +3699,19 @@ def crypto_checkout(
     request: Request,
     req: CryptoCheckoutRequest,
     authorization: str | None = Header(default=None),
+    idempotency_key: str | None = Header(default=None),
 ) -> dict:
     """Create a USDT-TRC20 deposit address for a new subscription. Returns
     the address + expected amount + QR code URL. Client displays these and
     polls /subscribe/crypto/status/{id} until confirmed."""
-    _require_payment_owner(authorization, str(req.email))
+    owner = _require_payment_owner(authorization, str(req.email))
+    return _idempotent_checkout(
+        route="/subscribe/crypto/checkout", owner=owner, key=idempotency_key,
+        req=req, start=lambda: _start_crypto_checkout(req),
+    )
+
+
+def _start_crypto_checkout(req: CryptoCheckoutRequest) -> dict:
     if not cryptapi_configured():
         raise HTTPException(500, detail="Crypto payments not configured on server")
     amount = TIER_PRICES_USDT.get(req.tier)
@@ -3658,7 +3744,6 @@ def crypto_checkout(
     # callback can flip their tier without a race against signup.
     upsert_waitlist_user(email=str(req.email))
 
-    import uuid
     payment_id = uuid.uuid4().hex[:24]
     nonce = crypto_new_nonce()
     try:
