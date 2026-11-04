@@ -220,7 +220,9 @@ tests/                 pytest suites
 
 ```
 users              email, tier, tier_expires_at, paystack_*, locked_price_naira,
-                   founding_member, referral_code
+                   founding_member, referral_code, risk_tolerance,
+                   favourite_leagues, favourite_teams, preferred_markets,
+                   preferences_updated_at
 picks_history      match_date, league, home, away, pick_label, pick_team, pick_prob,
                    confidence, fair_odds, book_odds, market, selection, reasons,
                    actual_h, actual_a, actual_cards, actual_ht_*, correct, voided,
