@@ -171,6 +171,56 @@ function FullMarkets({ pred, home, away }: { pred: any; home: string; away: stri
   if (m.over_4_5 !== undefined) sections.push({ title: "Total goals — Over/Under 4.5", options: ouRow(m.over_4_5) });
   if (m.over_5_5 !== undefined) sections.push({ title: "Total goals — Over/Under 5.5", options: ouRow(m.over_5_5) });
 
+  // Result & goals combinations ("1 & GG", "1X & Over 1.5") and team goals.
+  // Same titles as the web predictor. The API sends only the combinations
+  // that passed the held-out calibration audit (club/predict.py
+  // COMBO_MARKET_KEYS), so a missing key means "not offered".
+  if (m.home_and_gg !== undefined) {
+    const results = [
+      { key: "gg", title: "Result & GG", label: "GG" },
+      { key: "ng", title: "Result & NG", label: "NG" },
+      { key: "over_1_5", title: "Result & Over 1.5", label: "Over 1.5" },
+      { key: "over_2_5", title: "Result & Over 2.5", label: "Over 2.5" },
+      { key: "under_2_5", title: "Result & Under 2.5", label: "Under 2.5" },
+      { key: "under_3_5", title: "Result & Under 3.5", label: "Under 3.5" },
+    ];
+    for (const { key, title, label } of results) {
+      if (m[`home_and_${key}`] === undefined) continue;
+      sections.push({ title, options: [
+        { name: `${H} & ${label} (1 & ${label})`, p: m[`home_and_${key}`] },
+        { name: `Draw & ${label} (X & ${label})`, p: m[`draw_and_${key}`] },
+        { name: `${A} & ${label} (2 & ${label})`, p: m[`away_and_${key}`] },
+      ]});
+    }
+    const doubles = [
+      { key: "over_1_5", title: "Double chance & Over 1.5", label: "Over 1.5" },
+      { key: "over_2_5", title: "Double chance & Over 2.5", label: "Over 2.5" },
+      { key: "gg", title: "Double chance & GG", label: "GG" },
+    ];
+    for (const { key, title, label } of doubles) {
+      if (m[`dc_1x_and_${key}`] === undefined) continue;
+      sections.push({ title, options: [
+        { name: `${H} or Draw & ${label} (1X & ${label})`, p: m[`dc_1x_and_${key}`] },
+        { name: `${H} or ${A} & ${label} (12 & ${label})`, p: m[`dc_12_and_${key}`] },
+        { name: `Draw or ${A} & ${label} (X2 & ${label})`, p: m[`dc_x2_and_${key}`] },
+      ]});
+    }
+    if (m.gg_and_over_2_5 !== undefined) sections.push({ title: "GG & Over/Under 2.5", options: [
+      { name: "GG & Over 2.5", p: m.gg_and_over_2_5 },
+      { name: "GG & Under 2.5", p: m.gg_and_under_2_5 },
+    ]});
+  }
+  for (const [side, team] of [["home", H], ["away", A]] as const) {
+    for (const line of ["0.5", "1.5", "2.5"]) {
+      const over = m[`${side}_over_${line.replace(".", "_")}`];
+      if (over === undefined) continue;
+      sections.push({ title: `${team} goals — Over/Under ${line}`, options: [
+        { name: `${team} Over ${line}`, p: over },
+        { name: `${team} Under ${line}`, p: 1 - over },
+      ]});
+    }
+  }
+
   if (m.early_over_1_5 !== undefined) sections.push({
     title: "Early goals · Over 1.5 (first ~20 min)", options: ouRow(m.early_over_1_5),
   });
