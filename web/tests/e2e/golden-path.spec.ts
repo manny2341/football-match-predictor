@@ -351,6 +351,58 @@ test.describe("Predict", () => {
     expect(await market.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
   });
 
+  test("Diamond sees the correct-score breakdown; other plans see where it lives", async ({ page }) => {
+    // A Poisson grid in the shape the API sends: grid[home][away] 0-5.
+    const pois = (l: number, k: number) => Math.exp(-l) * l ** k / [1, 1, 2, 6, 24, 120][k];
+    const grid = [0, 1, 2, 3, 4, 5].map((i) => [0, 1, 2, 3, 4, 5].map((j) => pois(1.4, i) * pois(1.1, j)));
+    const flat = grid.flatMap((row, h) => row.map((p, a) => ({ h, a, p, fair_odds: 1 / p })))
+      .sort((x, y) => y.p - x.p);
+    const breakdown = {
+      grid,
+      other: 1 - grid.flat().reduce((a, b) => a + b, 0),
+      top: flat.slice(0, 10),
+      exact_goals: ["0", "1", "2", "3", "4", "5", "6+"].map((goals, k) => ({ goals, p: 0.1 + k / 100, fair_odds: 9 })),
+    };
+    let diamond = true;
+    await page.route("**/leagues", (route) => route.fulfill({ json: [
+      { code: "E0", name: "Premier League", country: "England", flag: "🏴", has_fixtures: true, elo_only: false },
+    ] }));
+    await page.route("**/teams?**", (route) => route.fulfill({ json: ["Arsenal", "Chelsea"] }));
+    await page.route("**/fixtures?**", (route) => route.fulfill({ json: {
+      league: "E0", league_name: "Premier League", updated: "2026-10-20T12:00:00Z", count: 1,
+      fixtures: [{ date: "2026-10-21T19:45:00Z", home: "Arsenal", away: "Chelsea", predictable: true }],
+    } }));
+    await page.route("**/team/form?**", (route) => route.fulfill({ status: 404, json: {} }));
+    await page.route("**/h2h?**", (route) => route.fulfill({ status: 404, json: {} }));
+    await page.route("**/predict", (route) => route.request().method() === "POST" ? route.fulfill({ json: {
+      home: "Arsenal", away: "Chelsea", league: "E0", model_kind: "domestic_model", calibrated: true,
+      p_home: 0.48, p_draw: 0.27, p_away: 0.25, odds_home: 2.08, odds_draw: 3.7, odds_away: 4,
+      lambda_home: 1.4, lambda_away: 1.1, most_likely_score: { home: 1, away: 1 },
+      top_scores: flat.slice(0, 5).map(({ h, a, p }) => ({ h, a, p })),
+      markets_locked: false, markets: { btts_yes: 0.5, btts_no: 0.5 },
+      ...(diamond ? { score_breakdown: breakdown } : { score_breakdown_locked: true }),
+      used_today: 1, daily_limit: null, anonymous: false, already_counted: false, allowance_scope: "unlimited",
+    } }) : route.continue());
+    const url = "/predict?ctx=1&league=E0&leagueName=Premier+League&date=2026-10-21T19%3A45%3A00Z&home=Arsenal&away=Chelsea&source=picks";
+
+    await page.goto(url);
+    await page.getByRole("button", { name: "Show the prediction" }).click();
+    const section = page.getByRole("region", { name: "Correct-score breakdown" });
+    await expect(section).toBeVisible();
+    await expect(section.locator("ol > li")).toHaveCount(10);
+    await expect(section.getByRole("table")).toBeVisible();
+    await expect(section.locator("tbody tr")).toHaveCount(6);
+    await expect(section.getByText("6+", { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+    diamond = false;
+    await page.goto(url);
+    await page.getByRole("button", { name: "Show the prediction" }).click();
+    await expect(page.getByText("Comes with Diamond.", { exact: false })).toBeVisible();
+    await expect(page.getByRole("link", { name: "See Diamond →" })).toHaveAttribute("href", "/pricing");
+    await expect(page.getByRole("region", { name: "Correct-score breakdown" })).toHaveCount(0);
+  });
+
   test("result & goals combos and team goals add to the slip as one leg", async ({ page }) => {
     // The slip drops a leg once its match has kicked off, so the fixture
     // must be in the future whenever this runs.

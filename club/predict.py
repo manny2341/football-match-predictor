@@ -240,6 +240,49 @@ def _score_grid(lam_h: float, lam_a: float, rho: float = 0.0) -> np.ndarray:
     return grid
 
 
+#: Goals per side shown in the Diamond scoreline grid. Scores beyond it are
+#: rare enough to share one "any other score" cell.
+BREAKDOWN_MAX_GOALS = 5
+#: Exact total goals 0..5 are shown one by one, then "6 or more".
+EXACT_GOALS_MAX = 5
+
+
+def build_score_breakdown(lam_h: float, lam_a: float, rho: float = 0.0) -> dict:
+    """Diamond correct-score breakdown, from the SAME grid as top_scores.
+
+    Using build_markets' Dixon-Coles grid (not a second model) means the
+    Diamond view can never contradict the five scorelines everyone sees.
+    Every figure is a cell sum of that grid:
+      grid        6x6 probabilities, home goals 0-5 down, away goals 0-5 across
+      other       any score with a side above 5
+      top         ten most likely scorelines with fair odds (1/p)
+      exact_goals total goals 0..5 and "6+"
+    Fair odds are the model's price, not a bookmaker's.
+    """
+    g = _score_grid(lam_h, lam_a, rho=rho)
+    n = BREAKDOWN_MAX_GOALS + 1
+    cells = [[float(g[i, j]) for j in range(n)] for i in range(n)]
+    shown = sum(sum(row) for row in cells)
+    flat = sorted(
+        ((i, j, float(g[i, j])) for i in range(g.shape[0]) for j in range(g.shape[1])),
+        key=lambda x: x[2], reverse=True,
+    )
+    idx_h, idx_a = np.indices(g.shape)
+    total = idx_h + idx_a
+    exact = [{"goals": str(k), "p": float(g[total == k].sum())} for k in range(EXACT_GOALS_MAX + 1)]
+    # The tails are the remainder, not a grid sum: the grid stops at
+    # MAX_GOALS a side, so for a lopsided match (2.8 v 0.4 expected goals)
+    # summing it drops ~0.25% that belongs to "6+" and "any other score".
+    exact.append({"goals": f"{EXACT_GOALS_MAX + 1}+",
+                  "p": max(0.0, 1.0 - sum(e["p"] for e in exact))})
+    return {
+        "grid": cells,
+        "other": max(0.0, 1.0 - shown),
+        "top": [{"h": i, "a": j, "p": p, "fair_odds": to_odds(p)} for i, j, p in flat[:10]],
+        "exact_goals": [{**e, "fair_odds": to_odds(e["p"])} for e in exact],
+    }
+
+
 def _ht_result_from_lambdas(lam_ht_h: float, lam_ht_a: float) -> tuple[float, float, float]:
     """Half-time 1X2 probs from HT-goal Poisson lambdas."""
     grid = _score_grid(lam_ht_h, lam_ht_a)
@@ -517,6 +560,7 @@ def _assemble_prediction(a: dict, X: pd.DataFrame, home: str, away: str,
                             cards_lambdas=cards_lambdas,
                             rho=rho)
     markets.update(build_combo_markets(lam_h, lam_a, rho, p_home, p_draw, p_away, markets))
+    markets["score_breakdown"] = build_score_breakdown(lam_h, lam_a, rho)
 
     # Draw No Bet — bet refunded on draw, so probs renormalise over H/A only
     denom_dnb = max(1e-9, p_home + p_away)

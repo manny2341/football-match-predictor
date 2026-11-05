@@ -137,6 +137,7 @@ TIERS = {
             "Unlimited Match Predictor analyses",
             "Top 5 daily report — 30-day settled performance",
             "Diamond Accumulator Lab — compare and adjust advanced slips",
+            "Correct-score breakdown: every score to 5–5, top 10 with fair odds, exact total goals",
             "AI Coach — 110 questions/day, typed or spoken",
             "Match audit — 100/day",
         ],

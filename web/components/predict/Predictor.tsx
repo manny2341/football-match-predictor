@@ -20,6 +20,7 @@ import { authHeader } from "@/lib/supabase";
 import { planFrom, formatMonthly, formatNaira, weekPassFrom } from "@/lib/pricing";
 import { usePricing } from "@/lib/usePricing";
 import { DecisionPanel } from "@/components/DecisionPanel";
+import { ScoreBreakdown, ScoreBreakdownLocked } from "@/components/predict/ScoreBreakdown";
 import { decisionFromPrediction, decisionFromSearch, decisionHref, type DecisionContext } from "@/lib/decision";
 
 interface LimitInfo {
@@ -827,6 +828,15 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
             </div>
           </section>
           )}
+
+          {/* Diamond: the full grid behind the scorelines above. The server
+              sends it only to a verified Diamond caller; everyone else with a
+              scoreline distribution sees what it is and where it lives. */}
+          {pred.score_breakdown ? (
+            <ScoreBreakdown breakdown={pred.score_breakdown} home={pred.home} away={pred.away} />
+          ) : pred.score_breakdown_locked && pred.top_scores.length > 0 ? (
+            <ScoreBreakdownLocked />
+          ) : null}
 
           {/* --- EPL-only: injuries + goalscorers ------------------------ */}
           {/* Folded: open, the two sections put the markets grid about three

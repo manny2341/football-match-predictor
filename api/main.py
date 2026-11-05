@@ -1165,6 +1165,13 @@ def predict(request: Request, req: PredictRequest,
         base["markets"] = markets
         base["calibrated"]  = r.get("calibrated", False)
         base["aux_markets"] = r.get("aux_markets", {})
+        # Diamond correct-score breakdown: the full 0-5 grid, top ten scores
+        # and exact total goals, all from the same grid as top_scores. Gated
+        # here, by the verified tier, never by the client.
+        if tier == "diamond" and r.get("score_breakdown"):
+            base["score_breakdown"] = r["score_breakdown"]
+        else:
+            base["score_breakdown_locked"] = bool(r.get("score_breakdown"))
     else:
         # Free tier: no markets, just the core 1X2 already in `base`. UI shows a
         # "Upgrade to Silver to unlock BTTS, O/U, halftime + 40 more markets" nudge.
@@ -1173,6 +1180,7 @@ def predict(request: Request, req: PredictRequest,
         # so a Diamond subscriber was being shown "40+ markets unlocked with
         # Silver" on a plan four times that. Not locked; absent.
         base["markets_locked"] = not r.get("elo_only")
+        base["score_breakdown_locked"] = bool(r.get("score_breakdown"))
 
     return base
 

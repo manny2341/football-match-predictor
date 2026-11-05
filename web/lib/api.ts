@@ -350,6 +350,15 @@ export interface H2H {
   meetings: { date: string; home: string; away: string; score: string }[];
 }
 
+export interface ScoreBreakdown {
+  /** grid[home][away] for 0-5 goals each side. */
+  grid: number[][];
+  /** Any score with a side above 5. */
+  other: number;
+  top: { h: number; a: number; p: number; fair_odds: number }[];
+  exact_goals: { goals: string; p: number; fair_odds: number }[];
+}
+
 export interface Prediction {
   /** True when a temperature calibrator shipped with this league's model.
    *  Present in every live response; was missing from this interface. */
@@ -378,6 +387,10 @@ export interface Prediction {
   neutral_site?: boolean;
   markets?: PredictionMarkets;         // Silver+ only
   markets_locked?: boolean;             // True when the caller is Free tier
+  /** Diamond only: the full correct-score breakdown, from the same grid as
+   *  top_scores. Absent below Diamond, where score_breakdown_locked is set. */
+  score_breakdown?: ScoreBreakdown;
+  score_breakdown_locked?: boolean;
   /** Club(s) with no matches in this competition, priced from a lower
    *  division. Non-empty means these numbers are an estimate. */
   provisional_teams?: string[];
