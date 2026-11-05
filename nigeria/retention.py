@@ -159,6 +159,7 @@ def _send_once(
 def save_notification_preferences(
     *, email: str, weekly_recap_enabled: bool, match_ready_enabled: bool,
     picks_alert_enabled: bool | None = None,
+    weekly_review_enabled: bool | None = None,
     confirmation_sender: Callable[..., bool] = send_notification_confirmation,
 ) -> dict[str, Any]:
     """Save consent and send one observable confirmation for this account.
@@ -171,12 +172,15 @@ def save_notification_preferences(
         weekly_recap_enabled=weekly_recap_enabled,
         match_ready_enabled=match_ready_enabled,
         picks_alert_enabled=picks_alert_enabled,
+        weekly_review_enabled=weekly_review_enabled,
     )
-    if picks_alert_enabled is None:
+    if picks_alert_enabled is None or weekly_review_enabled is None:
         from nigeria.db import notification_preferences
-        picks_alert_enabled = bool(
-            (notification_preferences(email) or {}).get("picks_alert_enabled")
-        )
+        stored = notification_preferences(email) or {}
+        if picks_alert_enabled is None:
+            picks_alert_enabled = bool(stored.get("picks_alert_enabled"))
+        if weekly_review_enabled is None:
+            weekly_review_enabled = bool(stored.get("weekly_review_enabled"))
     log_event(
         email=email,
         event_type="notification_preferences_updated",
@@ -185,11 +189,13 @@ def save_notification_preferences(
                 "weekly_recap_enabled": weekly_recap_enabled,
                 "match_ready_enabled": match_ready_enabled,
                 "picks_alert_enabled": picks_alert_enabled,
+                "weekly_review_enabled": weekly_review_enabled,
             },
             separators=(",", ":"),
         ),
     )
-    enabled = weekly_recap_enabled or match_ready_enabled or picks_alert_enabled
+    enabled = (weekly_recap_enabled or match_ready_enabled
+               or picks_alert_enabled or weekly_review_enabled)
     confirmation_sent = False
     # Existing opted-in customers also receive the confirmation on their next
     # save after launch because the delivery ledger, not the old preference
@@ -201,13 +207,19 @@ def save_notification_preferences(
             kind="preferences_confirmation",
             # The early pick alert arrived after many members had already
             # received the v1 confirmation; switching it on earns its own.
-            dedupe_key="picks-alert-v1" if picks_alert_enabled else "v1",
+            # Each later channel earns its own confirmation; members who got
+            # v1 before it existed would otherwise never hear it is on.
+            dedupe_key=(
+                "weekly-review-v1" if weekly_review_enabled
+                else "picks-alert-v1" if picks_alert_enabled else "v1"
+            ),
             now=current,
             sender=lambda: confirmation_sender(
                 to_email=email,
                 weekly_recap_enabled=weekly_recap_enabled,
                 match_ready_enabled=match_ready_enabled,
                 picks_alert_enabled=picks_alert_enabled,
+                weekly_review_enabled=weekly_review_enabled,
             ),
         )
         confirmation_sent = result == "sent"
@@ -215,6 +227,7 @@ def save_notification_preferences(
         "weekly_recap_enabled": weekly_recap_enabled,
         "match_ready_enabled": match_ready_enabled,
         "picks_alert_enabled": picks_alert_enabled,
+        "weekly_review_enabled": weekly_review_enabled,
         "updated_at": updated_at,
         "confirmation_sent": confirmation_sent,
     }

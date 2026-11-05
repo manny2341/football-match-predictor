@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS users (
     weekly_recap_enabled INTEGER DEFAULT 0,
     match_ready_enabled INTEGER DEFAULT 0,
     picks_alert_enabled INTEGER DEFAULT 0,
+    weekly_review_enabled INTEGER DEFAULT 0,
     notification_preferences_updated_at TEXT,
     last_active_at TEXT,
     last_retention_email_at TEXT,
@@ -565,6 +566,7 @@ CREATE TABLE IF NOT EXISTS users (
     weekly_recap_enabled INTEGER DEFAULT 0,
     match_ready_enabled INTEGER DEFAULT 0,
     picks_alert_enabled INTEGER DEFAULT 0,
+    weekly_review_enabled INTEGER DEFAULT 0,
     notification_preferences_updated_at TEXT,
     last_active_at TEXT,
     last_retention_email_at TEXT,
@@ -1255,6 +1257,8 @@ def _run_migrations() -> None:
             ("match_ready_enabled", "INTEGER DEFAULT 0"),
             # Gold+ early pick alert. Off until the member switches it on.
             ("picks_alert_enabled", "INTEGER DEFAULT 0"),
+            # Silver+ Monday review of the member's own saved picks and bets.
+            ("weekly_review_enabled", "INTEGER DEFAULT 0"),
             ("notification_preferences_updated_at", "TEXT"),
             ("last_active_at", "TEXT"),
             ("last_retention_email_at", "TEXT"),
@@ -1744,6 +1748,7 @@ def notification_preferences(email: str) -> dict[str, object] | None:
         "weekly_recap_enabled": bool(user.get("weekly_recap_enabled")),
         "match_ready_enabled": bool(user.get("match_ready_enabled")),
         "picks_alert_enabled": bool(user.get("picks_alert_enabled")),
+        "weekly_review_enabled": bool(user.get("weekly_review_enabled")),
         "updated_at": user.get("notification_preferences_updated_at"),
     }
 
@@ -1751,11 +1756,12 @@ def notification_preferences(email: str) -> dict[str, object] | None:
 def update_notification_preferences(
     *, email: str, weekly_recap_enabled: bool, match_ready_enabled: bool,
     picks_alert_enabled: bool | None = None,
+    weekly_review_enabled: bool | None = None,
 ) -> str:
     """Persist consent for non-transactional email on the owned account.
 
-    picks_alert_enabled=None leaves the saved value alone, so a client that
-    predates the early pick alert cannot switch it off by omission.
+    picks_alert_enabled / weekly_review_enabled = None leave the saved value
+    alone, so a client that predates them cannot switch them off by omission.
     """
     ensure_schema()
     updated_at = now_iso()
@@ -1764,6 +1770,9 @@ def update_notification_preferences(
     if picks_alert_enabled is not None:
         sets += "picks_alert_enabled = ?, "
         params.append(int(picks_alert_enabled))
+    if weekly_review_enabled is not None:
+        sets += "weekly_review_enabled = ?, "
+        params.append(int(weekly_review_enabled))
     with get_conn() as c:
         result = c.execute(
             f"UPDATE users SET {sets}"
@@ -3390,6 +3399,25 @@ def saved_picks_for(email: str, *, limit: int = 20, offset: int = 0) -> tuple[li
     return ([(r._d if IS_POSTGRES else dict(r)) for r in rows], int(total_dict["n"]))
 
 
+def saved_picks_settled_between(email: str, start: str, end: str) -> list[dict]:
+    """One account's saved picks whose ledger row was graded for a match in
+    [start, end). Voided rows are left out: they count neither way."""
+    ensure_schema()
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT p.* FROM saved_picks s JOIN picks_history p "
+            "ON p.match_date = s.match_date AND p.league = s.league "
+            "AND p.home = s.home AND p.away = s.away "
+            "AND p.pick_label = s.pick_label "
+            "WHERE s.email = ? AND p.correct IS NOT NULL "
+            "AND COALESCE(p.voided, 0) = 0 "
+            "AND p.match_date >= ? AND p.match_date < ? "
+            "ORDER BY p.match_date ASC LIMIT 200",
+            ((email or "").strip().lower(), start, end),
+        ).fetchall()
+    return [(r._d if IS_POSTGRES else dict(r)) for r in rows]
+
+
 def delete_saved_pick_for(*, email: str, saved_id: int) -> bool:
     """Remove a bookmark owned by ``email`` without touching the ledger row."""
     ensure_schema()
@@ -3609,6 +3637,24 @@ def tracked_bets_for(email: str, limit: int = 500) -> list[dict]:
             "SELECT * FROM tracked_bets WHERE email = ? "
             "ORDER BY date_placed DESC LIMIT ?",
             (email.strip().lower(), max(1, min(int(limit), 1000))),
+        ).fetchall()
+    return [(r._d if IS_POSTGRES else dict(r)) for r in rows]
+
+
+def tracked_bets_settled_between(email: str, start: str, end: str) -> list[dict]:
+    """One account's settled tracker bets (win, loss or push) whose match was
+    in [start, end), or, for a bet logged without a match date, that was
+    settled in it. Dated by the match so a Sunday game graded on Monday
+    morning lands in the week it was played, once."""
+    ensure_schema()
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT * FROM tracked_bets WHERE email = ? "
+            "AND status IN ('win', 'loss', 'push') "
+            "AND COALESCE(NULLIF(match_date, ''), date_settled) >= ? "
+            "AND COALESCE(NULLIF(match_date, ''), date_settled) < ? "
+            "ORDER BY COALESCE(NULLIF(match_date, ''), date_settled) ASC LIMIT 500",
+            (email.strip().lower(), start, end),
         ).fetchall()
     return [(r._d if IS_POSTGRES else dict(r)) for r in rows]
 
@@ -4582,7 +4628,7 @@ def delete_user_account(email: str) -> dict:
                 "preferred_markets = '[]', risk_tolerance = 'balanced', "
                 "preferences_updated_at = NULL, "
                 "weekly_recap_enabled = 0, match_ready_enabled = 0, "
-                "picks_alert_enabled = 0, "
+                "picks_alert_enabled = 0, weekly_review_enabled = 0, "
                 "notification_preferences_updated_at = NULL, "
                 "last_active_at = NULL, last_retention_email_at = NULL, "
                 # referral_code is NOT NULL and unique, so it cannot simply be

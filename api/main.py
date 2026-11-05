@@ -2617,12 +2617,19 @@ class NotificationPreferencesRequest(BaseModel):
     match_ready_enabled: bool = False
     # None = unchanged, so an older client cannot switch it off by omission.
     picks_alert_enabled: bool | None = None
+    weekly_review_enabled: bool | None = None
 
 
 def _picks_alert_available(email: str) -> bool:
     from nigeria.picks_alert import ALERT_TIERS
     user = get_user_by_email(email)
     return bool(user) and str(user.get("tier") or "").lower() in ALERT_TIERS
+
+
+def _weekly_review_available(email: str) -> bool:
+    from nigeria.weekly_review import REVIEW_TIERS
+    user = get_user_by_email(email)
+    return bool(user) and str(user.get("tier") or "").lower() in REVIEW_TIERS
 
 
 @app.get("/notification-preferences")
@@ -2639,10 +2646,12 @@ def notification_preferences_get(
             "weekly_recap_enabled": False,
             "match_ready_enabled": False,
             "picks_alert_enabled": False,
+            "weekly_review_enabled": False,
             "updated_at": None,
         }),
-        # The server says who can have the alert; the page only renders it.
+        # The server says who can have each paid email; the page only renders it.
         "picks_alert_available": _picks_alert_available(owner),
+        "weekly_review_available": _weekly_review_available(owner),
     }
 
 
@@ -2660,19 +2669,28 @@ def notification_preferences_put(
     from nigeria.retention import save_notification_preferences
 
     available = _picks_alert_available(owner)
+    review_available = _weekly_review_available(owner)
     if body.picks_alert_enabled and not available:
         raise HTTPException(
             status_code=402,
             detail={"error": "tier_required",
                     "message": "Early pick alerts come with Gold and Diamond."},
         )
+    if body.weekly_review_enabled and not review_available:
+        raise HTTPException(
+            status_code=402,
+            detail={"error": "tier_required",
+                    "message": "The weekly review comes with Silver, Gold and Diamond."},
+        )
     saved = save_notification_preferences(
         email=owner,
         weekly_recap_enabled=body.weekly_recap_enabled,
         match_ready_enabled=body.match_ready_enabled,
         picks_alert_enabled=body.picks_alert_enabled,
+        weekly_review_enabled=body.weekly_review_enabled,
     )
-    return {**saved, "picks_alert_available": available}
+    return {**saved, "picks_alert_available": available,
+            "weekly_review_available": review_available}
 
 
 # ---------------------------------------------------------------------------
@@ -4665,6 +4683,23 @@ def admin_send_picks_alerts(
     return {"ok": True, **run_picks_alert_batch(
         slate=slate, tier_limits=TIER_PICK_LIMIT, tier_labels=TIER_LABEL,
     )}
+
+
+@app.post("/admin/send_weekly_reviews")
+@limiter.limit("5/minute")
+def admin_send_weekly_reviews(
+    request: Request,
+    x_admin_token: str = Header(default=""),
+) -> dict:
+    """Monday (Vercel Cron, 07:00 UTC) Silver+ review of each opted-in
+    member's own saved picks and tracker bets for the past Mon–Sun week."""
+    expected = os.getenv("ADMIN_TOKEN", "").strip()
+    if not expected:
+        raise HTTPException(500, detail="ADMIN_TOKEN not configured")
+    if not hmac.compare_digest(x_admin_token, expected):
+        raise HTTPException(401, detail="invalid admin token")
+    from nigeria.weekly_review import run_weekly_review_batch
+    return {"ok": True, **run_weekly_review_batch()}
 
 
 @app.post("/admin/whatsapp_drop")

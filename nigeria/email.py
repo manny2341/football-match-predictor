@@ -474,6 +474,7 @@ def _email_preferences_footer() -> tuple[str, str]:
 def send_notification_confirmation(
     *, to_email: str, weekly_recap_enabled: bool, match_ready_enabled: bool,
     picks_alert_enabled: bool = False,
+    weekly_review_enabled: bool = False,
 ) -> bool:
     """Confirm that optional email choices are active.
 
@@ -488,6 +489,8 @@ def send_notification_confirmation(
         enabled.append("Favourite match ready")
     if picks_alert_enabled:
         enabled.append("Early pick alert — about 06:30 Lagos time each day")
+    if weekly_review_enabled:
+        enabled.append("Weekly review — your saved picks and logged bets, every Monday")
     if not enabled:
         return False
     manage_html, manage_text = _email_preferences_footer()
@@ -669,6 +672,115 @@ def send_picks_alert(
         + f"\n\nSee all {int(tier_limit)} picks: {picks_url}\n"
         "Estimated chances are the model's, not guaranteed outcomes. "
         f"Every result is on the Track Record: {record_url}\n"
+        f"{manage_text}\n— BankerAI"
+    )
+    return _send(to_email, subject, _shell(inner), text)
+
+
+def _naira(amount: float, *, signed: bool = False) -> str:
+    sign = ("+" if amount > 0 else "−" if amount < 0 else "") if signed else ""
+    return f"{sign}₦{abs(round(amount)):,}"
+
+
+def send_weekly_review(*, to_email: str, review: dict[str, Any]) -> bool:
+    """Silver+ Monday review of the member's own saved picks and logged bets.
+
+    Both sections are the member's own selections, so the copy says so and
+    the email carries no site-wide hit rate; the Track Record link is where
+    BankerAI's own record lives.
+    """
+    saved = review.get("saved") or []
+    bets = review.get("bets") or []
+    if not saved and not bets:
+        return False
+    week = str(review.get("week_label") or "last week")
+    blocks_html: list[str] = []
+    blocks_text: list[str] = []
+
+    if saved:
+        items = "".join(
+            '<li style="margin:0 0 10px;color:#c8d5d0;line-height:1.5;">'
+            f'<b style="color:#e8f0ee;">{escape(str(r["home"]))} v {escape(str(r["away"]))}</b>'
+            + (f' · {escape(r["score"])}' if r.get("score") else "")
+            + f'<br>{escape(r["selection"])} · '
+            + ('<b style="color:#22c55e;">Won</b>' if r["won"] else '<b style="color:#f87171;">Lost</b>')
+            + "</li>"
+            for r in saved
+        )
+        more = review["saved_total"] - len(saved)
+        blocks_html.append(
+            '<h2 style="font-size:16px;margin:20px 0 6px;color:#e8f0ee;">Picks you saved</h2>'
+            f'<p style="margin:0 0 10px;color:#c8d5d0;">{review["saved_total"]} settled: '
+            f'{review["saved_won"]} won, {review["saved_lost"]} lost.</p>'
+            f'<ul style="margin:0;padding-left:20px;">{items}</ul>'
+            + (f'<p style="margin:0;color:#7a8e88;font-size:13px;">and {more} more on your saved picks page.</p>' if more > 0 else "")
+        )
+        blocks_text.append(
+            f"PICKS YOU SAVED\n{review['saved_total']} settled: {review['saved_won']} won, {review['saved_lost']} lost.\n"
+            + "\n".join(
+                f"- {r['home']} v {r['away']}{' · ' + r['score'] if r.get('score') else ''}: "
+                f"{r['selection']} · {'Won' if r['won'] else 'Lost'}"
+                for r in saved
+            )
+        )
+
+    if bets:
+        status_word = {"win": "Won", "loss": "Lost", "push": "Void"}
+        items = "".join(
+            '<li style="margin:0 0 10px;color:#c8d5d0;line-height:1.5;">'
+            + (f'<b style="color:#e8f0ee;">{escape(b["label"])}</b><br>' if b.get("label") else "")
+            + f'{escape(b["selection"])} @ {b["odds"]:.2f} · {_naira(b["stake"])} · '
+            + escape(status_word.get(b["status"], b["status"]))
+            + "</li>"
+            for b in bets
+        )
+        summary = (
+            f'{review["bets_total"]} settled: {review["bets_won"]} won, {review["bets_lost"]} lost'
+            + (f', {review["bets_push"]} void' if review.get("bets_push") else "")
+            + f'. Staked {_naira(review["staked"])}, returned {_naira(review["returned"])}, '
+            f'net {_naira(review["net"], signed=True)}.'
+        )
+        blocks_html.append(
+            '<h2 style="font-size:16px;margin:20px 0 6px;color:#e8f0ee;">Bets you logged</h2>'
+            f'<p style="margin:0 0 10px;color:#c8d5d0;">{escape(summary)}</p>'
+            f'<ul style="margin:0;padding-left:20px;">{items}</ul>'
+            '<p style="margin:0;color:#7a8e88;font-size:13px;">From your own Bet Tracker entries, at your prices and stakes.</p>'
+        )
+        blocks_text.append(
+            f"BETS YOU LOGGED\n{summary}\n"
+            + "\n".join(
+                f"- {(b['label'] + ': ') if b.get('label') else ''}{b['selection']} @ {b['odds']:.2f} · "
+                f"{_naira(b['stake'])} · {status_word.get(b['status'], b['status'])}"
+                for b in bets
+            )
+        )
+
+    saved_url = f"{SITE_URL}/saved-picks"
+    tracker_url = f"{SITE_URL}/tracker"
+    record_url = f"{SITE_URL}/track-record"
+    manage_html, manage_text = _email_preferences_footer()
+    subject = f"Your week on BankerAI: {week}"
+    inner = f"""
+<h1 style="font-size:22px;margin:0 0 6px;color:#e8f0ee;font-weight:700;">Your week, graded</h1>
+<p style="margin:0;color:#7a8e88;">{escape(week)}</p>
+{''.join(blocks_html)}
+<p style="margin:20px 0 0;">
+  <a href="{escape(tracker_url, quote=True)}" style="color:#22c55e;font-weight:600;">Open your tracker →</a>
+  &nbsp;·&nbsp;
+  <a href="{escape(saved_url, quote=True)}" style="color:#22c55e;font-weight:600;">Saved picks →</a>
+</p>
+<p style="margin:16px 0 0;color:#7a8e88;font-size:13px;line-height:1.5;">
+  This covers only the picks you saved and the bets you logged, so it is your record, not BankerAI's.
+  Every published pick is on the <a href="{escape(record_url, quote=True)}" style="color:#7a8e88;text-decoration:underline;">Track Record</a>.
+</p>
+{manage_html}
+"""
+    text = (
+        f"Your week, graded\n{week}\n\n"
+        + "\n\n".join(blocks_text)
+        + f"\n\nTracker: {tracker_url}\nSaved picks: {saved_url}\n"
+        "This covers only the picks you saved and the bets you logged, so it is your "
+        f"record, not BankerAI's. Every published pick: {record_url}\n"
         f"{manage_text}\n— BankerAI"
     )
     return _send(to_email, subject, _shell(inner), text)

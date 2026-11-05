@@ -13,6 +13,8 @@ const EMPTY: NotificationPreferences = {
   match_ready_enabled: false,
   picks_alert_enabled: false,
   picks_alert_available: false,
+  weekly_review_enabled: false,
+  weekly_review_available: false,
   updated_at: null,
 };
 
@@ -48,7 +50,10 @@ export default function NotificationsPage() {
     return () => { cancelled = true; };
   }, [retry, sessionLoading, user]);
 
-  const change = (key: "weekly_recap_enabled" | "match_ready_enabled" | "picks_alert_enabled", value: boolean) => {
+  const change = (
+    key: "weekly_recap_enabled" | "match_ready_enabled" | "picks_alert_enabled" | "weekly_review_enabled",
+    value: boolean,
+  ) => {
     setSettings((current) => ({ ...current, [key]: value }));
     setSaved(false);
     setError("");
@@ -65,6 +70,9 @@ export default function NotificationsPage() {
         // Sent only where the server offers it; otherwise left unchanged.
         ...(settings.picks_alert_available
           ? { picks_alert_enabled: Boolean(settings.picks_alert_enabled) }
+          : {}),
+        ...(settings.weekly_review_available
+          ? { weekly_review_enabled: Boolean(settings.weekly_review_enabled) }
           : {}),
       });
       setSettings(next);
@@ -83,8 +91,8 @@ export default function NotificationsPage() {
           <Bell size={26} strokeWidth={2} aria-hidden="true" /> Notifications
         </h1>
         <p className="mt-2 max-w-2xl text-body-sm leading-relaxed text-ink-secondary">
-          Turn on only the optional email reminders you want: your early pick alert, a favourite
-          upcoming match or a weekly recap of the settled public record. Payment and account-security messages are
+          Turn on only the optional emails you want: your early pick alert, your weekly review,
+          a favourite upcoming match or a weekly recap of the settled public record. Payment and account-security messages are
           separate and cannot be disabled here.
         </p>
       </header>
@@ -107,6 +115,7 @@ export default function NotificationsPage() {
 
           {loading || sessionLoading ? (
             <div className="mt-5 space-y-3" aria-busy="true" aria-label="Loading email preferences">
+              <div className="h-20 animate-pulse rounded-ds-md bg-ds-inset" />
               <div className="h-20 animate-pulse rounded-ds-md bg-ds-inset" />
               <div className="h-20 animate-pulse rounded-ds-md bg-ds-inset" />
               <div className="h-20 animate-pulse rounded-ds-md bg-ds-inset" />
@@ -136,6 +145,26 @@ export default function NotificationsPage() {
                   checked={Boolean(settings.picks_alert_available && settings.picks_alert_enabled)}
                   disabled={!settings.picks_alert_available}
                   onCheckedChange={(value) => change("picks_alert_enabled", value)}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-4 py-4">
+                <div>
+                  <h3 className="text-ds-sm font-semibold text-ds-fg">Your weekly review</h3>
+                  <p className="mt-1 text-ds-xs leading-relaxed text-ds-muted">
+                    Monday morning: the picks you saved and the bets you logged last week, graded,
+                    with what you staked and got back. Skipped in a week where nothing of yours settled.
+                  </p>
+                  {!settings.weekly_review_available && (
+                    <p className="mt-1 text-ds-xs leading-relaxed text-ds-muted">
+                      Comes with Silver, Gold and Diamond. <Link href="/pricing" className="font-semibold text-ds-accent underline underline-offset-2">See plans</Link>
+                    </p>
+                  )}
+                </div>
+                <Switch
+                  aria-label="Weekly review email"
+                  checked={Boolean(settings.weekly_review_available && settings.weekly_review_enabled)}
+                  disabled={!settings.weekly_review_available}
+                  onCheckedChange={(value) => change("weekly_review_enabled", value)}
                 />
               </div>
               <div className="flex items-center justify-between gap-4 py-4">

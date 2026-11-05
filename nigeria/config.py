@@ -88,6 +88,7 @@ TIERS = {
             "Quick Build + Build Your Own accumulators (up to 10 legs)",
             "AI Coach — 10 questions/day, typed or spoken",
             "Match audit — 5/day",
+            "Weekly review email: your saved picks and logged bets, graded",
             "No ads on dashboard",
         ],
     },

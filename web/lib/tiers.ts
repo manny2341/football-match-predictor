@@ -76,6 +76,7 @@ export const TIERS: TierConfig[] = [
       "All markets, including combos: 1 & GG, double chance & goals, team goals",
       "AI Coach — 10 questions/day, typed or spoken",
       "Match audit — 5/day",
+      "Weekly review email: your saved picks and logged bets, graded",
       "No ads",
     ],
   },
