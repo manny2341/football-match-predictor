@@ -73,6 +73,7 @@ CREATE TABLE IF NOT EXISTS users (
     preferences_updated_at TEXT,
     weekly_recap_enabled INTEGER DEFAULT 0,
     match_ready_enabled INTEGER DEFAULT 0,
+    picks_alert_enabled INTEGER DEFAULT 0,
     notification_preferences_updated_at TEXT,
     last_active_at TEXT,
     last_retention_email_at TEXT,
@@ -563,6 +564,7 @@ CREATE TABLE IF NOT EXISTS users (
     preferences_updated_at TEXT,
     weekly_recap_enabled INTEGER DEFAULT 0,
     match_ready_enabled INTEGER DEFAULT 0,
+    picks_alert_enabled INTEGER DEFAULT 0,
     notification_preferences_updated_at TEXT,
     last_active_at TEXT,
     last_retention_email_at TEXT,
@@ -1251,6 +1253,8 @@ def _run_migrations() -> None:
             # off after migration; transactional payment email is separate.
             ("weekly_recap_enabled", "INTEGER DEFAULT 0"),
             ("match_ready_enabled", "INTEGER DEFAULT 0"),
+            # Gold+ early pick alert. Off until the member switches it on.
+            ("picks_alert_enabled", "INTEGER DEFAULT 0"),
             ("notification_preferences_updated_at", "TEXT"),
             ("last_active_at", "TEXT"),
             ("last_retention_email_at", "TEXT"),
@@ -1739,24 +1743,32 @@ def notification_preferences(email: str) -> dict[str, object] | None:
     return {
         "weekly_recap_enabled": bool(user.get("weekly_recap_enabled")),
         "match_ready_enabled": bool(user.get("match_ready_enabled")),
+        "picks_alert_enabled": bool(user.get("picks_alert_enabled")),
         "updated_at": user.get("notification_preferences_updated_at"),
     }
 
 
 def update_notification_preferences(
     *, email: str, weekly_recap_enabled: bool, match_ready_enabled: bool,
+    picks_alert_enabled: bool | None = None,
 ) -> str:
-    """Persist consent for non-transactional email on the owned account."""
+    """Persist consent for non-transactional email on the owned account.
+
+    picks_alert_enabled=None leaves the saved value alone, so a client that
+    predates the early pick alert cannot switch it off by omission.
+    """
     ensure_schema()
     updated_at = now_iso()
+    sets = "weekly_recap_enabled = ?, match_ready_enabled = ?, "
+    params: list[object] = [int(weekly_recap_enabled), int(match_ready_enabled)]
+    if picks_alert_enabled is not None:
+        sets += "picks_alert_enabled = ?, "
+        params.append(int(picks_alert_enabled))
     with get_conn() as c:
         result = c.execute(
-            "UPDATE users SET weekly_recap_enabled = ?, match_ready_enabled = ?, "
+            f"UPDATE users SET {sets}"
             "notification_preferences_updated_at = ?, last_active_at = ? WHERE email = ?",
-            (
-                int(weekly_recap_enabled), int(match_ready_enabled),
-                updated_at, updated_at, email.strip().lower(),
-            ),
+            (*params, updated_at, updated_at, email.strip().lower()),
         )
     if not result.rowcount:
         raise LookupError("user account does not exist")
@@ -4570,6 +4582,7 @@ def delete_user_account(email: str) -> dict:
                 "preferred_markets = '[]', risk_tolerance = 'balanced', "
                 "preferences_updated_at = NULL, "
                 "weekly_recap_enabled = 0, match_ready_enabled = 0, "
+                "picks_alert_enabled = 0, "
                 "notification_preferences_updated_at = NULL, "
                 "last_active_at = NULL, last_retention_email_at = NULL, "
                 # referral_code is NOT NULL and unique, so it cannot simply be

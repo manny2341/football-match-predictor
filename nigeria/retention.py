@@ -158,14 +158,25 @@ def _send_once(
 
 def save_notification_preferences(
     *, email: str, weekly_recap_enabled: bool, match_ready_enabled: bool,
+    picks_alert_enabled: bool | None = None,
     confirmation_sender: Callable[..., bool] = send_notification_confirmation,
 ) -> dict[str, Any]:
-    """Save consent and send one observable confirmation for this account."""
+    """Save consent and send one observable confirmation for this account.
+
+    picks_alert_enabled=None keeps the stored value (a client that predates
+    the alert must not switch it off by leaving it out).
+    """
     updated_at = update_notification_preferences(
         email=email,
         weekly_recap_enabled=weekly_recap_enabled,
         match_ready_enabled=match_ready_enabled,
+        picks_alert_enabled=picks_alert_enabled,
     )
+    if picks_alert_enabled is None:
+        from nigeria.db import notification_preferences
+        picks_alert_enabled = bool(
+            (notification_preferences(email) or {}).get("picks_alert_enabled")
+        )
     log_event(
         email=email,
         event_type="notification_preferences_updated",
@@ -173,11 +184,12 @@ def save_notification_preferences(
             {
                 "weekly_recap_enabled": weekly_recap_enabled,
                 "match_ready_enabled": match_ready_enabled,
+                "picks_alert_enabled": picks_alert_enabled,
             },
             separators=(",", ":"),
         ),
     )
-    enabled = weekly_recap_enabled or match_ready_enabled
+    enabled = weekly_recap_enabled or match_ready_enabled or picks_alert_enabled
     confirmation_sent = False
     # Existing opted-in customers also receive the confirmation on their next
     # save after launch because the delivery ledger, not the old preference
@@ -187,18 +199,22 @@ def save_notification_preferences(
         result = _send_once(
             email=email,
             kind="preferences_confirmation",
-            dedupe_key="v1",
+            # The early pick alert arrived after many members had already
+            # received the v1 confirmation; switching it on earns its own.
+            dedupe_key="picks-alert-v1" if picks_alert_enabled else "v1",
             now=current,
             sender=lambda: confirmation_sender(
                 to_email=email,
                 weekly_recap_enabled=weekly_recap_enabled,
                 match_ready_enabled=match_ready_enabled,
+                picks_alert_enabled=picks_alert_enabled,
             ),
         )
         confirmation_sent = result == "sent"
     return {
         "weekly_recap_enabled": weekly_recap_enabled,
         "match_ready_enabled": match_ready_enabled,
+        "picks_alert_enabled": picks_alert_enabled,
         "updated_at": updated_at,
         "confirmation_sent": confirmation_sent,
     }

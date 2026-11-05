@@ -91,6 +91,7 @@ export const TIERS: TierConfig[] = [
       "AI Coach — 30 questions/day, typed or spoken",
       "60 Match Predictor analyses/day",
       "Match audit — 20/day",
+      "Early pick alert by email, about 06:30 Lagos time",
       "Prediction history",
       "Correlation-adjusted hit chance",
     ],

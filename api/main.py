@@ -2615,6 +2615,14 @@ def preferences_put(
 class NotificationPreferencesRequest(BaseModel):
     weekly_recap_enabled: bool = False
     match_ready_enabled: bool = False
+    # None = unchanged, so an older client cannot switch it off by omission.
+    picks_alert_enabled: bool | None = None
+
+
+def _picks_alert_available(email: str) -> bool:
+    from nigeria.picks_alert import ALERT_TIERS
+    user = get_user_by_email(email)
+    return bool(user) and str(user.get("tier") or "").lower() in ALERT_TIERS
 
 
 @app.get("/notification-preferences")
@@ -2626,10 +2634,15 @@ def notification_preferences_get(
     """Return non-transactional email consent for the verified caller."""
     owner = _preference_owner(authorization)
     saved = notification_preferences(owner)
-    return saved or {
-        "weekly_recap_enabled": False,
-        "match_ready_enabled": False,
-        "updated_at": None,
+    return {
+        **(saved or {
+            "weekly_recap_enabled": False,
+            "match_ready_enabled": False,
+            "picks_alert_enabled": False,
+            "updated_at": None,
+        }),
+        # The server says who can have the alert; the page only renders it.
+        "picks_alert_available": _picks_alert_available(owner),
     }
 
 
@@ -2646,11 +2659,20 @@ def notification_preferences_put(
         upsert_waitlist_user(email=owner, name=owner.split("@", 1)[0])
     from nigeria.retention import save_notification_preferences
 
-    return save_notification_preferences(
+    available = _picks_alert_available(owner)
+    if body.picks_alert_enabled and not available:
+        raise HTTPException(
+            status_code=402,
+            detail={"error": "tier_required",
+                    "message": "Early pick alerts come with Gold and Diamond."},
+        )
+    saved = save_notification_preferences(
         email=owner,
         weekly_recap_enabled=body.weekly_recap_enabled,
         match_ready_enabled=body.match_ready_enabled,
+        picks_alert_enabled=body.picks_alert_enabled,
     )
+    return {**saved, "picks_alert_available": available}
 
 
 # ---------------------------------------------------------------------------
@@ -4619,6 +4641,30 @@ def admin_send_retention_emails(
     from nigeria.retention import run_retention_email_batch
 
     return {"ok": True, **run_retention_email_batch(limit=50)}
+
+
+@app.post("/admin/send_picks_alerts")
+@limiter.limit("5/minute")
+def admin_send_picks_alerts(
+    request: Request,
+    x_admin_token: str = Header(default=""),
+) -> dict:
+    """Daily (Vercel Cron, 05:30 UTC) Gold+ early pick alert.
+
+    Committed slate only, with no fallback ranking: _upcoming_slate_rows
+    re-ranks when the ledger is empty, and an emailed pick that was never
+    committed would never be graded. An empty ledger sends nothing."""
+    expected = os.getenv("ADMIN_TOKEN", "").strip()
+    if not expected:
+        raise HTTPException(500, detail="ADMIN_TOKEN not configured")
+    if not hmac.compare_digest(x_admin_token, expected):
+        raise HTTPException(401, detail="invalid admin token")
+    from nigeria.picks_alert import run_picks_alert_batch
+
+    slate = filter_automated_picks(_drop_kicked_off(_committed_rows(limit=200)))
+    return {"ok": True, **run_picks_alert_batch(
+        slate=slate, tier_limits=TIER_PICK_LIMIT, tier_labels=TIER_LABEL,
+    )}
 
 
 @app.post("/admin/whatsapp_drop")

@@ -11,6 +11,8 @@ import { whatsappLink, WA_TEMPLATES } from "@/lib/whatsapp";
 const EMPTY: NotificationPreferences = {
   weekly_recap_enabled: false,
   match_ready_enabled: false,
+  picks_alert_enabled: false,
+  picks_alert_available: false,
   updated_at: null,
 };
 
@@ -46,7 +48,7 @@ export default function NotificationsPage() {
     return () => { cancelled = true; };
   }, [retry, sessionLoading, user]);
 
-  const change = (key: "weekly_recap_enabled" | "match_ready_enabled", value: boolean) => {
+  const change = (key: "weekly_recap_enabled" | "match_ready_enabled" | "picks_alert_enabled", value: boolean) => {
     setSettings((current) => ({ ...current, [key]: value }));
     setSaved(false);
     setError("");
@@ -60,6 +62,10 @@ export default function NotificationsPage() {
       const next = await api.saveNotificationPreferences({
         weekly_recap_enabled: settings.weekly_recap_enabled,
         match_ready_enabled: settings.match_ready_enabled,
+        // Sent only where the server offers it; otherwise left unchanged.
+        ...(settings.picks_alert_available
+          ? { picks_alert_enabled: Boolean(settings.picks_alert_enabled) }
+          : {}),
       });
       setSettings(next);
       setSaved(true);
@@ -77,8 +83,8 @@ export default function NotificationsPage() {
           <Bell size={26} strokeWidth={2} aria-hidden="true" /> Notifications
         </h1>
         <p className="mt-2 max-w-2xl text-body-sm leading-relaxed text-ink-secondary">
-          Turn on only the optional email reminders you want: a favourite upcoming match or a
-          weekly recap of the settled public record. Payment and account-security messages are
+          Turn on only the optional email reminders you want: your early pick alert, a favourite
+          upcoming match or a weekly recap of the settled public record. Payment and account-security messages are
           separate and cannot be disabled here.
         </p>
       </header>
@@ -95,12 +101,13 @@ export default function NotificationsPage() {
             <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-ds-border bg-ds-inset"><Mail size={20} strokeWidth={2} aria-hidden="true" /></div>
             <div className="min-w-0 flex-1">
               <h2 id="email-reminders" className="font-display text-ds-lg font-bold text-ds-fg">Email reminders</h2>
-              <p className="mt-1 text-ds-sm leading-relaxed text-ds-muted">Both are off until you switch them on. After you save, BankerAI sends a confirmation email so you can verify delivery.</p>
+              <p className="mt-1 text-ds-sm leading-relaxed text-ds-muted">Each one is off until you switch it on. After you save, BankerAI sends a confirmation email so you can verify delivery.</p>
             </div>
           </div>
 
           {loading || sessionLoading ? (
             <div className="mt-5 space-y-3" aria-busy="true" aria-label="Loading email preferences">
+              <div className="h-20 animate-pulse rounded-ds-md bg-ds-inset" />
               <div className="h-20 animate-pulse rounded-ds-md bg-ds-inset" />
               <div className="h-20 animate-pulse rounded-ds-md bg-ds-inset" />
             </div>
@@ -111,6 +118,26 @@ export default function NotificationsPage() {
             </div>
           ) : (
             <div className="mt-5 divide-y divide-ds-border border-y border-ds-border">
+              <div className="flex items-center justify-between gap-4 py-4">
+                <div>
+                  <h3 className="text-ds-sm font-semibold text-ds-fg">Early pick alert</h3>
+                  <p className="mt-1 text-ds-xs leading-relaxed text-ds-muted">
+                    Around 06:30 Lagos time, the first five picks on your list, with your saved
+                    preferences applied. Every one is on the record before kickoff.
+                  </p>
+                  {!settings.picks_alert_available && (
+                    <p className="mt-1 text-ds-xs leading-relaxed text-ds-muted">
+                      Comes with Gold and Diamond. <Link href="/pricing" className="font-semibold text-ds-accent underline underline-offset-2">See plans</Link>
+                    </p>
+                  )}
+                </div>
+                <Switch
+                  aria-label="Early pick alert email"
+                  checked={Boolean(settings.picks_alert_available && settings.picks_alert_enabled)}
+                  disabled={!settings.picks_alert_available}
+                  onCheckedChange={(value) => change("picks_alert_enabled", value)}
+                />
+              </div>
               <div className="flex items-center justify-between gap-4 py-4">
                 <div><h3 className="text-ds-sm font-semibold text-ds-fg">Weekly settled-record recap</h3><p className="mt-1 text-ds-xs leading-relaxed text-ds-muted">Sent on Mondays with wins and losses from the graded public ledger—never ROI or an unreconstructible claim.</p></div>
                 <Switch aria-label="Weekly settled-record recap email" checked={settings.weekly_recap_enabled} onCheckedChange={(value) => change("weekly_recap_enabled", value)} />

@@ -645,6 +645,10 @@ export interface PreferencesEnvelope {
 export interface NotificationPreferences {
   weekly_recap_enabled: boolean;
   match_ready_enabled: boolean;
+  /** Gold+ early pick alert. */
+  picks_alert_enabled?: boolean;
+  /** Server's answer to "may this account switch the alert on". */
+  picks_alert_available?: boolean;
   updated_at: string | null;
   confirmation_sent?: boolean;
 }
@@ -686,6 +690,7 @@ export const api = {
                  preferences: {
                    weekly_recap_enabled: boolean;
                    match_ready_enabled: boolean;
+                   picks_alert_enabled?: boolean;
                  },
                ): Promise<NotificationPreferences> => {
                  const r = await fetch(`${API_BASE}/notification-preferences`, {

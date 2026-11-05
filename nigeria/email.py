@@ -473,6 +473,7 @@ def _email_preferences_footer() -> tuple[str, str]:
 
 def send_notification_confirmation(
     *, to_email: str, weekly_recap_enabled: bool, match_ready_enabled: bool,
+    picks_alert_enabled: bool = False,
 ) -> bool:
     """Confirm that optional email choices are active.
 
@@ -485,6 +486,8 @@ def send_notification_confirmation(
         enabled.append("Weekly settled-record recap")
     if match_ready_enabled:
         enabled.append("Favourite match ready")
+    if picks_alert_enabled:
+        enabled.append("Early pick alert — about 06:30 Lagos time each day")
     if not enabled:
         return False
     manage_html, manage_text = _email_preferences_footer()
@@ -595,6 +598,77 @@ def send_match_ready_digest(*, to_email: str, fixtures: list[dict[str, Any]]) ->
         + "\n\n".join(rows_text)
         + "\n\nOpen Match Predictor for probabilities, fair odds and risks. "
         "These are not guaranteed outcomes.\n"
+        f"{manage_text}\n— BankerAI"
+    )
+    return _send(to_email, subject, _shell(inner), text)
+
+
+def send_picks_alert(
+    *, to_email: str, picks: list[dict[str, Any]], tier_label: str,
+    tier_limit: int,
+) -> bool:
+    """Gold+ early pick alert: the top of the member's own /picks list.
+
+    Every row passed in is a committed picks_history row that has not kicked
+    off, so the email shows nothing the ledger will not grade. It carries no
+    hit rate, streak or ROI: the Track Record link is the only performance
+    claim, because a number frozen into an inbox outlives the day it was true.
+    """
+    if not picks:
+        return False
+    rows_html: list[str] = []
+    rows_text: list[str] = []
+    for pick in picks:
+        home = str(pick.get("home") or "")
+        away = str(pick.get("away") or "")
+        selection = str(pick.get("selection") or "")
+        if not home or not away or not selection:
+            return False
+        league = str(pick.get("league_name") or pick.get("league") or "")
+        kickoff = str(pick.get("kickoff") or "")
+        chance = pick.get("chance_pct")
+        chance_txt = f"{int(chance)}% estimated chance" if isinstance(chance, (int, float)) else ""
+        meta = " · ".join(part for part in (league, kickoff) if part)
+        rows_html.append(
+            '<li style="margin:0 0 14px;color:#c8d5d0;line-height:1.5;">'
+            f'<b style="color:#e8f0ee;">{escape(home)} v {escape(away)}</b><br>'
+            f'<span style="color:#22c55e;font-weight:600;">{escape(selection)}</span>'
+            + (f' · {escape(chance_txt)}' if chance_txt else "")
+            + (f'<br><span style="color:#7a8e88;">{escape(meta)}</span>' if meta else "")
+            + "</li>"
+        )
+        rows_text.append(
+            f"{home} v {away}\n{selection}"
+            + (f" · {chance_txt}" if chance_txt else "")
+            + (f"\n{meta}" if meta else "")
+        )
+    picks_url = f"{SITE_URL}/picks"
+    record_url = f"{SITE_URL}/track-record"
+    manage_html, manage_text = _email_preferences_footer()
+    subject = f"Your {tier_label} picks are in: {picks[0]['home']} v {picks[0]['away']} and more"
+    inner = f"""
+<h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">Today's picks are published</h1>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  The first {len(picks)} on your {escape(tier_label)} list. Every one is on the record before kickoff
+  and will be graded win or loss.
+</p>
+<ul style="margin:16px 0 0;padding-left:20px;">{''.join(rows_html)}</ul>
+<p style="margin:16px 0 0;">
+  <a href="{escape(picks_url, quote=True)}" style="display:inline-block;background:#00A19B;color:#08090C;font-weight:700;padding:12px 18px;border-radius:8px;text-decoration:none;">See all {int(tier_limit)} picks →</a>
+</p>
+<p style="margin:16px 0 0;color:#7a8e88;font-size:13px;line-height:1.5;">
+  Estimated chances are the model's, not guaranteed outcomes. Every result is on the
+  <a href="{escape(record_url, quote=True)}" style="color:#7a8e88;text-decoration:underline;">Track Record</a>.
+</p>
+{manage_html}
+"""
+    text = (
+        "Today's picks are published\n\n"
+        f"The first {len(picks)} on your {tier_label} list:\n\n"
+        + "\n\n".join(rows_text)
+        + f"\n\nSee all {int(tier_limit)} picks: {picks_url}\n"
+        "Estimated chances are the model's, not guaranteed outcomes. "
+        f"Every result is on the Track Record: {record_url}\n"
         f"{manage_text}\n— BankerAI"
     )
     return _send(to_email, subject, _shell(inner), text)

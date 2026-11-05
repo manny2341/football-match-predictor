@@ -102,6 +102,7 @@ TIERS = {
             "60 Match Predictor analyses daily",
             "AI Coach — 30 questions/day, typed or spoken",
             "Match audit — 20/day",
+            "Early pick alert by email, about 06:30 Lagos time",
             "Prediction history and correlation-adjusted hit chance",
         ],
     },
