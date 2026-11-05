@@ -1,0 +1,14 @@
+# EAS Build uploads from the git root. Only the Expo app in mobile/ is needed
+# to build it; without this it also uploaded the model data, the API, the web
+# app and any uncommitted working files (~175 MB).
+/*
+!/mobile
+!/.easignore
+
+# Same as mobile/.gitignore (this file replaces .gitignore rules for EAS).
+mobile/node_modules
+mobile/.expo
+mobile/dist
+mobile/web-build
+mobile/.env
+.DS_Store
