@@ -7,41 +7,34 @@ import { test, expect } from "playwright/test";
  */
 
 test.describe("Landing page", () => {
-  test("predictor-led hero + accountable picks preview render", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "no-preference" });
+  test("hero carries a real published pick, the live record and the predictor", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: /Got a match in mind.*Let's check the numbers/i })).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Choose the match you want to check/i })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Check a match free/i }).first()).toHaveAttribute("href", "#match-predictor-tool");
-    await expect(page.getByRole("region", { name: /One of today's published picks/i })).toBeVisible();
-    await expect(page.getByRole("link", { name: /See our results/i })).toBeVisible();
-
     const hero = page.getByRole("region", { name: "BankerAI introduction" });
-    const predictor = page.getByRole("region", { name: "Match Predictor" });
-    const heroPicture = hero.locator(".landing-hero-picture");
-    const heroImage = heroPicture.locator(".landing-hero-image");
-    const [heroBox, predictorBox, heroImageState] = await Promise.all([
-      hero.boundingBox(),
-      predictor.boundingBox(),
-      heroImage.evaluate((node) => ({
-        animationName: getComputedStyle(node).animationName,
-        currentSrc: (node as HTMLImageElement).currentSrc,
-        fetchPriority: (node as HTMLImageElement).fetchPriority,
-      })),
-    ]);
-    expect(heroBox).not.toBeNull();
-    expect(predictorBox).not.toBeNull();
-    expect(predictorBox!.y).toBeGreaterThanOrEqual(heroBox!.y + heroBox!.height);
-    expect(heroImageState.currentSrc).toContain(
-      page.viewportSize()!.width >= 768
-        ? "bankerai-football-hero.webp"
-        : "bankerai-football-hero-mobile.webp",
-    );
-    expect(heroImageState.fetchPriority).toBe("high");
-    expect(heroImageState.animationName).toContain("landing-hero-camera");
+    await expect(page.getByRole("heading", { name: /Got a match in mind.*Let's check the numbers/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Check a match free/i }).first()).toHaveAttribute("href", "#match-predictor-tool");
+    await expect(page.getByRole("link", { name: /See our results/i })).toBeVisible();
+    // Today's published pick sits in the hero, not further down the page.
+    await expect(hero.getByRole("region", { name: /One of today's published picks/i })).toBeVisible();
+    await expect(hero.getByText("Not a bookmaker")).toBeVisible();
 
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect.poll(() => heroImage.evaluate((node) => getComputedStyle(node).animationName)).toBe("none");
+    // The live record strip adds up: graded = won + lost, and the percentage
+    // is computed from those two numbers, not typed in.
+    const record = page.getByRole("region", { name: /Live record/i });
+    await expect(record).toBeVisible();
+    const figures = await record.locator("dd").allTextContents();
+    const [graded, won, lost] = figures.slice(0, 3).map((t) => Number(t.replace(/[^0-9]/g, "")));
+    expect(graded).toBeGreaterThan(0);
+    expect(won + lost).toBe(graded);
+    expect(figures[3]).toBe(`${((won / graded) * 100).toFixed(1)}%`);
+
+    await expect(page.getByRole("heading", { name: /A second opinion in under a minute/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Choose the match you want to check/i })).toBeVisible();
+
+    const [heroBox, predictorBox] = await Promise.all([
+      hero.boundingBox(),
+      page.getByRole("region", { name: "Match Predictor" }).boundingBox(),
+    ]);
+    expect(predictorBox!.y).toBeGreaterThanOrEqual(heroBox!.y + heroBox!.height);
   });
 
   test("start-free CTA opens login", async ({ page }) => {
@@ -51,24 +44,13 @@ test.describe("Landing page", () => {
     await expect(page.getByRole("heading", { name: /Log in or sign up/i })).toBeVisible();
   });
 
-  test("supporting scenes are lazy, animated and respect reduced motion", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "no-preference" });
+  test("FAQ answers open from the keyboard", async ({ page }) => {
     await page.goto("/");
-
-    const predictorScene = page.getByRole("region", { name: "Match Predictor" });
-    const recordScene = page.getByRole("region", { name: "Recent track record" });
-    const predictorImage = predictorScene.locator(".home-feature-image");
-    const recordImage = recordScene.locator(".home-feature-image");
-
-    await expect(predictorImage).toHaveAttribute("src", "/bankerai-home-predictor.webp");
-    await expect(recordImage).toHaveAttribute("src", "/bankerai-home-record.webp");
-    await expect(predictorImage).toHaveAttribute("loading", "lazy");
-    await expect(recordImage).toHaveAttribute("loading", "lazy");
-    await expect.poll(() => predictorImage.evaluate((node) => getComputedStyle(node).animationName)).toBe("home-feature-camera");
-
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect.poll(() => predictorImage.evaluate((node) => getComputedStyle(node).animationName)).toBe("none");
-    await expect.poll(() => recordImage.evaluate((node) => getComputedStyle(node).animationName)).toBe("none");
+    const faq = page.getByRole("region", { name: "Before you start" });
+    const question = faq.locator("summary", { hasText: "Is BankerAI a bookmaker?" });
+    await question.focus();
+    await page.keyboard.press("Enter");
+    await expect(faq.getByText(/We don.t accept, hold or settle bets/)).toBeVisible();
   });
 });
 

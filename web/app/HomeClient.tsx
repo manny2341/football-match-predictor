@@ -1,12 +1,14 @@
 "use client";
 
-import { Banknote, BarChart3, Check, MoonStar, Search, ShieldCheck, Target, Undo2 } from "lucide-react";
+import { Banknote, BarChart3, Check, Lock, MoonStar, Search, ShieldCheck, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { track } from "@vercel/analytics";
-import { AnimatedCount } from "@/components/AnimatedCount";
 import { CinematicPageShell } from "@/components/CinematicPageShell";
 import { EmptyState } from "@/components/EmptyState";
+import { HomeFaq } from "@/components/home/HomeFaq";
+import { HowItWorks } from "@/components/home/HowItWorks";
+import { RecordStrip } from "@/components/home/RecordStrip";
 import { MatchCard } from "@/components/MatchCard";
 import { NotificationFeed } from "@/components/NotificationFeed";
 import { PickListSkeleton } from "@/components/Skeleton";
@@ -14,7 +16,7 @@ import { PaymentMethodChooser } from "@/components/pricing/PaymentMethodChooser"
 import { Predictor } from "@/components/predict/Predictor";
 import { TodaysPrediction } from "@/components/predict/TodaysPrediction";
 import { ReturnHook } from "@/components/retention/ReturnHook";
-import { api, domesticLeagueCount, type Pick } from "@/lib/api";
+import { api, domesticLeagueCount, type Pick, type PicksHistoryResponse } from "@/lib/api";
 import { formatNaira, planFrom, weekPassFrom, type PlanId, type PricingSnapshot } from "@/lib/pricing";
 import {
   ANONYMOUS_PREDICTS_PER_DAY,
@@ -39,10 +41,17 @@ const PLAN_UI: Record<string, { tagline: string; cta: string }> = {
   diamond: { tagline: "For heavy daily use", cta: "Go Diamond" },
 };
 
-export default function HomeClient({ seedPick, seedPricing = null, halloween = false }: { seedPick?: Pick | null; seedPricing?: PricingSnapshot | null; halloween?: boolean }) {
+export default function HomeClient({ seedPick, seedPricing = null, seedHistory = null, halloween = false }: { seedPick?: Pick | null; seedPricing?: PricingSnapshot | null; seedHistory?: PicksHistoryResponse | null; halloween?: boolean }) {
   const { user, loading: sessionLoading } = useSession();
   const signedIn = !sessionLoading && !!user;
-  const [picks, setPicks] = useState<Pick[] | null>(null);
+  // Seeded from the server render, so the record strip and the latest
+  // results are in the first paint. The client fetch is the fallback for a
+  // server call that timed out.
+  const seededSettled = seedHistory && !seedHistory.unavailable
+    ? seedHistory.picks.filter((pick) => pick.correct !== null)
+    : null;
+  const [picks, setPicks] = useState<Pick[] | null>(seededSettled);
+  const [history, setHistory] = useState<PicksHistoryResponse | null>(seedHistory);
   const [historyFailed, setHistoryFailed] = useState(false);
   const [leagueCount, setLeagueCount] = useState(SUPPORTED_LEAGUES);
   const [competitionCount, setCompetitionCount] = useState(0);
@@ -62,16 +71,18 @@ export default function HomeClient({ seedPick, seedPricing = null, halloween = f
   }, [sessionLoading, signedIn]);
 
   useEffect(() => {
-    if (sessionLoading) return;
+    if (sessionLoading || seededSettled) return;
     api.picksHistory({ n: 10 })
       .then((result) => {
         setHistoryFailed(!!result.unavailable);
+        if (!result.unavailable) setHistory(result);
         setPicks(result.picks.filter((pick) => pick.correct !== null));
       })
       .catch(() => {
         setHistoryFailed(true);
         setPicks([]);
       });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- seed is fixed for the page's life
   }, [sessionLoading]);
 
   useEffect(() => {
@@ -84,7 +95,6 @@ export default function HomeClient({ seedPick, seedPricing = null, halloween = f
       .catch(() => {});
   }, []);
 
-  const correctCount = (picks ?? []).filter((pick) => pick.correct).length;
   const visibleSettledPicks = (picks ?? []).slice(0, 3);
 
   return (
@@ -99,7 +109,7 @@ export default function HomeClient({ seedPick, seedPricing = null, halloween = f
         className="cinematic-glass-card relative isolate overflow-hidden rounded-xl border px-5 py-8 sm:px-7 sm:py-10 md:px-9 md:py-12"
       >
         {halloween && <HalloweenDressing />}
-        <div className="relative">
+        <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)] lg:items-center lg:gap-10">
           <div className="hero-glow min-w-0 max-w-2xl">
             {halloween && (
               <div className="mb-3 inline-flex items-center gap-1 rounded-ds-full border border-current px-2 py-1 text-ds-xs font-semibold uppercase tracking-wide text-ds-accent">
@@ -112,7 +122,7 @@ export default function HomeClient({ seedPick, seedPricing = null, halloween = f
               Before you make your pick
             </div>
 
-            <h1 className="mt-4 font-serif text-[46px] font-normal leading-[1.02] tracking-[-0.02em] text-ds-fg md:text-[64px]">
+            <h1 className="mt-4 font-serif text-[44px] font-normal leading-[1.02] tracking-[-0.02em] text-ds-fg md:text-[60px] lg:text-[56px]">
               Got a match in mind?
               <br />
               <span className="text-ds-muted">Let&apos;s check the numbers.</span>
@@ -146,26 +156,31 @@ export default function HomeClient({ seedPick, seedPricing = null, halloween = f
                 ? "Your plan's daily limit applies. Checking the same match again will not use another slot."
                 : `Try ${ANONYMOUS_PREDICTS_PER_DAY} matches now without signing up. A free account gives you ${FREE_PREDICTS_PER_DAY} checks a day. No card. 18+.`}
             </p>
+
+            {/* The trust facts a Nigerian buyer looks for first, beside the
+                promise rather than in the footer. */}
+            <ul className="mt-6 flex flex-wrap gap-2 text-ds-xs text-ds-muted" aria-label="Why you can trust BankerAI">
+              <TrustChip icon={<ShieldCheck size={14} strokeWidth={2} aria-hidden="true" />}>Not a bookmaker</TrustChip>
+              <TrustChip icon={<Lock size={14} strokeWidth={2} aria-hidden="true" />}>Payments by Paystack</TrustChip>
+              <TrustChip icon={<BarChart3 size={14} strokeWidth={2} aria-hidden="true" />}>Every pick graded in public</TrustChip>
+              <TrustChip>18+</TrustChip>
+            </ul>
+          </div>
+
+          {/* A real published pick in the first screen, not a mock-up: it is
+              server-rendered from today's committed slate and costs the
+              visitor none of their free checks. */}
+          <div className="min-w-0 [&>section]:mb-0">
+            <TodaysPrediction seed={seedPick} />
           </div>
         </div>
       </section>
 
-      <section aria-label="Why people trust BankerAI" className="grid gap-6 border-b border-ds-border py-6 md:grid-cols-[minmax(0,1.05fr)_minmax(0,.95fr)] md:items-center md:py-8">
-        <ul className="grid gap-2 text-body-sm text-ds-fg">
-          <TrustCheck>Every published pick is saved before kickoff</TrustCheck>
-          <TrustCheck>Every win and loss stays on the public record</TrustCheck>
-          <TrustCheck>We explain the numbers. We never take bets.</TrustCheck>
-        </ul>
+      <div className="mt-6">
+        <RecordStrip history={history} />
+      </div>
 
-        <dl className="grid grid-cols-3 divide-x divide-ds-border border-y border-ds-border">
-          <Metric value={String(leagueCount)} label="leagues" />
-          <Metric value={`${Math.round(TRAINING_MATCHES / 1000)}k`} label="matches used for training" />
-          <Metric
-            value={signedIn ? (tierState.limit != null ? String(tierState.limit) : "—") : String(FREE_PREDICTS_PER_DAY)}
-            label={signedIn ? "your checks a day" : "free checks a day"}
-          />
-        </dl>
-      </section>
+      <HowItWorks leagueCount={leagueCount} />
 
       <section
         className="my-8 md:my-10"
@@ -178,28 +193,6 @@ export default function HomeClient({ seedPick, seedPricing = null, halloween = f
 
       <ReturnHook identity={sessionLoading ? undefined : user?.email ?? null} />
 
-      <section className="grid gap-5 border-t border-ds-border py-12 md:grid-cols-[minmax(0,1.08fr)_minmax(0,.92fr)] md:py-16">
-        <div className="min-w-0">
-          <TodaysPrediction seed={seedPick} />
-        </div>
-        <div className="rounded-ds-lg border border-ds-border bg-ds-raised p-5 sm:p-6">
-          <div className="text-ds-xs font-medium uppercase tracking-wide text-ds-subtle">
-            What you get
-          </div>
-          <h2 className="mt-2 font-display text-ds-xl font-bold text-ds-fg">
-            A quick check before you commit
-          </h2>
-          <p className="mt-2 text-ds-sm leading-relaxed text-ds-muted">
-            You already have an opinion. BankerAI lets you test it against the numbers before kickoff.
-          </p>
-          <div className="mt-6 grid gap-3">
-            <Benefit title="Get a second opinion" body="Compare your choice with BankerAI's home, draw and away chances." />
-            <Benefit title="Check whether the odds make sense" body="Compare the model's fair odds with the price you have been offered." />
-            <Benefit title="Know the weak spots" body="Read the evidence and risks behind the prediction, not just one percentage." />
-          </div>
-        </div>
-      </section>
-
       <section
         className="my-8 md:my-12"
         aria-label="Recent track record"
@@ -209,7 +202,7 @@ export default function HomeClient({ seedPick, seedPricing = null, halloween = f
           <div>
             <div className="text-ds-xs font-medium uppercase tracking-wide text-ds-subtle">Nothing hidden</div>
             <h2 className="mt-2 flex items-center gap-2 font-display text-ds-xl font-bold text-ds-fg">
-              <BarChart3 size={20} strokeWidth={2} aria-hidden="true" /> How our recent picks finished
+              <BarChart3 size={20} strokeWidth={2} aria-hidden="true" /> The latest settled picks
             </h2>
             <p className="mt-2 max-w-xl text-ds-sm leading-relaxed text-ds-muted">
               These picks come straight from our public record. Once a match is settled, the result stays here whether it won or lost.
@@ -232,15 +225,6 @@ export default function HomeClient({ seedPick, seedPricing = null, halloween = f
           </div>
         ) : (
           <NotificationFeed className="mt-7 space-y-3">
-            {/* One text run: as separate flex items the count wrapped away
-                from "/10 correct" on a phone. */}
-            <p className="flex items-start gap-2 text-ds-sm font-semibold text-ds-accent">
-              <Target size={16} strokeWidth={2} className="mt-0.5 shrink-0" aria-hidden="true" />
-              <span>
-                <span className="whitespace-nowrap"><AnimatedCount value={correctCount} />/{picks.length} correct</span>{" "}
-                in this recent settled sample
-              </span>
-            </p>
             {visibleSettledPicks.map((pick, index) => (
               <MatchCard
                 key={`${pick.date}-${pick.home}-${pick.away}-${index}`}
@@ -370,6 +354,8 @@ export default function HomeClient({ seedPick, seedPricing = null, halloween = f
         </section>
       )}
 
+      <HomeFaq />
+
       <section className="border-t border-ds-border py-12 md:py-16">
         <div className="rounded-ds-xl border border-ds-accent/35 bg-gradient-glow p-6 text-center sm:p-8">
           <ShieldCheck size={28} strokeWidth={2} aria-hidden="true" className="mx-auto text-ds-accent" />
@@ -390,35 +376,12 @@ export default function HomeClient({ seedPick, seedPricing = null, halloween = f
   );
 }
 
-function TrustCheck({ children }: { children: React.ReactNode }) {
+function TrustChip({ icon, children }: { icon?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <li className="flex items-start gap-2 leading-relaxed">
-      <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border border-ds-accent/40 bg-ds-accent/10 text-ds-accent" aria-hidden="true"><Check size={11} strokeWidth={2.5} /></span>
+    <li className="inline-flex items-center gap-1 rounded-ds-full border border-ds-border bg-ds-raised/70 px-3 py-1.5">
+      {icon}
       <span>{children}</span>
     </li>
-  );
-}
-
-function Metric({ value, label }: { value: string; label: string }) {
-  return (
-    <div className="px-3 py-4 first:pl-0 sm:px-4">
-      <dd className="font-display text-ds-xl font-bold tabular-nums text-ds-fg">{value}</dd>
-      <dt className="mt-0.5 text-ds-xs text-ds-subtle">{label}</dt>
-    </div>
-  );
-}
-
-/** Three things you get, not three steps: numbering them 01-03 and boxing each
- *  one implied a sequence and added a card inside the card. */
-function Benefit({ title, body }: { title: string; body: string }) {
-  return (
-    <div className="flex gap-3">
-      <Check size={18} strokeWidth={2.5} className="mt-0.5 shrink-0 text-ds-accent" aria-hidden="true" />
-      <div>
-        <h3 className="text-ds-sm font-semibold text-ds-fg">{title}</h3>
-        <p className="mt-0.5 text-ds-xs leading-relaxed text-ds-muted">{body}</p>
-      </div>
-    </div>
   );
 }
 
