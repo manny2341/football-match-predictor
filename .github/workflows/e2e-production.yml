@@ -1,0 +1,58 @@
+name: E2E against production
+
+# The web is deployed by hand (vercel --prod), not on push, so CI's e2e job
+# tests the commit, not what is live. This runs the same suite against
+# https://bankerai.ng every morning, after the 03:00 UTC refresh and the
+# 05:30 pick alert, so a live regression or an API change that breaks the
+# site is caught the same day.
+on:
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-production
+  cancel-in-progress: true
+
+jobs:
+  e2e-production:
+    name: Playwright against bankerai.ng
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install web dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+
+      - name: Run golden-path and accumulator tests
+        working-directory: web
+        env:
+          PW_BASE: https://bankerai.ng
+        run: npx playwright test
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-production
+          path: |
+            web/playwright-report
+            web/test-results
+          retention-days: 14

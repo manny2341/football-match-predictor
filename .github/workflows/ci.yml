@@ -72,7 +72,82 @@ jobs:
 
       - name: Build web application
         working-directory: web
-        run: npm run build
+        # next/font downloads Google Fonts at build time; one transient fetch
+        # failure (bbcb33b's run, "Cannot read properties of null") failed CI
+        # on code that built fine on the next commit. Retry once, not forever.
+        run: npm run build || (echo "Build failed; retrying once" && npm run build)
+
+  e2e:
+    name: Web end-to-end (Playwright)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      # Read-only public endpoints of the live API, the same ones the site
+      # reads. Every POST the suite makes (predict, picks) is mocked with
+      # page.route, so CI writes nothing to production.
+      NEXT_PUBLIC_API_URL: https://bankerai-production.up.railway.app
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install web dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
+
+      - name: Install Playwright Chromium
+        working-directory: web
+        run: |
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
+
+      - name: Build web application
+        working-directory: web
+        run: npm run build || (echo "Build failed; retrying once" && npm run build)
+
+      - name: Start the production server
+        working-directory: web
+        run: |
+          nohup npx next start -p 3000 > next.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf -o /dev/null http://localhost:3000/ && exit 0
+            sleep 1
+          done
+          echo "next start did not come up"; cat next.log; exit 1
+
+      - name: Run golden-path and accumulator tests
+        working-directory: web
+        env:
+          PW_BASE: http://localhost:3000
+        run: npx playwright test
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            web/playwright-report
+            web/test-results
+            web/next.log
+          retention-days: 14
 
   mobile:
     name: Mobile type-check
