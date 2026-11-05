@@ -20,10 +20,10 @@ export function AIInsightPanel({ reasons, personalTag }: Props) {
   const hasMore = rest.length > 0;
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-info/25 bg-gradient-to-br from-info/8 via-transparent to-transparent p-3.5">
+    <div className="relative overflow-hidden rounded-2xl border border-info/25 bg-gradient-to-br from-info/8 via-transparent to-transparent p-4">
       <div className="flex items-center gap-2 mb-2">
         <span
-          className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-info/15 border border-info/40 text-info text-[10px] font-bold uppercase tracking-widest"
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-info/15 border border-info/40 text-info text-[10px] font-bold uppercase tracking-widest"
           aria-hidden="true"
         >
           <Bot size={16} strokeWidth={2} aria-hidden="true" /> AI Insight
@@ -35,7 +35,7 @@ export function AIInsightPanel({ reasons, personalTag }: Props) {
 
       <ul className="space-y-2 text-body-sm text-ink-primary leading-relaxed">
         {preview.map((r, i) => (
-          <li key={i} className="flex gap-2.5">
+          <li key={i} className="flex gap-3">
             <span className="shrink-0 leading-6" aria-hidden="true">{r.icon}</span>
             <span>{r.text}</span>
           </li>
@@ -44,7 +44,7 @@ export function AIInsightPanel({ reasons, personalTag }: Props) {
             stagger in, but every line is a real model input the pick already
             carried. Nothing here implies work happening now. */}
         {open && rest.map((r, i) => (
-          <li key={`x${i}`} className="flex gap-2.5 motion-rise"
+          <li key={`x${i}`} className="flex gap-3 motion-rise"
               style={{ animationDelay: `calc(var(--motion-stagger) * ${Math.min(i, 6)})` }}>
             <span className="shrink-0 leading-6" aria-hidden="true">{r.icon}</span>
             <span>{r.text}</span>
@@ -57,7 +57,7 @@ export function AIInsightPanel({ reasons, personalTag }: Props) {
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="motion-press mt-2.5 min-h-11 text-caption font-semibold text-info hover:brightness-125 inline-flex items-center gap-1"
+          className="motion-press mt-3 min-h-11 text-caption font-semibold text-info hover:brightness-125 inline-flex items-center gap-1"
         >
           {open ? "Show less" : `Show ${rest.length} more reason${rest.length > 1 ? "s" : ""}`}
           <span aria-hidden="true" className={`transition-transform duration-ds ease-ds ${open ? "rotate-180" : ""}`}>▾</span>

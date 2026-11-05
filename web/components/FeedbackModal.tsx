@@ -257,11 +257,11 @@ export function FeedbackModal() {
                     onChange={(e) => setAnswers({ ...answers, confused_by: e.target.value })}
                     placeholder="e.g. I couldn't tell if the odds were fair or the bookmaker's..."
                     rows={2}
-                    className="w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-2.5 text-body-sm text-ink-primary placeholder-ink-tertiary focus:border-ng-green transition-colors resize-none"
+                    className="w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-3 text-body-sm text-ink-primary placeholder-ink-tertiary focus:border-ng-green transition-colors resize-none"
                   />
                 </FieldWrapper>
 
-                <fieldset className="space-y-1.5">
+                <fieldset className="space-y-2">
                   <legend className="block text-ink-secondary text-caption font-medium">3. Would you recommend this to a friend? (1 = never, 10 = definitely)</legend>
                   <div role="radiogroup" aria-label="Recommendation score" className="grid grid-cols-5 sm:grid-cols-10 gap-1">
                     {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => {
@@ -286,9 +286,9 @@ export function FeedbackModal() {
                   </div>
                 </fieldset>
 
-                <fieldset className="space-y-1.5">
+                <fieldset className="space-y-2">
                   <legend className="block text-ink-secondary text-caption font-medium">4. Which leagues should we add next? (pick any)</legend>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {LEAGUE_OPTIONS.map((l) => {
                       const checked = answers.wanted_leagues.includes(l.key);
                       return (
@@ -322,7 +322,7 @@ export function FeedbackModal() {
                     value={answers.wanted_leagues_other}
                     onChange={(e) => setAnswers({ ...answers, wanted_leagues_other: e.target.value })}
                     placeholder="Other leagues (comma-separated)…"
-                    className="w-full min-h-11 mt-2 bg-surface-base border border-outline-subtle rounded-lg px-3 py-2.5 text-body-sm text-ink-primary placeholder-ink-tertiary focus:border-ng-green transition-colors"
+                    className="w-full min-h-11 mt-2 bg-surface-base border border-outline-subtle rounded-lg px-3 py-3 text-body-sm text-ink-primary placeholder-ink-tertiary focus:border-ng-green transition-colors"
                   />
                 </fieldset>
 
@@ -333,7 +333,7 @@ export function FeedbackModal() {
                     onChange={(e) => setAnswers({ ...answers, missing_to_10: e.target.value })}
                     placeholder="e.g. Push notifications when picks drop, more African leagues..."
                     rows={2}
-                    className="w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-2.5 text-body-sm text-ink-primary placeholder-ink-tertiary focus:border-ng-green transition-colors resize-none"
+                    className="w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-3 text-body-sm text-ink-primary placeholder-ink-tertiary focus:border-ng-green transition-colors resize-none"
                   />
                 </FieldWrapper>
 
@@ -344,7 +344,7 @@ export function FeedbackModal() {
                     onChange={(e) => setAnswers({ ...answers, bugs: e.target.value })}
                     placeholder="Describe what happened, or paste a screenshot link"
                     rows={2}
-                    className="w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-2.5 text-body-sm text-ink-primary placeholder-ink-tertiary focus:border-ng-green transition-colors resize-none"
+                    className="w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-3 text-body-sm text-ink-primary placeholder-ink-tertiary focus:border-ng-green transition-colors resize-none"
                   />
                 </FieldWrapper>
 
@@ -355,7 +355,7 @@ export function FeedbackModal() {
                     value={answers.email}
                     onChange={(e) => setAnswers({ ...answers, email: e.target.value })}
                     placeholder="you@example.com"
-                    className="w-full min-h-11 bg-surface-base border border-outline-subtle rounded-lg px-3 py-2.5 text-body-sm text-ink-primary placeholder-ink-tertiary focus:border-ng-green transition-colors"
+                    className="w-full min-h-11 bg-surface-base border border-outline-subtle rounded-lg px-3 py-3 text-body-sm text-ink-primary placeholder-ink-tertiary focus:border-ng-green transition-colors"
                   />
                 </FieldWrapper>
 
@@ -378,7 +378,7 @@ export function FeedbackModal() {
                     type="button"
                     onClick={submit}
                     disabled={submitting}
-                    className="min-h-11 bg-gradient-brand text-white font-semibold px-5 py-2.5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all disabled:opacity-60"
+                    className="min-h-11 bg-gradient-brand text-white font-semibold px-5 py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all disabled:opacity-60"
                   >
                     {submitting ? "Sending…" : "Send feedback"}
                   </button>
@@ -399,7 +399,7 @@ export function FeedbackModal() {
 
 function FieldWrapper({ label, htmlFor, children }: { label: string; htmlFor: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <label htmlFor={htmlFor} className="block text-ink-secondary text-caption font-medium">{label}</label>
       {children}
     </div>

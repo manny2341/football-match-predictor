@@ -51,8 +51,8 @@ export function SlipAuditButton({ legs, totalOdds, stake, variant = "compact" }:
         // one, and red beside Copy and Share looked like the destructive choice.
         className={
           variant === "compact"
-            ? "inline-flex min-h-11 items-center gap-1.5 bg-surface-base border border-outline-strong text-ink-primary hover:border-ds-accent px-4 rounded-md text-body-sm font-semibold transition-colors"
-            : "inline-flex min-h-11 items-center gap-1.5 border border-outline-strong bg-surface-base text-ink-primary font-semibold px-4 rounded-md text-body-sm hover:border-ds-accent transition-colors"
+            ? "inline-flex min-h-11 items-center gap-1 bg-surface-base border border-outline-strong text-ink-primary hover:border-ds-accent px-4 rounded-md text-body-sm font-semibold transition-colors"
+            : "inline-flex min-h-11 items-center gap-1 border border-outline-strong bg-surface-base text-ink-primary font-semibold px-4 rounded-md text-body-sm hover:border-ds-accent transition-colors"
         }
       >
         <ShieldCheck size={16} strokeWidth={2} aria-hidden="true" /> Audit slip

@@ -8,13 +8,13 @@ import { Check } from "lucide-react";
 export function MembershipStatus({ active }: { active: boolean }) {
   if (!active) {
     return (
-      <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-hover border border-outline-strong text-caption font-bold text-ink-tertiary uppercase tracking-widest">
+      <span className="inline-flex items-center gap-2 px-3 py-2 rounded-full bg-surface-hover border border-outline-strong text-caption font-bold text-ink-tertiary uppercase tracking-widest">
         Inactive
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-ng-green/10 border border-ng-green/40 text-ds-accent">
+    <span className="inline-flex items-center gap-2 px-3 py-2 rounded-full bg-ng-green/10 border border-ng-green/40 text-ds-accent">
       <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
         <span className="absolute inline-flex h-full w-full rounded-full bg-ng-green-light opacity-50 animate-ping" />
         <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-ng-green-light" />

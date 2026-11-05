@@ -49,7 +49,7 @@ export function QuickStats() {
   const streak = stats?.streak ?? 0;
 
   return (
-    <div className="grid grid-cols-3 gap-2.5">
+    <div className="grid grid-cols-3 gap-3">
       <StatTile
         value={!stats ? "…" : total === 0 ? "—" : `${acc.toFixed(1)}%`}
         label="AI Accuracy"

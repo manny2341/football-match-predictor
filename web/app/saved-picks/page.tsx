@@ -119,7 +119,7 @@ export default function SavedPicksPage() {
                     <p className="text-caption font-semibold uppercase tracking-wider text-ink-tertiary">{pick.flag} {pick.league_name}</p>
                     <h2 className="mt-2 font-display text-h3 font-bold text-ink-primary">{pick.home} v {pick.away}</h2>
                   </div>
-                  <span className="shrink-0 rounded-full border border-outline-subtle px-2.5 py-1 text-ds-xs font-semibold text-ink-secondary">{statusLabel(pick)}</span>
+                  <span className="shrink-0 rounded-full border border-outline-subtle px-2 py-1 text-ds-xs font-semibold text-ink-secondary">{statusLabel(pick)}</span>
                 </div>
                 <p className="mt-3 flex items-center gap-2 text-caption text-ink-secondary">
                   <CalendarClock size={15} aria-hidden="true" /> {dateLabel(pick.date)}

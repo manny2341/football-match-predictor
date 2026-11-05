@@ -75,7 +75,7 @@ export function FixtureDateFilter({ value, onChange, counts, className }: Props)
                 // Must follow the chip, not sit at a fixed grey: on the active
                 // accent fill that measured 1.4:1. Full inherit rather than a
                 // dimmed variant — opacity-80 only reached 4.3:1 in light mode.
-                className={`ml-1.5 tabular-nums ${active ? "" : "text-ink-tertiary"}`}
+                className={`ml-1 tabular-nums ${active ? "" : "text-ink-tertiary"}`}
                 title={`${n} pick${n === 1 ? "" : "s"}`}
               >
                 ({n})<span className="sr-only"> pick{n === 1 ? "" : "s"}</span>

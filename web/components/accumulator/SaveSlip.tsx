@@ -138,11 +138,11 @@ export function SavedSlipsRecord({ data }: { data: SlipsResponse | null }) {
         <table className="w-full text-ds-sm">
           <thead className="bg-ds-hover text-ds-subtle">
             <tr>
-              <th scope="col" className="p-2.5 text-left font-medium">Saved</th>
-              <th scope="col" className="p-2.5 text-left font-medium">Slip</th>
-              <th scope="col" className="p-2.5 text-right font-medium">Legs</th>
-              <th scope="col" className="p-2.5 text-right font-medium">Odds</th>
-              <th scope="col" className="p-2.5 text-right font-medium">Result</th>
+              <th scope="col" className="p-3 text-left font-medium">Saved</th>
+              <th scope="col" className="p-3 text-left font-medium">Slip</th>
+              <th scope="col" className="p-3 text-right font-medium">Legs</th>
+              <th scope="col" className="p-3 text-right font-medium">Odds</th>
+              <th scope="col" className="p-3 text-right font-medium">Result</th>
             </tr>
           </thead>
           <tbody>
@@ -152,10 +152,10 @@ export function SavedSlipsRecord({ data }: { data: SlipsResponse | null }) {
               return (
                 <Fragment key={s.id}>
                   <tr className="border-t border-ds-border">
-                    <td className="p-2.5 tabular-nums text-ds-muted whitespace-nowrap">
+                    <td className="p-3 tabular-nums text-ds-muted whitespace-nowrap">
                       {s.created_at.slice(0, 10)}
                     </td>
-                    <td className="p-2.5 text-ds-fg">
+                    <td className="p-3 text-ds-fg">
                       {/* The whole row toggles: a lost slip has to be able to
                           say WHICH leg lost it, and with legs across three
                           countries that is the first thing anyone asks. */}
@@ -164,7 +164,7 @@ export function SavedSlipsRecord({ data }: { data: SlipsResponse | null }) {
                         onClick={() => setExpanded(open ? null : s.id)}
                         aria-expanded={open}
                         aria-controls={`saved-slip-${s.id}`}
-                        className="flex min-h-11 items-center gap-1.5 text-left hover:underline"
+                        className="flex min-h-11 items-center gap-2 text-left hover:underline"
                       >
                         <ChevronDown
                           size={14}
@@ -180,9 +180,9 @@ export function SavedSlipsRecord({ data }: { data: SlipsResponse | null }) {
                         </span>
                       </button>
                     </td>
-                    <td className="p-2.5 text-right tabular-nums text-ds-fg">{s.leg_count}</td>
-                    <td className="p-2.5 text-right tabular-nums text-ds-fg">{s.combined_odds.toFixed(2)}×</td>
-                    <td className={`p-2.5 text-right font-semibold ${st.cls}`}>{st.label}</td>
+                    <td className="p-3 text-right tabular-nums text-ds-fg">{s.leg_count}</td>
+                    <td className="p-3 text-right tabular-nums text-ds-fg">{s.combined_odds.toFixed(2)}×</td>
+                    <td className={`p-3 text-right font-semibold ${st.cls}`}>{st.label}</td>
                   </tr>
                   {open && (
                     <tr className="border-t border-ds-border/60 bg-ds-inset">
@@ -192,7 +192,7 @@ export function SavedSlipsRecord({ data }: { data: SlipsResponse | null }) {
                             const d = describePick(l.pick_label, l.home, l.away);
                             const graded = l.correct === 0 || l.correct === 1;
                             return (
-                              <li key={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5">
+                              <li key={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-3">
                                 <span className="w-5 shrink-0">
                                   {!graded ? (
                                     <span className="text-ds-xs text-ds-subtle" title="Not graded yet">—</span>
@@ -210,7 +210,7 @@ export function SavedSlipsRecord({ data }: { data: SlipsResponse | null }) {
                                 </span>
                                 <span className="text-ds-sm text-ds-fg">
                                   {d.selection}
-                                  {d.market && <span className="ml-1.5 text-ds-xs text-ds-subtle">{d.market}</span>}
+                                  {d.market && <span className="ml-1 text-ds-xs text-ds-subtle">{d.market}</span>}
                                 </span>
                                 <span className="w-14 text-right text-ds-sm tabular-nums text-ds-muted">
                                   {graded && l.actual_h !== null && l.actual_h !== undefined

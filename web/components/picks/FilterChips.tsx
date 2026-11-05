@@ -14,7 +14,7 @@ export function FilterChip({ active, onClick, children, count }: ChipProps) {
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={`motion-press inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-body-sm font-semibold transition-colors duration-200 ${
+      className={`motion-press inline-flex min-h-11 items-center gap-1 rounded-md border px-3 text-body-sm font-semibold transition-colors duration-200 ${
         active
           ? "border-ds-accent bg-ds-accent text-ds-accent-fg"
           : "border-outline-subtle bg-surface-base/60 text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary"
@@ -39,7 +39,7 @@ interface ChipRowProps {
 
 export function ChipRow({ label, children, onClear, active }: ChipRowProps) {
   return (
-    <div className="space-y-1.5" role="group" aria-label={label}>
+    <div className="space-y-2" role="group" aria-label={label}>
       <div className="flex items-center justify-between px-1">
         <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold">
           {label}
@@ -53,7 +53,7 @@ export function ChipRow({ label, children, onClear, active }: ChipRowProps) {
           </button>
         )}
       </div>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-2">
         {children}
       </div>
     </div>

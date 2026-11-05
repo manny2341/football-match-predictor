@@ -132,7 +132,7 @@ export default function HomeClient({ seedPick, halloween = false }: { seedPick?:
         <div className="relative">
           <div className="hero-glow min-w-0 max-w-2xl">
             {halloween && (
-              <div className="mb-3 inline-flex items-center gap-1.5 rounded-ds-full border border-current px-2.5 py-1 text-ds-xs font-semibold uppercase tracking-wide text-ds-accent">
+              <div className="mb-3 inline-flex items-center gap-1 rounded-ds-full border border-current px-2 py-1 text-ds-xs font-semibold uppercase tracking-wide text-ds-accent">
                 <MoonStar size={13} strokeWidth={2} aria-hidden="true" />
                 Halloween matchday
               </div>
@@ -312,8 +312,8 @@ export default function HomeClient({ seedPick, halloween = false }: { seedPick?:
               <Link href="/about" className="whitespace-nowrap text-ds-accent underline underline-offset-2">How it works →</Link>
             </p>
             <ul className="flex flex-wrap items-center justify-center gap-2 text-ds-xs text-ds-subtle">
-              <li className="inline-flex items-center gap-1.5 rounded-ds-full border border-ds-border bg-ds-raised px-3 py-1.5"><Undo2 size={15} strokeWidth={2} aria-hidden="true" /> Cancel anytime</li>
-              <li className="inline-flex items-center gap-1.5 rounded-ds-full border border-ds-border bg-ds-raised px-3 py-1.5"><Banknote size={15} strokeWidth={2} aria-hidden="true" /> Prices in Nigerian Naira</li>
+              <li className="inline-flex items-center gap-1 rounded-ds-full border border-ds-border bg-ds-raised px-3 py-2"><Undo2 size={15} strokeWidth={2} aria-hidden="true" /> Cancel anytime</li>
+              <li className="inline-flex items-center gap-1 rounded-ds-full border border-ds-border bg-ds-raised px-3 py-2"><Banknote size={15} strokeWidth={2} aria-hidden="true" /> Prices in Nigerian Naira</li>
             </ul>
           </div>
 
@@ -328,12 +328,12 @@ export default function HomeClient({ seedPick, halloween = false }: { seedPick?:
               return (
                 <div key={tier.key} className={`relative flex w-[85%] shrink-0 snap-center flex-col rounded-ds-lg border bg-ds-raised p-5 transition-all sm:h-full sm:w-auto sm:p-6 ${tier.featured ? "border-ds-accent shadow-ds-glow ring-1 ring-ds-accent/30 lg:-translate-y-2" : "border-ds-border hover:border-ds-border-strong"}`}>
                   {tier.featured && <div className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-ds-full bg-ds-accent px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-ds-accent-fg">Most popular</div>}
-                  <div className={tier.featured ? "mt-1.5" : ""}>
+                  <div className={tier.featured ? "mt-2" : ""}>
                     <h3 className="font-display text-ds-lg font-bold text-ds-fg">{tier.label}</h3>
                     <p className="mt-0.5 text-ds-xs text-ds-subtle">{ui.tagline}</p>
                   </div>
 
-                  <div className="mt-5 flex items-baseline gap-1.5">
+                  <div className="mt-5 flex items-baseline gap-2">
                     {pricing.available !== false && plan.discounted && <span className="text-ds-sm text-ds-subtle line-through decoration-ds-subtle/60">{formatNaira(plan.list_price)}</span>}
                     <span className={`font-display text-[34px] font-extrabold leading-none tracking-tight ${tier.featured ? "text-brand-gradient" : "text-ds-fg"}`}>
                       {pricing.available === false && plan.price > 0 ? "Price unavailable" : formatNaira(plan.price)}
@@ -360,12 +360,12 @@ export default function HomeClient({ seedPick, halloween = false }: { seedPick?:
                     </Link>
                   )}
 
-                  <div className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-ds-sm border border-ds-border bg-ds-inset px-2.5 py-1.5 text-ds-xs font-semibold text-ds-fg">
+                  <div className="mt-4 inline-flex w-fit items-center gap-1 rounded-ds-sm border border-ds-border bg-ds-inset px-2 py-2 text-ds-xs font-semibold text-ds-fg">
                     <span className="h-1.5 w-1.5 rounded-full bg-ds-accent" aria-hidden="true" />
                     {formatPredictorAllowance(tier)}
                   </div>
 
-                  <ul className="mt-5 flex-1 space-y-2.5 text-[13px] leading-snug text-ds-muted">
+                  <ul className="mt-5 flex-1 space-y-3 text-[13px] leading-snug text-ds-muted">
                     {ui.highlights.map((feature) => (
                       <li key={feature} className="relative pl-5">
                         <Check size={16} strokeWidth={2} aria-hidden="true" className="absolute left-0 top-[1px] text-ds-accent" />
@@ -387,7 +387,7 @@ export default function HomeClient({ seedPick, halloween = false }: { seedPick?:
           </div>
 
           {pricing.available === false ? (
-            <p className="mt-10 rounded-ds-lg border border-ds-warn/40 bg-ds-warn/10 p-4 text-center text-ds-sm text-ds-muted" role="status">Current paid-plan prices are temporarily unavailable. We will not guess a price that could differ from checkout.</p>
+            <p className="mt-10 rounded-ds-lg border border-ds-warn/40 bg-ds-warn/10 p-4 text-ds-sm text-ds-muted" role="status">Current paid-plan prices are temporarily unavailable. We will not guess a price that could differ from checkout.</p>
           ) : (
             <PaymentMethodChooser
               plans={TIER_CATALOG.filter((tier) => tier.key !== "free").map((tier) => ({ key: tier.key, label: tier.label }))}

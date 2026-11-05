@@ -59,7 +59,7 @@ export function AccaExplainer() {
         <p className="mt-2 text-ds-sm text-ds-muted">
           Say every leg is a strong 85% call. Chance all of them land:
         </p>
-        <ul className="mt-3 space-y-1.5">
+        <ul className="mt-3 space-y-2">
           {chain.map(({ n, p }) => (
             <li key={n} className="flex items-center gap-3">
               <span className="w-16 shrink-0 text-ds-xs text-ds-subtle tabular-nums">

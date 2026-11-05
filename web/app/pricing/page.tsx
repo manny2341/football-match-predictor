@@ -129,7 +129,7 @@ export default async function PricingPage() {
                 {t.label}
               </h2>
 
-              <div className="mt-3 flex min-h-9 items-baseline gap-1.5">
+              <div className="mt-3 flex min-h-9 items-baseline gap-2">
                 {pricingAvailable && plan.discounted && (
                   <span className="text-ds-sm text-ds-muted line-through decoration-ds-muted/60">
                     {formatNaira(plan.list_price)}
@@ -144,7 +144,7 @@ export default async function PricingPage() {
               </div>
 
               {usdt?.amounts[t.key] != null && (
-                <div className="mt-1.5 text-[11px] text-ds-muted">
+                <div className="mt-2 text-[11px] text-ds-muted">
                   or <b className="text-ds-fg">${usdt.amounts[t.key]}</b> in USDT
                 </div>
               )}
@@ -170,7 +170,7 @@ export default async function PricingPage() {
                   or&nbsp;<b className="text-ds-fg">{formatNaira(week.price)} for {week.days} days</b>, paid once
                 </Link>
               )}
-              <div className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-lg border border-ds-border bg-ds-base px-2.5 py-1.5 text-ds-xs font-semibold text-ds-fg">
+              <div className="mt-4 inline-flex w-fit items-center gap-1 rounded-lg border border-ds-border bg-ds-base px-2 py-2 text-ds-xs font-semibold text-ds-fg">
                 <span className="h-1.5 w-1.5 rounded-full bg-ds-accent" aria-hidden="true" />
                 {t.picks_per_day}
               </div>
@@ -201,7 +201,7 @@ export default async function PricingPage() {
                 <Link
                   href={t.key === "free" ? "/login" : `/subscribe/${t.key}`}
                   className={[
-                    "motion-press mt-5 flex items-center justify-center gap-1.5",
+                    "motion-press mt-5 flex items-center justify-center gap-2",
                     "min-h-[44px] rounded-ds-md px-4 text-ds-sm font-semibold transition-colors",
                     t.featured
                       ? "bg-ds-accent text-ds-accent-fg hover:brightness-[1.08]"

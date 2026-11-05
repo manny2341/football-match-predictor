@@ -66,7 +66,7 @@ export function DatePicker({
       </button>
 
       {open && (
-        <div role="dialog" aria-label="Choose a date" className={`${POPOVER_SURFACE} absolute z-50 mt-1.5`}>
+        <div role="dialog" aria-label="Choose a date" className={`${POPOVER_SURFACE} absolute z-50 mt-2`}>
           <Calendar
             value={value}
             min={min}
@@ -173,7 +173,7 @@ export function TimePicker({
           ref={listRef}
           role="listbox"
           aria-label="Choose a time"
-          className={`${POPOVER_SURFACE} absolute z-50 mt-1.5 max-h-56 w-full overflow-auto overscroll-contain p-1`}
+          className={`${POPOVER_SURFACE} absolute z-50 mt-2 max-h-56 w-full overflow-auto overscroll-contain p-1`}
         >
           {slots.map((t) => (
             <button

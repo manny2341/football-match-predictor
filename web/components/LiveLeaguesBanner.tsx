@@ -69,7 +69,7 @@ export function LiveLeaguesBanner() {
               <span className="text-ink-tertiary italic">none — waiting on fixture publishers</span>
             )}
           </div>
-          <div className="text-caption text-ink-secondary leading-relaxed mt-1.5">
+          <div className="text-caption text-ink-secondary leading-relaxed mt-2">
             European leagues (EPL, La Liga, Serie A, Bundesliga, Ligue 1, etc.) are on <b>pre-season</b>{" "}
             — their 2026/27 fixtures publish early August. Predictions for those leagues will appear
             automatically on the next weekly refresh once fixtures go live. In the meantime, we only

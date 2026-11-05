@@ -88,7 +88,7 @@ export function SlipToggle({ pick, compact = false }: { pick: Pick; compact?: bo
     <button
       type="button"
       onClick={() => (inSlip ? removeSlipLeg(slipLeg.matchKey) : addToSlip(slipLeg))}
-      className={`motion-press inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border text-caption font-semibold transition-colors duration-200 min-h-11 px-3 ${inSlip
+      className={`motion-press inline-flex shrink-0 items-center justify-center gap-1 rounded-md border text-caption font-semibold transition-colors duration-200 min-h-11 px-3 ${inSlip
         ? "border-ds-accent bg-transparent text-ds-accent hover:bg-surface-hover"
         : "border-transparent bg-ds-accent text-ds-accent-fg hover:brightness-110"}`}
       aria-pressed={inSlip}
@@ -251,7 +251,7 @@ export function ActionRow({ pick, showAnalyse = true, showSlip = true }: Props) 
     }
   };
 
-  const btn = "motion-press inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border px-3 text-caption font-semibold transition-colors duration-200";
+  const btn = "motion-press inline-flex min-h-11 items-center justify-center gap-1 rounded-md border px-3 text-caption font-semibold transition-colors duration-200";
   const predictorHref = decisionHref("/predict", decisionFromPick(pick));
 
   const iconBtn = "motion-press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border transition-colors duration-200";

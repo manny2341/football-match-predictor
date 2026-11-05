@@ -34,7 +34,7 @@ export function GuideInlineCard() {
       aria-labelledby="guide-inline-title"
       className="motion-rise rounded-2xl border border-ds-border bg-ds-raised px-4 py-4 sm:px-5"
     >
-      <div className="flex items-start gap-3.5">
+      <div className="flex items-start gap-4">
         <span
           aria-hidden="true"
           className="shrink-0 mt-0.5 w-9 h-9 rounded-ds-md border border-ds-accent/30 bg-ds-accent/10 grid place-items-center"
@@ -53,7 +53,7 @@ export function GuideInlineCard() {
             New here? Take a quick tour of how BankerAI works.
           </h2>
 
-          <div className="mt-3.5 flex flex-wrap items-center gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-2">
             <button
               onClick={() => {
                 markGuideSeen();
@@ -71,7 +71,7 @@ export function GuideInlineCard() {
                 track("guide_dismissed", { from: "inline" });
                 setShow(false);
               }}
-              className="motion-press inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-ds-md text-ds-sm font-medium text-ds-muted hover:text-ds-fg hover:bg-ds-hover transition-colors"
+              className="motion-press inline-flex items-center gap-1 min-h-[44px] px-3 rounded-ds-md text-ds-sm font-medium text-ds-muted hover:text-ds-fg hover:bg-ds-hover transition-colors"
             >
               <X size={14} strokeWidth={2} aria-hidden="true" />
               Not now

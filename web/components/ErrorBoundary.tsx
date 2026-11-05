@@ -51,13 +51,13 @@ export class ErrorBoundary extends Component<Props, State> {
           <div className="flex flex-wrap gap-2 justify-center pt-2">
             <a
               href="/"
-              className="bg-gradient-brand text-white font-semibold px-5 py-2.5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
+              className="bg-gradient-brand text-white font-semibold px-5 py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
             >
               Go home
             </a>
             <button
               onClick={this.reset}
-              className="bg-surface-base border border-outline-subtle hover:border-outline-strong text-ink-primary font-semibold px-5 py-2.5 rounded-lg transition-colors"
+              className="bg-surface-base border border-outline-subtle hover:border-outline-strong text-ink-primary font-semibold px-5 py-3 rounded-lg transition-colors"
             >
               Try again
             </button>

@@ -247,7 +247,7 @@ export function DecisionPanel({ context }: { context: DecisionContext }) {
         />
       </div>
       {anyPriced && (
-        <p className="mt-3 flex items-start gap-1.5 text-ds-xs text-ds-subtle">
+        <p className="mt-3 flex items-start gap-2 text-ds-xs text-ds-subtle">
           <Calculator size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
           Edge is a comparison between the model and the price you entered, not a guarantee of an outcome.
         </p>

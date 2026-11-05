@@ -65,7 +65,7 @@ export function Footer() {
               AI-powered football predictions across {SUPPORTED_LEAGUES} leagues. Built in Lagos
               for Naija punters. Transparent track record, no gut feels.
             </p>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               <TrustChip label="Not a bookmaker" tone="green" />
               <TrustChip label="Paystack secured" tone="gold" />
               <TrustChip label="18+" tone="neutral" />
@@ -158,7 +158,7 @@ export function Footer() {
             affiliated with, nor endorses, BankerAI.
           </p>
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-ink-secondary">
+            <span className="inline-flex items-center gap-1 font-semibold text-ink-secondary">
               <ShieldAlert size={13} strokeWidth={2} aria-hidden="true" />
               18+ only
             </span>

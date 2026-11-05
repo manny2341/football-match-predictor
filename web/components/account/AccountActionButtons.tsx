@@ -14,7 +14,7 @@ interface ActionProps {
 }
 
 function ActionRow({ icon, label, desc, href, onClick, destructive, disabled }: ActionProps) {
-  const cls = `motion-press group flex items-center gap-3 p-3.5 rounded-xl border text-left w-full transition-all duration-200 min-h-[56px] ${
+  const cls = `motion-press group flex items-center gap-3 p-4 rounded-xl border text-left w-full transition-all duration-200 min-h-[56px] ${
     destructive
       ? "bg-transparent border-outline-subtle text-ink-tertiary hover:border-danger/30 hover:text-danger"
       : "bg-surface-base/60 border-outline-subtle text-ink-primary hover:border-ng-green/40 hover:bg-surface-hover"
@@ -67,7 +67,7 @@ export function AccountActionButtons({
       <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold px-1">
         Membership actions
       </div>
-      <div className="grid gap-1.5">
+      <div className="grid gap-2">
         <ActionRow icon="⚙️" label="Change plan" desc="Compare current plans and prices" onClick={onChangePlan} />
         <ActionRow
           icon="💳"
@@ -79,7 +79,7 @@ export function AccountActionButtons({
         <ActionRow icon="📄" label="View payment history" desc="See payment dates, amounts and references" onClick={onBillingHistory} />
       </div>
       {(onCancel || cancelled) && (
-        <div className="pt-2 mt-2 border-t border-outline-subtle/60 grid gap-1.5">
+        <div className="pt-2 mt-2 border-t border-outline-subtle/60 grid gap-2">
           <div className="text-[10px] text-ink-tertiary uppercase tracking-widest font-semibold px-1">
             Manage access
           </div>

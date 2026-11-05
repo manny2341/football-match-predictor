@@ -566,7 +566,7 @@ export default function SubscribeTierPage() {
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-ink-primary">{option.title}</span>
-                      <span className="rounded-md border border-outline-subtle px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-tertiary">
+                      <span className="rounded-md border border-outline-subtle px-1 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-tertiary">
                         {option.badge}
                       </span>
                     </span>
@@ -598,7 +598,7 @@ export default function SubscribeTierPage() {
             </p>
           )}
           {paymentChoice === "usdt" && usdtPayable && usdtChains.length > 1 && (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <div className="text-caption font-semibold text-ink-secondary">Choose the same network as your wallet</div>
               <div className="flex gap-2" role="group" aria-label="USDT network">
                 {usdtChains.map((c) => (

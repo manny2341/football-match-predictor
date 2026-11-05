@@ -83,7 +83,7 @@ export function Nav() {
               <Link
                 key={l.href}
                 href={l.href}
-                className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-3 py-1.5 rounded-lg transition-colors ${
+                className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-3 py-2 rounded-lg transition-colors ${
                   active
                     ? "text-ink-primary bg-surface-raised"
                     : "text-ink-secondary hover:text-ink-primary hover:bg-surface-hover"
@@ -100,7 +100,7 @@ export function Nav() {
               onClick={() => setMoreOpen((o) => !o)}
               aria-expanded={moreOpen}
               aria-controls="desktop-more-navigation"
-              className={`flex min-h-11 items-center gap-1 px-3 py-1.5 rounded-lg transition-colors ${
+              className={`flex min-h-11 items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
                 moreOpen || moreActive
                   ? "text-ink-primary bg-surface-raised"
                   : "text-ink-secondary hover:text-ink-primary hover:bg-surface-hover"
@@ -112,7 +112,7 @@ export function Nav() {
               </svg>
             </button>
             {moreOpen && (
-              <div id="desktop-more-navigation" className="more-menu-surface absolute right-0 mt-2 w-64 border border-outline-strong rounded-xl shadow-card-hover py-1.5 z-50">
+              <div id="desktop-more-navigation" className="more-menu-surface absolute right-0 mt-2 w-64 border border-outline-strong rounded-xl shadow-card-hover py-2 z-50">
                 {MORE_LINKS.map((l) => {
                   const active = path === l.href;
                   const cls = `flex min-h-11 items-center px-4 py-2 text-body-sm transition-colors ${
@@ -149,7 +149,7 @@ export function Nav() {
           {hasUnreadUpdates && (
             <Link
               href="/updates"
-              className="relative hidden min-h-11 items-center md:inline-flex rounded-lg border border-ds-border px-3 py-1.5 text-caption font-semibold text-ds-fg hover:border-ds-accent transition-colors"
+              className="relative hidden min-h-11 items-center md:inline-flex rounded-lg border border-ds-border px-3 py-2 text-caption font-semibold text-ds-fg hover:border-ds-accent transition-colors"
             >
               What&apos;s new
               <span
@@ -162,7 +162,7 @@ export function Nav() {
           {showUpgrade && (
             <Link
               href="/pricing"
-              className="inline-flex min-h-11 items-center rounded-lg bg-ds-accent px-3 py-1.5 text-caption font-bold text-ds-accent-fg hover:brightness-[1.08] transition-[filter] duration-ds whitespace-nowrap"
+              className="inline-flex min-h-11 items-center rounded-lg bg-ds-accent px-3 py-2 text-caption font-bold text-ds-accent-fg hover:brightness-[1.08] transition-[filter] duration-ds whitespace-nowrap"
             >
               Upgrade
             </Link>
@@ -206,7 +206,7 @@ export function Nav() {
                   device almost every visitor arrives on. */}
               <Link
                 href="/login"
-                className="hidden min-h-11 lg:inline-flex items-center gap-1.5 border border-outline-strong text-ink-primary px-3 py-2 rounded-lg text-body-sm font-semibold hover:bg-surface-hover transition-colors"
+                className="hidden min-h-11 lg:inline-flex items-center gap-1 border border-outline-strong text-ink-primary px-3 py-2 rounded-lg text-body-sm font-semibold hover:bg-surface-hover transition-colors"
               >
                 Log in
               </Link>
@@ -222,7 +222,7 @@ export function Nav() {
                    and this is the right one to keep. Both point at /login,
                    which is titled "Log in or sign up", so a returning user
                    tapping "Start free" still lands where they need to. */
-                className="inline-flex min-h-11 items-center gap-1.5 bg-ds-accent text-ds-accent-fg px-4 py-2 rounded-lg text-body-sm font-semibold shadow-ds-glow hover:brightness-[1.08] transition-[filter] duration-ds"
+                className="inline-flex min-h-11 items-center gap-1 bg-ds-accent text-ds-accent-fg px-4 py-2 rounded-lg text-body-sm font-semibold shadow-ds-glow hover:brightness-[1.08] transition-[filter] duration-ds"
               >
                 Start free
               </Link>

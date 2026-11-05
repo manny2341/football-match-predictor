@@ -55,7 +55,7 @@ export function TodaysPickCard({ pick }: { pick: Pick | undefined }) {
         {/* Header — "Today's AI Pick" tag. It also said "Live" for a match
             that had not kicked off. */}
         <div className="flex items-center justify-between gap-2 mb-3">
-          <span className="inline-flex items-center gap-1.5 text-ds-xs font-medium text-ds-subtle">
+          <span className="inline-flex items-center gap-1 text-ds-xs font-medium text-ds-subtle">
             <span className="w-1.5 h-1.5 rounded-ds-full bg-ds-accent" aria-hidden="true" />
             Today&apos;s pick
           </span>
@@ -71,26 +71,26 @@ export function TodaysPickCard({ pick }: { pick: Pick | undefined }) {
         </div>
 
         {/* Prediction badge row */}
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           {display.market && (
             <span className="text-ds-xs uppercase tracking-wide px-2 py-0.5 rounded-ds-sm bg-ds-inset border border-ds-border text-ds-subtle font-medium">
               {display.market}
             </span>
           )}
-          <span className="text-ds-sm px-2.5 py-1 rounded-ds-md font-semibold bg-ds-accent text-ds-accent-fg">
+          <span className="text-ds-sm px-2 py-1 rounded-ds-md font-semibold bg-ds-accent text-ds-accent-fg">
             {display.selection}
           </span>
         </div>
 
         {/* Confidence bar with risk-band tick — number now has meaning at a glance */}
         <div className="mt-4 pt-4 border-t border-outline-subtle/60">
-          <div className="flex items-center justify-between text-caption mb-1.5">
+          <div className="flex items-center justify-between text-caption mb-2">
             <span className="text-ink-tertiary uppercase tracking-widest font-semibold">Estimated chance</span>
-            <span className="flex items-center gap-1.5">
+            <span className="flex items-center gap-2">
               <span className="font-display font-bold text-ds-base tabular-nums text-ds-fg">
                 {pct}%
               </span>
-              <span className="text-ds-xs font-medium uppercase tracking-wide px-1.5 py-0.5 rounded-ds-sm border border-ds-border text-ds-subtle">
+              <span className="text-ds-xs font-medium uppercase tracking-wide px-1 py-0.5 rounded-ds-sm border border-ds-border text-ds-subtle">
                 {pct >= 80 ? "High" : pct >= 65 ? "Strong" : "Moderate"}
               </span>
             </span>
@@ -114,7 +114,7 @@ export function TodaysPickCard({ pick }: { pick: Pick | undefined }) {
         </div>
 
         {/* Value narrative strip — reads as a story: fair → book → edge */}
-        <div className="mt-4 flex items-center gap-1.5 flex-wrap rounded-2xl border border-outline-subtle bg-surface-base/50 p-2.5">
+        <div className="mt-4 flex items-center gap-2 flex-wrap rounded-2xl border border-outline-subtle bg-surface-base/50 p-3">
           <span className="text-[10px] uppercase tracking-widest font-bold text-ink-tertiary">Fair</span>
           <span className="font-display font-bold text-ds-base tabular-nums text-ds-fg">
             {p.fair_odds.toFixed(2)}

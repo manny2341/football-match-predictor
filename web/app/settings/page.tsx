@@ -147,7 +147,7 @@ export default function SettingsPage() {
           <h1 className="font-display text-h1 font-extrabold text-ink-primary">
             <Settings size={16} strokeWidth={2} aria-hidden="true" /> Preferences
           </h1>
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-info/10 border border-info/40 text-info text-caption font-semibold">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-info/10 border border-info/40 text-info text-caption font-semibold">
             {activeBand.label} risk
           </span>
         </div>
@@ -224,7 +224,7 @@ export default function SettingsPage() {
                     : "border-outline-subtle bg-surface-base/60 backdrop-blur-sm hover:border-ng-green/40 hover:bg-surface-hover"
                 }`}
               >
-                <div className="mb-1.5"><Icon size={22} strokeWidth={2} aria-hidden="true" /></div>
+                <div className="mb-2"><Icon size={22} strokeWidth={2} aria-hidden="true" /></div>
                 <div className={`font-display font-bold text-body ${active ? "text-ds-accent" : "text-ink-primary"}`}>
                   {info.label}
                 </div>
@@ -250,7 +250,7 @@ export default function SettingsPage() {
           <p className="text-caption text-ink-tertiary mb-3">
             Leave empty to see picks from all {SUPPORTED_LEAGUES} leagues.
           </p>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {leagueState === "loading" && (
               <span role="status" className="text-body-sm text-ink-tertiary py-2">Loading leagues…</span>
             )}
@@ -271,7 +271,7 @@ export default function SettingsPage() {
                   aria-pressed={on}
                   onClick={() => update("favourite_leagues",
                                        toggle(prefs.favourite_leagues, l.code))}
-                  className={`motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-body-sm font-semibold transition-all duration-200 min-h-11 ${
+                  className={`motion-press inline-flex items-center gap-1 px-3 py-2 rounded-full border text-body-sm font-semibold transition-all duration-200 min-h-11 ${
                     on
                       ? "bg-ds-accent text-ds-accent-fg border-ng-green shadow-glow-brand"
                       : "bg-surface-base/60 border-outline-subtle text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary"
@@ -303,7 +303,7 @@ export default function SettingsPage() {
               value={teamQuery}
               onChange={(e) => setTeamQuery(e.target.value)}
               placeholder="Search Man City, Barcelona, Arsenal…"
-              className="w-full min-h-11 bg-surface-base border border-outline-subtle rounded-xl px-4 pr-14 py-2.5 text-body-sm text-ink-primary placeholder-ink-tertiary focus:border-ng-green focus:outline-none transition-colors"
+              className="w-full min-h-11 bg-surface-base border border-outline-subtle rounded-xl px-4 pr-14 py-3 text-body-sm text-ink-primary placeholder-ink-tertiary focus:border-ng-green focus:outline-none transition-colors"
             />
             {teamQuery && (
               <button
@@ -318,7 +318,7 @@ export default function SettingsPage() {
           </div>
           {prefs.favourite_teams.length > 0 && (
             <div className="space-y-3">
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {prefs.favourite_teams.map((t) => (
                   <button
                     key={t}
@@ -326,7 +326,7 @@ export default function SettingsPage() {
                     aria-label={`Remove ${t} from favourite teams`}
                     onClick={() => update("favourite_teams",
                                          prefs.favourite_teams.filter((x) => x !== t))}
-                    className="motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-ds-accent text-ds-accent-fg text-body-sm font-semibold hover:brightness-110 transition-all min-h-11"
+                    className="motion-press inline-flex items-center gap-1 px-3 py-2 rounded-full bg-ds-accent text-ds-accent-fg text-body-sm font-semibold hover:brightness-110 transition-all min-h-11"
                   >
                     <span>{t}</span>
                     <span aria-hidden="true">×</span>
@@ -350,7 +350,7 @@ export default function SettingsPage() {
             </div>
           )}
           {teamQuery && (
-            <div className="max-h-64 overflow-y-auto flex flex-wrap gap-1.5 pt-2 border-t border-outline-subtle/60">
+            <div className="max-h-64 overflow-y-auto flex flex-wrap gap-2 pt-2 border-t border-outline-subtle/60">
               {allTeams
                 .filter((t) => !prefs.favourite_teams.includes(t.name))
                 .slice(0, 40)
@@ -362,7 +362,7 @@ export default function SettingsPage() {
                       update("favourite_teams", [...prefs.favourite_teams, t.name]);
                       setTeamQuery("");
                     }}
-                    className="motion-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-outline-subtle bg-surface-base text-body-sm text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary transition-all min-h-11"
+                    className="motion-press inline-flex items-center gap-1 px-3 py-2 rounded-full border border-outline-subtle bg-surface-base text-body-sm text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary transition-all min-h-11"
                   >
                     <span aria-hidden="true">+</span>
                     <span>{t.name}</span>
@@ -396,7 +396,7 @@ export default function SettingsPage() {
           <p className="text-caption text-ink-tertiary mb-3">
             Empty = surface every market. Pick specific ones to focus the feed.
           </p>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {(Object.keys(MARKET_LABELS) as Market[]).map((m) => {
               const on = prefs.preferred_markets.includes(m);
               return (
@@ -406,7 +406,7 @@ export default function SettingsPage() {
                   aria-pressed={on}
                   onClick={() => update("preferred_markets",
                                        toggle(prefs.preferred_markets, m))}
-                  className={`motion-press px-3 py-1.5 rounded-full border text-body-sm font-semibold transition-all duration-200 min-h-11 ${
+                  className={`motion-press px-3 py-2 rounded-full border text-body-sm font-semibold transition-all duration-200 min-h-11 ${
                     on
                       ? "bg-ds-accent text-ds-accent-fg border-ng-green shadow-glow-brand"
                       : "bg-surface-base/60 border-outline-subtle text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary"
@@ -457,7 +457,7 @@ export default function SettingsPage() {
             href={buildWhatsAppShare(myCode)}
             target="_blank"
             rel="noopener noreferrer"
-            className="motion-press inline-flex min-h-11 items-center gap-2 bg-gradient-brand text-white font-semibold px-4 py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 transition-all text-body-sm"
+            className="motion-press inline-flex min-h-11 items-center gap-2 bg-gradient-brand text-white font-semibold px-4 py-3 rounded-xl shadow-glow-brand hover:brightness-110 transition-all text-body-sm"
           >
             <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Share on WhatsApp
           </a>
@@ -480,7 +480,7 @@ export default function SettingsPage() {
             type="button"
             onClick={submit}
             disabled={!accountPreferences.ready || (!dirty && !saved)}
-            className={`motion-press px-4 py-2.5 rounded-xl font-semibold text-body-sm transition-all min-h-[44px] ${
+            className={`motion-press px-4 py-3 rounded-xl font-semibold text-body-sm transition-all min-h-[44px] ${
               saved
                 ? "bg-ng-green/15 text-ds-accent"
                 : dirty

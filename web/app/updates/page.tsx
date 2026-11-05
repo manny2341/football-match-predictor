@@ -187,11 +187,11 @@ export default async function UpdatesPage() {
               <h2 className="mt-3 font-display text-ds-lg font-bold text-ds-fg">
                 {u.title}
               </h2>
-              <p className="mt-1.5 text-ds-sm text-ds-muted leading-relaxed">{u.summary}</p>
+              <p className="mt-2 text-ds-sm text-ds-muted leading-relaxed">{u.summary}</p>
 
               <div className="mt-4 space-y-3 text-ds-sm leading-relaxed text-ds-fg/90
                               [&_a]:underline [&_a]:underline-offset-2
-                              [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5
+                              [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-2
                               [&_strong]:font-semibold [&_code]:text-ds-accent
                               [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_pre]:rounded-ds-sm [&_pre]:bg-ds-base [&_pre]:p-3">
                 <ReactMarkdown remarkPlugins={[remarkGfm]} components={MARKDOWN_COMPONENTS}>

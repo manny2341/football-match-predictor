@@ -68,7 +68,7 @@ export function GuideLauncher({ className = "" }: { className?: string }) {
           aria-expanded={open}
           title="BankerAI Guide"
           className={
-            "motion-press fixed z-30 hidden md:inline-flex items-center justify-center gap-2 h-11 w-11 rounded-full md:w-auto md:pl-3.5 md:pr-4 " +
+            "motion-press fixed z-30 hidden md:inline-flex items-center justify-center gap-2 h-11 w-11 rounded-full md:w-auto md:pl-3 md:pr-4 " +
             // Same right edge as the WhatsApp action, stacked 12px above it.
             "right-4 bottom-[140px] md:bottom-[70px] " +
             // Deliberately quieter than WhatsApp, which is filled accent. This

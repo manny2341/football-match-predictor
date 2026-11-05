@@ -44,7 +44,7 @@ export function ToolkitCard({ icon, title, desc, status, action, href, onClick }
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-semibold text-body-sm text-ink-primary">{title}</span>
           {status !== "available" && (
-            <span className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-widest ${meta.cls}`}>
+            <span className={`inline-flex items-center rounded-md border px-1 py-0.5 text-[10px] font-bold uppercase tracking-widest ${meta.cls}`}>
               {meta.label}
             </span>
           )}
@@ -59,7 +59,7 @@ export function ToolkitCard({ icon, title, desc, status, action, href, onClick }
     </>
   );
 
-  const wrapperCls = "group flex min-h-[64px] items-center gap-3 rounded-2xl border border-outline-subtle bg-surface-raised/70 p-3.5 transition-colors duration-200 hover:border-ng-green/40";
+  const wrapperCls = "group flex min-h-[64px] items-center gap-3 rounded-2xl border border-outline-subtle bg-surface-raised/70 p-4 transition-colors duration-200 hover:border-ng-green/40";
 
   if (href) {
     return <Link href={href} className={wrapperCls}>{contents}</Link>;

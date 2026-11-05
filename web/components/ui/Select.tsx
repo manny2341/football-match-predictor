@@ -153,7 +153,7 @@ export function Select<T extends string = string>({
           role="listbox"
           aria-labelledby={label ? `${id}-label` : undefined}
           tabIndex={-1}
-          className={`${POPOVER_SURFACE} absolute z-50 mt-1.5 max-h-64 w-full overflow-auto overscroll-contain p-1`}
+          className={`${POPOVER_SURFACE} absolute z-50 mt-2 max-h-64 w-full overflow-auto overscroll-contain p-1`}
         >
           {options.map((o, i) => {
             const isSelected = o.value === value;
@@ -215,7 +215,7 @@ export function FilterChips<T extends string = string>({
       <div
         role="radiogroup"
         aria-label={ariaLabel ?? label}
-        className="inline-flex flex-wrap gap-1.5 rounded-ds-md border border-ds-border bg-ds-raised p-1"
+        className="inline-flex flex-wrap gap-1 rounded-ds-md border border-ds-border bg-ds-raised p-1"
       >
         {options.map((o) => {
           const on = o.value === value;

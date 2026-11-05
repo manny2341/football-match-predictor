@@ -82,10 +82,10 @@ export default function LeaderboardClient({ initial }: { initial?: LeaderboardRe
           contribute results now; Euro top-flights join once their 2026/27 seasons kick off.
         </p>
         <div className="pt-2 flex items-center justify-center gap-2 flex-wrap">
-          <Link href="/picks" className="motion-press inline-flex min-h-11 items-center gap-1.5 bg-gradient-brand text-white font-semibold px-4 rounded-xl shadow-glow-brand hover:brightness-110 transition-all">
+          <Link href="/picks" className="motion-press inline-flex min-h-11 items-center gap-1 bg-gradient-brand text-white font-semibold px-4 rounded-xl shadow-glow-brand hover:brightness-110 transition-all">
             See today's picks →
           </Link>
-          <Link href="/track-record" className="motion-press inline-flex min-h-11 items-center gap-1.5 border border-outline-strong text-ink-primary font-semibold px-4 rounded-xl hover:bg-surface-hover transition-all">
+          <Link href="/track-record" className="motion-press inline-flex min-h-11 items-center gap-1 border border-outline-strong text-ink-primary font-semibold px-4 rounded-xl hover:bg-surface-hover transition-all">
             View track record
           </Link>
         </div>
@@ -106,7 +106,7 @@ export default function LeaderboardClient({ initial }: { initial?: LeaderboardRe
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap mb-1">
               <h1 className="font-display text-hero font-extrabold text-ink-primary leading-tight">Leaderboard</h1>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-info/10 border border-info/30 text-info text-caption font-semibold">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-info/10 border border-info/30 text-info text-caption font-semibold">
                 {sourceLabel}
               </span>
             </div>
@@ -193,7 +193,7 @@ export default function LeaderboardClient({ initial }: { initial?: LeaderboardRe
             title="By estimated chance"
             hint="Calibration check — do our 80% picks really hit 80%?"
           />
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
             {data.per_bucket.map((b) => {
               const rate = b.rate * 100;
               const rated = b.rated ?? b.n >= 10;
@@ -218,7 +218,7 @@ export default function LeaderboardClient({ initial }: { initial?: LeaderboardRe
         </section>
       )}
 
-      <p className="text-caption text-ink-tertiary text-center pt-2">
+      <p className="text-caption text-ink-tertiary pt-2">
         Every row is a settled live pick published before kickoff. Rehash the Track Record slate fingerprints to verify the publication ledger.
       </p>
     </div>

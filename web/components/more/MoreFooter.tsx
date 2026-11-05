@@ -10,7 +10,7 @@ export function MoreFooter() {
     day: "numeric", month: "short", year: "numeric",
   });
   return (
-    <div className="pt-2 space-y-2.5">
+    <div className="pt-2 space-y-3">
       <div className="flex items-center justify-between text-caption text-ink-tertiary px-1">
         <span>BankerAI v{APP_VERSION}</span>
         <span title="Last time the model artifacts were refreshed">

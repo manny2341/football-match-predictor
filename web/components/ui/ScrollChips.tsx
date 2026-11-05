@@ -145,7 +145,7 @@ export function ScrollChips<T extends string = string>({
                   // 44px, like every other control in the system. The rail used
                   // 40, which is below a comfortable touch target on the device
                   // most of this audience uses.
-                  "shrink-0 min-h-[44px] whitespace-nowrap rounded-ds-md border px-3.5 text-ds-sm",
+                  "shrink-0 min-h-[44px] whitespace-nowrap rounded-ds-md border px-3 text-ds-sm",
                   "transition-colors duration-ds focus:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent/60",
                   active
                     ? "border-ds-accent bg-ds-accent font-semibold text-ds-accent-fg"
@@ -155,7 +155,7 @@ export function ScrollChips<T extends string = string>({
                 ].join(" ")}
               >
                 {o.label}
-                {o.note && <span className="ml-1.5 text-ds-xs opacity-70">{o.note}</span>}
+                {o.note && <span className="ml-1 text-ds-xs opacity-70">{o.note}</span>}
               </button>
             );
           })}

@@ -79,7 +79,7 @@ export function LiveCoverageCard({ compact = false }: { compact?: boolean }) {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-body-sm font-semibold text-ink-primary">Live fixture coverage</h2>
-                <span className="inline-flex items-center gap-1 rounded border border-ng-green/25 bg-ng-green/8 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ds-accent">
+                <span className="inline-flex items-center gap-1 rounded border border-ng-green/25 bg-ng-green/8 px-1 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ds-accent">
                   <span className="h-1.5 w-1.5 rounded-full bg-ng-green-light" aria-hidden="true" />
                   Active
                 </span>
@@ -109,7 +109,7 @@ export function LiveCoverageCard({ compact = false }: { compact?: boolean }) {
           <div className="shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-ng-green-light via-ng-green to-ng-green-dark grid place-items-center text-2xl text-black shadow-glow-brand"><Radio size={16} strokeWidth={2} aria-hidden="true" /></div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-danger/40 bg-danger/15 text-danger text-[10px] font-bold uppercase tracking-widest">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-danger/40 bg-danger/15 text-danger text-[10px] font-bold uppercase tracking-widest">
                 <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
                   <span className="absolute inline-flex h-full w-full rounded-full bg-danger opacity-70 animate-ping" />
                   <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-danger" />
@@ -124,7 +124,7 @@ export function LiveCoverageCard({ compact = false }: { compact?: boolean }) {
               <span className="tabular-nums text-ds-accent">{data.live_count}</span>
               <span className="text-ink-tertiary font-normal"> / </span>
               <span className="tabular-nums">{data.total_count}</span>
-              <span className="text-body-sm text-ink-secondary font-semibold ml-1.5">leagues available</span>
+              <span className="text-body-sm text-ink-secondary font-semibold ml-1">leagues available</span>
             </h2>
             <p className="text-caption text-ink-secondary mt-0.5">
               Only real, verified fixtures — never synthetic pairings.
@@ -152,11 +152,11 @@ export function LiveCoverageCard({ compact = false }: { compact?: boolean }) {
           <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold mb-2">
             Available now
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {shown.map((l) => (
               <span
                 key={l.code}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-outline-subtle bg-surface-base/70 backdrop-blur-sm text-body-sm text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary transition-colors"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-full border border-outline-subtle bg-surface-base/70 backdrop-blur-sm text-body-sm text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary transition-colors"
               >
                 <span aria-hidden="true">{l.flag}</span>
                 <span className="font-medium">{l.name}</span>
@@ -176,7 +176,7 @@ export function LiveCoverageCard({ compact = false }: { compact?: boolean }) {
         </div>
 
         {/* Info tip */}
-        <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-info/8 border border-info/25 p-3">
+        <div className="mt-4 flex items-start gap-3 rounded-xl bg-info/8 border border-info/25 p-3">
           <span
             className="shrink-0 w-6 h-6 rounded-lg bg-info/15 border border-info/30 grid place-items-center text-info text-caption font-bold"
             aria-hidden="true"
@@ -229,7 +229,7 @@ function CoverageSkeleton() {
 
         <div className="mt-4 pt-4 border-t border-outline-subtle/60 grid grid-cols-3 gap-3">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="min-w-0 space-y-1.5">
+            <div key={i} className="min-w-0 space-y-2">
               <div className="h-2.5 w-12 rounded bg-outline-subtle" />
               <div className="h-6 w-16 rounded bg-outline-subtle" />
               <div className="h-2.5 w-10 rounded bg-outline-subtle" />
@@ -239,16 +239,16 @@ function CoverageSkeleton() {
 
         <div className="mt-4 pt-4 border-t border-outline-subtle/60">
           <div className="h-3 w-24 rounded bg-outline-subtle mb-2" />
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {[28, 22, 26, 20, 30, 24, 26, 22, 18].map((w, i) => (
               <div key={i} className="h-7 rounded-full bg-outline-subtle" style={{ width: `${w * 4}px` }} />
             ))}
           </div>
         </div>
 
-        <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-info/8 border border-info/25 p-3">
+        <div className="mt-4 flex items-start gap-3 rounded-xl bg-info/8 border border-info/25 p-3">
           <div className="shrink-0 w-6 h-6 rounded-lg bg-outline-subtle" />
-          <div className="flex-1 space-y-1.5">
+          <div className="flex-1 space-y-2">
             <div className="h-3 w-full rounded bg-outline-subtle" />
             <div className="h-3 w-full rounded bg-outline-subtle" />
             <div className="h-3 w-2/3 rounded bg-outline-subtle" />

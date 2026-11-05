@@ -86,18 +86,18 @@ export default async function SharedPickPage({ params }: Props) {
 
           <div className="flex flex-wrap items-center gap-2">
             {pick.m && (
-              <span className="text-caption uppercase tracking-widest bg-surface-hover border border-outline-subtle text-ink-secondary px-2.5 py-1 rounded-full font-semibold">
+              <span className="text-caption uppercase tracking-widest bg-surface-hover border border-outline-subtle text-ink-secondary px-2 py-1 rounded-full font-semibold">
                 {bookmakerMarketLabel(pick.m)}
               </span>
             )}
-            <span className="text-caption bg-gradient-brand text-white px-2.5 py-1 rounded-full font-bold">
+            <span className="text-caption bg-gradient-brand text-white px-2 py-1 rounded-full font-bold">
               {pickText}
             </span>
-            <span className="text-caption bg-gold/15 text-ds-warn border border-gold/40 px-2.5 py-1 rounded-full font-bold tabular-nums">
+            <span className="text-caption bg-gold/15 text-ds-warn border border-gold/40 px-2 py-1 rounded-full font-bold tabular-nums">
               @ {pick.o.toFixed(2)}
             </span>
             {pick.b != null && (
-              <span className="text-caption bg-surface-hover border border-outline-subtle text-ink-secondary px-2.5 py-1 rounded-full font-semibold tabular-nums">
+              <span className="text-caption bg-surface-hover border border-outline-subtle text-ink-secondary px-2 py-1 rounded-full font-semibold tabular-nums">
                 Book @ {pick.b.toFixed(2)}
               </span>
             )}

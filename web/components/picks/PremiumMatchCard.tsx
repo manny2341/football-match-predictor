@@ -73,7 +73,7 @@ export function PremiumMatchCard({ fixtureId, picks, rank, compact = false }: Pr
     >
       <header className="space-y-3 border-b border-outline-subtle p-4 sm:space-y-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2 text-caption text-ink-tertiary">
-          <span className={`inline-flex h-7 min-w-7 items-center justify-center rounded border px-1.5 font-display text-body-sm font-bold tabular-nums ${fixtureBand.fg} ${fixtureBand.bg} ${fixtureBand.border}`}>
+          <span className={`inline-flex h-7 min-w-7 items-center justify-center rounded border px-1 font-display text-body-sm font-bold tabular-nums ${fixtureBand.fg} ${fixtureBand.bg} ${fixtureBand.border}`}>
             #{rank}
           </span>
           <span aria-hidden="true">{fixture.flag}</span>
@@ -172,7 +172,7 @@ function AnalyseLink({ pick, className = "" }: { pick: Pick; className?: string 
   return (
     <Link
       href={decisionHref("/predict", decisionFromPick(pick))}
-      className={`inline-flex min-h-11 items-center gap-1.5 text-caption font-semibold text-ds-accent hover:underline ${className}`}
+      className={`inline-flex min-h-11 items-center gap-1 text-caption font-semibold text-ds-accent hover:underline ${className}`}
       aria-label={`Analyse ${pick.home} v ${pick.away} yourself`}
     >
       <Search size={15} aria-hidden="true" />
@@ -227,7 +227,7 @@ function CompactPredictionRow({ pick }: { pick: PersonalizedPick }) {
             {" · fair "}{pick.fair_odds.toFixed(2)}
             {pick.book_odds != null ? ` · book ${pick.book_odds.toFixed(2)}` : ""}
             {status !== "pending" && (
-              <span className={`ml-2 rounded border px-1.5 py-0.5 font-bold ${statusView.className}`}>{statusView.label}</span>
+              <span className={`ml-2 rounded border px-1 py-0.5 font-bold ${statusView.className}`}>{statusView.label}</span>
             )}
           </p>
         </div>
@@ -269,7 +269,7 @@ function PredictionRow({ pick, number, showAnalyse = true }: { pick: Personalize
             <span className="text-ink-tertiary">Estimated chance</span>
             <strong className="tabular-nums text-ink-primary">{Math.round(pick.pick_prob * 100)}%</strong>
           </div>
-          <div className="mt-1.5 h-1.5 overflow-hidden rounded-sm bg-outline-subtle" role="img" aria-label={`${Math.round(pick.pick_prob * 100)}% estimated chance`}>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-sm bg-outline-subtle" role="img" aria-label={`${Math.round(pick.pick_prob * 100)}% estimated chance`}>
             <div className="h-full bg-ds-accent" style={{ width: `${Math.max(0, Math.min(100, pick.pick_prob * 100))}%` }} />
           </div>
         </div>
@@ -285,7 +285,7 @@ function PredictionRow({ pick, number, showAnalyse = true }: { pick: Personalize
           </p>
           {pick.book_odds != null ? <p className="text-caption text-ink-tertiary">Book {pick.book_odds.toFixed(2)}</p> : null}
         </div>
-        <span className={`w-fit self-center justify-self-end rounded border px-2.5 py-1 text-caption font-bold sm:justify-self-start ${statusView.className}`}>
+        <span className={`w-fit self-center justify-self-end rounded border px-2 py-1 text-caption font-bold sm:justify-self-start ${statusView.className}`}>
           {statusView.label}
         </span>
       </div>
@@ -309,7 +309,7 @@ function PredictionExtras({ pick, showAnalyse = true, showSlip = true }: { pick:
       ) : null}
 
       {pick.personal_reasons.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {pick.personal_reasons.map((reason, index) => (
             <span key={index} className="text-caption text-ds-accent">
               <span aria-hidden="true">★ </span>{reason}

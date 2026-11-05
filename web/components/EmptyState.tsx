@@ -39,14 +39,14 @@ export function EmptyState({
         <button
           type="button"
           onClick={ctaOnClick}
-          className="inline-flex min-h-11 items-center gap-1.5 bg-gradient-brand px-5 rounded-lg text-body-sm font-semibold text-white shadow-glow-brand hover:brightness-110 transition-all"
+          className="inline-flex min-h-11 items-center gap-1 bg-gradient-brand px-5 rounded-lg text-body-sm font-semibold text-white shadow-glow-brand hover:brightness-110 transition-all"
         >
           {ctaLabel} →
         </button>
       ) : ctaHref && ctaLabel ? (
         <Link
           href={ctaHref}
-          className="inline-flex min-h-11 items-center gap-1.5 bg-gradient-brand px-5 rounded-lg text-body-sm font-semibold text-white shadow-glow-brand hover:brightness-110 transition-all"
+          className="inline-flex min-h-11 items-center gap-1 bg-gradient-brand px-5 rounded-lg text-body-sm font-semibold text-white shadow-glow-brand hover:brightness-110 transition-all"
         >
           {ctaLabel} →
         </Link>

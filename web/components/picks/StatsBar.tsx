@@ -93,7 +93,7 @@ export function StatsBar() {
           rather than the record, and "Recent accuracy" repeated the win rate
           whenever the last 7 days held the same picks (both read 62% on
           3 Nov). It shows only when it covers a genuinely smaller window. */}
-      <div className={`grid grid-cols-2 gap-2.5 ${showRecent ? "md:grid-cols-3" : ""}`}>
+      <div className={`grid grid-cols-2 gap-3 ${showRecent ? "md:grid-cols-3" : ""}`}>
         <Tile label="Win rate" value={winPct} hint={sampleHint} accent="green" delay={0} />
         <Tile
           label="Settled picks"

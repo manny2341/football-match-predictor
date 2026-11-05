@@ -43,7 +43,7 @@ export default function HelpPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-8">
       <div>
-        <h1 className="font-display text-3xl font-extrabold text-ink-primary"><span className="inline-flex items-center gap-2.5"><MessageCircle size={26} strokeWidth={2} aria-hidden="true" className="text-ink-tertiary" />Help Centre</span></h1>
+        <h1 className="font-display text-3xl font-extrabold text-ink-primary"><span className="inline-flex items-center gap-2"><MessageCircle size={26} strokeWidth={2} aria-hidden="true" className="text-ink-tertiary" />Help Centre</span></h1>
         <p className="text-ink-secondary text-body-sm mt-2">
           Answers to the questions we get every week. Can't find yours? Reach out below.
         </p>

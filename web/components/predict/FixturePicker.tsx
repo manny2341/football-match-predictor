@@ -213,7 +213,7 @@ export function FixturePicker({
           Upcoming matches
         </span>
         {list?.updated && (
-          <span className="inline-flex items-center gap-1.5 text-ds-xs text-ds-subtle">
+          <span className="inline-flex items-center gap-1 text-ds-xs text-ds-subtle">
             <RefreshCw size={11} strokeWidth={2} aria-hidden="true" />
             Synced {relativeAge(list.updated)}
           </span>
@@ -266,7 +266,7 @@ export function FixturePicker({
               return (
                 <li key={`${f.date}-${f.home}`}>
                   {newDay && (
-                    <div className="bg-ds-inset px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-ds-subtle">
+                    <div className="bg-ds-inset px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-ds-subtle">
                       {k.day}
                     </div>
                   )}
@@ -276,7 +276,7 @@ export function FixturePicker({
                     onClick={() => onSelect(f)}
                     disabled={unpriceable}
                     aria-current={isSel ? "true" : undefined}
-                    className={`w-full text-left px-3 py-2.5 min-h-[52px] flex items-center gap-3 transition-colors duration-ds ${
+                    className={`w-full text-left px-3 py-3 min-h-[52px] flex items-center gap-3 transition-colors duration-ds ${
                       unpriceable
                         ? "bg-ds-raised cursor-not-allowed"
                         : isSel
@@ -388,7 +388,7 @@ export function SelectedFixtureBar({
     // Pinned just under the 69px site header. It used to target top-0, behind
     // the header, and sat inside a panel with overflow:hidden, which stops
     // sticky positioning altogether, so it scrolled away with the page.
-    <div className="sticky top-[calc(69px+env(safe-area-inset-top,0px))] z-20 -mx-4 px-4 py-2.5 bg-ds-bg/95 backdrop-blur-sm border-b border-ds-border">
+    <div className="sticky top-[calc(69px+env(safe-area-inset-top,0px))] z-20 -mx-4 px-4 py-3 bg-ds-bg/95 backdrop-blur-sm border-b border-ds-border">
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 text-ds-xs text-ds-subtle">

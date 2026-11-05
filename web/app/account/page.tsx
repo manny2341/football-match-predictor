@@ -339,13 +339,13 @@ export default function AccountPage() {
         <div className="flex items-center justify-center gap-2 flex-wrap">
           <Link
             href="/login?next=/account"
-            className="motion-press min-h-11 inline-flex items-center bg-ds-accent text-ds-accent-fg font-semibold px-5 py-2.5 rounded-xl hover:brightness-[1.08] transition-all"
+            className="motion-press min-h-11 inline-flex items-center bg-ds-accent text-ds-accent-fg font-semibold px-5 py-3 rounded-xl hover:brightness-[1.08] transition-all"
           >
             Sign in
           </Link>
           <button
             onClick={retryMe}
-            className="motion-press min-h-11 border border-outline-strong text-ink-primary font-semibold px-5 py-2.5 rounded-xl hover:bg-surface-hover transition-all"
+            className="motion-press min-h-11 border border-outline-strong text-ink-primary font-semibold px-5 py-3 rounded-xl hover:bg-surface-hover transition-all"
           >
             Try again
           </button>
@@ -368,7 +368,7 @@ export default function AccountPage() {
         <div className="flex items-center justify-center gap-2 flex-wrap">
           <button
             onClick={retryMe}
-            className="motion-press min-h-11 bg-gradient-brand text-white font-semibold px-5 py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 transition-all"
+            className="motion-press min-h-11 bg-gradient-brand text-white font-semibold px-5 py-3 rounded-xl shadow-glow-brand hover:brightness-110 transition-all"
           >
             Retry
           </button>
@@ -376,7 +376,7 @@ export default function AccountPage() {
             href={whatsappLink(`Hi BankerAI — my account page won't load. My email is ${user.email}.`)}
             target="_blank"
             rel="noopener noreferrer"
-            className="motion-press min-h-11 inline-flex items-center border border-outline-strong text-ink-primary font-semibold px-5 py-2.5 rounded-xl hover:bg-surface-hover transition-all"
+            className="motion-press min-h-11 inline-flex items-center border border-outline-strong text-ink-primary font-semibold px-5 py-3 rounded-xl hover:bg-surface-hover transition-all"
           >
             WhatsApp support
           </a>
@@ -483,14 +483,14 @@ export default function AccountPage() {
               type="button"
               onClick={managePayment}
               disabled={paymentState === "working"}
-              className="motion-press min-h-11 rounded-xl bg-gradient-brand px-5 py-2.5 font-semibold text-white disabled:opacity-50"
+              className="motion-press min-h-11 rounded-xl bg-gradient-brand px-5 py-3 font-semibold text-white disabled:opacity-50"
             >
               {paymentState === "working" ? "Opening Paystack…" : "Update payment method"}
             </button>
             {subscriptionTier && (
               <Link
                 href={`/subscribe/${subscriptionTier}`}
-                className="motion-press inline-flex min-h-11 items-center justify-center rounded-xl border border-outline-strong px-5 py-2.5 font-semibold text-ink-primary hover:bg-surface-hover"
+                className="motion-press inline-flex min-h-11 items-center justify-center rounded-xl border border-outline-strong px-5 py-3 font-semibold text-ink-primary hover:bg-surface-hover"
               >
                 Renew now
               </Link>
@@ -516,7 +516,7 @@ export default function AccountPage() {
             </p>
             <a
               href="/handbook"
-              className="inline-flex min-h-11 items-center gap-1.5 mt-2.5 text-ds-warn font-semibold text-body-sm hover:text-ds-warn/80 transition-colors"
+              className="inline-flex min-h-11 items-center gap-1 mt-3 text-ds-warn font-semibold text-body-sm hover:text-ds-warn/80 transition-colors"
             >
               Read the handbook <span aria-hidden="true">→</span>
             </a>
@@ -553,7 +553,7 @@ export default function AccountPage() {
         href={COMMUNITY_LINK}
         target="_blank"
         rel="noopener noreferrer"
-        className="motion-press flex items-center gap-3.5 p-4 rounded-2xl border border-ng-green/30 bg-ng-green/8 hover:bg-ng-green/15 transition-colors min-h-[48px]"
+        className="motion-press flex items-center gap-4 p-4 rounded-2xl border border-ng-green/30 bg-ng-green/8 hover:bg-ng-green/15 transition-colors min-h-[48px]"
       >
         <span className="shrink-0 w-10 h-10 rounded-xl bg-ng-green/15 border border-ng-green/40 grid place-items-center text-ds-accent" aria-hidden="true">
           <Users size={18} strokeWidth={2} />
@@ -807,7 +807,7 @@ export default function AccountPage() {
             href={buildWhatsAppShare(myCode)}
             target="_blank"
             rel="noopener noreferrer"
-            className="motion-press inline-flex min-h-11 items-center gap-2 bg-gradient-brand text-white font-semibold px-4 py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 transition-all text-body-sm"
+            className="motion-press inline-flex min-h-11 items-center gap-2 bg-gradient-brand text-white font-semibold px-4 py-3 rounded-xl shadow-glow-brand hover:brightness-110 transition-all text-body-sm"
           >
             <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Share on WhatsApp
           </a>
@@ -831,7 +831,7 @@ export default function AccountPage() {
         <button
           onClick={signOut}
           disabled={signingOut}
-          className="motion-press min-h-11 bg-surface-raised border border-outline-strong text-ink-primary hover:border-danger hover:text-danger font-semibold px-6 py-2.5 rounded-xl transition-colors disabled:opacity-50 duration-200"
+          className="motion-press min-h-11 bg-surface-raised border border-outline-strong text-ink-primary hover:border-danger hover:text-danger font-semibold px-6 py-3 rounded-xl transition-colors disabled:opacity-50 duration-200"
         >
           {signingOut ? "Signing out…" : "Sign out"}
         </button>

@@ -42,21 +42,21 @@ export function PrioritySupportCard({ userEmail, premium, onLiveChat }: Props) {
           href={whatsappLink(`Hi BankerAI — ${userEmail}${premium ? "( Diamond)" : ""}. I need help with: `)}
           target="_blank"
           rel="noopener noreferrer"
-          className="motion-press flex flex-col items-center gap-1.5 p-3 rounded-xl bg-ng-green/10 border border-ng-green/40 text-ds-accent font-semibold hover:bg-ng-green/20 transition-all min-h-[64px] text-caption"
+          className="motion-press flex flex-col items-center gap-2 p-3 rounded-xl bg-ng-green/10 border border-ng-green/40 text-ds-accent font-semibold hover:bg-ng-green/20 transition-all min-h-[64px] text-caption"
         >
           <span className="text-lg" aria-hidden="true"><MessageCircle size={16} strokeWidth={2} aria-hidden="true" /></span>
           <span>WhatsApp</span>
         </a>
         <a
           href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(premium ? "Diamond support" : "Support")}`}
-          className="motion-press flex flex-col items-center gap-1.5 p-3 rounded-xl bg-info/10 border border-info/40 text-info font-semibold hover:bg-info/20 transition-all min-h-[64px] text-caption"
+          className="motion-press flex flex-col items-center gap-2 p-3 rounded-xl bg-info/10 border border-info/40 text-info font-semibold hover:bg-info/20 transition-all min-h-[64px] text-caption"
         >
           <span className="text-lg" aria-hidden="true"><Mail size={16} strokeWidth={2} aria-hidden="true" /></span>
           <span>Email</span>
         </a>
         <button
           onClick={onLiveChat ?? (() => window.dispatchEvent(new Event("open-feedback")))}
-          className="motion-press flex flex-col items-center gap-1.5 p-3 rounded-xl bg-gold/10 border border-gold/40 text-ds-warn font-semibold hover:bg-gold/20 transition-all min-h-[64px] text-caption"
+          className="motion-press flex flex-col items-center gap-2 p-3 rounded-xl bg-gold/10 border border-gold/40 text-ds-warn font-semibold hover:bg-gold/20 transition-all min-h-[64px] text-caption"
         >
           <span className="text-lg" aria-hidden="true"><MessageSquare size={16} strokeWidth={2} aria-hidden="true" /></span>
           <span>Feedback</span>

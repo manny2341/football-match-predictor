@@ -157,7 +157,7 @@ export function GuidePanel({ onClose }: { onClose: () => void }) {
         ].join(" ")}
       >
         {/* Grab handle — mobile affordance only */}
-        <div className="md:hidden pt-2.5 pb-1 grid place-items-center shrink-0" aria-hidden="true">
+        <div className="md:hidden pt-3 pb-1 grid place-items-center shrink-0" aria-hidden="true">
           <div className="h-1 w-9 rounded-full bg-ds-border-strong" />
         </div>
 
@@ -202,7 +202,7 @@ export function GuidePanel({ onClose }: { onClose: () => void }) {
           ) : (
             <>
               {lines.map((line, i) => (
-                <p key={i} className={`text-ds-sm text-ds-fg leading-relaxed ${i ? "mt-2.5" : ""}`}>
+                <p key={i} className={`text-ds-sm text-ds-fg leading-relaxed ${i ? "mt-3" : ""}`}>
                   {line}
                 </p>
               ))}

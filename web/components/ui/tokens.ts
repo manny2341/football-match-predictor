@@ -18,7 +18,7 @@ export const CONTROL_SURFACE =
 /** Height and text size, one scale. `md` is the default for everything. */
 export const CONTROL_SIZE = {
   sm: "min-h-[36px] px-3 text-ds-xs",
-  md: "min-h-[44px] px-3.5 text-ds-sm",
+  md: "min-h-[44px] px-3 text-ds-sm",
   lg: "min-h-[52px] px-4 text-ds-base",
 } as const;
 
@@ -51,7 +51,7 @@ export const POPOVER_SURFACE =
 
 /** The small uppercase label above a control. */
 export const CONTROL_LABEL =
-  "block text-[10px] font-bold uppercase tracking-widest text-ds-muted mb-1.5";
+  "block text-[10px] font-bold uppercase tracking-widest text-ds-muted mb-2";
 
 /** One place to assemble the standard control className. */
 export function controlClass(size: ControlSize = "md", extra = ""): string {

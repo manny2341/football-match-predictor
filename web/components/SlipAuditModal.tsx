@@ -172,7 +172,7 @@ export function SlipAuditModal({ open, onClose, legs, totalOdds, stake, onDropLe
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm">{la.leg.flag}</span>
                         <span className="text-caption text-ink-tertiary truncate">{la.leg.home} vs {la.leg.away}</span>
-                        <span className={`text-[10px] uppercase tracking-widest border px-1.5 py-0.5 rounded-full font-bold ${c.badge}`}>
+                        <span className={`text-[10px] uppercase tracking-widest border px-1 py-0.5 rounded-full font-bold ${c.badge}`}>
                           {c.icon} {c.label}
                         </span>
                       </div>
@@ -183,9 +183,9 @@ export function SlipAuditModal({ open, onClose, legs, totalOdds, stake, onDropLe
                         </span>
                       </div>
                       {la.reasons.length > 0 && (
-                        <ul className="mt-1.5 space-y-0.5">
+                        <ul className="mt-2 space-y-0.5">
                           {la.reasons.map((r, i) => (
-                            <li key={i} className="text-caption text-ink-secondary flex gap-1.5">
+                            <li key={i} className="text-caption text-ink-secondary flex gap-2">
                               <span className="text-ink-tertiary">·</span> {r}
                             </li>
                           ))}
@@ -321,7 +321,7 @@ function AskCoachWhyLink({ audit, onNavigate }: { audit: LegAudit; onNavigate: (
 
 function SummaryChip({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
   return (
-    <div className="bg-surface-base border border-outline-subtle rounded-md px-3 py-1.5">
+    <div className="bg-surface-base border border-outline-subtle rounded-md px-3 py-2">
       <div className="text-[10px] text-ink-tertiary uppercase tracking-widest">{label}</div>
       <div className={`text-body-sm font-bold tabular-nums ${highlight ? "text-ds-accent" : "text-ink-primary"}`}>{value}</div>
     </div>

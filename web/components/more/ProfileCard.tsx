@@ -75,13 +75,13 @@ export function ProfileCard({ email, onSignOut, onNavigate }: Props) {
         <Link
           href="/account"
           onClick={onNavigate}
-          className="motion-press flex-1 text-center bg-gradient-brand text-white text-body-sm font-semibold py-2.5 rounded-xl shadow-glow-brand hover:brightness-110 transition-all duration-200"
+          className="motion-press flex-1 text-center bg-gradient-brand text-white text-body-sm font-semibold py-3 rounded-xl shadow-glow-brand hover:brightness-110 transition-all duration-200"
         >
           Manage Account →
         </Link>
         <button
           onClick={onSignOut}
-          className="shrink-0 text-caption font-semibold text-ink-tertiary hover:text-danger hover:border-danger/40 px-4 py-2.5 border border-outline-subtle rounded-xl transition-colors duration-200 min-h-[48px]"
+          className="shrink-0 text-caption font-semibold text-ink-tertiary hover:text-danger hover:border-danger/40 px-4 py-3 border border-outline-subtle rounded-xl transition-colors duration-200 min-h-[48px]"
         >
           Sign out
         </button>

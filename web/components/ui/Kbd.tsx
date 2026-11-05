@@ -21,7 +21,7 @@ export function Kbd({ children, mod = false, className = "" }: { children: React
   const mac = useIsMac();
   return (
     <kbd
-      className={`hidden min-w-[1.5rem] items-center justify-center gap-0.5 rounded-ds-sm border border-ds-border bg-ds-inset px-1.5 font-sans text-[11px] font-semibold leading-5 text-ds-muted [@media(pointer:fine)]:inline-flex ${className}`}
+      className={`hidden min-w-[1.5rem] items-center justify-center gap-0.5 rounded-ds-sm border border-ds-border bg-ds-inset px-1 font-sans text-[11px] font-semibold leading-5 text-ds-muted [@media(pointer:fine)]:inline-flex ${className}`}
     >
       {mod && <span aria-hidden="true">{mac ? "⌘" : "Ctrl"}</span>}
       {mod && <span className="sr-only">{mac ? "Command" : "Control"} plus</span>}

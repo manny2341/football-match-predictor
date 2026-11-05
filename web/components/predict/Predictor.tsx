@@ -1235,7 +1235,7 @@ function MarketSection({ title, options, highlight, inline, label }:
             <span className={`min-w-0 text-sm leading-snug ${
               (o.short ?? o.name).length <= 12 ? "whitespace-nowrap" : "[overflow-wrap:break-word] [text-wrap:pretty]"
             }`}>{o.short ?? o.name}</span>
-            <span className={`flex shrink-0 items-center ${inline ? "gap-1.5" : "gap-2"}`}>
+            <span className={`flex shrink-0 items-center ${inline ? "gap-2" : "gap-2"}`}>
               <span className="text-right leading-tight">
                 <span className={`block text-sm font-bold tabular-nums ${isBest ? "text-ds-accent" : ""}`}>
                   {Math.round(o.p * 100)}%

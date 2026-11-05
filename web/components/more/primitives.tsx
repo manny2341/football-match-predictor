@@ -15,7 +15,7 @@ const BADGE_STYLE: Record<NavBadge, string> = {
 export function Badge({ kind }: { kind: NavBadge }) {
   return (
     <span
-      className={`inline-flex items-center px-1.5 py-0.5 rounded-md border text-[9px] font-bold tracking-widest uppercase ${BADGE_STYLE[kind]}`}
+      className={`inline-flex items-center px-1 py-0.5 rounded-md border text-[9px] font-bold tracking-widest uppercase ${BADGE_STYLE[kind]}`}
     >
       {kind}
     </span>
@@ -83,7 +83,7 @@ interface MenuItemProps {
  *  200ms transition, ripple-adjacent active state via active:scale. */
 export function MenuItem({ icon, title, desc, badge, onClick, onNavigate, href, external, emphasise }: MenuItemProps) {
   const cls = [
-    "group flex items-center gap-3.5 p-3.5 rounded-2xl border w-full text-left",
+    "group flex items-center gap-4 p-4 rounded-2xl border w-full text-left",
     "transition-all duration-200 ease-out",
     "min-h-[64px]",
     "",

@@ -84,7 +84,7 @@ export function Stat(props: Props) {
       <div className="text-ds-xs font-medium uppercase tracking-wide text-ds-subtle">
         {label}
       </div>
-      <div className="mt-1 flex items-baseline gap-1.5">
+      <div className="mt-1 flex items-baseline gap-2">
         <span
           className={[
             size === "lg" ? "text-ds-xl" : "text-ds-lg",

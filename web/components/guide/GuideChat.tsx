@@ -87,7 +87,7 @@ export function GuideChat({ onBack }: { onBack: () => void }) {
     <div className="flex flex-col min-h-0">
       <button
         onClick={onBack}
-        className="motion-press self-start -ml-1 mb-3 min-h-[44px] px-2 flex items-center gap-1.5 text-ds-xs font-medium text-ds-muted hover:text-ds-fg"
+        className="motion-press self-start -ml-1 mb-3 min-h-[44px] px-2 flex items-center gap-2 text-ds-xs font-medium text-ds-muted hover:text-ds-fg"
       >
         <ArrowLeft size={14} strokeWidth={2} aria-hidden="true" /> Back to topics
       </button>
@@ -126,8 +126,8 @@ export function GuideChat({ onBack }: { onBack: () => void }) {
             key={i}
             className={
               t.role === "user"
-                ? "ml-auto max-w-[85%] rounded-ds-md bg-ds-accent text-ds-accent-fg px-3.5 py-2.5 text-ds-sm"
-                : "max-w-[92%] rounded-ds-md bg-ds-hover text-ds-fg px-3.5 py-2.5 text-ds-sm leading-relaxed"
+                ? "ml-auto max-w-[85%] rounded-ds-md bg-ds-accent text-ds-accent-fg px-3 py-3 text-ds-sm"
+                : "max-w-[92%] rounded-ds-md bg-ds-hover text-ds-fg px-3 py-3 text-ds-sm leading-relaxed"
             }
           >
             {t.text}
@@ -135,7 +135,7 @@ export function GuideChat({ onBack }: { onBack: () => void }) {
         ))}
         {busy && (
           <div
-            className="max-w-[92%] rounded-ds-md bg-ds-hover px-3.5 py-2.5 text-ds-sm text-ds-muted"
+            className="max-w-[92%] rounded-ds-md bg-ds-hover px-3 py-3 text-ds-sm text-ds-muted"
             aria-live="polite"
           >
             Checking the handbook…
@@ -154,7 +154,7 @@ export function GuideChat({ onBack }: { onBack: () => void }) {
                 track("guide_navigation_clicked", { to: k, from: "chat" });
                 router.push(GUIDE_ROUTES[k]);
               }}
-              className="motion-press min-h-[44px] px-3.5 rounded-ds-sm text-ds-xs font-medium text-ds-muted border border-ds-border hover:text-ds-fg hover:border-ds-accent transition-colors"
+              className="motion-press min-h-[44px] px-3 rounded-ds-sm text-ds-xs font-medium text-ds-muted border border-ds-border hover:text-ds-fg hover:border-ds-accent transition-colors"
             >
               {k === "picks" ? "Open Picks" : k === "trackRecord" ? "Track Record" : "Plans"}
             </button>
@@ -174,7 +174,7 @@ export function GuideChat({ onBack }: { onBack: () => void }) {
             disabled={busy}
             maxLength={400}
             placeholder="Ask about BankerAI…"
-            className="flex-1 min-h-[44px] px-3.5 rounded-ds-md bg-ds-base border border-ds-border-strong text-ds-sm text-ds-fg placeholder:text-ds-muted focus:border-ds-accent focus:outline-none focus:ring-2 focus:ring-ds-accent/30 transition-colors disabled:opacity-60"
+            className="flex-1 min-h-[44px] px-3 rounded-ds-md bg-ds-base border border-ds-border-strong text-ds-sm text-ds-fg placeholder:text-ds-muted focus:border-ds-accent focus:outline-none focus:ring-2 focus:ring-ds-accent/30 transition-colors disabled:opacity-60"
           />
           <button
             type="submit"

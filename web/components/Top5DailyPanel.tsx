@@ -93,7 +93,7 @@ export function Top5DailyPanel() {
           <div className="h-6 w-56 rounded bg-surface-hover/60" />
           <div className="h-3 w-28 rounded bg-surface-hover/60" />
         </div>
-        <div className="mt-1.5 space-y-1.5">
+        <div className="mt-2 space-y-2">
           <div className="h-3 w-full rounded bg-surface-hover/60" />
           <div className="h-3 w-full rounded bg-surface-hover/60" />
           <div className="h-3 w-full rounded bg-surface-hover/60" />
@@ -135,7 +135,7 @@ export function Top5DailyPanel() {
           {staleDays > 1 && <> · {staleDays}d old</>}
         </span>
       </div>
-      <p className="mt-1.5 text-body-sm text-ink-secondary leading-relaxed">
+      <p className="mt-2 text-body-sm text-ink-secondary leading-relaxed">
         What the {d.top_n} highest-ranked picks each day actually returned, scored against
         real closing prices, over the {d.window_days} days to {d.to}. Models were trained
         only on matches before this window.
@@ -191,7 +191,7 @@ export function Top5DailyPanel() {
               }`}
             >
               {signed(s.roi)} ROI per bet
-              <span className="ml-1.5 font-normal text-ink-tertiary">
+              <span className="ml-1 font-normal text-ink-tertiary">
                 ({s.units >= 0 ? "+" : ""}
                 {s.units.toFixed(2)} u · avg odds {s.avg_price.toFixed(2)})
               </span>

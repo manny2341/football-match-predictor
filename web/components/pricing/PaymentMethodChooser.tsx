@@ -85,7 +85,7 @@ export function PaymentMethodChooser({
         <h3 id="pay-how" className="font-display text-ds-lg font-bold text-ds-fg">
           Choose how you want to pay
         </h3>
-        <p className="mt-1.5 text-body-sm text-ink-secondary">
+        <p className="mt-2 text-body-sm text-ink-secondary">
           Select the payment method that works for you.
         </p>
       </div>
@@ -100,7 +100,7 @@ export function PaymentMethodChooser({
         <div
           role="radiogroup"
           aria-labelledby="pay-plan-label"
-          className="inline-flex flex-wrap justify-center gap-1.5 rounded-ds-full border border-outline-subtle bg-surface-raised/60 p-1"
+          className="inline-flex flex-wrap justify-center gap-1 rounded-ds-full border border-outline-subtle bg-surface-raised/60 p-1"
         >
           {plans.map((p, index) => {
             const active = p.key === plan;
@@ -127,7 +127,7 @@ export function PaymentMethodChooser({
                   radios?.[nextIndex]?.focus();
                 }}
                 className={[
-                  "motion-press min-h-11 rounded-ds-full px-3.5 py-1.5 text-caption font-semibold transition-colors",
+                  "motion-press min-h-11 rounded-ds-full px-3 py-2 text-caption font-semibold transition-colors",
                   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent",
                   active
                     ? "bg-ds-accent text-ds-accent-fg"

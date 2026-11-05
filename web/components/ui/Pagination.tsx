@@ -67,7 +67,7 @@ export function Pagination({
         </p>
       )}
 
-      <div className="flex items-center gap-1.5 order-1 sm:order-2">
+      <div className="flex items-center gap-2 order-1 sm:order-2">
         <button type="button" onClick={() => go(page - 1)} disabled={page <= 1}
                 aria-label="Previous page" className={arrow}>
           <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />

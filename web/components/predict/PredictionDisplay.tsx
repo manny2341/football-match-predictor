@@ -56,7 +56,7 @@ function OutcomeBar({
       <dl className="mt-3 grid grid-cols-3 gap-2">
         {seg.map((s) => (
           <div key={s.k}>
-            <dt className="flex items-center gap-1.5 text-ds-xs text-ds-subtle truncate">
+            <dt className="flex items-center gap-2 text-ds-xs text-ds-subtle truncate">
               <span className={`w-2 h-2 rounded-ds-sm shrink-0 ${s.cls}`} aria-hidden="true" />
               {s.label}
             </dt>
@@ -153,7 +153,7 @@ export function PredictionDisplay({
             {pct(topProb, probabilityPrecision)}
           </span>
         </div>
-        <p className="mt-1.5 text-ds-xs text-ds-subtle">
+        <p className="mt-2 text-ds-xs text-ds-subtle">
           {isCloseInternational ? (
             <>The leading outcome is ahead by only <b>{leadPoints.toFixed(1)} percentage points</b>.</>
           ) : (

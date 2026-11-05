@@ -37,7 +37,7 @@ export default function LegalIndexPage() {
               className="card card-interactive block p-5 hover:border-ds-accent"
             >
               <h2 className="font-display text-h2 font-bold text-ink-primary">{d.title}</h2>
-              <p className="mt-1.5 text-body-sm text-ink-secondary leading-relaxed">
+              <p className="mt-2 text-body-sm text-ink-secondary leading-relaxed">
                 {d.summary}
               </p>
               <p className="mt-3 text-caption text-ds-subtle">

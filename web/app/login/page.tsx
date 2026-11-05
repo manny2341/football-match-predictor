@@ -147,7 +147,7 @@ export default function LoginPage() {
         {step === "email" ? (
           <form onSubmit={sendCode} className="space-y-3">
             <label className="block">
-              <span className="text-caption text-ink-secondary uppercase tracking-widest font-semibold mb-1.5 block">
+              <span className="text-caption text-ink-secondary uppercase tracking-widest font-semibold mb-2 block">
                 Email
               </span>
               <input
@@ -158,7 +158,7 @@ export default function LoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 autoFocus
                 autoComplete="email"
-                className="min-h-[44px] w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-2.5 text-body text-ink-primary placeholder-ink-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent/60 focus:border-ng-green transition-colors"
+                className="min-h-[44px] w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-3 text-body text-ink-primary placeholder-ink-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent/60 focus:border-ng-green transition-colors"
               />
             </label>
             <button
@@ -180,7 +180,7 @@ export default function LoginPage() {
               <div className="text-ink-tertiary text-caption">Can&apos;t find it? Check spam. Code expires in 10 minutes.</div>
             </div>
             <label className="block">
-              <span className="text-caption text-ink-secondary uppercase tracking-widest font-semibold mb-1.5 block">
+              <span className="text-caption text-ink-secondary uppercase tracking-widest font-semibold mb-2 block">
                 6-digit code
               </span>
               <input

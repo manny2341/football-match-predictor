@@ -411,7 +411,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
                 Model-published football picks with an estimated chance and calculated fair odds for every selection.
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-ink-tertiary sm:mt-4 sm:border-t sm:border-outline-subtle sm:pt-4">
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-1">
                   <ShieldCheck size={14} className="text-ds-accent" aria-hidden="true" />
                   Recorded before kickoff
                 </span>
@@ -506,7 +506,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
           />
         )}
         {mode === "backtest" && scored > 0 && (
-          <span className="ml-auto inline-flex items-center gap-1.5 text-caption font-semibold px-3 py-1.5 rounded-full bg-gold/10 border border-gold/40 text-ds-warn">
+          <span className="ml-auto inline-flex items-center gap-1 text-caption font-semibold px-3 py-2 rounded-full bg-gold/10 border border-gold/40 text-ds-warn">
             <span aria-hidden="true"><Target size={16} strokeWidth={2} aria-hidden="true" /></span>
             {correct}/{scored} correct
           </span>
@@ -606,7 +606,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
               )}
             </span>
             {minConfidence > 0 && visibleConfidenceRange && (
-              <span className="rounded-full border border-ng-green/25 bg-ng-green/8 px-2.5 py-1 text-ink-secondary">
+              <span className="rounded-full border border-ng-green/25 bg-ng-green/8 px-2 py-1 text-ink-secondary">
                 Minimum estimated chance <b className="text-ds-accent tabular-nums">{minConfidence}%</b>
                 {" · "}shown range{" "}
                 <b className="text-ink-primary tabular-nums">
@@ -649,7 +649,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
             <h3 className="text-ds-lg font-semibold text-ink-primary">
               Couldn&apos;t reach the model
             </h3>
-            <p className="mt-1.5 text-body-sm text-ink-secondary max-w-md mx-auto leading-relaxed">
+            <p className="mt-2 text-body-sm text-ink-secondary max-w-md mx-auto leading-relaxed">
               Today&apos;s picks couldn&apos;t be loaded, so none are shown — rather than
               showing you an old slate. The model may be waking up; this usually
               clears in under a minute.
@@ -667,7 +667,7 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
             <h3 className="text-ds-lg font-semibold text-ink-primary">
               No fixtures {dateFilter === "today" ? "today" : dateFilter === "tomorrow" ? "tomorrow" : "this weekend"}
             </h3>
-            <p className="mt-1.5 text-body-sm text-ink-secondary max-w-md mx-auto leading-relaxed">
+            <p className="mt-2 text-body-sm text-ink-secondary max-w-md mx-auto leading-relaxed">
               {nextFixture ? (
                 <>
                   Nothing is scheduled — the model is working normally. The next{" "}

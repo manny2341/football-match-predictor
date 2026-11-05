@@ -86,7 +86,7 @@ export default function InjuriesPage() {
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
       <header>
         <h1 className="text-3xl font-bold">
-          <span className="inline-flex items-center gap-2.5">
+          <span className="inline-flex items-center gap-2">
             <Stethoscope size={26} strokeWidth={2} aria-hidden="true" className="text-ink-tertiary" />
             EPL injuries &amp; suspensions
           </span>

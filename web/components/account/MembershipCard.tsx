@@ -163,7 +163,7 @@ export function MembershipCard({
                   <span className={`text-caption font-bold tabular-nums ${accentText}`}>{usageLabel}</span>
                 </div>
                 {usageValue != null && (
-                  <div className="mt-1.5 h-1.5 w-full rounded-full bg-outline-subtle overflow-hidden">
+                  <div className="mt-2 h-1.5 w-full rounded-full bg-outline-subtle overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all duration-700 ease-out ${style.progressBar}`}
                       style={{ width: `${Math.max(0, Math.min(1, usageValue)) * 100}%` }}
@@ -181,7 +181,7 @@ export function MembershipCard({
             <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold mb-2">
               Member benefits
             </div>
-            <ul className="grid gap-1.5 sm:grid-cols-2">
+            <ul className="grid gap-2 sm:grid-cols-2">
               {benefits.map((b) => (
                 <li key={b} className="flex items-start gap-2 text-body-sm text-ink-primary">
                   <span className={`shrink-0 leading-6 ${accentText}`} aria-hidden="true"><Check size={16} strokeWidth={2} aria-hidden="true" /></span>

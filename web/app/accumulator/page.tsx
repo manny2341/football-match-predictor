@@ -222,13 +222,13 @@ export default function AccumulatorPage() {
         <div className="relative flex items-start gap-4">
           <div className="shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-300 via-gold to-amber-500 grid place-items-center text-white text-2xl shadow-glow-gold"><Ticket size={16} strokeWidth={2} aria-hidden="true" /></div>
           <div className="flex-1 min-w-0">
-            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-gold/40 bg-gold/15 text-ds-warn text-[10px] font-bold uppercase tracking-widest mb-1.5">
+            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-gold/40 bg-gold/15 text-ds-warn text-[10px] font-bold uppercase tracking-widest mb-2">
               Naija-first · up to 5 slips per tier
             </div>
             <h1 className="font-display text-h1 font-extrabold text-ink-primary leading-tight">
               Accumulator Builder
             </h1>
-            <p className="text-body-sm text-ink-secondary mt-1.5 leading-relaxed max-w-2xl">
+            <p className="text-body-sm text-ink-secondary mt-2 leading-relaxed max-w-2xl">
               Three risk tiers — <b className="text-ink-primary">Go big</b>, <b className="text-ink-primary">Balanced</b>,
               <b className="text-ink-primary"> Safest</b> — or choose every match yourself. Review the figures, copy the selections,
               and confirm the live prices on your betting platform.
@@ -423,12 +423,12 @@ export default function AccumulatorPage() {
       <>
       {activeTab !== "lab" && (
       <section className="rounded-3xl border border-outline-subtle bg-surface-raised/70 backdrop-blur-sm p-5 sm:p-6 shadow-xl space-y-6">
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           <SectionHeader
             title={activeTab === "manual" ? "Your slip size" : "Number of legs"}
             hint={`${numLegs}-fold slip`}
           />
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {LEG_OPTIONS.map((n) => (
               <button
                 key={n}
@@ -446,7 +446,7 @@ export default function AccumulatorPage() {
             ))}
           </div>
           {smartHint && (
-            <div className="flex items-start gap-2.5 rounded-xl bg-info/8 border border-info/25 p-3 mt-2">
+            <div className="flex items-start gap-3 rounded-xl bg-info/8 border border-info/25 p-3 mt-2">
               <span
                 className="shrink-0 w-6 h-6 rounded-lg bg-info/15 border border-info/30 grid place-items-center text-info text-caption font-bold"
                 aria-hidden="true"
@@ -468,19 +468,19 @@ export default function AccumulatorPage() {
         </div>
 
         {activeTab !== "manual" && (
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           <SectionHeader
             title="Your stake"
             hint={`₦${stake.toLocaleString()} · ${((stake / 100) | 0)}x pot units`}
           />
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {[500, 1000, 2000, 5000, 10000].map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => setStake(s)}
                 aria-pressed={stake === s}
-                className={`motion-press min-w-[76px] px-3.5 py-2 rounded-xl border text-body-sm font-semibold transition-all duration-200 min-h-[44px] tabular-nums ${
+                className={`motion-press min-w-[76px] px-3 py-2 rounded-xl border text-body-sm font-semibold transition-all duration-200 min-h-[44px] tabular-nums ${
                   stake === s
                     ? "bg-gradient-brand text-white border-ng-green shadow-glow-brand"
                     : "bg-surface-base/60 border-outline-subtle text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary"
@@ -494,7 +494,7 @@ export default function AccumulatorPage() {
         )}
 
         {activeTab !== "manual" && (
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           <SectionHeader
             title="Target total odds"
             hint={customOdds ? `Aiming for ${customOdds.toFixed(1)}x` : "Optional"}
@@ -510,7 +510,7 @@ export default function AccumulatorPage() {
                 placeholder="e.g. 10.0"
                 value={customOdds || ""}
                 onChange={(e) => setCustomOdds(parseFloat(e.target.value) || null)}
-                className="w-full bg-surface-base/60 border border-outline-subtle rounded-xl pl-4 pr-14 py-2.5 text-body-sm text-ink-primary tabular-nums focus:border-ng-green focus:outline-none transition-colors"
+                className="w-full bg-surface-base/60 border border-outline-subtle rounded-xl pl-4 pr-14 py-3 text-body-sm text-ink-primary tabular-nums focus:border-ng-green focus:outline-none transition-colors"
                 min={2}
                 max={100}
                 step={0.5}
@@ -888,7 +888,7 @@ export default function AccumulatorPage() {
                         {leg.reasons && leg.reasons.length > 0 && (
                           <ul className="space-y-0.5">
                             {leg.reasons.slice(0, 3).map((r, ri) => (
-                              <li key={ri} className="text-caption text-ink-tertiary leading-relaxed flex gap-1.5">
+                              <li key={ri} className="text-caption text-ink-tertiary leading-relaxed flex gap-2">
                                 <span className="text-ds-accent shrink-0">·</span>
                                 <span>{r}</span>
                               </li>
@@ -1323,7 +1323,7 @@ function DiamondLabSection({
               <div key={accumulatorPickKey(leg)} className="grid gap-3 rounded-ds-md border border-ds-border bg-ds-raised p-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center">
                 <div className="text-ink-tertiary text-caption tabular-nums">{legIndex + 1}.</div>
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-1.5 text-caption text-ink-tertiary">
+                  <div className="flex flex-wrap items-center gap-2 text-caption text-ink-tertiary">
                     <span>{leg.flag}</span>
                     <span>{leg.home} vs {leg.away}</span>
                     {leg.date && <span>{formatFixtureDate(leg.date)}</span>}
