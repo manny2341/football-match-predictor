@@ -134,6 +134,23 @@ export default function Predict() {
 function FullMarkets({ pred, home, away }: { pred: any; home: string; away: string }) {
   const m = pred.markets;
   const H = home, A = away;
+  // The API sends the market list to paid accounts only, and this app has no
+  // sign-in, so a live answer arrives without `markets`. Reading m.btts_yes
+  // off that threw and took the whole Predict screen down on every live
+  // prediction; only the offline fallback, which computes its own markets,
+  // ever rendered.
+  if (!m) {
+    return (
+      <View style={[s.marketCard, { marginTop: 10 }]}>
+        <Text style={s.marketTitle}>More markets</Text>
+        <Text style={s.marketGuide}>
+          Both teams to score, Over/Under, result &amp; goals combos and the other markets
+          come with a paid plan. Sign-in isn&apos;t in this app yet, so open this match on
+          bankerai.ng to see them.
+        </Text>
+      </View>
+    );
+  }
 
   const sections: { title: string; options: { name: string; p: number }[]; highlight?: boolean }[] = [
     { title: "Full-time result (1X2)", highlight: true, options: [
