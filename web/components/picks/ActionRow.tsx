@@ -1,13 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Bookmark, Check, MoreHorizontal, Plus, Search, Share2 } from "lucide-react";
+import { Bookmark, Check, MoreHorizontal, Plus, Search } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import type { Pick } from "@/lib/api";
 import { AskCoachButton } from "@/components/AskCoachButton";
 import { decisionFromPick, decisionHref } from "@/lib/decision";
-import { encodePickToToken, whatsappShareMessage } from "@/lib/shareLink";
-import { authHeader } from "@/lib/supabase";
 import { requestFavouritePickNotificationPrompt } from "@/lib/notificationPrompt";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/useSession";
@@ -125,9 +123,6 @@ export function ActionRow({ pick, showAnalyse = true, showSlip = true }: Props) 
   const inline = !showSlip && !showAnalyse;
   const [moreOpen, setMoreOpen] = useState(inline);
   const moreId = useId();
-  const [copied, setCopied] = useState(false);
-  const [sharing, setSharing] = useState(false);
-  const [shareError, setShareError] = useState(false);
 
   useEffect(() => {
     const key = pickKey(pick);
@@ -155,43 +150,6 @@ export function ActionRow({ pick, showAnalyse = true, showSlip = true }: Props) 
     if (value) set.add(k); else set.delete(k);
     writeSet(key, set);
     setter(value);
-  };
-
-  const onShare = async () => {
-    try {
-      setSharing(true);
-      setShareError(false);
-      const response = await fetch("/api/share", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...(await authHeader()) },
-        body: JSON.stringify({ token: encodePickToToken(pick) }),
-      });
-      const payload = await response.json() as { path?: unknown };
-      if (!response.ok || typeof payload.path !== "string" || !/^\/p\/[A-Za-z0-9_.-]+$/.test(payload.path)) {
-        throw new Error("share verification failed");
-      }
-      const url = `${window.location.origin}${payload.path}`;
-      const text = whatsappShareMessage(pick, url);
-      if (navigator.share) {
-        try {
-          await navigator.share({ title: "Verified BankerAI pick", text, url });
-          return;
-        } catch (error) {
-          if (error instanceof DOMException && error.name === "AbortError") return;
-        }
-      }
-      const wa = `https://wa.me/?text=${encodeURIComponent(text)}`;
-      window.open(wa, "_blank", "noopener,noreferrer");
-      try {
-        await navigator.clipboard.writeText(url);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1800);
-      } catch { /* WhatsApp still received the verified URL. */ }
-    } catch {
-      setShareError(true);
-    } finally {
-      setSharing(false);
-    }
   };
 
   // Save and Favourite both bookmarked the pick, side by side. Save stays;
@@ -258,8 +216,10 @@ export function ActionRow({ pick, showAnalyse = true, showSlip = true }: Props) 
 
   // Seven equal buttons gave no action priority and doubled each card's
   // height. The two that move a reader forward stay in view, on one row at
-  // 390px; Save, Share and the Coach sit behind More, which shows a filled
-  // bookmark when the pick is saved so that state is never hidden.
+  // 390px; Save and the Coach sit behind More, which shows a filled
+  // bookmark when the pick is saved so that state is never hidden. A
+  // one-pick Share button was removed (Nov 2026): one match is not something
+  // members pass on. Old /p/ links still open; slips keep their own Share.
   return (
     <div className="space-y-2 border-t border-outline-subtle pt-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -282,7 +242,7 @@ export function ActionRow({ pick, showAnalyse = true, showSlip = true }: Props) 
           className={`${iconBtn} relative ml-auto border-outline-subtle bg-transparent text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary`}
           aria-expanded={moreOpen}
           aria-controls={moreId}
-          aria-label={saved ? "More actions: saved, share or ask the Coach" : "More actions: save, share or ask the Coach"}
+          aria-label={saved ? "More actions: saved or ask the Coach" : "More actions: save or ask the Coach"}
         >
           <MoreHorizontal size={18} aria-hidden="true" />
           {saved && (
@@ -316,17 +276,6 @@ export function ActionRow({ pick, showAnalyse = true, showSlip = true }: Props) 
           <span>{saved ? "Saved" : "Save"}</span>
         </button>
 
-        <button
-          type="button"
-          onClick={onShare}
-          disabled={sharing}
-          className={`${btn} border-outline-subtle bg-transparent text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary`}
-          aria-label="Share prediction"
-        >
-          {copied || sharing ? <span aria-hidden="true">{copied ? "✓" : "…"}</span> : <Share2 size={15} aria-hidden="true" />}
-          <span>{copied ? "Copied" : sharing ? "Verifying…" : "Share"}</span>
-        </button>
-
         <AskCoachButton
           variant="compact"
           matchContext={{
@@ -342,11 +291,6 @@ export function ActionRow({ pick, showAnalyse = true, showSlip = true }: Props) 
       </div>
       )}
 
-      {shareError && (
-        <p role="alert" className="text-ds-xs text-danger">
-          This pick could not be verified for sharing. Refresh the slate and try again.
-        </p>
-      )}
     </div>
   );
 }
