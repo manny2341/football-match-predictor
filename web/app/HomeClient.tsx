@@ -15,11 +15,11 @@ import { Predictor } from "@/components/predict/Predictor";
 import { TodaysPrediction } from "@/components/predict/TodaysPrediction";
 import { ReturnHook } from "@/components/retention/ReturnHook";
 import { api, domesticLeagueCount, type Pick } from "@/lib/api";
-import { formatNaira, planFrom, weekPassFrom, type PlanId } from "@/lib/pricing";
+import { formatNaira, planFrom, weekPassFrom, type PlanId, type PricingSnapshot } from "@/lib/pricing";
 import {
   ANONYMOUS_PREDICTS_PER_DAY,
-  formatPredictorAllowance,
   FREE_PREDICTS_PER_DAY,
+  TIER_INCLUDES,
   TIERS as TIER_CATALOG,
 } from "@/lib/tiers";
 import { SUPPORTED_LEAGUES, TRAINING_MATCHES, TRAINING_SPAN } from "@/lib/trackRecord";
@@ -28,48 +28,18 @@ import { useSession } from "@/lib/useSession";
 import { useTier } from "@/lib/useTier";
 import { displayPickTerms } from "@/lib/pickLabel";
 
-// Match-check allowances are not listed here: the badge above each list
-// already states them, and every card said it twice.
-const PLAN_UI: Record<string, { tagline: string; cta: string; highlights: string[] }> = {
-  free: {
-    tagline: "Start here",
-    cta: "Start Free",
-    highlights: [
-      "3 published AI picks a day",
-      "Clear reasons and fair odds",
-      "See the full public record",
-    ],
-  },
-  silver: {
-    tagline: "For a few more checks",
-    cta: "Upgrade to Silver",
-    highlights: [
-      "10 published picks a day",
-      "Every available prediction market",
-      "Quick Build or choose every accumulator leg yourself",
-    ],
-  },
-  gold: {
-    tagline: "For regular match research",
-    cta: "Choose Gold",
-    highlights: [
-      "25 published picks a day",
-      "AI Coach — 30 questions daily",
-      "Correlation-adjusted hit chance",
-    ],
-  },
-  diamond: {
-    tagline: "For heavy daily use",
-    cta: "Go Diamond",
-    highlights: [
-      "40 published picks a day",
-      "Top 5 daily performance report",
-      "Everything in Gold",
-    ],
-  },
+// Tagline and button only. What each plan includes comes from TIERS in
+// lib/tiers.ts, the list /pricing renders: this file kept its own copy, and
+// when the cards gained combos, audits and the early pick alert the
+// homepage, which most visitors see first, still listed the old three lines.
+const PLAN_UI: Record<string, { tagline: string; cta: string }> = {
+  free: { tagline: "Start here", cta: "Start Free" },
+  silver: { tagline: "For a few more checks", cta: "Upgrade to Silver" },
+  gold: { tagline: "For regular match research", cta: "Choose Gold" },
+  diamond: { tagline: "For heavy daily use", cta: "Go Diamond" },
 };
 
-export default function HomeClient({ seedPick, halloween = false }: { seedPick?: Pick | null; halloween?: boolean }) {
+export default function HomeClient({ seedPick, seedPricing = null, halloween = false }: { seedPick?: Pick | null; seedPricing?: PricingSnapshot | null; halloween?: boolean }) {
   const { user, loading: sessionLoading } = useSession();
   const signedIn = !sessionLoading && !!user;
   const [picks, setPicks] = useState<Pick[] | null>(null);
@@ -77,7 +47,7 @@ export default function HomeClient({ seedPick, halloween = false }: { seedPick?:
   const [leagueCount, setLeagueCount] = useState(SUPPORTED_LEAGUES);
   const [competitionCount, setCompetitionCount] = useState(0);
   const tierState = useTier(signedIn ? user?.email : undefined);
-  const pricing = usePricing();
+  const pricing = usePricing(seedPricing);
   const landingLogged = useRef(false);
 
   const isPaidMember =
@@ -362,11 +332,14 @@ export default function HomeClient({ seedPick, halloween = false }: { seedPick?:
 
                   <div className="mt-4 inline-flex w-fit items-center gap-1 rounded-ds-sm border border-ds-border bg-ds-inset px-2 py-2 text-ds-xs font-semibold text-ds-fg">
                     <span className="h-1.5 w-1.5 rounded-full bg-ds-accent" aria-hidden="true" />
-                    {formatPredictorAllowance(tier)}
+                    {tier.picks_per_day}
                   </div>
 
-                  <ul className="mt-5 flex-1 space-y-3 text-[13px] leading-snug text-ds-muted">
-                    {ui.highlights.map((feature) => (
+                  {TIER_INCLUDES[tier.key] && (
+                    <p className="mt-4 text-ds-xs font-semibold text-ds-muted">{TIER_INCLUDES[tier.key]}</p>
+                  )}
+                  <ul className={`${TIER_INCLUDES[tier.key] ? "mt-2" : "mt-5"} flex-1 space-y-3 text-[13px] leading-snug text-ds-muted`}>
+                    {tier.features.map((feature) => (
                       <li key={feature} className="relative pl-5">
                         <Check size={16} strokeWidth={2} aria-hidden="true" className="absolute left-0 top-[1px] text-ds-accent" />
                         {feature}

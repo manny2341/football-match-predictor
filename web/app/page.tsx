@@ -1,5 +1,6 @@
 import HomeClient from "./HomeClient";
 import { serverPublicPicks } from "@/lib/serverApi";
+import { fetchPricing } from "@/lib/pricing";
 import type { Pick, PicksEnvelope } from "@/lib/api";
 import { isHalloween } from "@/lib/season";
 
@@ -19,10 +20,16 @@ import { isHalloween } from "@/lib/season";
 export const revalidate = 60;
 
 export default async function Home() {
-  const env = await serverPublicPicks<PicksEnvelope | Pick[]>(5);
+  // Prices in the HTML, as /pricing already does. Fetched on the client
+  // alone, every paid card first painted "Price unavailable", which is what
+  // a slow connection, a WhatsApp link preview and a crawler all saw.
+  const [env, pricing] = await Promise.all([
+    serverPublicPicks<PicksEnvelope | Pick[]>(5),
+    fetchPricing(),
+  ]);
   const list = Array.isArray(env) ? env : env?.picks;
   const seedPick = list?.[0] ?? null;
   // Read per render, and the page revalidates every 60 seconds, so the
   // theme comes off within a minute of midnight without a deploy.
-  return <HomeClient seedPick={seedPick} halloween={isHalloween()} />;
+  return <HomeClient seedPick={seedPick} seedPricing={pricing} halloween={isHalloween()} />;
 }

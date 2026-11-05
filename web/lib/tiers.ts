@@ -134,6 +134,15 @@ export const FREE_PICKS_PER_DAY = Number.parseInt(
   10,
 );
 
+/** Each paid tier includes everything below it. Said once per card, on
+ *  /pricing and the homepage alike, so the two cannot drift. */
+export const TIER_INCLUDES: Record<Tier, string | null> = {
+  free: null,
+  silver: "Everything in Free, plus:",
+  gold: "Everything in Silver, plus:",
+  diamond: "Everything in Gold, plus:",
+};
+
 export function tierByKey(key: string): TierConfig | undefined {
   return TIERS.find((t) => t.key === key);
 }

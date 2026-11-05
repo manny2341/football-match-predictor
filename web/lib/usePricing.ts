@@ -31,9 +31,13 @@ async function fetchPricing(): Promise<PricingSnapshot> {
  * of the tab, including a failure, so one dropped request left every price
  * reading "See current price" until a reload.
  */
-export function usePricing(): PricingSnapshot {
+export function usePricing(initial?: PricingSnapshot | null): PricingSnapshot {
   const { data } = useSWR("pricing", fetchPricing, { maxAge: 5 * 60_000 });
-  return data ?? UNAVAILABLE_SNAPSHOT;
+  // A server-fetched snapshot (the homepage seeds one) is shown until the
+  // live read lands, so the first paint carries real prices instead of
+  // "Price unavailable". An unavailable seed is no better than none.
+  if (data) return data;
+  return initial && initial.available !== false ? initial : UNAVAILABLE_SNAPSHOT;
 }
 
 /** Monthly price for one plan, live. The common case in upsell copy. */

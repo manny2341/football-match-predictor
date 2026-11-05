@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Check, ArrowRight } from "lucide-react";
-import { TIERS } from "@/lib/tiers";
+import { TIERS, TIER_INCLUDES } from "@/lib/tiers";
 import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 import { fetchPricing, fetchUsdtPricing, formatNaira, planFrom, weekPassFrom, type PlanId } from "@/lib/pricing";
 import { CinematicPageShell } from "@/components/CinematicPageShell";
@@ -39,12 +39,7 @@ export const metadata = {
 /** Each paid tier includes everything below it. Saying so once per card is
  *  what the old list left the reader to infer — and a reader comparing four
  *  stacked cards on a phone does not infer, they give up. */
-const INCLUDES: Record<string, string | null> = {
-  free: null,
-  silver: "Everything in Free, plus:",
-  gold: "Everything in Silver, plus:",
-  diamond: "Everything in Gold, plus:",
-};
+const INCLUDES = TIER_INCLUDES;
 
 export default async function PricingPage() {
   const snap = await fetchPricing();
