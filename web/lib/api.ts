@@ -188,6 +188,22 @@ export interface PredictionMarkets {
   any_team_lead_1?: number; any_team_lead_2?: number; any_team_lead_3?: number;
   // Early goals (first ~20 minutes)
   early_over_1_5?: number; early_over_2_5?: number; early_over_3_5?: number;
+  // Result & goals combinations ("1 & GG", "X2 & Over 1.5"). Served only for
+  // the combinations that passed the held-out calibration audit
+  // (club/predict.py COMBO_MARKET_KEYS), so a missing key means "not offered".
+  home_and_gg?: number; home_and_ng?: number; home_and_over_1_5?: number;
+  home_and_over_2_5?: number; home_and_under_2_5?: number; home_and_under_3_5?: number;
+  draw_and_gg?: number; draw_and_ng?: number; draw_and_over_1_5?: number;
+  draw_and_over_2_5?: number; draw_and_under_2_5?: number; draw_and_under_3_5?: number;
+  away_and_gg?: number; away_and_ng?: number; away_and_over_1_5?: number;
+  away_and_over_2_5?: number; away_and_under_2_5?: number; away_and_under_3_5?: number;
+  dc_1x_and_over_1_5?: number; dc_1x_and_over_2_5?: number; dc_1x_and_gg?: number;
+  dc_x2_and_over_1_5?: number; dc_x2_and_over_2_5?: number; dc_x2_and_gg?: number;
+  dc_12_and_over_1_5?: number; dc_12_and_over_2_5?: number; dc_12_and_gg?: number;
+  gg_and_over_2_5?: number; gg_and_under_2_5?: number;
+  // Team goals ("Home Over 1.5")
+  home_over_0_5?: number; home_over_1_5?: number; home_over_2_5?: number;
+  away_over_0_5?: number; away_over_1_5?: number; away_over_2_5?: number;
 }
 /* ---- Phase 3 contracts. Every field below was confirmed present in a live
    response during the Phase 0 audit; nothing is aspirational. ------------- */

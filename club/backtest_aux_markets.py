@@ -116,6 +116,51 @@ MARKETS: dict[str, tuple[Prob, Outcome, str]] = {
     "Cards O 4.5":    (lambda p: _safe_get(p, "cards_over_4_5"),    _cards_over(4),    "Cards"),
 }
 
+
+# ---- Result-and-goals combinations and team goals ---------------------------
+# Every one settles on the full-time score alone, so it is gradable in every
+# league the model covers.
+def _res(r) -> str:
+    return {"H": "home", "D": "draw", "A": "away"}[r["FTR"]]
+
+
+_GOAL_TEST = {
+    "gg":        lambda r: r["FTHG"] >= 1 and r["FTAG"] >= 1,
+    "ng":        lambda r: r["FTHG"] == 0 or r["FTAG"] == 0,
+    "over_1_5":  lambda r: r["FTHG"] + r["FTAG"] > 1,
+    "over_2_5":  lambda r: r["FTHG"] + r["FTAG"] > 2,
+    "under_2_5": lambda r: r["FTHG"] + r["FTAG"] <= 2,
+    "under_3_5": lambda r: r["FTHG"] + r["FTAG"] <= 3,
+}
+_RES_CODE = {"home": "1", "draw": "X", "away": "2"}
+_DC_RESULTS = {"1x": ("home", "draw"), "x2": ("draw", "away"), "12": ("home", "away")}
+
+
+def _combo_market(key: str, test) -> tuple:
+    return (lambda p, k=key: _safe_get(p, k), test, "Combos")
+
+
+for _r in ("home", "draw", "away"):
+    for _c, _t in _GOAL_TEST.items():
+        MARKETS[f"{_RES_CODE[_r]} & {_c}"] = _combo_market(
+            f"{_r}_and_{_c}", lambda r, rr=_r, t=_t: _res(r) == rr and t(r))
+# Includes the combinations club.predict computes but withholds from the API
+# (COMBO_WITHHELD), so every run re-tests whether they have earned a place.
+for _d, _pair in _DC_RESULTS.items():
+    for _c in ("over_1_5", "over_2_5", "under_3_5", "gg"):
+        MARKETS[f"{_d.upper()} & {_c}"] = _combo_market(
+            f"dc_{_d}_and_{_c}", lambda r, pr=_pair, t=_GOAL_TEST[_c]: _res(r) in pr and t(r))
+for _b in ("gg", "ng"):
+    for _c in ("over_2_5", "under_2_5"):
+        MARKETS[f"{_b.upper()} & {_c}"] = _combo_market(
+            f"{_b}_and_{_c}", lambda r, b=_GOAL_TEST[_b], t=_GOAL_TEST[_c]: b(r) and t(r))
+for _side, _col in (("home", "FTHG"), ("away", "FTAG")):
+    for _line in (0.5, 1.5, 2.5):
+        _k = str(_line).replace(".", "_")
+        MARKETS[f"{_side.title()} over {_line}"] = (
+            lambda p, k=f"{_side}_over_{_k}": _safe_get(p, k),
+            lambda r, col=_col, ln=_line: r[col] > ln, "Team goals")
+
 BUCKETS = [(0.0, 0.2), (0.2, 0.4), (0.4, 0.6), (0.6, 0.8), (0.8, 1.01)]
 
 

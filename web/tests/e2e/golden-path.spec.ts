@@ -368,6 +368,65 @@ test.describe("Predict", () => {
     await expect(market.getByText("Nottingham Forest (2)", { exact: true })).toBeVisible();
     expect(await market.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
   });
+
+  test("result & goals combos and team goals add to the slip as one leg", async ({ page }) => {
+    // The slip drops a leg once its match has kicked off, so the fixture
+    // must be in the future whenever this runs.
+    const kickoff = new Date(Date.now() + 86_400_000).toISOString().replace(/\.\d{3}Z$/, "Z");
+    await page.route("**/leagues", (route) => route.fulfill({ json: [
+      { code: "E0", name: "Premier League", country: "England", flag: "🏴", has_fixtures: true, elo_only: false },
+    ] }));
+    await page.route("**/teams?**", (route) => route.fulfill({ json: ["Ipswich", "Nottingham Forest"] }));
+    await page.route("**/fixtures?**", (route) => route.fulfill({ json: {
+      league: "E0", league_name: "Premier League", updated: "2026-10-20T12:00:00Z", count: 1,
+      fixtures: [{ date: kickoff, home: "Ipswich", away: "Nottingham Forest", predictable: true }],
+    } }));
+    await page.route("**/team/form?**", (route) => route.fulfill({ status: 404, json: {} }));
+    await page.route("**/h2h?**", (route) => route.fulfill({ status: 404, json: {} }));
+    const combos: Record<string, number> = {};
+    for (const [r, p] of [["home", 0.13], ["draw", 0.20], ["away", 0.67]] as const) {
+      for (const c of ["gg", "ng", "over_1_5", "over_2_5", "under_2_5", "under_3_5"]) combos[`${r}_and_${c}`] = p / 2;
+    }
+    for (const d of ["1x", "x2", "12"]) for (const c of ["over_1_5", "over_2_5", "gg"]) combos[`dc_${d}_and_${c}`] = 0.4;
+    await page.route("**/predict", (route) => route.request().method() === "POST" ? route.fulfill({ json: {
+      home: "Ipswich", away: "Nottingham Forest", league: "E0", model_kind: "domestic_model", calibrated: true,
+      p_home: 0.13, p_draw: 0.20, p_away: 0.67, odds_home: 7.69, odds_draw: 5, odds_away: 1.49,
+      lambda_home: 0.7, lambda_away: 1.8, most_likely_score: { home: 0, away: 1 },
+      top_scores: [{ h: 0, a: 1, p: 0.15 }], markets_locked: false,
+      markets: {
+        btts_yes: 0.49, btts_no: 0.51, over_1_5: 0.71, under_1_5: 0.29, over_2_5: 0.46, under_2_5: 0.54,
+        over_3_5: 0.24, under_3_5: 0.76, draw_at_90: 0.20, clean_sheet_home: 0.17, clean_sheet_away: 0.50,
+        home_margin_1: 0.08, home_margin_2: 0.03, home_margin_3plus: 0.02,
+        away_margin_1: 0.28, away_margin_2: 0.21, away_margin_3plus: 0.18,
+        ht_home: 0.17, ht_draw: 0.36, ht_away: 0.47,
+        ...combos, gg_and_over_2_5: 0.36, gg_and_under_2_5: 0.13,
+        home_over_0_5: 0.50, home_under_0_5: 0.50, home_over_1_5: 0.16, home_under_1_5: 0.84,
+        home_over_2_5: 0.03, home_under_2_5: 0.97, away_over_0_5: 0.83, away_under_0_5: 0.17,
+        away_over_1_5: 0.54, away_under_1_5: 0.46, away_over_2_5: 0.27, away_under_2_5: 0.73,
+      },
+      used_today: 1, daily_limit: 10, anonymous: false, already_counted: false,
+      allowance_scope: "per_league", allowance_league: "E0",
+    } }) : route.continue());
+
+    await page.goto(
+      `/predict?ctx=1&league=E0&leagueName=Premier+League&date=${encodeURIComponent(kickoff)}&home=Ipswich&away=Nottingham+Forest&source=picks`,
+    );
+    await page.getByRole("button", { name: "Show the prediction" }).click();
+
+    // 6 result rows + 3 double-chance rows + GG & Over/Under 2.5.
+    await page.locator("summary", { hasText: "Result & goals combos" }).click();
+    await expect(page.getByText("· 10 markets")).toBeVisible();
+    const gg = page.getByRole("region", { name: "Result & GG" });
+    const pick = gg.getByRole("button", { name: /Nottingham Forest & GG \(2 & GG\)/ });
+    await pick.click();
+    await expect(pick).toHaveAttribute("aria-pressed", "true");
+    expect(await gg.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+
+    await page.locator("summary", { hasText: "Team goals" }).click();
+    const away = page.getByRole("region", { name: "Nottingham Forest goals — Over/Under" });
+    await expect(away.getByText("1.5", { exact: true })).toBeVisible();
+    expect(await away.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+  });
 });
 
 test.describe("Picks", () => {

@@ -47,7 +47,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, Field
 
 from club.leagues import LEAGUES, DEFAULT_LEAGUE
-from club.predict import load_artifacts, predict_match, to_odds
+from club.predict import COMBO_MARKET_KEYS, load_artifacts, predict_match, to_odds
 from club.top_picks import rank_top_picks, rank_diverse_pool
 from club.multi_market_picks import rank_multi_market
 from club.international import filter_automated_picks
@@ -1150,6 +1150,11 @@ def predict(request: Request, req: PredictRequest,
                   "cards_over_4_5", "cards_under_4_5",
                   "lambda_corners_total", "lambda_cards_total",
                   "lambda_ht_home", "lambda_ht_away"):
+            if k in r:
+                markets[k] = r[k]
+        # Result-and-goals combinations ("1 & GG", "1X & Over 1.5") and team
+        # goal lines, priced from the same scoreline grid as everything above.
+        for k in COMBO_MARKET_KEYS:
             if k in r:
                 markets[k] = r[k]
         # Elo prices a result, not goals. Sending a markets block full of

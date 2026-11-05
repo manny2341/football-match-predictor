@@ -342,6 +342,104 @@ def build_markets(lam_h: float, lam_a: float,
     return out
 
 
+# ---------------------------------------------------------------------------
+# Combination markets and team goals
+# ---------------------------------------------------------------------------
+# "1 & GG", "1X & Over 1.5", "Home Over 1.5": the bets Nigerian slips are
+# built from. A punter who stacks "Home win" and "Over 1.5" from one match as
+# two accumulator legs multiplies them as if they were independent; they are
+# not (a home win usually means the home side scored). One combination priced
+# from a single scoreline grid gives the true chance of both.
+#
+# Only combinations that passed a held-out calibration audit are offered.
+# `python -m club.backtest_aux_markets` over 16,425 fixtures from the last two
+# seasons of every league (Nov 2026) withheld any market that overstated its
+# chance by 4 points or more in a bucket of 300+ fixtures:
+#   12 & Under 3.5   predicted 62%, happened 50%  (601 fixtures)
+#   1X & Under 3.5   predicted 63%, happened 59%  (2,095)
+#   NG & Under 2.5   predicted 45%, happened 40%  (6,559)
+# They are still computed, so the audit can re-test them, but they are not in
+# COMBO_MARKET_KEYS, which is what the API sends. Everything in it came within
+# 4 points in every such bucket.
+COMBO_GOAL_CONDITIONS = ("gg", "ng", "over_1_5", "over_2_5", "under_2_5", "under_3_5")
+COMBO_DC = {"1x": ("home", "draw"), "x2": ("draw", "away"), "12": ("home", "away")}
+COMBO_DC_CONDITIONS = ("over_1_5", "over_2_5", "under_3_5", "gg")
+COMBO_BTTS_TOTALS = ("gg_and_over_2_5", "gg_and_under_2_5", "ng_and_over_2_5", "ng_and_under_2_5")
+COMBO_WITHHELD = frozenset({
+    "dc_1x_and_under_3_5", "dc_x2_and_under_3_5", "dc_12_and_under_3_5",
+    "ng_and_over_2_5", "ng_and_under_2_5",
+})
+TEAM_GOAL_LINES = (0.5, 1.5, 2.5)
+
+COMBO_MARKET_KEYS: tuple[str, ...] = tuple(k for k in (
+    *(f"{r}_and_{c}" for r in ("home", "draw", "away") for c in COMBO_GOAL_CONDITIONS),
+    *(f"dc_{d}_and_{c}" for d in COMBO_DC for c in COMBO_DC_CONDITIONS),
+    *COMBO_BTTS_TOTALS,
+    *(f"{side}_{ou}_{str(line).replace('.', '_')}"
+      for side in ("home", "away") for line in TEAM_GOAL_LINES for ou in ("over", "under")),
+) if k not in COMBO_WITHHELD)
+
+
+def build_combo_markets(lam_h: float, lam_a: float, rho: float,
+                        p_home: float, p_draw: float, p_away: float,
+                        shown: dict) -> dict:
+    """Result-and-goals combinations and per-team goal lines.
+
+    A combination involving the result is the model's own 1X2 probability
+    times the scoreline grid's chance of the goals condition *given* that
+    result. Taking the result straight from the grid instead would let
+    "Home & Over 1.5" disagree with the "Home win" figure printed above it,
+    because the 1X2 comes from the calibrated classifier and the grid from
+    the Poisson goals model. Every combination is then capped at the lower of
+    the two figures it combines as `shown` on the same page, so no
+    combination can ever read as more likely than one of its own parts.
+
+    Team goals use the plain Poisson marginal, the same source as the clean
+    sheet figures (Home Over 0.5 = 1 - Away clean sheet).
+    """
+    grid = _score_grid(lam_h, lam_a, rho=rho)
+    grid = grid / grid.sum()
+    ih, ia = np.indices(grid.shape)
+    total = ih + ia
+    goals = {
+        "gg": (ih >= 1) & (ia >= 1), "ng": (ih == 0) | (ia == 0),
+        "over_1_5": total > 1, "over_2_5": total > 2,
+        "under_2_5": total <= 2, "under_3_5": total <= 3,
+    }
+    shown_goal = {
+        "gg": shown["btts_yes"], "ng": shown["btts_no"],
+        "over_1_5": shown["over_1_5"], "over_2_5": shown["over_2_5"],
+        "under_2_5": shown["under_2_5"], "under_3_5": shown["under_3_5"],
+    }
+    results = {"home": (ih > ia, p_home), "draw": (ih == ia, p_draw), "away": (ih < ia, p_away)}
+
+    out: dict[str, float] = {}
+    for r, (mask, p_r) in results.items():
+        p_grid_r = float(grid[mask].sum())
+        for c in COMBO_GOAL_CONDITIONS:
+            cond = float(grid[mask & goals[c]].sum()) / p_grid_r if p_grid_r > 0 else 0.0
+            out[f"{r}_and_{c}"] = min(p_r * cond, p_r, shown_goal[c])
+
+    for d, (r1, r2) in COMBO_DC.items():
+        p_dc = results[r1][1] + results[r2][1]
+        for c in COMBO_DC_CONDITIONS:
+            both = out[f"{r1}_and_{c}"] + out[f"{r2}_and_{c}"]
+            out[f"dc_{d}_and_{c}"] = min(both, p_dc, shown_goal[c])
+
+    for key in COMBO_BTTS_TOTALS:
+        b, t = key.split("_and_")
+        out[key] = min(float(grid[goals[b] & goals[t]].sum()), shown_goal[b], shown_goal[t])
+
+    for side, lam in (("home", lam_h), ("away", lam_a)):
+        for line in TEAM_GOAL_LINES:
+            key = str(line).replace(".", "_")
+            over = float(1 - poisson.cdf(int(line), lam))
+            out[f"{side}_over_{key}"] = over
+            out[f"{side}_under_{key}"] = 1 - over
+
+    return {k: float(max(0.0, min(1.0, v))) for k, v in out.items()}
+
+
 def to_odds(p: float, margin: float = 0.0) -> float:
     p = max(1e-6, min(1 - 1e-6, p))
     return round((1.0 / p) * (1 + margin), 2)
@@ -418,6 +516,7 @@ def _assemble_prediction(a: dict, X: pd.DataFrame, home: str, away: str,
                             corners_lambdas=corners_lambdas,
                             cards_lambdas=cards_lambdas,
                             rho=rho)
+    markets.update(build_combo_markets(lam_h, lam_a, rho, p_home, p_draw, p_away, markets))
 
     # Draw No Bet — bet refunded on draw, so probs renormalise over H/A only
     denom_dnb = max(1e-9, p_home + p_away)

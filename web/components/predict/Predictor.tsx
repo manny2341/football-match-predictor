@@ -1057,6 +1057,64 @@ function MarketGrid({ pred, date, leagueName }: { pred: Prediction; date?: strin
           ]} />
       )}
 
+      {/* "1 & GG", "1X & Over 1.5": the bets slips are built from. The slip
+          takes one leg per match, so a combination is the only way to carry
+          a result and a goals condition from one match together, priced as
+          one event rather than two legs multiplied as if independent. */}
+      {m.home_and_gg !== undefined && (
+        <MarketGroup title="Result & goals combos">
+          {COMBO_RESULT_ROWS.map(({ key, title, label }) => (
+            <MarketSection key={key} title={title}
+              options={[
+                { name: `${H} & ${label} (1 & ${label})`, p: m[`home_and_${key}`]! },
+                { name: `Draw & ${label} (X & ${label})`, p: m[`draw_and_${key}`]! },
+                { name: `${A} & ${label} (2 & ${label})`, p: m[`away_and_${key}`]! },
+              ]} />
+          ))}
+          {COMBO_DC_ROWS.map(({ key, title, label }) => (
+            <MarketSection key={key} title={title}
+              options={[
+                { name: `${H} or Draw & ${label} (1X & ${label})`, p: m[`dc_1x_and_${key}`]! },
+                { name: `${H} or ${A} & ${label} (12 & ${label})`, p: m[`dc_12_and_${key}`]! },
+                { name: `Draw or ${A} & ${label} (X2 & ${label})`, p: m[`dc_x2_and_${key}`]! },
+              ]} />
+          ))}
+          {m.gg_and_over_2_5 !== undefined && m.gg_and_under_2_5 !== undefined && (
+            <MarketSection title="GG & Over/Under 2.5"
+              options={[
+                { name: "GG & Over 2.5", p: m.gg_and_over_2_5 },
+                { name: "GG & Under 2.5", p: m.gg_and_under_2_5 },
+              ]} />
+          )}
+        </MarketGroup>
+      )}
+
+      {m.home_over_0_5 !== undefined && (
+        <MarketGroup title="Team goals">
+          {([["home", H], ["away", A]] as const).map(([side, team]) => (
+            // p-2, not the Total goals card's p-3: this table already sits
+            // inside a group's padding, and the extra 8px keeps Over and
+            // Under on one line beside their figures on a 390px phone.
+            <section key={side} aria-label={`${team} goals — Over/Under`} className="card p-2">
+              <div className="mb-2 text-xs uppercase tracking-wider text-ds-muted">{team} goals — Over/Under</div>
+              <div className="space-y-2">
+                {TEAM_GOAL_LINES.map((line) => {
+                  const over = m[`${side}_over_${line.replace(".", "_") as "0_5" | "1_5" | "2_5"}`];
+                  return over === undefined ? null : (
+                    <MarketSection key={line} inline label={line}
+                      title={`${team} goals — Over/Under ${line}`}
+                      options={[
+                        { name: `${team} Over ${line}`, short: "Over", p: over },
+                        { name: `${team} Under ${line}`, short: "Under", p: 1 - over },
+                      ]} />
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+        </MarketGroup>
+      )}
+
       <MarketGroup title="Goals & timing">
         {m.btts_2plus !== undefined && (
           <MarketSection title="Both teams to score 2+ goals"
@@ -1169,6 +1227,21 @@ function MarketGrid({ pred, date, leagueName }: { pred: Prediction; date?: strin
   );
 }
 
+const COMBO_RESULT_ROWS = [
+  { key: "gg", title: "Result & GG", label: "GG" },
+  { key: "ng", title: "Result & NG", label: "NG" },
+  { key: "over_1_5", title: "Result & Over 1.5", label: "Over 1.5" },
+  { key: "over_2_5", title: "Result & Over 2.5", label: "Over 2.5" },
+  { key: "under_2_5", title: "Result & Under 2.5", label: "Under 2.5" },
+  { key: "under_3_5", title: "Result & Under 3.5", label: "Under 3.5" },
+] as const;
+const COMBO_DC_ROWS = [
+  { key: "over_1_5", title: "Double chance & Over 1.5", label: "Over 1.5" },
+  { key: "over_2_5", title: "Double chance & Over 2.5", label: "Over 2.5" },
+  { key: "gg", title: "Double chance & GG", label: "GG" },
+] as const;
+const TEAM_GOAL_LINES = ["0.5", "1.5", "2.5"] as const;
+
 /** A folded group of secondary markets. The count tells the reader what is
  *  inside before they open it. */
 function MarketGroup({ title, children }: { title: string; children: React.ReactNode }) {
@@ -1233,9 +1306,16 @@ function MarketSection({ title, options, highlight, inline, label }:
             {/* Short labels never wrap: in a two-up cell "Under" was split
                 mid-word into "Und / er". Long ones still wrap by word. */}
             <span className={`min-w-0 text-sm leading-snug ${
-              (o.short ?? o.name).length <= 12 ? "whitespace-nowrap" : "[overflow-wrap:break-word] [text-wrap:pretty]"
+              (o.short ?? o.name).length <= 12
+                ? "whitespace-nowrap"
+                // A full-width row (three options, stacked on a phone) has
+                // room beside the figures, so a long label starts at zero
+                // width and wraps there. In a two-up cell that squeezed the
+                // label to a sliver and broke it mid-word, so it keeps its
+                // natural width and the figures drop below when needed.
+                : `${options.length === 2 ? "" : "flex-1 basis-0 "}[overflow-wrap:break-word] [text-wrap:pretty]`
             }`}>{o.short ?? o.name}</span>
-            <span className={`flex shrink-0 items-center ${inline ? "gap-2" : "gap-2"}`}>
+            <span className="ml-auto flex shrink-0 items-center gap-2">
               <span className="text-right leading-tight">
                 <span className={`block text-sm font-bold tabular-nums ${isBest ? "text-ds-accent" : ""}`}>
                   {Math.round(o.p * 100)}%
@@ -1250,7 +1330,10 @@ function MarketSection({ title, options, highlight, inline, label }:
             </span>
           </>
         );
-        const rowClass = `min-h-12 ${inline ? "px-2" : "px-3"} py-2 rounded-md flex items-center justify-between gap-2 ${
+        // flex-wrap: when the label and the figures cannot share a line (a
+        // two-up cell on a 360px phone), the figures drop below the label
+        // instead of the text running into the percentage.
+        const rowClass = `min-h-12 ${inline ? "px-2" : "px-3"} py-2 rounded-md flex flex-wrap items-center justify-between gap-x-2 gap-y-1 ${
           inSlip
             ? "border-2 border-ds-accent bg-ds-accent/10"
             : isBest ? "bg-ng-green/15 border border-ng-green/40" : "bg-bg-dark border border-bg-border"
