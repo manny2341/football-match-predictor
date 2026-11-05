@@ -9,9 +9,6 @@
     "runtimeVersion": {
       "policy": "appVersion"
     },
-    "splash": {
-      "backgroundColor": "#08090C"
-    },
     "assetBundlePatterns": [
       "**/*"
     ],
@@ -22,7 +19,8 @@
     "android": {
       "package": "ng.bankerai.app",
       "adaptiveIcon": {
-        "backgroundColor": "#00A65F"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#00A19B"
       }
     },
     "web": {
@@ -39,11 +37,21 @@
       "expo-router",
       "expo-asset",
       "expo-font",
-      "expo-updates"
+      "expo-updates",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#08090C"
+        }
+      ]
     ],
     "owner": "manny234",
     "updates": {
       "url": "https://u.expo.dev/2405e1f4-5a86-426d-902a-f86aee0ea6e7"
-    }
+    },
+    "icon": "./assets/icon.png"
   }
 }
