@@ -502,7 +502,12 @@ test.describe("Picks", () => {
     await expect(page.getByText("2 predictions", { exact: true })).toBeVisible();
     // A single prediction is not counted: "1 prediction" only took a line.
     await expect(page.getByText("1 prediction", { exact: true })).toHaveCount(0);
-    await expect(page.getByText("Match ID fx_arsenal_chelsea", { exact: true })).toBeVisible();
+    // The Match ID is a desktop-only detail: on a phone it cost a line on
+    // every card (hidden below sm in 0259376). It must still be in the card.
+    const matchId = page.getByText("Match ID fx_arsenal_chelsea", { exact: true });
+    if (page.viewportSize()!.width >= 640) await expect(matchId).toBeVisible();
+    else await expect(matchId).toBeHidden();
+    await expect(matchId).toHaveCount(1);
     await expect(page.getByText(/time TBC/i).first()).toBeVisible();
     await expect(page.getByText("Pending", { exact: true })).toHaveCount(3);
     await expect(page.getByRole("heading", { name: "Don't miss the next relevant match" })).toBeVisible();
@@ -721,22 +726,32 @@ test.describe("Decision tools", () => {
 });
 
 test.describe("Theme toggle", () => {
-  test("switching theme swaps the transparent token-coloured logo", async ({ page }) => {
+  test("switching theme recolours the token-coloured logo", async ({ page }) => {
+    // One inline SVG since the brand kit (9e8ef47), not a light and a dark
+    // image: the ink takes --brand-dark in light mode and --brand-primary in
+    // dark, and the gold dot stays put.
     await page.goto("/");
-    const lightLogo = page.locator(".brand-logo-light").first();
-    const darkLogo = page.locator(".brand-logo-dark").first();
+    const logo = page.locator(".brand-logo").first();
+    const ink = logo.locator(".brand-logo-ink").first();
+    const dot = logo.locator(".brand-logo-dot").first();
+    await expect(logo.getByRole("img", { name: "BankerAI" })).toBeVisible();
+    await expect(logo).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     const before = await page.evaluate(() => document.documentElement.classList.contains("light"));
-    await expect(before ? lightLogo : darkLogo).toBeVisible();
-    await expect(before ? darkLogo : lightLogo).toBeHidden();
-    await expect(page.locator(".brand-logo").first()).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    const [inkBefore, dotBefore] = await Promise.all([
+      ink.evaluate((node) => getComputedStyle(node).fill),
+      dot.evaluate((node) => getComputedStyle(node).fill),
+    ]);
+
     await page.getByRole("button", { name: /Switch to (light|dark) mode/i }).click();
     await expect.poll(async () => page.evaluate(() => document.documentElement.classList.contains("light")))
       .toBe(!before);
-    await expect(before ? darkLogo : lightLogo).toBeVisible();
-    await expect(before ? lightLogo : darkLogo).toBeHidden();
+    await expect.poll(() => ink.evaluate((node) => getComputedStyle(node).fill)).not.toBe(inkBefore);
+    expect(await dot.evaluate((node) => getComputedStyle(node).fill)).toBe(dotBefore);
+
     await page.getByRole("button", { name: /Switch to (light|dark) mode/i }).click();
     await expect.poll(async () => page.evaluate(() => document.documentElement.classList.contains("light")))
       .toBe(before);
+    await expect.poll(() => ink.evaluate((node) => getComputedStyle(node).fill)).toBe(inkBefore);
   });
 });
 
