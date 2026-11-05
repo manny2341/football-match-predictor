@@ -61,8 +61,10 @@ TIERS = {
         "channels": ["Web dashboard"],
         "features": [
             "3 top picks daily",
-            "Basic dashboard access",
+            "5 Match Predictor analyses daily",
             "Full public track record",
+            "Bet Tracker — log your own bets, settled for you",
+            "Save picks to your account",
         ],
     },
     "Silver": {
@@ -82,9 +84,10 @@ TIERS = {
         "features": [
             "10 picks ranked by estimated chance daily",
             "20 Match Predictor analyses daily",
-            "All prediction markets (BTTS, O/U, correct score)",
+            "All markets, including combos: 1 & GG, double chance & goals, team goals",
             "Quick Build + Build Your Own accumulators (up to 10 legs)",
-            "AI Coach — 10 questions/day",
+            "AI Coach — 10 questions/day, typed or spoken",
+            "Match audit — 5/day",
             "No ads on dashboard",
         ],
     },
@@ -97,7 +100,7 @@ TIERS = {
         "features": [
             "25 picks ranked by estimated chance daily",
             "60 Match Predictor analyses daily",
-            "AI Coach — 30 questions/day",
+            "AI Coach — 30 questions/day, typed or spoken",
             "Match audit — 20/day",
             "Prediction history and correlation-adjusted hit chance",
         ],
@@ -132,7 +135,8 @@ TIERS = {
             "Unlimited Match Predictor analyses",
             "Top 5 daily report — 30-day settled performance",
             "Diamond Accumulator Lab — compare and adjust advanced slips",
-            "AI Coach — 110 questions/day",
+            "AI Coach — 110 questions/day, typed or spoken",
+            "Match audit — 100/day",
         ],
     },
 }

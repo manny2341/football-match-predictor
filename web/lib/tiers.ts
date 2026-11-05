@@ -56,6 +56,8 @@ export const TIERS: TierConfig[] = [
     features: [
       "5 Match Predictor analyses/day",
       "Full public track record",
+      "Bet Tracker — log your own bets, settled for you",
+      "Save picks to your account",
     ],
   },
   {
@@ -69,8 +71,11 @@ export const TIERS: TierConfig[] = [
     features: [
       "Quick Build + Build Your Own accumulators (up to 10 legs)",
       "20 Match Predictor analyses/day",
-      "All prediction markets",
-      "AI Coach — 10 questions/day",
+      // Combos are the markets Nigerian punters play most and are paid-only
+      // (COMBO_MARKET_KEYS in api/main.py), so they are named, not implied.
+      "All markets, including combos: 1 & GG, double chance & goals, team goals",
+      "AI Coach — 10 questions/day, typed or spoken",
+      "Match audit — 5/day",
       "No ads",
     ],
   },
@@ -83,7 +88,7 @@ export const TIERS: TierConfig[] = [
     predicts_per_day: 60,
     predicts_scope: "daily",
     features: [
-      "AI Coach — 30 questions/day",
+      "AI Coach — 30 questions/day, typed or spoken",
       "60 Match Predictor analyses/day",
       "Match audit — 20/day",
       "Prediction history",
@@ -109,7 +114,8 @@ export const TIERS: TierConfig[] = [
       "Diamond Accumulator Lab — compare and adjust advanced slips",
       "Unlimited Match Predictor analyses",
       "Top 5 daily report",
-      "AI Coach — 110 questions/day",
+      "AI Coach — 110 questions/day, typed or spoken",
+      "Match audit — 100/day",
     ],
   },
 ];
