@@ -31,7 +31,9 @@
       "router": {},
       "eas": {
         "projectId": "2405e1f4-5a86-426d-902a-f86aee0ea6e7"
-      }
+      },
+      "supabaseUrl": "https://eucceqoescbypggkrbce.supabase.co",
+      "supabaseAnonKey": "sb_publishable_qC8o5vrUoBjv6UjjSpYe6A_61Z_-zCA"
     },
     "plugins": [
       "expo-router",

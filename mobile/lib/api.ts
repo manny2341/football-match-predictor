@@ -10,6 +10,7 @@
  * backend is deployed.
  */
 import Constants from "expo-constants";
+import { authHeader } from "@/lib/supabase";
 
 // Bundled fallback data (Metro bundler inlines JSON imports).
 import leagues from "@/data/leagues.json";
@@ -46,7 +47,7 @@ const extra = (Constants.expoConfig?.extra || {}) as { apiUrl?: string };
 // fell back to bundled sample data behind the prototype banner. The committed
 // default is now production; EXPO_PUBLIC_API_URL overrides it for local work,
 // so pointing at a laptop no longer requires editing committed config.
-const API_BASE =
+export const API_BASE =
   process.env.EXPO_PUBLIC_API_URL || extra.apiUrl || "https://bankerai-production.up.railway.app";
 
 const TEAMS_MAP: Record<string, string[]> = {
@@ -133,9 +134,11 @@ async function apiOrFallback<T>(path: string, fallback: T, init?: RequestInit): 
   // reflects the data on screen rather than the result of one ping.
   if (await isApiUp()) {
     try {
+      // The token is what the API reads a tier from; without it a paid
+      // member is served the free slate.
       const r = await fetch(`${API_BASE}${path}`, {
         ...init,
-        headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
+        headers: { "Content-Type": "application/json", ...(await authHeader()), ...(init?.headers || {}) },
       });
       if (r.ok) {
         servedFromSample.delete(path);
@@ -197,7 +200,9 @@ export const api = {
                  if (await isApiUp()) {
                    const r = await fetch(`${API_BASE}/predict`, {
                      method: "POST",
-                     headers: { "Content-Type": "application/json" },
+                     // Signed in, the API answers with the member's own
+                     // allowance and, on a paid plan, the full market list.
+                     headers: { "Content-Type": "application/json", ...(await authHeader()) },
                      body: JSON.stringify(payload),
                    });
                    if (r.ok) return { ...(await r.json()), _source: "api" as const };

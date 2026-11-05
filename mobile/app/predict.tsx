@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { router } from "expo-router";
 import { api, type League } from "@/lib/api";
+import { useSession } from "@/lib/session";
 
 export default function Predict() {
   const [leagues, setLeagues] = useState<League[]>([]);
@@ -134,23 +136,10 @@ export default function Predict() {
 function FullMarkets({ pred, home, away }: { pred: any; home: string; away: string }) {
   const m = pred.markets;
   const H = home, A = away;
-  // The API sends the market list to paid accounts only, and this app has no
-  // sign-in, so a live answer arrives without `markets`. Reading m.btts_yes
-  // off that threw and took the whole Predict screen down on every live
-  // prediction; only the offline fallback, which computes its own markets,
-  // ever rendered.
-  if (!m) {
-    return (
-      <View style={[s.marketCard, { marginTop: 10 }]}>
-        <Text style={s.marketTitle}>More markets</Text>
-        <Text style={s.marketGuide}>
-          Both teams to score, Over/Under, result &amp; goals combos and the other markets
-          come with a paid plan. Sign-in isn&apos;t in this app yet, so open this match on
-          bankerai.ng to see them.
-        </Text>
-      </View>
-    );
-  }
+  // The API sends the market list to paid accounts only, so a signed-out or
+  // free answer arrives without `markets`. Reading m.btts_yes off that threw
+  // and took the whole Predict screen down on every live prediction.
+  if (!m) return <LockedMarkets />;
 
   const sections: { title: string; options: { name: string; p: number }[]; highlight?: boolean }[] = [
     { title: "Full-time result (1X2)", highlight: true, options: [
@@ -324,6 +313,27 @@ function FullMarkets({ pred, home, away }: { pred: any; home: string; away: stri
       {sections.filter((sec) => sec.options.length > 0).map((sec, idx) => (
         <MarketSection key={idx} title={sec.title} options={sec.options} highlight={sec.highlight} />
       ))}
+    </View>
+  );
+}
+
+/** Shown when the API sent no market list: sign in, or a paid plan. */
+function LockedMarkets() {
+  const { session } = useSession();
+  return (
+    <View style={[s.marketCard, { marginTop: 10, gap: 10 }]}>
+      <Text style={s.marketTitle}>More markets</Text>
+      <Text style={s.marketGuide}>
+        Both teams to score, Over/Under, result &amp; goals combos and the other markets
+        come with a paid plan.
+        {session ? " Plans are managed on bankerai.ng." : " Already a member? Sign in to see them here."}
+      </Text>
+      <Pressable
+        style={s.cta}
+        onPress={() => (session ? Linking.openURL("https://bankerai.ng/pricing") : router.push("/login"))}
+      >
+        <Text style={s.ctaText}>{session ? "See plans on bankerai.ng" : "Sign in"}</Text>
+      </Pressable>
     </View>
   );
 }

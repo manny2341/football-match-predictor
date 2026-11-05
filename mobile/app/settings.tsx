@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { api, type League } from "@/lib/api";
+import { signOut, useSession } from "@/lib/session";
 import {
   loadPreferences, savePreferences,
   RISK_BANDS, MARKET_LABELS, DEFAULT_PREFS,
@@ -9,6 +10,7 @@ import {
 } from "@/lib/preferences";
 
 export default function Settings() {
+  const account = useSession();
   const [prefs, setPrefs] = useState<UserPreferences>(DEFAULT_PREFS);
   const [leagues, setLeagues] = useState<League[]>([]);
   const [teamsByLeague, setTeamsByLeague] = useState<Record<string, string[]>>({});
@@ -56,6 +58,27 @@ export default function Settings() {
 
   return (
     <ScrollView contentContainerStyle={s.container}>
+      {/* Account first: signing in is what turns on a member's own plan. */}
+      <View style={s.accountCard}>
+        {account.session ? (
+          <>
+            <Text style={s.accountLabel}>Signed in</Text>
+            <Text style={s.accountEmail}>{account.email}</Text>
+            {account.tier && <Text style={s.accountTier}>Plan: {account.tier[0].toUpperCase() + account.tier.slice(1)}</Text>}
+            <Pressable style={s.accountBtnSecondary} onPress={() => { void signOut(); }}>
+              <Text style={s.accountBtnSecondaryText}>Sign out</Text>
+            </Pressable>
+          </>
+        ) : (
+          <>
+            <Text style={s.accountLabel}>Not signed in</Text>
+            <Text style={s.accountBody}>Sign in with your bankerai.ng email to use your plan in the app.</Text>
+            <Pressable style={s.accountBtn} onPress={() => router.push("/login")}>
+              <Text style={s.accountBtnText}>Sign in</Text>
+            </Pressable>
+          </>
+        )}
+      </View>
       <Text style={s.title}>⚙️ Your preferences</Text>
       <Text style={s.subtitle}>
         Personalises which published picks appear first without changing the model prediction.
@@ -174,6 +197,18 @@ export default function Settings() {
 }
 
 const s = StyleSheet.create({
+  accountCard: {
+    backgroundColor: "#161b22", borderColor: "#30363d", borderWidth: 1,
+    borderRadius: 10, padding: 14, gap: 6, marginBottom: 8,
+  },
+  accountLabel: { color: "#8b949e", fontSize: 12, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.8 },
+  accountEmail: { color: "#F5F7FA", fontSize: 16, fontWeight: "700" },
+  accountTier: { color: "#A8B0BA", fontSize: 14 },
+  accountBody: { color: "#A8B0BA", fontSize: 14, lineHeight: 20 },
+  accountBtn: { backgroundColor: "#00A19B", borderRadius: 10, minHeight: 44, alignItems: "center", justifyContent: "center", marginTop: 6 },
+  accountBtnText: { color: "#08090C", fontSize: 15, fontWeight: "800" },
+  accountBtnSecondary: { borderColor: "#30363d", borderWidth: 1, borderRadius: 10, minHeight: 44, alignItems: "center", justifyContent: "center", marginTop: 6 },
+  accountBtnSecondaryText: { color: "#F5F7FA", fontSize: 15, fontWeight: "700" },
   container: { padding: 16, paddingBottom: 40 },
   title: { color: "#fff", fontSize: 22, fontWeight: "700" },
   subtitle: { color: "#8b949e", marginTop: 4, marginBottom: 20 },
