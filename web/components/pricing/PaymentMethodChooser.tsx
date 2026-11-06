@@ -23,6 +23,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { track } from "@vercel/analytics";
 import { Check, CreditCard, Wallet } from "lucide-react";
+import { GLASS_TONES, GlassRadioGroup, type GlassTone } from "@/components/ui";
 
 export type PayMethod = "paystack" | "usdt";
 
@@ -97,48 +98,20 @@ export function PaymentMethodChooser({
         <span id="pay-plan-label" className="text-caption text-ink-tertiary">
           Continuing with
         </span>
-        <div
-          role="radiogroup"
-          aria-labelledby="pay-plan-label"
-          className="inline-flex flex-wrap justify-center gap-1 rounded-ds-full border border-outline-subtle bg-surface-raised/60 p-1"
-        >
-          {plans.map((p, index) => {
-            const active = p.key === plan;
-            return (
-              <button
-                key={p.key}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => setPlan(p.key)}
-                tabIndex={active ? 0 : -1}
-                onKeyDown={(event) => {
-                  const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
-                  if (!keys.includes(event.key)) return;
-                  event.preventDefault();
-                  const direction = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1;
-                  const nextIndex = event.key === "Home"
-                    ? 0
-                    : event.key === "End"
-                      ? plans.length - 1
-                      : (index + direction + plans.length) % plans.length;
-                  setPlan(plans[nextIndex].key);
-                  const radios = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>("[role='radio']");
-                  radios?.[nextIndex]?.focus();
-                }}
-                className={[
-                  "motion-press min-h-11 rounded-ds-full px-3 py-2 text-caption font-semibold transition-colors",
-                  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent",
-                  active
-                    ? "bg-ds-accent text-ds-accent-fg"
-                    : "text-ink-secondary hover:text-ink-primary",
-                ].join(" ")}
-              >
-                {p.label}
-              </button>
-            );
-          })}
-        </div>
+        {/* The shared glass control: real radio inputs (keyboard and screen
+            reader behaviour from the browser), each plan's highlight in its
+            own metal. It replaced a hand-built radiogroup that re-implemented
+            arrow-key handling here. */}
+        <GlassRadioGroup
+          labelledBy="pay-plan-label"
+          options={plans.map((p) => ({
+            value: p.key,
+            label: p.label,
+            tone: (p.key in GLASS_TONES ? p.key : "accent") as GlassTone,
+          }))}
+          value={plan}
+          onChange={setPlan}
+        />
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">

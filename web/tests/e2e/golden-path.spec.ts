@@ -716,6 +716,28 @@ test.describe("Extended cinematic page themes", () => {
   });
 });
 
+test.describe("Glass plan picker", () => {
+  test("is a keyboard-operable radio group that picks the checkout plan", async ({ page }) => {
+    await page.goto("/");
+    const group = page.getByRole("radiogroup", { name: "Continuing with" });
+    await group.scrollIntoViewIfNeeded();
+    await expect(group.getByRole("radio")).toHaveCount(3);
+    const gold = group.getByRole("radio", { name: "Gold" });
+    await expect(gold).toBeChecked();
+    await gold.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(group.getByRole("radio", { name: "Diamond" })).toBeChecked();
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    await expect(group.getByRole("radio", { name: "Silver" })).toBeChecked();
+    // Checkout follows the picker (a signed-out reader may then be sent to
+    // log in, with the plan carried in the return address).
+    await page.getByRole("button", { name: "Choose Paystack" }).click();
+    await page.getByRole("button", { name: "Continue with Paystack" }).click();
+    await expect(page).toHaveURL(/silver/);
+  });
+});
+
 test.describe("Top navigation", () => {
   // Every two-word label used to wrap at every desktop width up to 1920px,
   // making the bar 83px tall (rubric audit, 6 Nov 2026).

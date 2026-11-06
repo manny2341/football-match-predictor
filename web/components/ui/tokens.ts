@@ -60,3 +60,23 @@ export function controlClass(size: ControlSize = "md", extra = ""): string {
     CONTROL_FOCUS, CONTROL_HOVER, CONTROL_DISABLED, extra,
   ].filter(Boolean).join(" ");
 }
+
+/** Glass segmented control (GlassRadioGroup). The track is frosted glass; the
+ *  sliding highlight takes the selected option's tone. The tier tones are the
+ *  plan names' own metals, used only behind dark ink so text stays readable
+ *  in both themes. `accent` is the default for options with no tier. */
+export const GLASS_TRACK =
+  "bg-white/10 backdrop-blur-md border border-white/25 shadow-[inset_1px_1px_4px_rgba(255,255,255,0.2),inset_-1px_-1px_6px_rgba(0,0,0,0.12),0_4px_12px_rgba(0,0,0,0.12)]";
+
+export const GLASS_TONES = {
+  silver:  "bg-[linear-gradient(135deg,#c0c0c0aa,#ececec)] shadow-[0_0_18px_rgba(192,192,192,0.5),inset_0_0_10px_rgba(255,255,255,0.45)]",
+  gold:    "bg-[linear-gradient(135deg,#ffd700aa,#ffcc00)] shadow-[0_0_18px_rgba(255,215,0,0.45),inset_0_0_10px_rgba(255,235,150,0.45)]",
+  diamond: "bg-[linear-gradient(135deg,#d0e7ffaa,#a0d8ff)] shadow-[0_0_18px_rgba(160,216,255,0.5),inset_0_0_10px_rgba(200,240,255,0.45)]",
+  accent:  "bg-ds-accent shadow-ds-glow",
+} as const;
+
+export type GlassTone = keyof typeof GLASS_TONES;
+
+/** The highlight's slide: a short overshoot, so the choice feels physical. */
+export const GLASS_GLIDE =
+  "transition-[transform,background-color,box-shadow] duration-500 ease-[cubic-bezier(0.37,1.6,0.66,0.86)] motion-reduce:transition-none";
