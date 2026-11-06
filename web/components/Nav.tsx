@@ -61,6 +61,8 @@ export function Nav() {
   useEffect(() => { setMoreOpen(false); }, [path]);
 
   const moreActive = MORE_LINKS.some((l) => path === l.href);
+  // Primary links shown at tablet width; the rest wait for lg (see below).
+  const TABLET_PRIMARY_COUNT = 3;
 
   return (
     <nav className="sticky top-0 z-40 bg-surface-base/80 backdrop-blur-xl border-b border-outline-subtle pt-[env(safe-area-inset-top)]">
@@ -77,13 +79,17 @@ export function Nav() {
 
         {/* Desktop nav */}
         <div className="hidden md:flex items-center gap-1 text-body-sm">
-          {PRIMARY_LINKS.map((l) => {
+          {PRIMARY_LINKS.map((l, i) => {
             const active = path === l.href;
+            // From the fourth link on, tablet widths (768-1023px) move it
+            // into More: four links, More, theme and Start free overran a
+            // 768px bar. It is listed at the top of More there instead.
+            const lgOnly = i >= TABLET_PRIMARY_COUNT;
             return (
               <Link
                 key={l.href}
                 href={l.href}
-                className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-3 py-2 rounded-lg transition-colors ${
+                className={`${lgOnly ? "hidden lg:inline-flex" : "inline-flex"} min-h-[44px] min-w-[44px] items-center justify-center whitespace-nowrap px-3 py-2 rounded-lg transition-colors ${
                   active
                     ? "text-ink-primary bg-surface-raised"
                     : "text-ink-secondary hover:text-ink-primary hover:bg-surface-hover"
@@ -100,7 +106,7 @@ export function Nav() {
               onClick={() => setMoreOpen((o) => !o)}
               aria-expanded={moreOpen}
               aria-controls="desktop-more-navigation"
-              className={`flex min-h-11 items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
+              className={`flex min-h-11 items-center gap-1 whitespace-nowrap px-3 py-2 rounded-lg transition-colors ${
                 moreOpen || moreActive
                   ? "text-ink-primary bg-surface-raised"
                   : "text-ink-secondary hover:text-ink-primary hover:bg-surface-hover"
@@ -113,9 +119,10 @@ export function Nav() {
             </button>
             {moreOpen && (
               <div id="desktop-more-navigation" className="more-menu-surface absolute right-0 mt-2 w-64 border border-outline-strong rounded-xl shadow-card-hover py-2 z-50">
-                {MORE_LINKS.map((l) => {
+                {[...PRIMARY_LINKS.slice(TABLET_PRIMARY_COUNT).map((l) => ({ ...l, tabletOnly: true })), ...MORE_LINKS].map((l) => {
                   const active = path === l.href;
-                  const cls = `flex min-h-11 items-center px-4 py-2 text-body-sm transition-colors ${
+                  const tabletOnly = "tabletOnly" in l && l.tabletOnly;
+                  const cls = `${tabletOnly ? "flex lg:hidden" : "flex"} min-h-11 items-center px-4 py-2 text-body-sm transition-colors ${
                     active
                       ? "text-ink-primary bg-surface-hover"
                       : "text-ink-secondary hover:text-ink-primary hover:bg-surface-hover"
@@ -149,7 +156,7 @@ export function Nav() {
           {hasUnreadUpdates && (
             <Link
               href="/updates"
-              className="relative hidden min-h-11 items-center md:inline-flex rounded-lg border border-ds-border px-3 py-2 text-caption font-semibold text-ds-fg hover:border-ds-accent transition-colors"
+              className="relative hidden min-h-11 items-center whitespace-nowrap xl:inline-flex rounded-lg border border-ds-border px-3 py-2 text-caption font-semibold text-ds-fg hover:border-ds-accent transition-colors"
             >
               What&apos;s new
               <span
@@ -174,11 +181,12 @@ export function Nav() {
             onClick={openCommandMenu}
             aria-label="Search BankerAI"
             aria-keyshortcuts="Control+K Meta+K"
-            className="hidden min-h-11 items-center gap-2 rounded-lg border border-outline-subtle bg-surface-raised px-3 text-caption text-ink-secondary hover:border-outline-strong hover:text-ink-primary transition-colors lg:inline-flex"
+            className="hidden min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-outline-subtle bg-surface-raised px-3 text-caption text-ink-secondary hover:border-outline-strong hover:text-ink-primary transition-colors lg:inline-flex"
           >
             <Search size={15} aria-hidden="true" />
-            <span>Search</span>
-            <Kbd mod>K</Kbd>
+            {/* Icon only until there is room for the label and shortcut. */}
+            <span className="hidden xl:inline">Search</span>
+            <span className="hidden xl:inline-flex"><Kbd mod>K</Kbd></span>
           </button>
           <ThemeToggle />
           {/* One conditional governs all three states. "Join waitlist" used to
@@ -206,7 +214,7 @@ export function Nav() {
                   device almost every visitor arrives on. */}
               <Link
                 href="/login"
-                className="hidden min-h-11 lg:inline-flex items-center gap-1 border border-outline-strong text-ink-primary px-3 py-2 rounded-lg text-body-sm font-semibold hover:bg-surface-hover transition-colors"
+                className="hidden min-h-11 lg:inline-flex items-center gap-1 whitespace-nowrap border border-outline-strong text-ink-primary px-3 py-2 rounded-lg text-body-sm font-semibold hover:bg-surface-hover transition-colors"
               >
                 Log in
               </Link>
@@ -222,7 +230,7 @@ export function Nav() {
                    and this is the right one to keep. Both point at /login,
                    which is titled "Log in or sign up", so a returning user
                    tapping "Start free" still lands where they need to. */
-                className="inline-flex min-h-11 items-center gap-1 bg-ds-accent text-ds-accent-fg px-4 py-2 rounded-lg text-body-sm font-semibold shadow-ds-glow hover:brightness-[1.08] transition-[filter] duration-ds"
+                className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap bg-ds-accent text-ds-accent-fg px-4 py-2 rounded-lg text-body-sm font-semibold shadow-ds-glow hover:brightness-[1.08] transition-[filter] duration-ds"
               >
                 Start free
               </Link>

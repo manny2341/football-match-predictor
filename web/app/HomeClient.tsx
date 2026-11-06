@@ -106,11 +106,14 @@ export default function HomeClient({ seedPick, seedPricing = null, seedHistory =
     <CinematicPageShell variant="home" maxWidthClassName="max-w-6xl" season={halloween ? "halloween" : undefined}>
       <section
         aria-label="BankerAI introduction"
-        className="cinematic-glass-card relative isolate overflow-hidden rounded-xl border px-5 py-8 sm:px-7 sm:py-10 md:px-9 md:py-12"
+        // No card of its own: the hero sat in a frosted card inside the
+        // frosted page panel, over a cream scrim, and the stadium photo
+        // behind all three was barely visible (rubric audit, 6 Nov 2026).
+        className="home-hero relative isolate overflow-hidden rounded-xl px-1 py-4 sm:px-3 sm:py-6 md:px-5 md:py-8"
       >
         {halloween && <HalloweenDressing />}
         <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)] lg:items-center lg:gap-10">
-          <div className="hero-glow min-w-0 max-w-2xl">
+          <div className="hero-glow hero-rise min-w-0 max-w-2xl">
             {halloween && (
               <div className="mb-3 inline-flex items-center gap-1 rounded-ds-full border border-current px-2 py-1 text-ds-xs font-semibold uppercase tracking-wide text-ds-accent">
                 <MoonStar size={13} strokeWidth={2} aria-hidden="true" />
@@ -122,10 +125,17 @@ export default function HomeClient({ seedPick, seedPricing = null, seedHistory =
               Before you make your pick
             </div>
 
-            <h1 className="mt-4 font-serif text-[44px] font-normal leading-[1.02] tracking-[-0.02em] text-ds-fg md:text-[60px] lg:text-[56px]">
+            {/* One title face across the site (Space Grotesk, as Picks and
+                Pricing use), with the serif kept for two accent words. The
+                whole H1 in serif made three families on one screen and left
+                Home looking like a different site (rubric audit, 6 Nov 2026). */}
+            <h1 className="mt-4 font-display text-[40px] font-bold leading-[1.04] tracking-[-0.03em] text-ds-fg md:text-[56px] lg:text-[52px]">
               Got a match in mind?
               <br />
-              <span className="text-ds-muted">Let&apos;s check the numbers.</span>
+              <span className="text-ds-muted">
+                Let&apos;s check{" "}
+                <span className="font-serif font-normal tracking-[-0.01em] text-ds-accent">the numbers.</span>
+              </span>
             </h1>
 
             <p className="mt-5 max-w-xl text-body-lg leading-relaxed text-ds-muted">
@@ -170,7 +180,7 @@ export default function HomeClient({ seedPick, seedPricing = null, seedHistory =
           {/* A real published pick in the first screen, not a mock-up: it is
               server-rendered from today's committed slate and costs the
               visitor none of their free checks. */}
-          <div className="min-w-0 [&>section]:mb-0">
+          <div className="hero-rise-late min-w-0 [&>section]:mb-0">
             <TodaysPrediction seed={seedPick} />
           </div>
         </div>

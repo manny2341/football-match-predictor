@@ -671,6 +671,52 @@ main:has(.predict-page-scene) + footer {
     linear-gradient(90deg, rgba(247, 244, 239, 0.42), rgba(247, 244, 239, 0.24) 70%);
 }
 
+/* Home: let the stadium photo frame the page. The shared scrim, the page
+   panel and the hero's own card stacked three see-through layers (cream at
+   50-92% in light mode) and left the photo almost invisible. The hero card
+   is gone (HomeClient), and the scrim is lighter at the top, where the
+   photo shows either side of the panel, and as heavy as before at the
+   bottom, where long sections are read. */
+.cinematic-page-scene--home .cinematic-page-scrim {
+  background:
+    linear-gradient(180deg, rgba(2, 8, 14, 0.14) 0%, rgba(2, 8, 14, 0.40) 58%, rgba(2, 8, 14, 0.66) 100%),
+    linear-gradient(90deg, rgba(2, 8, 14, 0.20), rgba(2, 8, 14, 0.02) 70%);
+}
+
+:root.light .cinematic-page-scene--home .cinematic-page-scrim {
+  background:
+    linear-gradient(180deg, rgba(247, 244, 239, 0.16) 0%, rgba(247, 244, 239, 0.56) 58%, rgba(247, 244, 239, 0.90) 100%),
+    linear-gradient(90deg, rgba(247, 244, 239, 0.26), rgba(247, 244, 239, 0.02) 70%);
+}
+
+/* Home hero entrance: a short staggered rise, 0.7s each, about 1s in all.
+   The H1 only moves, never fades: an element at opacity 0 is not painted, so
+   fading the headline would delay Largest Contentful Paint. Off entirely for
+   reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-rise > *,
+  .hero-rise-late {
+    animation: hero-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .hero-rise > h1 { animation-name: hero-rise-move; }
+  .hero-rise > :nth-child(2) { animation-delay: 60ms; }
+  .hero-rise > :nth-child(3) { animation-delay: 120ms; }
+  .hero-rise > :nth-child(4) { animation-delay: 180ms; }
+  .hero-rise > :nth-child(5) { animation-delay: 220ms; }
+  .hero-rise > :nth-child(n + 6) { animation-delay: 260ms; }
+  .hero-rise-late { animation-delay: 300ms; }
+}
+
+@keyframes hero-rise {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes hero-rise-move {
+  from { transform: translate3d(0, 10px, 0); }
+  to { transform: none; }
+}
+
 .cinematic-page-panel {
   isolation: isolate;
   background:

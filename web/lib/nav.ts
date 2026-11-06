@@ -62,15 +62,20 @@ export const ROUTES = {
                  desc: "How to read probabilities and fair odds, plus their limits." },
 } satisfies Record<string, NavRoute>;
 
-// Desktop: the logo links Home, so primary tabs skip it. Capped at 5 to avoid
-// crowding — Injuries moves to the "More" menu (where mobile already had it).
+// Desktop: the logo links Home, so primary tabs skip it. Four, not five: with
+// five links plus search, theme, log in and the CTA, every two-word label
+// ("Today's Picks", "Bet Tracker", "Log in") broke onto two lines at every
+// width up to 1920px and the bar grew to 83px (MotionSites rubric audit,
+// 6 Nov 2026). Track Record is promoted: it is the product's proof, and it
+// sat sixth in More. Coach and Bet Tracker lead the More menu instead.
 export const DESKTOP_PRIMARY: NavRoute[] = [
-  ROUTES.picks, ROUTES.predict, ROUTES.accumulator, ROUTES.coach, ROUTES.tracker,
+  ROUTES.picks, ROUTES.predict, ROUTES.accumulator, ROUTES.trackRecord,
 ];
 export const DESKTOP_MORE: NavRoute[] = [
+  ROUTES.coach, ROUTES.tracker,
   ROUTES.updates,
   ROUTES.pricing,
-  ROUTES.injuries, ROUTES.trackRecord, ROUTES.leaderboard,
+  ROUTES.injuries, ROUTES.leaderboard,
   ROUTES.about, ROUTES.handbook, ROUTES.settings,
 ];
 

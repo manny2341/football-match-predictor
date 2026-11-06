@@ -716,6 +716,25 @@ test.describe("Extended cinematic page themes", () => {
   });
 });
 
+test.describe("Top navigation", () => {
+  // Every two-word label used to wrap at every desktop width up to 1920px,
+  // making the bar 83px tall (rubric audit, 6 Nov 2026).
+  for (const width of [768, 1024, 1440]) {
+    test(`fits on one line at ${width}px`, async ({ page, isMobile }) => {
+      test.skip(isMobile, "the desktop bar is not shown on phones");
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/pricing");
+      const nav = page.getByRole("navigation").first();
+      const box = await nav.boundingBox();
+      expect(box!.height).toBeLessThan(76);
+      const overrun = await nav.evaluate((el) => [...el.querySelectorAll("a, button")]
+        .filter((e) => (e as HTMLElement).offsetParent && e.getBoundingClientRect().width > 0)
+        .some((e) => e.getBoundingClientRect().height > 50 || e.getBoundingClientRect().right > innerWidth));
+      expect(overrun).toBe(false);
+    });
+  }
+});
+
 test.describe("More navigation", () => {
   test("uses the animated More stadium in both navigation layouts", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });

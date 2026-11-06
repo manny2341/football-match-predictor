@@ -15,8 +15,11 @@ import { useEffect, useState } from "react";
  * Callers apply the result with `max-md:` classes only: on desktop the
  * corner is empty margin and the buttons never cover anything.
  */
-export function useTuckOnScroll(threshold = 120): boolean {
-  const [tucked, setTucked] = useState(false);
+export function useTuckOnScroll(threshold = 120, startTucked = false): boolean {
+  // startTucked: begin out of the way and appear on the first scroll up. On a
+  // phone's first screen, before any scrolling, a resting button still sat
+  // over pick cards and fixture rows (rubric audit, 6 Nov 2026).
+  const [tucked, setTucked] = useState(startTucked);
 
   useEffect(() => {
     let last = window.scrollY;
@@ -28,7 +31,11 @@ export function useTuckOnScroll(threshold = 120): boolean {
         const y = window.scrollY;
         // Ignore sub-8px jitter (iOS rubber-banding reports tiny reversals).
         if (Math.abs(y - last) < 8) return;
-        setTucked(y > threshold && y > last);
+        // Scrolling down tucks past the threshold and never un-tucks; only
+        // scrolling up brings the buttons back. With startTucked false this
+        // is the original rule exactly.
+        const down = y > last;
+        setTucked((prev) => (down ? prev || y > threshold : false));
         last = y;
       });
     };

@@ -511,9 +511,10 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
             {correct}/{scored} correct
           </span>
         )}
-        </div>
-
-
+        {/* Folded at every width now. Open on desktop, the search box and
+            four chip rows filled the first screen and pick #1 started at
+            1031px on a 900px window (rubric audit, 6 Nov 2026); on a phone
+            they were already folded. The label says when a filter is on. */}
         <Button
           type="button"
           variant="secondary"
@@ -522,14 +523,14 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
           aria-expanded={filtersExpanded}
           aria-controls="advanced-pick-filters"
           onClick={() => setFiltersExpanded((expanded) => !expanded)}
-          className="sm:hidden"
-          fullWidth
+          className="w-full sm:w-auto"
         >
           {filtersExpanded ? "Hide filters" : filtersActive ? "Adjust active filters" : "Search and filters"}
         </Button>
+        </div>
 
       {/* Filter chips — inline, no dropdowns */}
-      <div id="advanced-pick-filters" className={`${filtersExpanded ? "block" : "hidden"} space-y-3 sm:block`}>
+      <div id="advanced-pick-filters" className={`${filtersExpanded ? "block" : "hidden"} space-y-3`}>
         <label className="relative block">
           <span className="sr-only">Search picks</span>
           <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-tertiary" aria-hidden="true" />

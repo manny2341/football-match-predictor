@@ -468,7 +468,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
         {compact ? (
           <h2 className="text-ds-lg font-bold text-ds-fg">Choose the match you want to check</h2>
         ) : (
-          <h1 className="text-ds-xl font-bold text-ds-fg">Match predictor</h1>
+          <h1 className="font-display text-ds-xl font-bold text-ds-fg">Match predictor</h1>
         )}
         {!fixture && <p className="mt-1 text-ds-sm text-ds-muted">
           {isScheduleless

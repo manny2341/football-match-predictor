@@ -69,7 +69,10 @@ export function FeedbackModal() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [fabVisible, setFabVisible] = useState(false);
-  const tucked = useTuckOnScroll();
+  // Phones only (TUCKED_CLASSES are max-md): hidden on the first screen,
+  // shown on the first scroll up. WhatsApp support stays one tap away in
+  // More -> Help on phones, and the button is always shown on desktop.
+  const tucked = useTuckOnScroll(120, true);
   const [answers, setAnswers] = useState<Answers>(EMPTY);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);

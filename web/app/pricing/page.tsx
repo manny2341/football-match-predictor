@@ -55,9 +55,9 @@ export default async function PricingPage() {
 
   return (
     <CinematicPageShell variant="conversion" maxWidthClassName="max-w-6xl">
-      <header className="cinematic-glass-card max-w-2xl rounded-2xl border p-4 sm:p-5">
+      <header className="cinematic-glass-card rounded-2xl border p-4 sm:p-5">
         <h1 className="font-display text-ds-xl font-bold text-ds-fg">Plans &amp; pricing</h1>
-        <p className="mt-2 text-ds-sm text-ds-muted leading-relaxed sm:mt-3">
+        <p className="mt-2 max-w-2xl text-ds-sm text-ds-muted leading-relaxed sm:mt-3">
           Every plan covers all {SUPPORTED_LEAGUES} leagues and the full public track
           record. What changes is how many predictions you see each day, and which
           tools you get. Start on the free plan — no card, and it stays free.
@@ -108,14 +108,17 @@ export default async function PricingPage() {
               key={t.key}
               aria-labelledby={`plan-${t.key}`}
               className={[
-                "flex flex-col rounded-2xl border p-5",
+                "relative flex flex-col rounded-2xl border p-5",
                 t.featured
                   ? "border-ds-accent/50 bg-ds-raised shadow-ds-2"
                   : "border-ds-border bg-ds-raised",
               ].join(" ")}
             >
+              {/* Pinned to the card's top edge, as on the homepage cards. In
+                  the flow it pushed Gold's price 33px below the other three,
+                  so the row of prices did not line up. */}
               {t.featured && (
-                <span className="self-start mb-3 rounded-md border border-ds-accent/40 bg-ds-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ds-accent">
+                <span className="absolute -top-3 left-5 rounded-md border border-ds-accent/40 bg-ds-raised px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ds-accent">
                   Most popular
                 </span>
               )}
@@ -124,7 +127,7 @@ export default async function PricingPage() {
                 {t.label}
               </h2>
 
-              <div className="mt-3 flex min-h-9 items-baseline gap-2">
+              <div className="mt-3 flex min-h-9 flex-wrap items-baseline gap-x-2 gap-y-1">
                 {pricingAvailable && plan.discounted && (
                   <span className="text-ds-sm text-ds-muted line-through decoration-ds-muted/60">
                     {formatNaira(plan.list_price)}
