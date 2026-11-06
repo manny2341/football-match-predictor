@@ -1284,3 +1284,26 @@ main:has(.cinematic-page-scene) + footer {
   .halloween-fog,
   .halloween-bat { animation: none; }
 }
+
+/* Diamond plan card (components/pricing/planTone.ts). The shared plan card,
+   refined: a teal hairline across the top edge, soft teal light behind the
+   header, a teal-tinted border and a teal glow below. No new colour, type or
+   radius; Gold stays the featured card. */
+.plan-card--premium {
+  border-color: rgba(0, 161, 155, 0.38);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  background-image: radial-gradient(130% 48% at 50% 0%, rgba(0, 161, 155, 0.10), transparent 66%);
+  box-shadow: 0 18px 44px -30px rgba(0, 161, 155, 0.55);
+}
+.plan-card--premium::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 16%;
+  right: 16%;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  pointer-events: none;
+}
+

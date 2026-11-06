@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Check, ArrowRight } from "lucide-react";
+import { Check, ArrowRight, Gem } from "lucide-react";
+import { PREMIUM_CARD, PREMIUM_CTA, PREMIUM_PLAN_KEY } from "@/components/pricing/planTone";
 import { TIERS, TIER_INCLUDES } from "@/lib/tiers";
 import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 import { fetchPricing, fetchUsdtPricing, formatNaira, planFrom, weekPassFrom, type PlanId } from "@/lib/pricing";
@@ -111,7 +112,9 @@ export default async function PricingPage() {
                 "relative flex flex-col rounded-2xl border p-5",
                 t.featured
                   ? "border-ds-accent/50 bg-ds-raised shadow-ds-2"
-                  : "border-ds-border bg-ds-raised",
+                  : t.key === PREMIUM_PLAN_KEY
+                    ? `bg-ds-raised ${PREMIUM_CARD}`
+                    : "border-ds-border bg-ds-raised",
               ].join(" ")}
             >
               {/* Pinned to the card's top edge, as on the homepage cards. In
@@ -123,16 +126,24 @@ export default async function PricingPage() {
                 </span>
               )}
 
-              <h2 id={`plan-${t.key}`} className="font-display text-ds-lg font-bold text-ds-fg">
+              <h2 id={`plan-${t.key}`} className="flex items-center gap-2 font-display text-ds-lg font-bold text-ds-fg">
+                {t.key === PREMIUM_PLAN_KEY && (
+                  <Gem size={16} strokeWidth={2} aria-hidden="true" className="text-ds-accent" />
+                )}
                 {t.label}
               </h2>
 
-              <div className="mt-3 flex min-h-9 flex-wrap items-baseline gap-x-2 gap-y-1">
+              {/* The struck list price has its own line, reserved on every
+                  card (empty on Free), so each price, "/month" and the rows
+                  below sit at the same height across the four. Inline,
+                  Diamond's "₦15,000 ₦10,000 /month" could not fit a
+                  quarter-width card: "/month" wrapped and its rows sat lower. */}
+              <div className="mt-2 h-5 text-ds-sm leading-5 text-ds-muted">
                 {pricingAvailable && plan.discounted && (
-                  <span className="text-ds-sm text-ds-muted line-through decoration-ds-muted/60">
-                    {formatNaira(plan.list_price)}
-                  </span>
+                  <span className="line-through decoration-ds-muted/60">{formatNaira(plan.list_price)}</span>
                 )}
+              </div>
+              <div className="flex min-h-9 flex-wrap items-baseline gap-x-2 gap-y-1">
                 <span className={`font-display leading-none font-extrabold tracking-tight text-ds-fg ${pricingAvailable || plan.price === 0 ? "text-[30px]" : "text-ds-base"}`}>
                   {pricingAvailable || plan.price === 0 ? formatNaira(plan.price) : "Price unavailable"}
                 </span>
@@ -203,7 +214,9 @@ export default async function PricingPage() {
                     "min-h-[44px] rounded-ds-md px-4 text-ds-sm font-semibold transition-colors",
                     t.featured
                       ? "bg-ds-accent text-ds-accent-fg hover:brightness-[1.08]"
-                      : "border border-ds-border-strong text-ds-fg hover:border-ds-accent hover:bg-ds-hover",
+                      : t.key === PREMIUM_PLAN_KEY
+                        ? PREMIUM_CTA
+                        : "border border-ds-border-strong text-ds-fg hover:border-ds-accent hover:bg-ds-hover",
                   ].join(" ")}
                 >
                   {t.key === "free" ? "Start free" : `Choose ${t.label}`}

@@ -1,6 +1,6 @@
 "use client";
 
-import { Banknote, BarChart3, Check, Lock, MoonStar, Search, ShieldCheck, Undo2 } from "lucide-react";
+import { Banknote, BarChart3, Check, Gem, Lock, MoonStar, Search, ShieldCheck, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { track } from "@vercel/analytics";
@@ -13,6 +13,7 @@ import { MatchCard } from "@/components/MatchCard";
 import { NotificationFeed } from "@/components/NotificationFeed";
 import { PickListSkeleton } from "@/components/Skeleton";
 import { PaymentMethodChooser } from "@/components/pricing/PaymentMethodChooser";
+import { PREMIUM_CARD, PREMIUM_CTA, PREMIUM_PLAN_KEY } from "@/components/pricing/planTone";
 import { Predictor } from "@/components/predict/Predictor";
 import { TodaysPrediction } from "@/components/predict/TodaysPrediction";
 import { ReturnHook } from "@/components/retention/ReturnHook";
@@ -290,15 +291,22 @@ export default function HomeClient({ seedPick, seedPricing = null, seedHistory =
               const plan = planFrom(pricing, tier.key as PlanId);
               const week = weekPassFrom(pricing, tier.key as PlanId);
               return (
-                <div key={tier.key} className={`relative flex w-[85%] shrink-0 snap-center flex-col rounded-ds-lg border bg-ds-raised p-5 transition-all sm:h-full sm:w-auto sm:p-6 ${tier.featured ? "border-ds-accent shadow-ds-glow ring-1 ring-ds-accent/30 lg:-translate-y-2" : "border-ds-border hover:border-ds-border-strong"}`}>
+                <div key={tier.key} className={`relative flex w-[85%] shrink-0 snap-center flex-col rounded-ds-lg border bg-ds-raised p-5 transition-all sm:h-full sm:w-auto sm:p-6 ${tier.featured ? "border-ds-accent shadow-ds-glow ring-1 ring-ds-accent/30 lg:-translate-y-2" : tier.key === PREMIUM_PLAN_KEY ? `${PREMIUM_CARD} hover:border-ds-accent/70` : "border-ds-border hover:border-ds-border-strong"}`}>
                   {tier.featured && <div className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-ds-full bg-ds-accent px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-ds-accent-fg">Most popular</div>}
                   <div className={tier.featured ? "mt-2" : ""}>
-                    <h3 className="font-display text-ds-lg font-bold text-ds-fg">{tier.label}</h3>
+                    <h3 className="flex items-center gap-2 font-display text-ds-lg font-bold text-ds-fg">
+                      {tier.key === PREMIUM_PLAN_KEY && <Gem size={16} strokeWidth={2} aria-hidden="true" className="text-ds-accent" />}
+                      {tier.label}
+                    </h3>
                     <p className="mt-0.5 text-ds-xs text-ds-subtle">{ui.tagline}</p>
                   </div>
 
-                  <div className="mt-5 flex items-baseline gap-2">
-                    {pricing.available !== false && plan.discounted && <span className="text-ds-sm text-ds-subtle line-through decoration-ds-subtle/60">{formatNaira(plan.list_price)}</span>}
+                  {/* Struck list price on its own reserved line, as on /pricing:
+                      inline, Diamond's "/month" ran off the card. */}
+                  <div className="mt-4 h-5 text-ds-sm leading-5 text-ds-subtle">
+                    {pricing.available !== false && plan.discounted && <span className="line-through decoration-ds-subtle/60">{formatNaira(plan.list_price)}</span>}
+                  </div>
+                  <div className="flex items-baseline gap-2">
                     <span className={`font-display text-[34px] font-extrabold leading-none tracking-tight ${tier.featured ? "text-brand-gradient" : "text-ds-fg"}`}>
                       {pricing.available === false && plan.price > 0 ? "Price unavailable" : formatNaira(plan.price)}
                     </span>
@@ -344,7 +352,7 @@ export default function HomeClient({ seedPick, seedPricing = null, seedHistory =
                   <Link
                     href={tier.key === "free" ? "/login" : pricing.available === false ? "/pricing" : `/subscribe/${tier.key}`}
                     onClick={() => track("landing_plan_cta", { tier: tier.key })}
-                    className={`mt-6 block w-full rounded-ds-md py-3 text-center text-ds-sm font-semibold transition-all ${tier.featured ? "bg-ds-accent text-ds-accent-fg hover:brightness-[1.08]" : "border border-ds-border-strong text-ds-fg hover:border-ds-accent hover:bg-ds-hover"}`}
+                    className={`mt-6 block w-full rounded-ds-md py-3 text-center text-ds-sm font-semibold transition-all ${tier.featured ? "border border-ds-accent bg-ds-accent text-ds-accent-fg hover:brightness-[1.08]" : tier.key === PREMIUM_PLAN_KEY ? PREMIUM_CTA : "border border-ds-border-strong text-ds-fg hover:border-ds-accent hover:bg-ds-hover"}`}
                   >
                     {pricing.available === false && tier.key !== "free" ? "See current price" : ui.cta}
                   </Link>
