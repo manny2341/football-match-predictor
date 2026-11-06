@@ -78,7 +78,7 @@ https://bankerai.ng
 **Recipient:** hello@brila.net  
 **Official source:** https://brila.net/contact  
 **Pilot link:** https://bankerai.ng/predict?partner=brila-media  
-**Status:** SENT 4 Nov 2026 01:10. Auto-reply received: "We will revert soon." REPLIED 4 Nov 2026 06:42 WAT: "we can schedule a meeting". Owner proposed Friday 6 Nov 2026, 2:00 PM WAT on Google Meet (sent 4 Nov). Brila CONFIRMED 4 Nov 14:39: "We can work with that". Meet link email with the outline PDF SENT 4 Nov 19:43. Call: Fri 6 Nov, 2:00 PM WAT, https://meet.google.com/uwk-civx-wwz. No follow-up needed.
+**Status:** SENT 4 Nov 2026 01:10. Auto-reply received: "We will revert soon." REPLIED 4 Nov 2026 06:42 WAT: "we can schedule a meeting". Owner proposed Friday 6 Nov 2026, 2:00 PM WAT on Google Meet (sent 4 Nov). Brila CONFIRMED 4 Nov 14:39: "We can work with that". Meet link email with the outline PDF SENT 4 Nov 19:43. Call: Fri 6 Nov, 2:00 PM WAT, https://meet.google.com/uwk-civx-wwz. No follow-up needed. On the day (6 Nov ~14:20 WAT) the original Meet link had expired; a fresh link, https://meet.google.com/tkd-acmr-prn (guests must be admitted), was sent as a reply in the same thread from oitechdev@bankerai.ng.
 
 **Subject:** A football-probability explainer for Brila’s audience
 
