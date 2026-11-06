@@ -5,7 +5,7 @@ import { BookOpen, Mail, MessageCircle, MessageSquare, Users } from "lucide-reac
 import Link from "next/link";
 import { whatsappLink, SUPPORT_EMAIL, WA_TEMPLATES, COMMUNITY_LINK } from "@/lib/whatsapp";
 import { SUPPORTED_LEAGUES, TRAINING_MATCHES } from "@/lib/trackRecord";
-import { FREE_PREDICTS_PER_DAY, formatPredictorAllowance, tierByKey } from "@/lib/tiers";
+import { FREE_PREDICTS_PER_DAY, formatPickAllowance, formatPredictorAllowance, tierByKey } from "@/lib/tiers";
 
 const free = tierByKey("free")!;
 const silver = tierByKey("silver")!;
@@ -23,7 +23,7 @@ const FAQ = [
   },
   {
     q: "What do the tiers cost?",
-    a: `Free includes ${free.picks_per_day} and ${FREE_PREDICTS_PER_DAY} Match Predictor analyses per day. Silver includes ${silver.picks_per_day}, ${formatPredictorAllowance(silver)}, all supported markets, Quick Build and Build Your Own accumulators, and 10 Coach questions per day. Gold includes ${gold.picks_per_day}, ${formatPredictorAllowance(gold)}, 30 Coach questions and 20 match audits per day. Diamond includes ${diamond.picks_per_day}, ${formatPredictorAllowance(diamond)}, the Diamond Accumulator Lab, the Top 5 daily report and 110 Coach questions per day. Reopening the same fixture does not consume another analysis. Allowances reset at 00:00 UTC. The pricing page shows the current server-supplied prices.`,
+    a: `Free includes ${free.picks_per_day} and ${FREE_PREDICTS_PER_DAY} Match Predictor analyses per day. Silver includes ${formatPickAllowance(silver)}, ${formatPredictorAllowance(silver)}, all supported markets, Quick Build and Build Your Own accumulators, and 10 Coach questions per day. Gold includes ${formatPickAllowance(gold)}, ${formatPredictorAllowance(gold)}, 30 Coach questions and 20 match audits per day. Diamond includes ${formatPickAllowance(diamond)}, ${formatPredictorAllowance(diamond)}, the Diamond Accumulator Lab, the Top 5 daily report and 110 Coach questions per day. Reopening the same fixture does not consume another analysis. Allowances reset at 00:00 UTC. The pricing page shows the current server-supplied prices.`,
   },
   {
     q: "Can I bet through BankerAI?",

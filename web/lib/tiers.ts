@@ -158,6 +158,16 @@ export function tierByKey(key: string): TierConfig | undefined {
   return TIERS.find((t) => t.key === key);
 }
 
+/** The picks allowance as one phrase, weekend included: "40 picks/day · 80
+ *  on Sat & Sun". Use this wherever a plan's allowance is stated; the bare
+ *  picks_per_day string left the account card, checkout and Help saying
+ *  "40 picks/day" after weekends were doubled. */
+export function formatPickAllowance(tier: TierConfig): string {
+  return tier.weekend_picks_per_day && tier.weekend_picks_per_day > parseInt(tier.picks_per_day, 10)
+    ? `${tier.picks_per_day} · ${tier.weekend_picks_per_day} on Sat & Sun`
+    : tier.picks_per_day;
+}
+
 export function formatPredictorAllowance(tier: TierConfig): string {
   if (tier.predicts_scope === "unlimited" || tier.predicts_per_day == null) {
     return "unlimited Match Predictor analyses";

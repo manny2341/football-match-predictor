@@ -158,8 +158,10 @@ export function MembershipCard({
             )}
             {usageLabel && (
               <div>
-                <div className="flex items-baseline justify-between">
-                  <span className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold">Today's usage</span>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                  {/* An allowance, not a count of what was used today: no
+                      caller passes a usage figure. */}
+                  <span className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold">Picks allowance</span>
                   <span className={`text-caption font-bold tabular-nums ${accentText}`}>{usageLabel}</span>
                 </div>
                 {usageValue != null && (

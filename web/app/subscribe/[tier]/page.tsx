@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useSession } from "@/lib/useSession";
-import { tierByKey } from "@/lib/tiers";
+import { formatPickAllowance, tierByKey } from "@/lib/tiers";
 import { getReferredBy } from "@/lib/referrals";
 import { useInstalledApp } from "@/lib/useInstalledApp";
 import { authHeader } from "@/lib/supabase";
@@ -499,7 +499,7 @@ export default function SubscribeTierPage() {
               </div>
             )}
           </div>
-          <div className="text-ink-secondary text-body-sm">{tier.picks_per_day}</div>
+          <div className="text-ink-secondary text-body-sm">{formatPickAllowance(tier)}</div>
           {quoteState === "error" && (
             <div className="mt-3 rounded-lg border border-ds-warn/40 bg-ds-warn/10 p-3 text-body-sm text-ink-secondary" role="alert">
               We will not guess a price that could differ from checkout.

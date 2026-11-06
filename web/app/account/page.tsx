@@ -9,7 +9,7 @@ import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
 import { useSession } from "@/lib/useSession";
 import { getMyReferralCode, buildReferralLink, buildWhatsAppShare } from "@/lib/referrals";
-import { tierByKey, type Tier } from "@/lib/tiers";
+import { formatPickAllowance, tierByKey, type Tier } from "@/lib/tiers";
 import { whatsappLink, COMMUNITY_LINK } from "@/lib/whatsapp";
 import { MembershipCard, type TierVariant } from "@/components/account/MembershipCard";
 import { ToolkitCard } from "@/components/account/ToolkitCard";
@@ -545,7 +545,7 @@ export default function AccountPage() {
         // A paid plan's tools are listed, with links, in the toolkit below;
         // the same five lines here said it twice.
         benefits={isPaid ? [] : hero.benefits}
-        usageLabel={tierConfig ? `${tierConfig.picks_per_day}` : undefined}
+        usageLabel={tierConfig ? formatPickAllowance(tierConfig) : undefined}
         variant={(tierKey === "waitlist" ? "free" : tierKey) as TierVariant}
       />
 
@@ -929,7 +929,7 @@ function UpgradeCTA({ currentTier }: { currentTier: DashboardTier }) {
         Ready for {meta.label}?
       </div>
       <div className="text-ink-secondary text-body-sm max-w-md mx-auto">
-        Unlock {meta.picks_per_day} and the features listed for {meta.label}.
+        Unlock {formatPickAllowance(meta)} and the features listed for {meta.label}.
       </div>
       <Link
         href={`/subscribe/${next}`}
