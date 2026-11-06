@@ -70,6 +70,10 @@ TIERS = {
     "Silver": {
         "ngn": 1_500,
         "picks_per_day": 10,
+        # Saturdays and Sundays, per match day. Weekends carry most of the
+        # football: on 31 Oct-1 Nov 2026 the slate held 115 and 171 published
+        # picks against 26-55 on weekdays, so a weekday cap hid most of it.
+        "weekend_picks_per_day": 20,
         # A daily total, not a per-league allowance.
         #
         # Per-league was tried and does not limit anything: the predictor
@@ -83,6 +87,7 @@ TIERS = {
         "channels": ["Web dashboard"],
         "features": [
             "10 picks ranked by estimated chance daily",
+            "20 picks a day on Saturdays and Sundays",
             "20 Match Predictor analyses daily",
             "All markets, including combos: 1 & GG, double chance & goals, team goals",
             "Quick Build + Build Your Own accumulators (up to 10 legs)",
@@ -95,11 +100,13 @@ TIERS = {
     "Gold": {
         "ngn": 3_500,
         "picks_per_day": 25,
+        "weekend_picks_per_day": 50,
         "predicts_per_day": 60,
         "predicts_scope": "daily",
         "channels": ["Web dashboard"],
         "features": [
             "25 picks ranked by estimated chance daily",
+            "50 picks a day on Saturdays and Sundays",
             "60 Match Predictor analyses daily",
             "AI Coach — 30 questions/day, typed or spoken",
             "Match audit — 20/day",
@@ -110,6 +117,7 @@ TIERS = {
     "Diamond": {
         "ngn": 10_000,
         "picks_per_day": 40,
+        "weekend_picks_per_day": 80,
         "predicts_per_day": None,
         "predicts_scope": "unlimited",
         "channels": ["Web dashboard"],
@@ -134,6 +142,7 @@ TIERS = {
         # rather than promising what the football will do.
         "features": [
             "All Gold features",
+            "80 picks a day on Saturdays and Sundays",
             "Unlimited Match Predictor analyses",
             "Top 5 daily report — 30-day settled performance",
             "Diamond Accumulator Lab — compare and adjust advanced slips",

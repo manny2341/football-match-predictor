@@ -22,6 +22,7 @@ import { SlipTray } from "@/components/predict/SlipTray";
 import { FilterChip, ChipRow } from "@/components/picks/FilterChips";
 import { groupPicksByFixture } from "@/lib/groupPicks";
 import { limitForTier } from "@/lib/useTier";
+import { tierByKey } from "@/lib/tiers";
 import { planFrom, formatMonthly, formatNaira, weekPassFrom } from "@/lib/pricing";
 import { usePricing } from "@/lib/usePricing";
 import { NotificationOptInPrompt } from "@/components/notifications/NotificationOptInPrompt";
@@ -391,7 +392,13 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
 
   const freshness = formatFreshness(fetchedAt);
   const modeLabel = mode === "upcoming" ? "Today's AI Picks" : "Recent Results";
-  const allowanceLabel = tierResolved ? `Up to ${tierLimit} picks a day` : "Confirming allowance";
+  // Paid plans are capped per match day, with a larger weekend allowance.
+  const weekendLimit = tierByKey(tier)?.weekend_picks_per_day ?? envelope?.tier_limit_weekend;
+  const allowanceLabel = !tierResolved
+    ? "Confirming allowance"
+    : weekendLimit && weekendLimit > tierLimit
+      ? `Up to ${tierLimit} picks a day, ${weekendLimit} on Sat & Sun`
+      : `Up to ${tierLimit} picks a day`;
 
   return (
     <CinematicPageShell variant="picks" contentClassName="picks-workspace space-y-5" maxWidthClassName="max-w-7xl">

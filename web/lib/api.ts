@@ -525,6 +525,10 @@ export interface PicksEnvelope {
   tier:        string;   // "free" | "waitlist" | "silver" | "gold" | "diamond"
   tier_label:  string;
   tier_limit:  number;   // max picks this tier can see
+  /** Saturday/Sunday allowance per match day (paid plans). */
+  tier_limit_weekend?: number;
+  /** "per_day" for paid plans on the upcoming slate, "total" otherwise. */
+  limit_scope?: "per_day" | "total";
   asked:       number;   // what the client requested
   returned:    number;   // how many picks in .picks
   picks:       Pick[];

@@ -177,3 +177,18 @@ def test_admin_job_emails_a_committed_upcoming_pick(api, monkeypatch):
     to, subject, text = sent[0]
     assert to == "gold@example.com"
     assert "Arsenal v Chelsea" in subject and "66% estimated chance" in text
+
+
+def test_weekend_alert_quotes_the_weekend_allowance(api):
+    from nigeria.picks_alert import run_picks_alert_batch
+    _member("gold@example.com", "gold")
+    sent: list[dict] = []
+    saturday = datetime(2030, 1, 12, 5, 30, tzinfo=timezone.utc)
+    run_picks_alert_batch(
+        slate=_slate(), now=saturday,
+        tier_limits={"gold": 25, "diamond": 40},
+        tier_weekend_limits={"gold": 50, "diamond": 80},
+        tier_labels={"gold": "Gold"},
+        sender=lambda **kw: sent.append(kw) is None or True,
+    )
+    assert sent[0]["tier_limit"] == 50

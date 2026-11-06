@@ -21,6 +21,9 @@ export interface TierConfig {
   price_naira: number;
   price_display: string;
   picks_per_day: string;
+  /** Saturday and Sunday allowance, per match day. Mirrors
+   *  weekend_picks_per_day in nigeria/config.py; absent = same as weekdays. */
+  weekend_picks_per_day?: number;
   /** Predictions a day on the interactive predictor. Deliberately separate
    *  from picks_per_day: /picks and /predict are different products with
    *  different allowances.
@@ -66,9 +69,11 @@ export const TIERS: TierConfig[] = [
     price_naira: 1500,
     price_display: "₦1,500/mo",
     picks_per_day: "10 picks/day",
+    weekend_picks_per_day: 20,
     predicts_per_day: 20,
     predicts_scope: "daily",
     features: [
+      "20 picks a day on Saturdays and Sundays",
       "Quick Build + Build Your Own accumulators (up to 10 legs)",
       "20 Match Predictor analyses/day",
       // Combos are the markets Nigerian punters play most and are paid-only
@@ -86,9 +91,11 @@ export const TIERS: TierConfig[] = [
     price_naira: 3500,
     price_display: "₦3,500/mo",
     picks_per_day: "25 picks/day",
+    weekend_picks_per_day: 50,
     predicts_per_day: 60,
     predicts_scope: "daily",
     features: [
+      "50 picks a day on Saturdays and Sundays",
       "AI Coach — 30 questions/day, typed or spoken",
       "60 Match Predictor analyses/day",
       "Match audit — 20/day",
@@ -106,6 +113,7 @@ export const TIERS: TierConfig[] = [
     // Must match TIER_PICK_LIMIT["diamond"] in api/main.py — limitForTier()
     // parses this string, so it is what the whole UI believes.
     picks_per_day: "40 picks/day",
+    weekend_picks_per_day: 80,
     predicts_per_day: null,
     predicts_scope: "unlimited",
     features: [
@@ -113,6 +121,7 @@ export const TIERS: TierConfig[] = [
       // once per card ("Everything in Gold, plus:"), so listing it again as a
       // feature read as a duplicate. Emoji removed for the same reason the
       // nav icons were: it renders differently on every platform.
+      "80 picks a day on Saturdays and Sundays",
       "Diamond Accumulator Lab — compare and adjust advanced slips",
       "Unlimited Match Predictor analyses",
       "Top 5 daily report",

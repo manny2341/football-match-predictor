@@ -33,7 +33,8 @@ import time
 import threading
 import uuid
 from fastapi.responses import JSONResponse
-from datetime import datetime, timedelta, timezone
+from collections import Counter as _Counter
+from datetime import date as _date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 
@@ -1210,6 +1211,57 @@ TIER_PICK_LIMIT = {
 # Anonymous callers have no row and no tier; they get the free allowance.
 TIER_PICK_LIMIT["waitlist"] = TIER_PICK_LIMIT.get("free", 3)
 
+#: Saturday and Sunday allowance, per match day (config.py
+#: weekend_picks_per_day; a tier without one keeps its weekday number).
+TIER_WEEKEND_PICK_LIMIT = {
+    name.lower(): cfg.get("weekend_picks_per_day", cfg["picks_per_day"])
+    for name, cfg in TIERS.items()
+}
+TIER_WEEKEND_PICK_LIMIT["waitlist"] = TIER_PICK_LIMIT["waitlist"]
+
+#: Most rows one /picks response may carry, whatever the caller asks for.
+PICKS_RESPONSE_CEILING = 400
+
+#: Committed rows read before any filter or cap. Was 200, soonest first: on
+#: a Friday with last weekend's volume (Friday ~50, Saturday 115, Sunday
+#: 171) that cut dropped most of Sunday before the per-day cap could serve
+#: it. Capping before filtering, again, at the SQL layer.
+COMMITTED_SLATE_ROWS = 1000
+
+
+def _day_allowance(tier: str, day_iso: str) -> int:
+    """A tier's allowance for one match day: the weekend number on Saturday
+    and Sunday, the weekday number otherwise."""
+    try:
+        weekend = _date.fromisoformat(day_iso[:10]).weekday() >= 5
+    except ValueError:
+        weekend = False
+    table = TIER_WEEKEND_PICK_LIMIT if weekend else TIER_PICK_LIMIT
+    return table.get(tier, TIER_PICK_LIMIT.get(tier, 3))
+
+
+def _cap_per_match_day(rows: list[dict], tier: str, requested: int) -> list[dict]:
+    """Keep at most min(requested, allowance) rows per match day, in order.
+
+    The allowance is per day ("40 picks a day"), but it used to be applied
+    once to the whole upcoming slate, which runs several days ahead. A
+    Diamond member on a Friday got the 40 soonest picks, which were Friday's
+    and Saturday's early kickoffs; Sunday's never arrived. The Today /
+    Tomorrow / Weekend chips then filtered that capped list, so \"Weekend\"
+    could read 0 while 150+ weekend picks sat on the record. Capping each day
+    separately makes filtering by day after the cap equivalent to filtering
+    before it.
+    """
+    used: _Counter[str] = _Counter()
+    out: list[dict] = []
+    for r in rows:
+        day = _day_key(r.get("date"))
+        cap = min(requested, _day_allowance(tier, day) if day else TIER_PICK_LIMIT.get(tier, 3))
+        if used[day] < cap:
+            used[day] += 1
+            out.append(r)
+    return out
+
 
 def _committed_rows(limit: int = 200) -> list[dict]:
     """The published slate, shaped like ranker output so the response builder
@@ -1327,7 +1379,7 @@ def _upcoming_slate_rows(minimum_n: int = 40) -> list[dict]:
     # Keep and eventually grade that row, but do not recommend it while the
     # current international model version is unapproved or stale. Filtering
     # here also keeps /picks and its public commitment proof in exact parity.
-    rows = filter_automated_picks(_drop_kicked_off(_committed_rows(limit=200)))
+    rows = filter_automated_picks(_drop_kicked_off(_committed_rows(limit=COMMITTED_SLATE_ROWS)))
     if not rows:
         rows = filter_automated_picks(
             _drop_kicked_off(rank_multi_market(
@@ -1590,12 +1642,16 @@ def picks(
             rows, account_preferences, limit=actual_n,
         )
 
-    # Enforce tier cap after ranking. rank_multi_market's per-tier bucket
-    # logic can return up to 3× the requested n (3 confidence buckets × n),
-    # which surfaces more than the tier's advertised limit — confusing when
-    # a Waitlist user sliders to 20 and gets 9 back with no explanation.
-    # Clip to `limit` so "3 picks/day" actually means 3.
-    if len(rows) > actual_n:
+    # Enforce the tier cap, last. Paid plans on the upcoming slate are capped
+    # per match day (weekday or weekend allowance; see _cap_per_match_day).
+    # Free and anonymous readers keep one cap over the whole slate: that is
+    # the set /picks/commitment hashes, and it must not change shape.
+    per_day = mode == "upcoming" and tier in PAID_TIERS
+    if per_day:
+        rows = _cap_per_match_day(rows, tier, max(1, n))[:PICKS_RESPONSE_CEILING]
+    elif len(rows) > actual_n:
+        # rank_multi_market's per-tier bucket logic can return up to 3x the
+        # requested n; clip so "3 picks/day" actually means 3.
         rows = rows[:actual_n]
 
     def _norm_expected(v):
@@ -1614,6 +1670,10 @@ def picks(
         "tier":       tier,
         "tier_label": TIER_LABEL.get(tier, tier.title()),
         "tier_limit": limit,
+        # Saturday/Sunday allowance, and how the cap was applied: "per_day"
+        # (paid, upcoming) or "total" (free, anonymous, backtest).
+        "tier_limit_weekend": TIER_WEEKEND_PICK_LIMIT.get(tier, limit),
+        "limit_scope": "per_day" if per_day else "total",
         "asked":      n,
         "returned":   len(rows),
         "picks": [
@@ -4687,9 +4747,10 @@ def admin_send_picks_alerts(
         raise HTTPException(401, detail="invalid admin token")
     from nigeria.picks_alert import run_picks_alert_batch
 
-    slate = filter_automated_picks(_drop_kicked_off(_committed_rows(limit=200)))
+    slate = filter_automated_picks(_drop_kicked_off(_committed_rows(limit=COMMITTED_SLATE_ROWS)))
     return {"ok": True, **run_picks_alert_batch(
         slate=slate, tier_limits=TIER_PICK_LIMIT, tier_labels=TIER_LABEL,
+        tier_weekend_limits=TIER_WEEKEND_PICK_LIMIT,
     )}
 
 

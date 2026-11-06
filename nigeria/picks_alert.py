@@ -89,6 +89,7 @@ def run_picks_alert_batch(
     slate: list[dict[str, Any]],
     tier_limits: dict[str, int],
     tier_labels: dict[str, str],
+    tier_weekend_limits: dict[str, int] | None = None,
     now: datetime | None = None,
     sender: Callable[..., bool] = send_picks_alert,
 ) -> dict[str, int]:
@@ -99,7 +100,10 @@ def run_picks_alert_batch(
     """
     ensure_schema()
     current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
-    day_key = current.astimezone(LAGOS).date().isoformat()
+    lagos_day = current.astimezone(LAGOS).date()
+    day_key = lagos_day.isoformat()
+    # Saturday and Sunday allowances are larger ("See all 80 picks").
+    limits = (tier_weekend_limits or tier_limits) if lagos_day.weekday() >= 5 else tier_limits
     result = {"eligible": 0, "sent": 0, "skipped": 0, "empty": 0, "failed": 0}
     users = eligible_alert_users()
     result["eligible"] = len(users)
@@ -112,7 +116,7 @@ def run_picks_alert_batch(
         tier = str(user.get("tier") or "").lower()
         if not email or tier not in ALERT_TIERS:
             continue
-        limit = int(tier_limits.get(tier) or 0)
+        limit = int(limits.get(tier) or tier_limits.get(tier) or 0)
         prefs = preferences_from_user(user)["preferences"]
         rows = filter_pick_preferences(list(slate), prefs, limit=limit)[:min(limit, ALERT_PICKS)]
         if not rows:
