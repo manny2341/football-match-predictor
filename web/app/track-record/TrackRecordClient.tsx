@@ -364,8 +364,11 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
       )}
 
       {/* Filter bar — controls all downstream sections (except since-launch above
-          record). Two dropdowns, sticky feel via card style. */}
-      <section className="card p-4 flex flex-wrap items-center gap-3">
+          record). Two dropdowns, sticky feel via card style.
+          relative z-20: a frosted .card is its own stacking context, so the
+          open Competition list could not rise above the stat cards that
+          follow it and opened underneath them, unreadable. */}
+      <section className="card relative z-20 p-4 flex flex-wrap items-center gap-3">
         <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold mr-1">
           Filter
         </div>
