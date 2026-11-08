@@ -150,6 +150,31 @@ export interface League {
    *  model is identified by `Prediction.model_kind`. */
   elo_only?: boolean;
 }
+export interface StandingRow {
+  position: number;
+  team: string;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  goals_for: number;
+  goals_against: number;
+  goal_difference: number;
+  points: number;
+  form: ("W" | "D" | "L")[];
+}
+export interface StandingsEnvelope {
+  league: string;
+  name: string;
+  country: string;
+  flag: string;
+  season: string;
+  updated: string;
+  source: "reconstructed_results";
+  provisional: boolean;
+  note: string;
+  table: StandingRow[];
+}
 export interface PredictionMarkets {
   btts_yes: number; btts_no: number;
   btts_2plus?: number;
@@ -725,6 +750,18 @@ export const api = {
                },
 
   leagues:     () => tryApiThenStatic<League[]>("/leagues", "/data/leagues.json"),
+
+  standings:   async (league: string): Promise<StandingsEnvelope> => {
+                 const r = await fetch(`${API_BASE}/standings/${encodeURIComponent(league)}`, {
+                   cache: "no-store",
+                   signal: AbortSignal.timeout(15_000),
+                 });
+                 if (!r.ok) {
+                   const body = await r.json().catch(() => ({}));
+                   throw new Error(body?.detail || `Could not load league table (${r.status}).`);
+                 }
+                 return await r.json() as StandingsEnvelope;
+               },
 
   teams:       (league: string) =>
                  tryApiThenStatic<string[]>(

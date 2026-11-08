@@ -78,6 +78,7 @@ export function Footer() {
             <FooterLink href="/predict">Predictor</FooterLink>
             <FooterLink href="/coach">AI Coach</FooterLink>
             <FooterLink href="/accumulator">Accumulator</FooterLink>
+            <FooterLink href="/slip-scan">Scan a slip</FooterLink>
             <FooterLink href="/track-record">Track record</FooterLink>
           </FooterCol>
 
@@ -87,6 +88,7 @@ export function Footer() {
             <FooterLink href="/help">Help centre</FooterLink>
             <FooterLink href="/handbook">Handbook</FooterLink>
             <FooterLink href="/leaderboard">Leaderboard</FooterLink>
+            <FooterLink href="/standings">League tables</FooterLink>
             <FooterLink href="/pricing">Pricing</FooterLink>
           </FooterCol>
 

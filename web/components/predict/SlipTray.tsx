@@ -11,6 +11,7 @@ import {
   Info,
   Layers3,
   LoaderCircle,
+  Pencil,
   Share2,
   Trash2,
   X,
@@ -20,6 +21,7 @@ import { parsePickDate } from "@/lib/api";
 import { formatFixtureDate } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { useSheet } from "@/lib/useSheet";
+import { decisionHref } from "@/lib/decision";
 import {
   clearSlip,
   onSlipNote,
@@ -233,7 +235,7 @@ function SlipTrayContent(): ReactNode {
               {legs.length > 0 ? (
                 <>
                   <ol className="space-y-2.5">
-                    {legs.map((leg) => <LegRow key={leg.matchKey} leg={leg} />)}
+                    {legs.map((leg) => <LegRow key={leg.matchKey} leg={leg} onEdit={closeSheet} />)}
                   </ol>
                   <SlipSummary totals={totals} />
                 </>
@@ -306,7 +308,7 @@ function SlipTrayContent(): ReactNode {
   );
 }
 
-function LegRow({ leg }: { leg: SlipLeg }) {
+function LegRow({ leg, onEdit }: { leg: SlipLeg; onEdit: () => void }) {
   const inputId = useId();
   const [text, setText] = useState(leg.bookmakerOdds ? leg.bookmakerOdds.toFixed(2) : "");
   const odds = parseOdds(text);
@@ -315,6 +317,19 @@ function LegRow({ leg }: { leg: SlipLeg }) {
   const started = leg.date ? hasStarted(leg.date) : false;
 
   const chance = Math.round(leg.probability * 100);
+  const editHref = decisionHref("/predict", {
+    league: leg.league,
+    leagueName: leg.leagueName,
+    date: leg.date,
+    home: leg.home,
+    away: leg.away,
+    market: leg.market,
+    selection: leg.selection,
+    probability: leg.probability,
+    fairOdds: leg.fairOdds,
+    bookmakerOdds: leg.bookmakerOdds,
+    source: "predictor",
+  });
 
   return (
     <li className="rounded-ds-lg border border-ds-border bg-ds-raised px-3 py-3.5">
@@ -326,7 +341,18 @@ function LegRow({ leg }: { leg: SlipLeg }) {
           </div>
           <div className="mt-0.5 truncate text-ds-base font-semibold tracking-[-0.015em] text-ds-fg">{leg.home} v {leg.away}</div>
         </div>
-        <button type="button" onClick={() => {
+        <div className="flex shrink-0 items-center gap-1">
+          {!started && (
+            <Link
+              href={editHref}
+              onClick={onEdit}
+              aria-label={`Change selection for ${leg.home} v ${leg.away}`}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-ds-md px-2.5 text-ds-xs font-medium text-ds-muted hover:bg-ds-hover hover:text-ds-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent"
+            >
+              <Pencil size={14} aria-hidden="true" /> Change
+            </Link>
+          )}
+          <button type="button" onClick={() => {
                   const before = readSlip();
                   removeSlipLeg(leg.matchKey);
                   toast({
@@ -336,8 +362,9 @@ function LegRow({ leg }: { leg: SlipLeg }) {
                 }}
                 aria-label={`Remove ${leg.selection}, ${leg.home} v ${leg.away}`}
                 className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-ds-md text-ds-muted hover:bg-ds-hover hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent">
-          <Trash2 size={16} aria-hidden="true" />
-        </button>
+            <Trash2 size={16} aria-hidden="true" />
+          </button>
+        </div>
       </div>
       <div className="mt-2.5 rounded-ds-md bg-ds-inset px-3 py-2.5">
         <p className="text-[11px] text-ds-subtle">{leg.market}</p>

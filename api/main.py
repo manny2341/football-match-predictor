@@ -427,6 +427,24 @@ def leagues() -> list[dict]:
     return out
 
 
+@app.get("/standings/{league}")
+def league_standings(league: str) -> dict:
+    """A reconstructed current table for one supported domestic league."""
+    code = league.strip().upper()
+    if code not in LEAGUES:
+        raise HTTPException(status_code=404, detail="League table is not available.")
+    from club.standings import build_standings
+    try:
+        result = build_standings(code)
+    except (FileNotFoundError, ValueError):
+        raise HTTPException(
+            status_code=404,
+            detail="No completed current-season matches are available for this league.",
+        )
+    info = LEAGUES[code]
+    return {**result, "name": info["name"], "country": info["country"], "flag": info["flag"]}
+
+
 @app.get("/fixtures")
 @limiter.limit("120/minute")
 def fixtures(request: Request, league: str, team: str | None = None,

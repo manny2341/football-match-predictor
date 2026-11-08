@@ -35,6 +35,9 @@ export const ROUTES = {
                  desc: "Chat about form and head-to-head data. Paid plans." },
   tracker:     { href: "/tracker",      label: "Bet Tracker",   short: "Tracker",
                  desc: "Track your bets, ROI and betting history." },
+  slipScan:    { href: "/slip-scan",    label: "Scan a slip",
+                 desc: "Extract and review a supported football bet-slip screenshot.",
+                 badge: "BETA" as NavBadge },
   injuries:    { href: "/injuries",     label: "Injuries",
                  desc: "View injury and suspension updates before kickoff." },
   trackRecord: { href: "/track-record", label: "Track Record",
@@ -42,6 +45,8 @@ export const ROUTES = {
                  badge: "LIVE" as NavBadge },
   leaderboard: { href: "/leaderboard",  label: "Leaderboard",
                  desc: "See which leagues have the strongest recent published record." },
+  standings:   { href: "/standings",    label: "League tables",
+                 desc: "Compare current positions, points, goal difference and recent form." },
   about:       { href: "/about",        label: "About",
                  desc: "Learn how BankerAI creates, records and grades predictions responsibly." },
   settings:    { href: "/settings",     label: "Preferences",
@@ -72,10 +77,10 @@ export const DESKTOP_PRIMARY: NavRoute[] = [
   ROUTES.picks, ROUTES.predict, ROUTES.accumulator, ROUTES.trackRecord,
 ];
 export const DESKTOP_MORE: NavRoute[] = [
-  ROUTES.coach, ROUTES.tracker,
+  ROUTES.coach, ROUTES.tracker, ROUTES.slipScan,
   ROUTES.updates,
   ROUTES.pricing,
-  ROUTES.injuries, ROUTES.leaderboard,
+  ROUTES.injuries, ROUTES.leaderboard, ROUTES.standings,
   ROUTES.about, ROUTES.handbook, ROUTES.settings,
 ];
 
@@ -97,8 +102,8 @@ export const MOBILE_PRIMARY: NavRoute[] = [
 // Tools = things the user does. Insights = data the user reads. Account =
 // settings + support + meta.
 export const MOBILE_MORE_SECTIONS: { title: string; items: NavRoute[] }[] = [
-  { title: "Tools",    items: [ROUTES.coach, ROUTES.tracker, ROUTES.injuries] },
-  { title: "Insights", items: [ROUTES.trackRecord, ROUTES.leaderboard] },
+  { title: "Tools",    items: [ROUTES.coach, ROUTES.tracker, ROUTES.slipScan, ROUTES.injuries] },
+  { title: "Insights", items: [ROUTES.trackRecord, ROUTES.leaderboard, ROUTES.standings] },
   { title: "Account",  items: [ROUTES.updates, ROUTES.pricing, ROUTES.notifications, ROUTES.settings, ROUTES.help, ROUTES.handbook, ROUTES.about] },
 ];
 
@@ -116,16 +121,18 @@ export const MOBILE_MORE: NavRoute[] = MOBILE_MORE_SECTIONS.flatMap((s) => s.ite
 // League FLAGS elsewhere in the product stay as emoji deliberately: they come
 // from the API as data, and with club/competition logos blocked on licensing
 // grounds they're the only visual league identifier we have.
-import { Bell, Bot, BookOpen, ClipboardList, CreditCard, Info, Megaphone, MessageCircle, Settings, Stethoscope, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
+import { Bell, Bot, BookOpen, ClipboardList, CreditCard, Info, Megaphone, MessageCircle, ScanLine, Settings, Stethoscope, TableProperties, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
 
 export const MOBILE_MORE_ICON: Record<string, LucideIcon> = {
   "/updates":       Megaphone,
   "/pricing":       CreditCard,
   "/coach":         Bot,
   "/tracker":       ClipboardList,
+  "/slip-scan":     ScanLine,
   "/injuries":      Stethoscope,
   "/track-record":  TrendingUp,
   "/leaderboard":   Trophy,
+  "/standings":     TableProperties,
   "/notifications": Bell,
   "/settings":      Settings,
   "/help":          MessageCircle,
@@ -140,9 +147,11 @@ export const MOBILE_MORE_TILE_HUE: Record<string, "violet" | "cyan" | "gold" | "
   "/pricing":       "gold",
   "/coach":         "violet",
   "/tracker":       "violet",
+  "/slip-scan":     "green",
   "/injuries":      "violet",
   "/track-record":  "cyan",
   "/leaderboard":   "cyan",
+  "/standings":     "cyan",
   "/notifications": "gold",
   "/settings":      "gold",
   "/help":          "gold",
