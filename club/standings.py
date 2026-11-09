@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 from pathlib import Path
+from typing import Callable
 
 import pandas as pd
 
@@ -85,13 +86,53 @@ def standings_from_matches(matches: pd.DataFrame) -> list[dict]:
     return ordered
 
 
+#: Live results fill the gap only while the stored feed is mid-season and
+#: behind by less than this. A bigger gap is a season boundary: a calendar-
+#: year league's new season must not be added onto last season's table.
+LIVE_GAP_MAX_DAYS = 45
+
+
+def _live_supplement(season_matches: pd.DataFrame, live: pd.DataFrame,
+                     today: pd.Timestamp) -> pd.DataFrame:
+    """Completed live results newer than the stored feed, for this season.
+
+    football-data.co.uk stays authoritative: only matches dated after its
+    last result are taken, only between teams already in this season's
+    table (an unresolved name is dropped, not invented as a new club), and
+    nothing at all when the stored feed is a season-boundary distance behind.
+    """
+    if live is None or live.empty:
+        return live.iloc[0:0] if live is not None else pd.DataFrame()
+    stored_last = season_matches["Date"].max()
+    if pd.isna(stored_last) or (today - stored_last).days > LIVE_GAP_MAX_DAYS:
+        return live.iloc[0:0]
+    teams = set(season_matches["HomeTeam"]).union(season_matches["AwayTeam"])
+    recent = live.copy()
+    recent["Date"] = pd.to_datetime(recent["Date"], errors="coerce")
+    recent = recent[
+        (recent["Date"] > stored_last)
+        & (recent["Date"] <= today)
+        & recent["HomeTeam"].isin(teams)
+        & recent["AwayTeam"].isin(teams)
+    ]
+    return recent.drop_duplicates(subset=["Date", "HomeTeam", "AwayTeam"])
+
+
 def build_standings(
     league: str,
     *,
     club_root: Path | None = None,
     as_of: date | None = None,
+    live_results: Callable[[str], pd.DataFrame] | None = None,
 ) -> dict:
-    """Load the latest completed season for ``league`` and build its table."""
+    """Load the latest completed season for ``league`` and build its table.
+
+    ``live_results(league)`` may return recent completed matches (Date,
+    HomeTeam, AwayTeam, FTHG, FTAG, FTR, football-data team names). They
+    fill the days football-data.co.uk has not published yet: on 9 Nov 2026
+    its files ran to 2 Nov, so every table missed a week of results that
+    ESPN already had and the grading job had already used.
+    """
     root = club_root or Path(__file__).resolve().parent
     path = league_data_dir(league, root) / "processed.parquet"
     if not path.exists():
@@ -111,19 +152,39 @@ def build_standings(
         raise ValueError("no season metadata")
     season = season_dates.idxmax()
     season_matches = matches[matches["season"] == season]
+    stored_through = season_matches["Date"].max()
+
+    supplement = pd.DataFrame()
+    if live_results is not None:
+        try:
+            live = live_results(league)
+        except Exception:  # noqa: BLE001 - live scores are a bonus, never fatal
+            live = None
+        today = pd.Timestamp(as_of or date.today())
+        supplement = _live_supplement(season_matches, live, today)
+    if not supplement.empty:
+        supplement = supplement.assign(season=season)
+        season_matches = pd.concat(
+            [season_matches, supplement[list(REQUIRED_COLUMNS)]], ignore_index=True,
+        )
+
     table = standings_from_matches(season_matches)
     if not table:
         raise ValueError("no gradable matches in latest season")
 
+    live_count = int(len(supplement))
     return {
         "league": league,
         "season": str(season),
         "updated": season_matches["Date"].max().date().isoformat(),
+        "results_through": stored_through.date().isoformat(),
+        "live_results": live_count,
         "source": "reconstructed_results",
         "provisional": True,
         "note": (
-            "Reconstructed from completed results in BankerAI's feed. "
-            "Official points deductions and competition-specific tie-breakers may differ."
+            "Reconstructed from completed results in BankerAI's feed"
+            + (f", with the {live_count} most recent from live scores" if live_count else "")
+            + ". Official points deductions and competition-specific tie-breakers may differ."
         ),
         "table": table,
     }

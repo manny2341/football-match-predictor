@@ -176,6 +176,20 @@ def _matches_with_live(league: str) -> tuple[pd.DataFrame, str]:
     return merged, status
 
 
+def recent_live_results(league: str) -> pd.DataFrame:
+    """Recent completed matches from ESPN (football-data team names), or an
+    empty frame when live results are off or unreachable. Shared with the
+    league tables so both read one cached overlay."""
+    empty = pd.DataFrame(columns=["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR"])
+    if not _live_results_enabled():
+        return empty
+    try:
+        live, _status = _espn_completed_matches(league, int(time.time() // _LIVE_CACHE_SECONDS))
+    except LiveResultsUnavailable:
+        return empty
+    return live
+
+
 def invalidate_h2h_cache() -> None:
     """Make the next Coach lookup read the freshly downloaded result files."""
     _matches.cache_clear()

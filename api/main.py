@@ -434,8 +434,10 @@ def league_standings(league: str) -> dict:
     if code not in LEAGUES:
         raise HTTPException(status_code=404, detail="League table is not available.")
     from club.standings import build_standings
+    from nigeria.h2h import recent_live_results
     try:
-        result = build_standings(code)
+        # football-data.co.uk publishes days late; ESPN fills the gap.
+        result = build_standings(code, live_results=recent_live_results)
     except (FileNotFoundError, ValueError):
         raise HTTPException(
             status_code=404,
