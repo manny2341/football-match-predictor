@@ -21,6 +21,7 @@ import { planFrom, formatMonthly, formatNaira, weekPassFrom } from "@/lib/pricin
 import { usePricing } from "@/lib/usePricing";
 import { DecisionPanel } from "@/components/DecisionPanel";
 import { ScoreBreakdown, ScoreBreakdownLocked } from "@/components/predict/ScoreBreakdown";
+import { ReferralNudge } from "@/components/referral/ReferralNudge";
 import { decisionFromPrediction, decisionFromSearch, decisionHref, type DecisionContext } from "@/lib/decision";
 
 interface LimitInfo {
@@ -827,6 +828,12 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
             eloOnly={!!pred?.elo_only}
             modelKind={pred.model_kind}
           />
+
+          {/* The invite link where the product has just been useful: a
+              signed-in member's third (or later) analysis today. */}
+          {!!user && (meQuota?.predicts_today ?? 0) >= 3 && (
+            <ReferralNudge placement="predictor" />
+          )}
 
           {/* Correct-score distribution kept — top_scores is confirmed data.
               Empty on the Elo path, where no scoreline distribution exists;

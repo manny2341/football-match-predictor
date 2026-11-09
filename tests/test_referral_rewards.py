@@ -192,3 +192,20 @@ def test_a_late_code_cannot_claim_an_old_or_already_referred_account(inviter):
     assert attach_late_referral(email="friend7@example.com", referral_code=other) is False
     assert attach_late_referral(email=INVITER, referral_code=inviter) is False, "self-referral"
     assert attach_late_referral(email="new@example.com", referral_code="WACOMMUNITY") is False
+
+
+def test_referral_nudge_reads_the_rule_from_the_server():
+    """The nudge under Predictor results and on Picks must not advertise a
+    reward the server would not grant, nor promise the friend anything (the
+    owner chose: inviter only)."""
+    from pathlib import Path
+    web = Path(__file__).resolve().parent.parent / "web"
+    src = (web / "components" / "referral" / "ReferralNudge.tsx").read_text(encoding="utf-8")
+    assert "/referrals/me" in src
+    assert "summary.reward_days" in src and "summary.monthly_cap_days" in src
+    assert "3 days" not in src and "30 days" not in src, "reward numbers typed into the copy"
+    assert "both win" not in src.lower() and "your friend gets" not in src.lower()
+    predictor = (web / "components" / "predict" / "Predictor.tsx").read_text(encoding="utf-8")
+    picks = (web / "app" / "picks" / "PicksClient.tsx").read_text(encoding="utf-8")
+    assert '<ReferralNudge placement="predictor" />' in predictor
+    assert '<ReferralNudge placement="picks" />' in picks

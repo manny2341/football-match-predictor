@@ -14,6 +14,7 @@ import type { RiskTolerance } from "@/lib/preferences";
 import { EmptyState } from "@/components/EmptyState";
 import { Top5DailyPanel } from "@/components/Top5DailyPanel";
 import { useSession } from "@/lib/useSession";
+import { ReferralNudge } from "@/components/referral/ReferralNudge";
 import { authHeader } from "@/lib/supabase";
 import { StatsBar } from "@/components/picks/StatsBar";
 import { PreferencesCard } from "@/components/picks/PreferencesCard";
@@ -800,6 +801,12 @@ export default function PicksClient({ seed }: { seed?: PicksSeed | null }) {
                 Pay once by transfer, USSD or card, or subscribe monthly by card. 18+.
               </div>
             </div>
+          )}
+
+          {/* After the day's picks (and below any upgrade card, which keeps
+              its place): the member's invite link. */}
+          {mode === "upcoming" && !!user && picks.length > 0 && (
+            <ReferralNudge placement="picks" />
           )}
         </div>
       )}
