@@ -21,11 +21,14 @@ test.describe("Landing page", () => {
     // is computed from those two numbers, not typed in.
     const record = page.getByRole("region", { name: /Live record/i });
     await expect(record).toBeVisible();
+    // Card order since the 9 Nov 2026 redesign: Total graded, Win rate, Won, Lost.
     const figures = await record.locator("dd").allTextContents();
-    const [graded, won, lost] = figures.slice(0, 3).map((t) => Number(t.replace(/[^0-9]/g, "")));
+    const num = (t: string) => Number(t.replace(/[^0-9]/g, ""));
+    const [graded, won, lost] = [num(figures[0]), num(figures[2]), num(figures[3])];
     expect(graded).toBeGreaterThan(0);
     expect(won + lost).toBe(graded);
-    expect(figures[3]).toBe(`${((won / graded) * 100).toFixed(1)}%`);
+    expect(figures[1]).toBe(`${((won / graded) * 100).toFixed(1)}%`);
+    await expect(record.getByRole("link", { name: /Explore all results/i })).toHaveAttribute("href", "/track-record");
 
     await expect(page.getByRole("heading", { name: /A second opinion in under a minute/i })).toBeVisible();
     await expect(page.getByRole("heading", { name: /Choose the match you want to check/i })).toBeVisible();

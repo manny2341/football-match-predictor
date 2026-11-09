@@ -107,16 +107,7 @@ export default async function HowToChoosePage() {
         </ul>
       </section>
 
-      <section aria-labelledby="our-record" className="space-y-3">
-        <h2 id="our-record" className="font-display text-h3 font-bold text-ink-primary">
-          BankerAI&apos;s record, live
-        </h2>
-        <RecordStrip history={history} />
-        <p className="text-caption text-ink-tertiary">
-          A hit rate is not a promise. Football is uncertain, and every pick can lose. 18+.
-          BankerAI is not a bookmaker: it takes no bets and holds no money.
-        </p>
-      </section>
+      <RecordStrip history={history} />
 
       <nav className="flex flex-wrap gap-x-6 text-body-sm">
         <Link href="/predictions" className="inline-flex min-h-11 items-center text-ds-accent underline underline-offset-4">
