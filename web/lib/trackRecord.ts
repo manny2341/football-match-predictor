@@ -44,6 +44,14 @@ export const TRAINING_SPAN = "2012–2026";
  */
 export const SUPPORTED_LEAGUES = 35;
 
+/**
+ * Rows the Track Record asks /picks/history for: the whole settled record.
+ * Mirrors PICKS_HISTORY_MAX in api/main.py. The page computes "All time" and
+ * every competition and range figure from these rows, so anything smaller is
+ * a sample: at 500 it read "329 of 500, 65.8%" for a 5,195-pick, 71.1% record.
+ */
+export const TRACK_RECORD_ROWS = 50_000;
+
 export interface RollingMetrics {
   hits: number;
   total: number;

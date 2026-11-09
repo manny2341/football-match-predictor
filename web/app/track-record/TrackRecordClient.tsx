@@ -5,7 +5,7 @@ import { BookOpen, CheckCircle2, Info, Lock, Search, XCircle } from "lucide-reac
 import { useEffect, useMemo, useState } from "react";
 import { api, type Pick, type League } from "@/lib/api";
 import { Stat, StatRow, StatCell } from "@/components/ui/Stat";
-import {
+import { TRACK_RECORD_ROWS,
   computeMetrics, computeSeries, filterByWindow,
   computeMonthlySeries, confidenceBand,
 } from "@/lib/trackRecord";
@@ -82,7 +82,7 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
     // The hit rate is computed over whatever this returns, so a cap here
     // silently judges the model on a subset. At n=500 the page was rating
     // itself on 500 of 956 settled picks. Ask for the lot.
-    api.picksHistory({ n: 5000 }).then((live) => {
+    api.picksHistory({ n: TRACK_RECORD_ROWS }).then((live) => {
       // Grading state comes from the server, computed over the whole table.
       // Deriving it from the returned rows would silently under-report as soon
       // as `n` truncates, and the banner has to be exact.

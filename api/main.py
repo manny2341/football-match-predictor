@@ -1826,6 +1826,31 @@ def _market_from_label(label: str) -> str:
     return "Other"
 
 
+#: Most rows /picks/history will return. Was 500, which made the Track
+#: Record's "All time" and per-competition figures a 500-pick sample (329/500,
+#: 65.8%) of a 5,195-pick record (71.1%) while the page labelled them all time.
+PICKS_HISTORY_MAX = 50_000
+#: Large reads are cached briefly: the whole table on every Track Record view
+#: is the same answer for a minute, and this endpoint is unauthenticated.
+_HISTORY_CACHE_SECONDS = 60
+_HISTORY_CACHE: dict[tuple[int, bool], tuple[float, list[dict]]] = {}
+
+
+def _history_rows(limit: int, graded_only: bool) -> list[dict]:
+    from nigeria.db import recent_picks
+    if limit <= 500:
+        return recent_picks(limit=limit, graded_only=graded_only)
+    key = (limit, graded_only)
+    hit = _HISTORY_CACHE.get(key)
+    now = time.time()
+    if hit and now - hit[0] < _HISTORY_CACHE_SECONDS:
+        return hit[1]
+    rows = recent_picks(limit=limit, graded_only=graded_only)
+    _HISTORY_CACHE.clear()          # one large entry at a time
+    _HISTORY_CACHE[key] = (now, rows)
+    return rows
+
+
 @app.get("/picks/history")
 def picks_history(n: int = 100, graded_only: bool = True) -> dict:
     """Picks we actually published, with their real outcome.
@@ -1841,8 +1866,7 @@ def picks_history(n: int = 100, graded_only: bool = True) -> dict:
     # Filtered and capped in SQL. This read the whole table and sliced in
     # Python, so `n` never reached the query and the cost grew with every pick
     # ever published.
-    from nigeria.db import recent_picks
-    rows = recent_picks(limit=max(1, min(n, 500)), graded_only=graded_only)
+    rows = _history_rows(max(1, min(n, PICKS_HISTORY_MAX)), graded_only)
 
     picks = []
     for r in rows:

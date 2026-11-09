@@ -1,5 +1,6 @@
 import TrackRecordClient, { type TrackRecordSeed } from "./TrackRecordClient";
 import { serverPicksHistory, serverLeagues } from "@/lib/serverApi";
+import { TRACK_RECORD_ROWS } from "@/lib/trackRecord";
 import type { Pick, League } from "@/lib/api";
 import { CinematicPageShell } from "@/components/CinematicPageShell";
 
@@ -36,7 +37,9 @@ interface HistoryResp {
 
 export default async function TrackRecordPage() {
   const [history, leagues] = await Promise.all([
-    serverPicksHistory<HistoryResp>(500),
+    // The whole record, so the first paint already shows the true figures
+    // rather than a 500-pick sample that the client then replaces.
+    serverPicksHistory<HistoryResp>(TRACK_RECORD_ROWS),
     serverLeagues<League[]>(),
   ]);
 

@@ -27,8 +27,12 @@ def _settle(n: int, *, correct: int, start_day: int):
         c.execute("UPDATE picks_history SET correct = ? WHERE correct IS NULL", (correct,))
 
 
-def test_all_time_covers_rows_beyond_the_500_returned(api):
-    client, _, _ = api
+def test_all_time_covers_rows_beyond_the_500_returned(api, monkeypatch):
+    client, m, _ = api
+    # The production ceiling is now 50,000 (tests/test_picks_history_cap.py),
+    # but all_time must still be the whole record whenever rows are capped.
+    monkeypatch.setattr(m, "PICKS_HISTORY_MAX", 500)
+    m._HISTORY_CACHE.clear()
     _settle(400, correct=0, start_day=0)     # older: all lost
     _settle(300, correct=1, start_day=10)    # newer: all won
 
