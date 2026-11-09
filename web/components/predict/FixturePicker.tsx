@@ -6,6 +6,7 @@ import type { Fixture, FixtureList, League } from "@/lib/api";
 import { LeagueChips } from "./LeagueChips";
 import { Card } from "@/components/ui/Card";
 import { Select } from "@/components/ui/Select";
+import { Button } from "@/components/ui/Button";
 
 /**
  * League → Team → Upcoming fixture.
@@ -56,6 +57,8 @@ export function FixturePicker({
   onHome,
   onAway,
   pageSize = 10,
+  leaguesFailed = false,
+  onRetryLeagues,
 }: {
   leagues: League[];
   league: string;
@@ -76,6 +79,9 @@ export function FixturePicker({
   onAway?: (v: string) => void;
   /** Number of fixtures revealed at a time. Keeps 90-day schedules scannable. */
   pageSize?: number;
+  /** The competition list could not be loaded, even after a retry. */
+  leaguesFailed?: boolean;
+  onRetryLeagues?: () => void;
 }) {
   const listKey = `${league}:${team}:${list?.updated ?? ""}:${list?.count ?? 0}`;
   const [fixtureWindow, setFixtureWindow] = useState({ key: "", count: pageSize });
@@ -93,7 +99,14 @@ export function FixturePicker({
   const railLeagues = selectedLeague && !popular.some((l) => l.code === league)
     ? [selectedLeague, ...popular]
     : popular;
-  const rail = leagues.length === 0
+  const rail = leagues.length === 0 && leaguesFailed
+    ? <div className="mb-3 flex min-h-11 flex-wrap items-center gap-3 text-ds-sm text-ds-muted" role="alert">
+        <span>We couldn&apos;t load the competitions.</span>
+        {onRetryLeagues && (
+          <Button variant="secondary" size="sm" onClick={onRetryLeagues}>Try again</Button>
+        )}
+      </div>
+    : leagues.length === 0
     // Same height as the rail, so nothing moves when the leagues arrive.
     ? <div className="mb-3 flex gap-2" aria-hidden="true">
         {[0, 1, 2].map((i) => <div key={i} className="h-11 w-28 shrink-0 rounded-ds-md bg-ds-hover animate-pulse" />)}

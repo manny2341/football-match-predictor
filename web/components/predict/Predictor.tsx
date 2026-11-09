@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertTriangle, BarChart3, Check, ChevronDown, Goal, Lock, Plus, Stethoscope } from "lucide-react";
-import { Children, createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { Children, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { api, ApiUnreachableError, PredictLimitReachedError, PredictLoginRequiredError, type League, type Prediction,
          type Fixture, type FixtureList, type TeamForm, type H2H } from "@/lib/api";
@@ -106,7 +106,22 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
   // the AI Picks handoff has already selected.
   const fixtureScopeRef = useRef("");
 
-  useEffect(() => { api.leagues().then(setLeagues).catch(() => {}); }, []);
+  // One retry, then say so. The rail used to sit on its skeleton forever when
+  // /leagues failed or came back empty: the error was swallowed.
+  const [leaguesFailed, setLeaguesFailed] = useState(false);
+  const loadLeagues = useCallback((attempt = 0) => {
+    setLeaguesFailed(false);
+    api.leagues()
+      .then((list) => {
+        if (list.length) { setLeagues(list); return; }
+        throw new Error("empty");
+      })
+      .catch(() => {
+        if (attempt === 0) window.setTimeout(() => loadLeagues(1), 1500);
+        else setLeaguesFailed(true);
+      });
+  }, []);
+  useEffect(() => { loadLeagues(); }, [loadLeagues]);
 
   // A Silver/Gold wall belongs to one league only. Moving to another league
   // starts its independent allowance, so do not leave the previous league's
@@ -592,6 +607,8 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           onSelect={openFixture}
           selected={fixture}
           pageSize={compact ? 6 : 10}
+          leaguesFailed={leaguesFailed}
+          onRetryLeagues={() => loadLeagues(1)}
         />
       )}
 

@@ -174,6 +174,27 @@ test.describe("Predict", () => {
     await expect(page.getByRole("option", { name: /no schedule/i }).first()).toBeVisible();
   });
 
+  test("a failed competition list says so and can be retried", async ({ page }) => {
+    // Both sources fail: the API and the bundled fallback list. The rail used
+    // to sit on its loading skeleton forever with the error swallowed.
+    let fail = true;
+    await page.route("**/leagues", (route) => fail
+      ? route.fulfill({ status: 503, json: {} })
+      : route.fulfill({ json: [
+          { code: "E0", name: "Premier League", country: "England", flag: "🏴", has_fixtures: true, elo_only: false },
+          { code: "SP1", name: "La Liga", country: "Spain", flag: "🇪🇸", has_fixtures: true, elo_only: false },
+        ] }));
+    await page.route("**/data/leagues.json", (route) => fail
+      ? route.fulfill({ status: 404, body: "" })
+      : route.continue());
+    await page.goto("/predict");
+    const alert = page.getByRole("alert").filter({ hasText: /couldn.t load the competitions/i });
+    await expect(alert).toBeVisible({ timeout: 15_000 });
+    fail = false;
+    await alert.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByRole("radiogroup", { name: /Choose a league/i })).toBeVisible();
+  });
+
   test("selecting a live league loads teams", async ({ page }) => {
     await page.goto("/predict");
     await page.getByRole("radio", { name: "La Liga" }).click();

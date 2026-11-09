@@ -749,7 +749,9 @@ export const api = {
                  return await r.json() as NotificationPreferences;
                },
 
-  leagues:     () => tryApiThenStatic<League[]>("/leagues", "/data/leagues.json"),
+  // 10s, then the bundled list: with no limit a slow /leagues left every
+  // competition picker on its loading skeleton for as long as it took.
+  leagues:     () => tryApiThenStatic<League[]>("/leagues", "/data/leagues.json", undefined, 10_000),
 
   standings:   async (league: string): Promise<StandingsEnvelope> => {
                  const r = await fetch(`${API_BASE}/standings/${encodeURIComponent(league)}`, {

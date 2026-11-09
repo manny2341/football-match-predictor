@@ -206,6 +206,7 @@ def warm_pick_caches(reason: str, refresh_fixtures: bool = False) -> None:
                     started_fx = time.time()
                     fetch_all_fixtures()
                     print(f"[warm] fixtures re-pulled in {time.time() - started_fx:.1f}s")
+                    refresh_leagues_cache()     # has_fixtures follows the re-pull
                 except Exception as e:              # noqa: BLE001 - never fatal
                     # Stale beats absent, exactly as elsewhere: the committed
                     # snapshot still lets the product work, and the 03:00 cron
@@ -293,6 +294,9 @@ def _startup() -> None:
               f"401 and the app will report expired sign-ins.")
     # refresh_fixtures=True only here. /admin/refresh reaches this via
     # refresh.py, which has already called fetch_all_fixtures() itself.
+    # /leagues from the committed snapshot straight away; the warm thread
+    # rebuilds it again once it has re-pulled the schedule.
+    _rebuild_leagues_in_background()
     warm_pick_caches("startup", refresh_fixtures=True)
 
 
@@ -342,8 +346,66 @@ def _international_fixtures_by_code(force: bool = False) -> dict[str, list[dict]
     return grouped
 
 
+#: /leagues answer, served stale-while-revalidate. Computing it reads 35
+#: fixture CSVs with pandas plus the European and international feeds: 1-2s
+#: alone and 5.3-5.7s with a handful of concurrent requests (measured
+#: 6 Nov 2026), which left the Predict page's competition rail on its
+#: loading skeleton. Schedules change at the nightly refresh, so a cached
+#: answer is right; an expired one is still served while a background
+#: thread rebuilds it, and only an empty cache makes a caller wait.
+_LEAGUES_TTL_SECONDS = 10 * 60
+_LEAGUES_CACHE: tuple[float, list[dict]] | None = None
+_LEAGUES_LOCK = threading.Lock()
+_LEAGUES_REBUILDING = threading.Event()
+
+
+def _rebuild_leagues_cache() -> list[dict]:
+    global _LEAGUES_CACHE
+    rows = _compute_leagues()
+    _LEAGUES_CACHE = (time.time(), rows)
+    return rows
+
+
+def refresh_leagues_cache() -> None:
+    """Rebuild now (after fixtures change). Never raises: the previous
+    answer stays served if the rebuild fails."""
+    try:
+        with _LEAGUES_LOCK:
+            _rebuild_leagues_cache()
+    except Exception as e:  # noqa: BLE001 - a failed rebuild keeps the old answer
+        print(f"! [leagues] cache rebuild failed: {e}")
+
+
+def _rebuild_leagues_in_background() -> None:
+    if _LEAGUES_REBUILDING.is_set():
+        return
+    _LEAGUES_REBUILDING.set()
+
+    def _run() -> None:
+        try:
+            refresh_leagues_cache()
+        finally:
+            _LEAGUES_REBUILDING.clear()
+
+    threading.Thread(target=_run, daemon=True, name="leagues-cache").start()
+
+
 @app.get("/leagues")
 def leagues() -> list[dict]:
+    """Every league with has_fixtures, from the stale-while-revalidate cache."""
+    hit = _LEAGUES_CACHE
+    if hit is not None:
+        if time.time() - hit[0] >= _LEAGUES_TTL_SECONDS:
+            _rebuild_leagues_in_background()
+        return hit[1]
+    with _LEAGUES_LOCK:
+        # A second caller waiting on the lock finds the answer already built.
+        if _LEAGUES_CACHE is not None:
+            return _LEAGUES_CACHE[1]
+        return _rebuild_leagues_cache()
+
+
+def _compute_leagues() -> list[dict]:
     """Every league, each flagged with whether it currently has a schedule.
 
     `has_fixtures` is computed live from fixtures.csv rather than a hardcoded
@@ -2484,6 +2546,8 @@ def _perform_admin_refresh(only: str, n: int) -> dict:
     invalidate_picks_cache()
     invalidate_multi_market_cache()
     invalidate_h2h_cache()
+    # Fixtures were re-fetched by the refresh, so has_fixtures may have moved.
+    refresh_leagues_cache()
     result["cache_cleared"] = True
     warm_pick_caches("admin_refresh")
     result["cache_warming"] = True

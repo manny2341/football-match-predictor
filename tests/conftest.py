@@ -51,6 +51,8 @@ def api(tmp_path, monkeypatch):
     # with the limit under test. Leaving it on made these tests pass alone and
     # fail together, which is worse than not having them.
     monkeypatch.setattr(m.limiter, "enabled", False)
+    # /leagues is cached process-wide; each test builds its own answer.
+    monkeypatch.setattr(m, "_LEAGUES_CACHE", None)
     monkeypatch.setattr(m, "verified_email", lambda auth: None)
 
     def sign_in(email: str | None):
