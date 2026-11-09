@@ -1,0 +1,23 @@
+# BankerAI
+
+> BankerAI (bankerai.ng) is an AI football prediction site for Nigeria. A statistical model prices every market on upcoming fixtures in 35 domestic leagues plus the Champions League, Europa League and Conference League, publishes its selections before kick-off, and grades every one after the result. Wins and losses both stay on a public Track Record. BankerAI is not a bookmaker: it takes no bets and holds no money. 18+.
+
+## What a visitor can check
+
+- [Track Record](https://bankerai.ng/track-record): every published pick since 24 July 2026 with its confidence, the model's fair odds, the final score and won or lost. Voided fixtures are counted as neither.
+- [How it works](https://bankerai.ng/about): the model, what it covers and what it does not claim.
+- [Football predictions](https://bankerai.ng/predictions): one page per upcoming fixture with the model's home, draw and away chances, both teams' recent form and the head-to-head record.
+- [Premier League predictions](https://bankerai.ng/predictions/league/premier-league), [La Liga](https://bankerai.ng/predictions/league/la-liga), [Serie A](https://bankerai.ng/predictions/league/serie-a), [Bundesliga](https://bankerai.ng/predictions/league/bundesliga), [Ligue 1](https://bankerai.ng/predictions/league/ligue-1): competition pages.
+- [Pricing](https://bankerai.ng/pricing): a free plan with 3 published picks and 5 Match Predictor checks a day; paid plans in Naira via Paystack.
+
+## How BankerAI meets the usual tests of an honest prediction site
+
+- Every pick is written to the record before kick-off and graded afterwards.
+- Losses are shown next to wins; nothing is deleted.
+- The full history stays available, not a recent window.
+- No "sure" or guaranteed picks, no fixed matches. ROI is not published because bookmaker prices were not captured for most of the history; the hit rate is shown with that caveat.
+
+## Not covered
+
+- The Nigerian Professional Football League (NPFL) is not modelled: there is not enough reliable historical data.
+- International fixtures are rated but their picks are not published.
