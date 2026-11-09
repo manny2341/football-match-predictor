@@ -111,6 +111,9 @@ export interface ApiFixture {
   date: string | null;
   home: string;
   away: string;
+  /** The searched name ("Manchester City"); home/away are the feed names. */
+  home_display?: string;
+  away_display?: string;
   predictable?: boolean;
   league?: string;
   league_name?: string;
@@ -153,6 +156,21 @@ export async function serverAllFixturesWithStatus(): Promise<FixtureIndexResult>
 
 export async function serverAllFixtures(): Promise<ApiFixture[]> {
   return (await serverAllFixturesWithStatus()).fixtures;
+}
+
+export interface FixtureChances {
+  league: string; home: string; away: string;
+  p_home: number; p_draw: number; p_away: number;
+  provisional_teams: string[];
+}
+
+/** The model's home/draw/away chances for a scheduled domestic fixture.
+ *  Null when the fixture cannot be priced or the API is unreachable. */
+export function serverFixtureChances(league: string, home: string, away: string) {
+  return get<FixtureChances>(
+    `/fixtures/chances?league=${encodeURIComponent(league)}&home=${encodeURIComponent(home)}&away=${encodeURIComponent(away)}`,
+    FIXTURE_TTL,
+  );
 }
 
 export interface TeamForm {

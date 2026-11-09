@@ -50,3 +50,27 @@ export function fixtureMatchesSlug(
 ): boolean {
   return fixtureSlug(home, away) === slug;
 }
+
+/**
+ * The public URL slug for a fixture: built from the names people search for.
+ *
+ * The API sends `home_display` / `away_display` ("Manchester City") beside
+ * the feed names ("Man City") that every model and grade is keyed on. Pages
+ * are addressed by the searched name; the feed-name slug they used before
+ * 9 Nov 2026 redirects permanently (see legacyFixtureSlug).
+ */
+export function fixturePageSlug(f: {
+  home: string; away: string; home_display?: string; away_display?: string;
+}): string {
+  return fixtureSlug(f.home_display || f.home, f.away_display || f.away);
+}
+
+/** The slug a fixture page had before display names: feed names. */
+export function legacyFixtureSlug(f: { home: string; away: string }): string {
+  return fixtureSlug(f.home, f.away);
+}
+
+/** One URL per competition hub: /predictions/league/premier-league. */
+export function competitionSlug(name: string): string {
+  return slugifyTeam(name);
+}

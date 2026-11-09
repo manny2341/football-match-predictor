@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { SITE_URL } from "@/lib/site";
 import {
-  serverAllFixturesWithStatus, serverTeamForm, serverH2H,
-  type ApiFixture, type TeamForm, type H2H,
+  serverAllFixturesWithStatus, serverTeamForm, serverH2H, serverFixtureChances,
+  type ApiFixture, type TeamForm, type H2H, type FixtureChances,
 } from "@/lib/serverApi";
-import { fixtureSlug, parseFixtureSlug } from "@/lib/fixtureSlug";
+import {
+  competitionSlug, fixturePageSlug, legacyFixtureSlug, parseFixtureSlug,
+} from "@/lib/fixtureSlug";
+import { decisionHref } from "@/lib/decision";
 
 /**
  * One page per fixture — the programmatic surface.
@@ -39,6 +42,8 @@ interface FixtureResolution {
   fixture: ApiFixture | null;
   invalidSlug: boolean;
   complete: boolean;
+  /** Set when the slug is a fixture's pre-display-name URL. */
+  movedTo?: string;
 }
 
 async function resolveFixture(slug: string): Promise<FixtureResolution> {
@@ -46,13 +51,31 @@ async function resolveFixture(slug: string): Promise<FixtureResolution> {
     return { fixture: null, invalidSlug: true, complete: true };
   }
   const result = await serverAllFixturesWithStatus();
-  const hits = result.fixtures.filter((f) => fixtureSlug(f.home, f.away) === slug);
   const complete = result.reachable && result.failedLeagues.length === 0;
-  if (!hits.length) return { fixture: null, invalidSlug: false, complete };
+  const hits = result.fixtures.filter((f) => fixturePageSlug(f) === slug);
+  if (!hits.length) {
+    // Until 9 Nov 2026 pages were addressed by feed names
+    // (/predictions/man-city-vs-fulham). Those URLs are in the sitemap
+    // history and possibly in Google's index, so they move permanently.
+    const legacy = result.fixtures.find((f) => legacyFixtureSlug(f) === slug);
+    if (legacy && fixturePageSlug(legacy) !== slug) {
+      return { fixture: legacy, invalidSlug: false, complete, movedTo: fixturePageSlug(legacy) };
+    }
+    return { fixture: null, invalidSlug: false, complete };
+  }
   // Soonest meeting wins when a pairing recurs — the page is about the next
   // scheduled meeting represented by this stable pairing URL.
   hits.sort((a, b) => String(a.date).localeCompare(String(b.date)));
   return { fixture: hits[0], invalidSlug: false, complete };
+}
+
+/** The names people search for; the feed names stay on every API call. */
+function names(fx: ApiFixture): { home: string; away: string } {
+  return { home: fx.home_display || fx.home, away: fx.away_display || fx.away };
+}
+
+function pct(p: number): string {
+  return `${Math.round(p * 100)}%`;
 }
 
 function kickoff(date: string | null): string {
@@ -76,21 +99,80 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   }
 
-  const title = `${fx.home} vs ${fx.away} Prediction`;
+  const n = names(fx);
+  const canonical = resolution.movedTo ?? slug;
+  const title = `${n.home} vs ${n.away} Prediction`;
   const when = fx.date
     ? new Date(fx.date).toLocaleDateString("en-NG",
         { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" })
     : "";
+  const chances = fx.league && fx.predictable !== false
+    ? await serverFixtureChances(fx.league, fx.home, fx.away)
+    : null;
+  const lead = chances
+    ? `BankerAI's model: ${n.home} ${pct(chances.p_home)}, draw ${pct(chances.p_draw)}, `
+      + `${n.away} ${pct(chances.p_away)}. `
+    : "";
   const description =
-    `${fx.home} vs ${fx.away} ${when ? `(${when}) ` : ""}— form, head-to-head record and `
-    + `data-driven analysis from BankerAI's model. ${fx.league_name ?? ""}`.trim();
+    `${n.home} vs ${n.away} ${when ? `(${when}${fx.league_name ? `, ${fx.league_name}` : ""}). ` : ""}`
+    + `${lead}Recent form, head-to-head record and a public track record that keeps the losses.`;
 
   return {
     title,
     description,
-    alternates: { canonical: `/predictions/${slug}` },
+    alternates: { canonical: `/predictions/${canonical}` },
     openGraph: { title: `${title} · BankerAI`, description, type: "article" },
   };
+}
+
+function ChancesCard({ chances, home, away }: {
+  chances: FixtureChances; home: string; away: string;
+}) {
+  const rows = [
+    { label: `${home} win`, p: chances.p_home },
+    { label: "Draw", p: chances.p_draw },
+    { label: `${away} win`, p: chances.p_away },
+  ];
+  const top = Math.max(...rows.map((r) => r.p));
+  return (
+    <section className="card p-5 space-y-4" aria-labelledby="chances-heading">
+      <div className="space-y-1">
+        <h2 id="chances-heading" className="font-semibold text-ink-primary">
+          BankerAI model chances
+        </h2>
+        <p className="text-caption text-ink-tertiary">
+          Full-time result, from the same model as the Match Predictor. An
+          estimate, not a published pick.
+        </p>
+      </div>
+      <ul className="space-y-3">
+        {rows.map((r) => (
+          <li key={r.label} className="space-y-1">
+            <div className="flex items-baseline justify-between gap-3 text-body-sm">
+              <span className={`min-w-0 break-words ${r.p === top ? "font-semibold text-ink-primary" : "text-ink-secondary"}`}>
+                {r.label}
+              </span>
+              <span className="tabular-nums font-semibold text-ink-primary">{pct(r.p)}</span>
+            </div>
+            <div className="h-2 rounded-full bg-outline-subtle overflow-hidden" aria-hidden="true">
+              <div
+                className={`h-full rounded-full ${r.p === top ? "bg-ds-accent" : "bg-outline-strong"}`}
+                style={{ width: `${Math.max(2, Math.round(r.p * 100))}%` }}
+              />
+            </div>
+          </li>
+        ))}
+      </ul>
+      {chances.provisional_teams.length > 0 && (
+        <p className="text-caption text-ds-warn">
+          Provisional: {chances.provisional_teams.join(" and ")}{" "}
+          {chances.provisional_teams.length === 1 ? "has" : "have"} no record in this
+          competition yet and {chances.provisional_teams.length === 1 ? "is" : "are"} priced
+          from the division below.
+        </p>
+      )}
+    </section>
+  );
 }
 
 function FormCard({ label, form }: { label: string; form: TeamForm | null }) {
@@ -137,6 +219,7 @@ function FormCard({ label, form }: { label: string; form: TeamForm | null }) {
 export default async function FixturePage({ params }: Props) {
   const { slug } = await params;
   const resolution = await resolveFixture(slug);
+  if (resolution.movedTo) permanentRedirect(`/predictions/${resolution.movedTo}`);
   const fx = resolution.fixture;
   if (!fx && (resolution.invalidSlug || resolution.complete)) notFound();
   if (!fx) {
@@ -159,21 +242,33 @@ export default async function FixturePage({ params }: Props) {
   }
 
   const league = fx.league || "";
-  const [homeForm, awayForm, h2h] = await Promise.all([
+  const n = names(fx);
+  const [homeForm, awayForm, h2h, chances] = await Promise.all([
     serverTeamForm(league, fx.home),
     serverTeamForm(league, fx.away),
     serverH2H(league, fx.home, fx.away),
+    league && fx.predictable !== false
+      ? serverFixtureChances(league, fx.home, fx.away)
+      : Promise.resolve(null),
   ]);
+  // Opens this exact fixture in the Predictor (the AI Picks hand-off), so a
+  // reader arriving from search is one tap from the full market grid.
+  const predictorHref = league
+    ? decisionHref("/predict", {
+        league, leagueName: fx.league_name, date: fx.date ?? undefined,
+        home: fx.home, away: fx.away, source: "predictor",
+      })
+    : "/predict";
 
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "SportsEvent",
-    name: `${fx.home} vs ${fx.away}`,
+    name: `${n.home} vs ${n.away}`,
     sport: "Football",
     ...(fx.date ? { startDate: fx.date } : {}),
     eventStatus: "https://schema.org/EventScheduled",
-    homeTeam: { "@type": "SportsTeam", name: fx.home },
-    awayTeam: { "@type": "SportsTeam", name: fx.away },
+    homeTeam: { "@type": "SportsTeam", name: n.home },
+    awayTeam: { "@type": "SportsTeam", name: n.away },
     url: `${SITE_URL}/predictions/${slug}`,
     ...(fx.league_name ? { superEvent: { "@type": "SportsOrganization", name: fx.league_name } } : {}),
   };
@@ -188,23 +283,25 @@ export default async function FixturePage({ params }: Props) {
           {fx.flag} {fx.league_name}
         </div>
         <h1 className="font-display text-h1 font-bold text-ink-primary">
-          {fx.home} vs {fx.away} prediction
+          {n.home} vs {n.away} prediction
         </h1>
         <p className="text-ink-secondary">{kickoff(fx.date)}</p>
       </header>
 
+      {chances && <ChancesCard chances={chances} home={n.home} away={n.away} />}
+
       <section className="grid gap-4 sm:grid-cols-2" aria-labelledby="recent-form-heading">
         <h2 id="recent-form-heading" className="sr-only">Recent form</h2>
-        <FormCard label={`${fx.home} — recent form`} form={homeForm} />
-        <FormCard label={`${fx.away} — recent form`} form={awayForm} />
+        <FormCard label={`${n.home} — recent form`} form={homeForm} />
+        <FormCard label={`${n.away} — recent form`} form={awayForm} />
       </section>
 
       {h2h && h2h.total > 0 && (
         <section className="card p-5 space-y-3">
           <h2 className="font-semibold text-ink-primary">Head-to-head</h2>
           <p className="text-body-sm text-ink-secondary">
-            {h2h.total} recorded meetings: {fx.home} {h2h.home_team_wins},
-            {" "}{fx.away} {h2h.away_team_wins}, {h2h.draws} drawn.
+            {h2h.total} recorded meetings: {n.home} {h2h.home_team_wins},
+            {" "}{n.away} {h2h.away_team_wins}, {h2h.draws} drawn.
             {typeof h2h.avg_goals === "number" && ` Averaging ${h2h.avg_goals.toFixed(1)} goals.`}
             {typeof h2h.btts_pct === "number" && ` Both teams scored in ${h2h.btts_pct.toFixed(0)}%.`}
           </p>
@@ -223,12 +320,14 @@ export default async function FixturePage({ params }: Props) {
 
       <section className="card p-6 text-center space-y-3">
         <h2 className="font-display text-h2 font-bold text-ink-primary">
-          What does the model say?
+          {chances ? "Every market for this match" : "What does the model say?"}
         </h2>
         <p className="text-ink-secondary text-body-sm">
-          BankerAI estimates probabilities for the supported markets on a
-          predictable fixture. When a selection is published, it is recorded
-          before kickoff and graded after the result.
+          {chances
+            ? "Both teams to score, goals, double chance, correct score and more are in the Match Predictor."
+            : "BankerAI estimates probabilities for the supported markets on a predictable fixture."}{" "}
+          When a selection is published, it is recorded before kickoff and
+          graded after the result.
         </p>
         {fx.predictable === false && (
           <p className="text-ds-sm text-ds-warn">
@@ -238,9 +337,9 @@ export default async function FixturePage({ params }: Props) {
         )}
         <div className="flex flex-wrap gap-3 justify-center pt-1">
           {fx.predictable !== false && (
-            <Link href="/predict"
+            <Link href={predictorHref}
               className="inline-flex min-h-11 items-center bg-gradient-brand text-white font-semibold px-5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all">
-              Open match predictor →
+              Open this match in the Predictor →
             </Link>
           )}
           <Link href="/track-record"
@@ -250,7 +349,13 @@ export default async function FixturePage({ params }: Props) {
         </div>
       </section>
 
-      <nav className="text-body-sm">
+      <nav className="flex flex-wrap gap-x-6 text-body-sm">
+        {fx.league_name && (
+          <Link href={`/predictions/league/${competitionSlug(fx.league_name)}`}
+            className="inline-flex min-h-11 items-center text-ink-tertiary hover:text-ink-primary underline underline-offset-4">
+            More {fx.league_name} predictions
+          </Link>
+        )}
         <Link href="/predictions" className="inline-flex min-h-11 items-center text-ink-tertiary hover:text-ink-primary underline underline-offset-4">
           ← All upcoming fixtures
         </Link>

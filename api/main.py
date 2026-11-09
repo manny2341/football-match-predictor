@@ -47,6 +47,7 @@ from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Query, Requ
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, Field
 
+from club.display_names import display_name
 from club.leagues import LEAGUES, DEFAULT_LEAGUE
 from club.predict import COMBO_MARKET_KEYS, load_artifacts, predict_match, to_odds
 from club.top_picks import rank_top_picks, rank_diverse_pool
@@ -662,6 +663,11 @@ def fixtures(request: Request, league: str, team: str | None = None,
             "date": r["Date"].isoformat(),
             "home": r["HomeTeam"],
             "away": r["AwayTeam"],
+            # The names people search for ("Manchester City", not "Man City"),
+            # for the public fixture pages. Display only: home/away above stay
+            # the feed names every model and grade is keyed on.
+            "home_display": display_name(str(r["HomeTeam"])),
+            "away_display": display_name(str(r["AwayTeam"])),
             # False means the fixture is real but at least one side has no
             # history in this league's model (usually just promoted), so we
             # can show the match and must not price it.
@@ -687,6 +693,85 @@ def fixtures(request: Request, league: str, team: str | None = None,
         "league": code, "league_name": info["name"], "flag": info["flag"],
         "updated": updated, "count": len(out), "fixtures": out,
     }
+
+
+# ---------------------------------------------------------------------------
+# Home/draw/away chances for the public fixture pages.
+#
+# The ~1,000 /predictions/<home>-vs-<away> pages were titled "X vs Y
+# Prediction" and showed no prediction, only form and head-to-head. The owner
+# approved (9 Nov 2026) showing the model's 1X2 chances there: the same three
+# numbers a free account sees in the Match Predictor. Every other market and
+# every published pick stays behind the account and the tiers.
+#
+# Scheduled, predictable domestic fixtures only. An arbitrary pairing is not
+# priced here: that would be an unmetered Match Predictor. No usage is counted
+# and nothing is written to picks_history: these are model estimates on a
+# preview page, not published selections.
+# ---------------------------------------------------------------------------
+_CHANCES_TTL_SECONDS = 60 * 60
+_CHANCES_CACHE: dict[tuple[str, str, str], tuple[float, dict]] = {}
+_CHANCES_LOCK = threading.Lock()
+
+
+def _scheduled_fixture_row(code: str, home: str, away: str) -> dict | None:
+    """The upcoming, unplayed fixtures.csv row for this pairing, or None."""
+    from pathlib import Path
+    from club.leagues import league_data_dir
+
+    path = league_data_dir(code, Path(__file__).resolve().parents[1] / "club") / "fixtures.csv"
+    if not path.exists():
+        return None
+    df = pd.read_csv(path)
+    if df.empty or not {"Date", "HomeTeam", "AwayTeam"} <= set(df.columns):
+        return None
+    df["Date"] = pd.to_datetime(df["Date"], errors="coerce", utc=True)
+    df = df[(df["HomeTeam"] == home) & (df["AwayTeam"] == away)
+            & df["Date"].notna() & (df["Date"] >= pd.Timestamp.utcnow().normalize())]
+    if "FTHG" in df.columns:
+        df = df[df["FTHG"].isna()]
+    if df.empty:
+        return None
+    return df.sort_values("Date").iloc[0].to_dict()
+
+
+@app.get("/fixtures/chances")
+@limiter.limit("120/minute")
+def fixture_chances(request: Request, league: str, home: str, away: str) -> dict:
+    code = league.strip().upper()
+    if code not in LEAGUES:
+        raise HTTPException(404, detail="chances are shown for domestic league fixtures only")
+    key = (code, home, away)
+    now = time.time()
+    hit = _CHANCES_CACHE.get(key)
+    if hit and now - hit[0] < _CHANCES_TTL_SECONDS:
+        return hit[1]
+    try:
+        row = _scheduled_fixture_row(code, home, away)
+    except Exception as e:
+        print(f"! [chances] fixture read failed: {type(e).__name__}")
+        raise HTTPException(500, detail="could not read fixtures")
+    if row is None:
+        raise HTTPException(404, detail="not an upcoming fixture")
+    predictable = row.get("Predictable", True)
+    if predictable is not None and not pd.isna(predictable) and not bool(predictable):
+        raise HTTPException(404, detail="this fixture cannot be priced yet")
+    try:
+        r = predict_match(home, away, league=code)
+    except KeyError as e:
+        raise HTTPException(404, str(e))
+    body = {
+        "league": code, "home": home, "away": away,
+        "p_home": r["p_home"], "p_draw": r["p_draw"], "p_away": r["p_away"],
+        # Shown beside the numbers when set: priced from a lower division.
+        "provisional_teams": r.get("provisional_teams") or [],
+    }
+    with _CHANCES_LOCK:
+        _CHANCES_CACHE[key] = (now, body)
+        if len(_CHANCES_CACHE) > 4000:
+            for stale in sorted(_CHANCES_CACHE, key=lambda k: _CHANCES_CACHE[k][0])[:1000]:
+                _CHANCES_CACHE.pop(stale, None)
+    return body
 
 
 @app.get("/leagues/live")

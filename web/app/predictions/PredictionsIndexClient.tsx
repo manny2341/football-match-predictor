@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Pagination } from "@/components/ui/Pagination";
 import { Select } from "@/components/ui/Select";
-import { fixtureSlug } from "@/lib/fixtureSlug";
+import { fixturePageSlug } from "@/lib/fixtureSlug";
 import type { ApiFixture } from "@/lib/serverApi";
 
 const PAGE_SIZE = 40;
@@ -75,11 +75,11 @@ export function PredictionsIndexClient({ fixtures }: { fixtures: ApiFixture[] })
             {list.map((fixture) => (
               <li key={`${fixture.league}-${fixture.home}-${fixture.away}-${fixture.date}`}>
                 <Link
-                  href={`/predictions/${fixtureSlug(fixture.home, fixture.away)}`}
+                  href={`/predictions/${fixturePageSlug(fixture)}`}
                   className="card flex min-h-16 flex-col justify-center px-4 py-3 hover:border-ng-green transition-colors"
                 >
                   <span className="text-body-sm font-semibold text-ink-primary">
-                    {fixture.home} vs {fixture.away}
+                    {fixture.home_display || fixture.home} vs {fixture.away_display || fixture.away}
                   </span>
                   <span className="text-caption text-ink-tertiary tabular-nums">
                     {formatKickoff(fixture.date)}

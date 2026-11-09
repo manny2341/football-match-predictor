@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { serverAllFixturesWithStatus } from "@/lib/serverApi";
 import { PredictionsIndexClient } from "./PredictionsIndexClient";
+import { competitionSlug } from "@/lib/fixtureSlug";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,13 @@ export default async function PredictionsIndex() {
     })
     .sort((a, b) => String(a.date).localeCompare(String(b.date)));
   const competitionCount = new Set(upcoming.map((fixture) => fixture.league)).size;
+  // Server-rendered links to every competition hub. The list below is a
+  // client-paginated filter, so without these a crawler reached 40 fixtures.
+  const competitions = [...new Map(
+    upcoming
+      .filter((f) => f.league_name)
+      .map((f) => [f.league_name as string, { name: f.league_name as string, flag: f.flag }]),
+  ).values()];
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-10 space-y-8">
@@ -65,6 +73,26 @@ export default async function PredictionsIndex() {
             fixtures. Check again when the next round is announced.
           </p>
         </div>
+      )}
+
+      {competitions.length > 0 && (
+        <nav aria-labelledby="competition-hubs-heading" className="space-y-3">
+          <h2 id="competition-hubs-heading" className="font-semibold text-ink-primary">
+            Predictions by competition
+          </h2>
+          <ul className="flex flex-wrap gap-2">
+            {competitions.map((c) => (
+              <li key={c.name}>
+                <Link
+                  href={`/predictions/league/${competitionSlug(c.name)}`}
+                  className="inline-flex min-h-11 items-center gap-1 rounded-ds-md border border-outline-strong px-3 text-body-sm text-ink-secondary hover:border-ng-green hover:text-ink-primary transition-colors"
+                >
+                  <span aria-hidden="true">{c.flag}</span> {c.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       )}
 
       {upcoming.length > 0 && <PredictionsIndexClient fixtures={upcoming} />}

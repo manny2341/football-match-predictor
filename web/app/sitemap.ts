@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL as BASE } from "@/lib/site";
 import { serverAllFixtures } from "@/lib/serverApi";
-import { fixtureSlug } from "@/lib/fixtureSlug";
+import { competitionSlug, fixturePageSlug } from "@/lib/fixtureSlug";
 
 /**
  * Discoverable routes. Kept lean — every URL here should be indexable and
@@ -53,7 +53,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const seen = new Set<string>();
     for (const f of await serverAllFixtures()) {
-      const slug = fixtureSlug(f.home, f.away);
+      const slug = fixturePageSlug(f);
       if (!slug || seen.has(slug)) continue;
       seen.add(slug);
       fixtures.push({
@@ -67,5 +67,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // revalidation; a sitemap that 500s is not served at all.
   }
 
-  return [...stat, ...fixtures];
+  // One hub per competition with upcoming fixtures, for "premier league
+  // predictions" style searches. Same source as the fixture block above.
+  let hubs: MetadataRoute.Sitemap = [];
+  try {
+    const names = new Set<string>();
+    for (const f of await serverAllFixtures()) if (f.league_name) names.add(f.league_name);
+    hubs = [...names].sort().map((name) => ({
+      url: `${BASE}/predictions/league/${competitionSlug(name)}`,
+      changeFrequency: "daily" as const,
+      priority: 0.8,
+    }));
+  } catch {
+    // As above: recoverable on the next revalidation.
+  }
+
+  return [...stat, ...hubs, ...fixtures];
 }

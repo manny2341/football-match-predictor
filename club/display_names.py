@@ -1,0 +1,93 @@
+"""The names people search for, for teams whose feed name is an abbreviation.
+
+football-data.co.uk names clubs the way a results table does: "Man City",
+"Ath Bilbao", "Ein Frankfurt", "M'gladbach". Those names are the keys of
+every model, CSV and graded pick, and they must not change. But the public
+match pages are titled and addressed by them, so the page answering
+"manchester city vs fulham prediction" was called "Man City vs Fulham
+Prediction" at /predictions/man-city-vs-fulham, and the one for "athletic
+bilbao vs espanyol" was "Ath Bilbao vs Espanol".
+
+This map is display only: titles, headings, URLs and structured data on the
+public fixture pages. Model inputs, picks and grading keep the feed name.
+Hand-written rather than derived from ESPN's names because ESPN's are not
+always the searched form either ("Internazionale", "Athletic Club").
+
+A name missing here is shown as the feed has it, which is right for most
+clubs ("Arsenal", "Napoli", "Ajax"). Add an entry only where the feed name
+is an abbreviation or a spelling nobody searches.
+"""
+from __future__ import annotations
+
+SEARCH_NAMES: dict[str, str] = {
+    # England
+    "Man City": "Manchester City",
+    "Man United": "Manchester United",
+    "Nott'm Forest": "Nottingham Forest",
+    "Sheffield Weds": "Sheffield Wednesday",
+    "Peterboro": "Peterborough",
+    "Bristol Rvs": "Bristol Rovers",
+    "Milton Keynes Dons": "MK Dons",
+    "Boston Utd": "Boston United",
+    # Scotland
+    "Inverness C": "Inverness Caledonian Thistle",
+    "Raith Rvs": "Raith Rovers",
+    # Spain
+    "Ath Bilbao": "Athletic Bilbao",
+    "Ath Madrid": "Atletico Madrid",
+    "Espanol": "Espanyol",
+    "Vallecano": "Rayo Vallecano",
+    "Betis": "Real Betis",
+    "Sociedad": "Real Sociedad",
+    "Sociedad B": "Real Sociedad B",
+    "Celta": "Celta Vigo",
+    "Sp Gijon": "Sporting Gijon",
+    "Oviedo": "Real Oviedo",
+    "Valladolid": "Real Valladolid",
+    # Germany
+    "M'gladbach": "Borussia Monchengladbach",
+    "Ein Frankfurt": "Eintracht Frankfurt",
+    "Leverkusen": "Bayer Leverkusen",
+    "Dortmund": "Borussia Dortmund",
+    # Italy
+    "Inter": "Inter Milan",
+    "Milan": "AC Milan",
+    "Verona": "Hellas Verona",
+    # France
+    "Paris SG": "PSG",
+    "St Etienne": "Saint-Etienne",
+    # Portugal
+    "Sp Lisbon": "Sporting Lisbon",
+    "Sp Braga": "Braga",
+    "Guimaraes": "Vitoria Guimaraes",
+    # Netherlands
+    "For Sittard": "Fortuna Sittard",
+    "Nijmegen": "NEC Nijmegen",
+    "Den Haag": "ADO Den Haag",
+    "Zwolle": "PEC Zwolle",
+    # Belgium
+    "St Truiden": "Sint-Truiden",
+    "St. Gilloise": "Union Saint-Gilloise",
+    "Waregem": "Zulte Waregem",
+    # Turkey
+    "Buyuksehyr": "Istanbul Basaksehir",
+    "Goztep": "Goztepe",
+    # Austria
+    "SK Rapid": "Rapid Vienna",
+    "A. Lustenau": "Austria Lustenau",
+    # Romania
+    "Univ. Craiova": "Universitatea Craiova",
+    # Mexico
+    "Atl. San Luis": "Atletico San Luis",
+    # Brazil
+    "Athletico-PR": "Athletico Paranaense",
+    "Atletico-MG": "Atletico Mineiro",
+    "Flamengo RJ": "Flamengo",
+    "Botafogo RJ": "Botafogo",
+    "Chapecoense-SC": "Chapecoense",
+}
+
+
+def display_name(team: str) -> str:
+    """The searched name for a feed team name; the feed name if none is set."""
+    return SEARCH_NAMES.get(team, team)

@@ -53,6 +53,7 @@ def api(tmp_path, monkeypatch):
     monkeypatch.setattr(m.limiter, "enabled", False)
     # /leagues is cached process-wide; each test builds its own answer.
     monkeypatch.setattr(m, "_LEAGUES_CACHE", None)
+    monkeypatch.setattr(m, "_CHANCES_CACHE", {})
     monkeypatch.setattr(m, "verified_email", lambda auth: None)
 
     def sign_in(email: str | None):
