@@ -84,6 +84,13 @@ export const metadata: Metadata = {
   formatDetection: {
     telephone: false,
   },
+  // Google Search Console ownership for https://bankerai.ng/ (added 9 Nov
+  // 2026). The DNS zone sits under a different Vercel account from the one
+  // that deploys the site, so the meta tag is the route. Removing it un-verifies
+  // the property and stops the search reports.
+  verification: {
+    google: "tOUc2PcOD4tyy0kpyAJg62YJUjMOK9r8XyW2_8OZjgg",
+  },
 };
 
 export const viewport: Viewport = {
