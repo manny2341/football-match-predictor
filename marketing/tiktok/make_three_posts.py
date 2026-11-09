@@ -82,11 +82,15 @@ def build_match(out: Path, now: datetime) -> dict:
     # Scheduled for 3pm WAT: only a match that has not kicked off by then.
     post_at = datetime.combine(now.astimezone(WAT).date(), datetime.min.time(), WAT) + timedelta(hours=15)
     start = max(now, post_at + timedelta(minutes=30))
-    rows = [r for r in priced(candidates(start, 30), 6)
+    # ...and one played the same Lagos day. A 30-hour window let Thursday's
+    # post pick a Friday game and Friday and Saturday both pick Newcastle v
+    # Arsenal (simulated on 9 Nov 2026).
+    today = now.astimezone(WAT).date()
+    rows = [r for r in priced([f for f in candidates(start, 30) if f["when"].astimezone(WAT).date() == today], 6)
             if r["league"] in TOP_LEAGUES or r["home_name"] in POPULAR or r["away_name"] in POPULAR]
     if not rows:
         return skip(out, "No Premier League, La Liga, Serie A, Bundesliga, Ligue 1 or big-club "
-                         "fixture in the next 30 hours.")
+                         "fixture kicking off today after 3:30pm WAT.")
     r = rows[0]
     out.mkdir(parents=True, exist_ok=True)
     lg, home, away = r["league"], r["home"], r["away"]
