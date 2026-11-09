@@ -190,3 +190,29 @@ def test_every_site_link_in_the_drop_carries_the_community_tag():
     assert links, "the drop links to the site"
     for link in links:
         assert link.endswith(f"?ref={COMMUNITY_REF}"), link
+
+
+def test_latest_settled_drop_returns_every_pick_losses_included(store):
+    """The daily social results post is built from this. It must carry the
+    whole previous drop, not the winners."""
+    from nigeria.whatsapp_drop import latest_settled_drop
+
+    _run(SLATE)
+    _record(SLATE[0], correct=1, score=(2, 0))
+    _record(SLATE[2], correct=0, score=(0, 1))
+    drop = latest_settled_drop(TOMORROW)
+    assert drop["day"] == "2026-11-02"
+    outcomes = sorted(r["outcome"] for r in drop["results"])
+    assert outcomes == ["lost", "won"]
+
+
+def test_social_results_endpoint(api, monkeypatch):
+    client, m, _ = api
+    import nigeria.whatsapp_drop as wd
+    monkeypatch.setattr(wd, "latest_settled_drop", lambda now=None: {"day": "2026-11-08", "results": [
+        {"league": "E0", "home": "Man City", "away": "Fulham", "selection": "Home", "outcome": "lost", "score": "0-1",
+         "pick_label": "H", "match_date": "2026-11-08"}]})
+    body = client.get("/social/free-results").json()
+    assert body["day"] == "2026-11-08"
+    assert body["results"] == [{"league": "E0", "home": "Manchester City", "away": "Fulham",
+                                "selection": "Home", "outcome": "lost", "score": "0-1"}]

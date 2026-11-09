@@ -53,23 +53,46 @@ LEAGUE_ORDER = ["E0", "SP1", "I1", "D1", "F1", "E1", "N1", "P1", "T1", "SC0",
 
 
 def get(path: str):
-    try:
-        with urllib.request.urlopen(API + path, timeout=30) as r:
-            return json.load(r)
-    except Exception:
-        return None
+    """GET from the public API; None on failure. A 429 (the API allows 120
+    fixture reads a minute) is retried after a pause rather than read as
+    "no data", which once made a match day look empty."""
+    import time
+    import urllib.error
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(API + path, timeout=30) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code == 429 and attempt < 3:
+                time.sleep(20 * (attempt + 1))
+                continue
+            return None
+        except Exception:
+            return None
+    return None
+
+
+_ALL_FIXTURES: list[dict] | None = None
+
+
+def all_fixtures() -> list[dict]:
+    """Every domestic fixture for the next three weeks, fetched once per run."""
+    global _ALL_FIXTURES
+    if _ALL_FIXTURES is None:
+        leagues = [l for l in (get("/leagues") or [])
+                   if not l.get("elo_only") and l.get("has_fixtures") is not False]
+
+        def league_fixtures(l):
+            d = get(f"/fixtures?league={l['code']}&days=21") or {}
+            return [dict(f, league=l["code"], league_name=l["name"]) for f in d.get("fixtures", [])]
+
+        with ThreadPoolExecutor(6) as ex:
+            _ALL_FIXTURES = [f for fs in ex.map(league_fixtures, leagues) for f in fs]
+    return _ALL_FIXTURES
 
 
 def candidates(now: datetime, hours: int) -> list[dict]:
-    leagues = [l for l in (get("/leagues") or [])
-               if not l.get("elo_only") and l.get("has_fixtures") is not False]
-
-    def league_fixtures(l):
-        d = get(f"/fixtures?league={l['code']}&days=4") or {}
-        return [dict(f, league=l["code"], league_name=l["name"]) for f in d.get("fixtures", [])]
-
-    with ThreadPoolExecutor(12) as ex:
-        rows = [f for fs in ex.map(league_fixtures, leagues) for f in fs]
+    rows = [dict(f) for f in all_fixtures()]
     end = now + timedelta(hours=hours)
     out = []
     for f in rows:
@@ -83,9 +106,10 @@ def candidates(now: datetime, hours: int) -> list[dict]:
             out.append(f)
 
     def rank(f):
-        popular = f["home_name"] in POPULAR or f["away_name"] in POPULAR
+        # Two big-following clubs (Newcastle vs Arsenal) beat one (City vs Fulham).
+        popular = (f["home_name"] in POPULAR) + (f["away_name"] in POPULAR)
         lo = LEAGUE_ORDER.index(f["league"]) if f["league"] in LEAGUE_ORDER else len(LEAGUE_ORDER)
-        return (0 if popular else 1, lo, f["when"])
+        return (-popular, lo, f["when"])
 
     return sorted(out, key=rank)
 
@@ -220,14 +244,9 @@ def captions(rows: list[dict], heading: str) -> tuple[str, str]:
     return title, description
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--out", required=True)
-    ap.add_argument("--matches", type=int, default=4)
-    a = ap.parse_args()
-    out = Path(a.out).resolve()
+def build_board(out: Path, now: datetime, matches: int = 4) -> dict:
+    """Today's games: the board post. Returns the post dict (also post.json)."""
     out.mkdir(parents=True, exist_ok=True)
-    now = datetime.now(timezone.utc)
 
     # A Nigerian audience follows the big European leagues and clubs. A day
     # whose fixtures are all Eliteserien and Segunda B is skipped rather than
@@ -235,17 +254,17 @@ def main() -> None:
     def headline(r):
         return r["league"] in TOP_LEAGUES or r["home_name"] in POPULAR or r["away_name"] in POPULAR
 
-    rows = priced(candidates(now, 36), a.matches)
+    rows = priced(candidates(now, 36), matches)
     if len(rows) < 3 or not any(headline(r) for r in rows):
-        rows = priced(candidates(now, 72), a.matches)
+        rows = priced(candidates(now, 72), matches)
     if len(rows) < 3 or not any(headline(r) for r in rows):
-        (out / "post.json").write_text(json.dumps({
+        post = {
             "status": "skip",
             "reason": "no Premier League, La Liga, Serie A, Bundesliga, Ligue 1 or big-club fixture "
                       "with chances in the next 72 hours (international break or a quiet midweek)",
-        }, indent=1))
-        print("skip")
-        return
+        }
+        (out / "post.json").write_text(json.dumps(post, indent=1))
+        return post
 
     rows.sort(key=lambda r: r["when"])
     words = {day_word(r["when"], now) for r in rows}
@@ -265,6 +284,15 @@ def main() -> None:
                     for r in rows],
     }
     (out / "post.json").write_text(json.dumps(post, indent=1, ensure_ascii=False))
+    return post
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--matches", type=int, default=4)
+    a = ap.parse_args()
+    post = build_board(Path(a.out).resolve(), datetime.now(timezone.utc), a.matches)
     print(json.dumps(post, indent=1, ensure_ascii=False))
 
 

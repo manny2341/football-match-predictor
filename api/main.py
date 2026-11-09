@@ -774,6 +774,28 @@ def fixture_chances(request: Request, league: str, home: str, away: str) -> dict
     return body
 
 
+@app.get("/social/free-results")
+@limiter.limit("60/minute")
+def social_free_results(request: Request) -> dict:
+    """How the last WhatsApp drop's free picks settled, for the daily social
+    results post. Every pick of that drop, losses included; nothing paid."""
+    from nigeria.whatsapp_drop import latest_settled_drop
+    drop = latest_settled_drop()
+    if not drop:
+        return {"day": None, "results": []}
+    return {
+        "day": drop["day"],
+        "results": [{
+            "league": r.get("league"),
+            "home": display_name(r.get("home") or ""),
+            "away": display_name(r.get("away") or ""),
+            "selection": r.get("selection"),
+            "outcome": r.get("outcome"),
+            "score": r.get("score"),
+        } for r in drop["results"]],
+    }
+
+
 @app.get("/leagues/live")
 @limiter.limit("120/minute")   # cheap endpoint but banner polls it on every page load
 def leagues_live(request: Request) -> dict:

@@ -126,6 +126,23 @@ def settle(picks: list[dict]) -> list[dict]:
     return out
 
 
+def latest_settled_drop(now: datetime | None = None) -> dict | None:
+    """The most recent drop before today, with how each of its picks settled.
+
+    Public by construction: these are the free-slate picks the Community was
+    given, and their results are on the Track Record. Every pick of that drop
+    is returned, losses included, so a post built from it cannot show only
+    the winners. Used for the daily social results post.
+    """
+    ensure_schema()
+    now = now or datetime.now(timezone.utc)
+    day = now.astimezone(LAGOS).date().isoformat()
+    prev = _previous_drop(day)
+    if not prev:
+        return None
+    return {"day": prev.get("day"), "results": settle(prev.get("picks") or [])}
+
+
 #: Channel tag on every link in the drop. The site stores ?ref= on the first
 #: visit and records it on the account at signup (users.referred_by), so the
 #: weekly scorecard (docs/weekly-signups.sql, S3) can count the signups the
