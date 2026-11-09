@@ -118,9 +118,12 @@ export interface ApiFixture {
   league?: string;
   league_name?: string;
   flag?: string;
+  /** From /leagues: true for UEFA and international competitions, which are
+   *  priced on Elo only and get no 1X2 chances on public pages. */
+  elo_only?: boolean;
 }
 
-interface LeagueRow { code: string; name: string; flag?: string; has_fixtures?: boolean }
+interface LeagueRow { code: string; name: string; flag?: string; has_fixtures?: boolean; elo_only?: boolean }
 
 export interface FixtureIndexResult {
   fixtures: ApiFixture[];
@@ -142,7 +145,7 @@ export async function serverAllFixturesWithStatus(): Promise<FixtureIndexResult>
       return {
         code: l.code,
         fixtures: (d.fixtures ?? []).map((f) => ({
-          ...f, league: l.code, league_name: l.name, flag: l.flag,
+          ...f, league: l.code, league_name: l.name, flag: l.flag, elo_only: l.elo_only,
         })),
       };
     }),

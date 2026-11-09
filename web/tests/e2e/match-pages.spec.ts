@@ -36,3 +36,22 @@ test("an unknown competition hub is a 404, not an empty page", async ({ page }) 
   const response = await page.goto("/predictions/league/not-a-real-competition");
   expect(response?.status()).toBe(404);
 });
+
+test("on a phone the homepage opens on the prediction board", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "the board leads the page on phones only");
+  await page.goto("/");
+  const board = page.getByRole("region", { name: /football predictions$/i });
+  await expect(board).toBeVisible();
+  // It is the first thing on the page, above the pitch.
+  const boardTop = (await board.boundingBox())?.y ?? Infinity;
+  const heroTop = (await page.getByRole("heading", { level: 1 }).boundingBox())?.y ?? -Infinity;
+  expect(boardTop).toBeLessThan(heroTop);
+  // Every row carries three chances that add up to about 100%.
+  const first = board.locator('a[href^="/predictions/"][aria-label*="Model chances"]').first();
+  const label = await first.getAttribute("aria-label");
+  const pcts = [...(label ?? "").matchAll(/(\d+)%/g)].map((m) => Number(m[1]));
+  expect(pcts).toHaveLength(3);
+  expect(Math.abs(pcts.reduce((a, b) => a + b, 0) - 100)).toBeLessThanOrEqual(2);
+  await first.click();
+  await expect(page.getByRole("heading", { level: 1, name: / vs .* prediction$/i })).toBeVisible();
+});

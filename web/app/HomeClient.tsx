@@ -8,6 +8,8 @@ import { CinematicPageShell } from "@/components/CinematicPageShell";
 import { EmptyState } from "@/components/EmptyState";
 import { HomeFaq } from "@/components/home/HomeFaq";
 import { HowItWorks } from "@/components/home/HowItWorks";
+import { PredictionBoard } from "@/components/home/PredictionBoard";
+import type { BoardRow } from "@/lib/predictionBoard";
 import { RecordStrip } from "@/components/home/RecordStrip";
 import { MatchCard } from "@/components/MatchCard";
 import { NotificationFeed } from "@/components/NotificationFeed";
@@ -42,7 +44,7 @@ const PLAN_UI: Record<string, { tagline: string; cta: string }> = {
   diamond: { tagline: "For heavy daily use", cta: "Go Diamond" },
 };
 
-export default function HomeClient({ seedPick, seedPricing = null, seedHistory = null, halloween = false }: { seedPick?: Pick | null; seedPricing?: PricingSnapshot | null; seedHistory?: PicksHistoryResponse | null; halloween?: boolean }) {
+export default function HomeClient({ seedPick, seedPricing = null, seedHistory = null, board = [], halloween = false }: { seedPick?: Pick | null; seedPricing?: PricingSnapshot | null; seedHistory?: PicksHistoryResponse | null; board?: BoardRow[]; halloween?: boolean }) {
   const { user, loading: sessionLoading } = useSession();
   const signedIn = !sessionLoading && !!user;
   // Seeded from the server render, so the record strip and the latest
@@ -105,6 +107,19 @@ export default function HomeClient({ seedPick, seedPricing = null, seedHistory =
     // read as solid black). The photo is now the page backdrop and every
     // section sits on it as a frosted card.
     <CinematicPageShell variant="home" maxWidthClassName="max-w-6xl" season={halloween ? "halloween" : undefined}>
+      {/* Phones open on matches and numbers, the way a prediction site is
+          expected to. The pitch below follows for anyone who wants it.
+          Desktop keeps the hero first: its two-column first screen already
+          shows a real pick beside the promise. */}
+      {board.length > 0 && (
+        <div className="mb-6 md:hidden">
+          <p className="mb-3 px-1 text-ds-xs leading-relaxed text-ds-muted">
+            <b className="text-ds-fg">AI football predictions</b> for {leagueCount} leagues. Every pick
+            we publish is graded in public, wins and losses.
+          </p>
+          <PredictionBoard rows={board} />
+        </div>
+      )}
       <section
         aria-label="BankerAI introduction"
         // No card of its own: the hero sat in a frosted card inside the
