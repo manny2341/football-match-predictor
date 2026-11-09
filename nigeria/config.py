@@ -40,6 +40,11 @@ TELEGRAM_CHANNEL_URL = "https://t.me/PLACEHOLDER"
 INSTAGRAM_URL = "https://instagram.com/bankerai_ng"
 TWITTER_URL = "https://x.com/bankerai_ng"
 
+# The public WhatsApp Community (free picks and results), not support.
+# web/lib/whatsapp.ts COMMUNITY_LINK holds the same invite for the site;
+# tests/test_welcome_email.py fails if the two ever disagree.
+COMMUNITY_LINK = "https://chat.whatsapp.com/Jxt6uuAkgo834tFW3Gmz9R"
+
 # Predictions a day before an account exists.
 #
 # Not a member of TIERS on purpose: TIERS is served publicly by /tiers as the

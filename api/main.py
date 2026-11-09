@@ -43,7 +43,7 @@ import pandas as pd
 # Make repo root importable so `club.*` and `nigeria.*` work.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from fastapi import FastAPI, Header, HTTPException, Query, Request
+from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, Field
 
@@ -2404,6 +2404,37 @@ def quota_check(
     return {"ok": ok, "used": used, "limit": limit, "tier": tier}
 
 
+def send_welcome_once(*, email: str, name: str = "", referral_code: str | None = None) -> bool:
+    """Send the welcome email to a new account, once, whichever path made it.
+
+    Accounts are created in three places: the /signup form, /auth/on_signin
+    (fired, unawaited, from the web magic-link callback) and /auth/ensure_user
+    (the web session hook and the mobile app). Only the first two sent a
+    welcome, and whichever of on_signin and ensure_user reached the server
+    first decided whether the account was "new", so a typed sign-in code,
+    which never touches the callback, and every mobile signup got nothing.
+    The delivery log makes the send idempotent across all three.
+    """
+    from nigeria.db import claim_notification_delivery, finish_notification_delivery
+
+    try:
+        if not claim_notification_delivery(email=email, kind="welcome", dedupe_key="account"):
+            return False
+    except Exception as e:
+        print(f"[welcome] could not claim delivery: {type(e).__name__}")
+        return False
+    sent = False
+    try:
+        sent = bool(email_welcome(to_email=email, name=name or "", referral_code=referral_code))
+    except Exception as e:
+        print(f"[welcome] send failed: {type(e).__name__}")   # never break signup
+    try:
+        finish_notification_delivery(email=email, kind="welcome", dedupe_key="account", sent=sent)
+    except Exception as e:
+        print(f"[welcome] could not record delivery: {type(e).__name__}")
+    return sent
+
+
 @app.post("/signup")
 @limiter.limit("10/hour")
 def signup(request: Request, req: SignupRequest) -> dict:
@@ -2426,10 +2457,7 @@ def signup(request: Request, req: SignupRequest) -> dict:
               event_data=f'{{"tier":"{tier}"}}')
     # Welcome email — only for genuinely new signups, don't spam re-signups.
     if is_new:
-        try:
-            email_welcome(to_email=str(req.email), name=req.name or "", referral_code=code)
-        except Exception as e:
-            print(f"[signup] welcome email failed: {type(e).__name__}")   # never break signup
+        send_welcome_once(email=str(req.email), name=req.name or "", referral_code=code)
     return {"referral_code": code, "is_new": is_new, "tier": tier}
 
 
@@ -3897,10 +3925,7 @@ def auth_on_signin(
     record_partner_attribution(email=email, partner_code=req.partner_code)
     log_event(email=email, event_type="signin_bootstrap",
               event_data='{"source":"magic_link"}')
-    try:
-        email_welcome(to_email=email, name=req.name or "", referral_code=code)
-    except Exception as e:
-        print(f"[on_signin] welcome email failed: {type(e).__name__}")
+    send_welcome_once(email=email, name=req.name or "", referral_code=code)
     return {"is_new": True, "referral_code": code}
 
 
@@ -4554,6 +4579,7 @@ def delete_account(request: Request,
 @app.post("/auth/ensure_user")
 @limiter.limit("30/minute")
 def auth_ensure_user(request: Request, req: EnsureUserRequest,
+                     background_tasks: BackgroundTasks,
                      authorization: str | None = Header(default=None)) -> dict:
     """Create the users row for a signed-in caller, if it does not exist.
 
@@ -4592,6 +4618,8 @@ def auth_ensure_user(request: Request, req: EnsureUserRequest,
                       "referred_by": req.referred_by,
                       "from_network": _anon_key(request),
                   }))
+        # After the response: the sign-in screen should not wait on Brevo.
+        background_tasks.add_task(send_welcome_once, email=email, referral_code=code)
     user = get_user_by_email(email)
     return {
         "ok": True,

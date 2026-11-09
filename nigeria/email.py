@@ -18,6 +18,8 @@ payment or signup flow.
 from __future__ import annotations
 
 import os
+import threading
+import time
 from html import escape
 from typing import Any
 
@@ -74,6 +76,93 @@ def _send(to_email: str, subject: str, html: str, text: str) -> bool:
 
 
 # ---------------------------------------------------------------------------
+# Daily send budget — sign-in codes come first.
+#
+# Supabase sends every sign-in code through the same Brevo account (SMTP relay),
+# and Brevo's free plan allows 300 emails a day across SMTP and API together.
+# On 9 Nov 2026 the last 30 days averaged 8.6 a day (25 at most), so nothing is
+# short today. But a weekly recap, a match-ready digest and a picks alert all go
+# out in batches, and on a day a creator post brings a few hundred signups a
+# batch run could spend the allowance and leave new visitors waiting for a code
+# that never arrives. A missing sign-in code loses the visitor; a recap a day
+# late loses nothing.
+#
+# So opt-in batch mail (_send_bulk) stops while fewer than EMAIL_SIGNIN_RESERVE
+# sends are left today. The batch jobs record a held send as failed, which the
+# delivery log lets a later run of the same job retry; a weekly email held on
+# its only run that week is skipped, not sent late. Account mail (welcome, receipts,
+# renewal and payment notices) is never held back. If Brevo's account endpoint
+# cannot be read, or the plan has no daily limit, batches proceed: the guard
+# must never be the reason email stops.
+# ---------------------------------------------------------------------------
+BREVO_ACCOUNT_URL = "https://api.brevo.com/v3/account"
+_BUDGET_TTL_SECONDS = 300
+_budget_cache: tuple[float, int | None] | None = None
+_budget_lock = threading.Lock()
+
+
+def _signin_reserve() -> int:
+    try:
+        return max(0, int(os.environ.get("EMAIL_SIGNIN_RESERVE", "100")))
+    except ValueError:
+        return 100
+
+
+def daily_sends_left() -> int | None:
+    """Sends left on Brevo's daily limit, or None if unknown or unlimited.
+
+    Cached for five minutes so a batch of a few hundred sends costs one
+    account read, not one per email.
+    """
+    global _budget_cache
+    cfg = _cfg()
+    if not cfg:
+        return None
+    with _budget_lock:
+        hit = _budget_cache
+        if hit is not None and time.monotonic() - hit[0] < _BUDGET_TTL_SECONDS:
+            return hit[1]
+        left: int | None = None
+        try:
+            r = requests.get(
+                BREVO_ACCOUNT_URL,
+                headers={"api-key": cfg["key"], "accept": "application/json"},
+                timeout=10,
+            )
+            if r.ok:
+                for plan in r.json().get("plan") or []:
+                    if plan.get("creditsType") == "sendLimit":
+                        left = int(plan.get("credits"))
+                        break
+            else:
+                print(f"[email] Brevo account read {r.status_code}; batch mail not limited")
+        except Exception as e:
+            print(f"[email] Brevo account read failed ({type(e).__name__}); batch mail not limited")
+        _budget_cache = (time.monotonic(), left)
+        return left
+
+
+def _note_bulk_send() -> None:
+    """Count a batch send against the cached figure until the next read."""
+    global _budget_cache
+    with _budget_lock:
+        if _budget_cache is not None and _budget_cache[1] is not None:
+            _budget_cache = (_budget_cache[0], _budget_cache[1] - 1)
+
+
+def _send_bulk(to_email: str, subject: str, html: str, text: str) -> bool:
+    """_send for opt-in batch mail: held back while the sign-in reserve is low."""
+    left = daily_sends_left()
+    if left is not None and left <= _signin_reserve():
+        print(f"[email] {left} sends left today; holding batch mail for sign-in codes")
+        return False
+    ok = _send(to_email, subject, html, text)
+    if ok:
+        _note_bulk_send()
+    return ok
+
+
+# ---------------------------------------------------------------------------
 # Templates — keep short, mobile-first, Naija-friendly.
 # ---------------------------------------------------------------------------
 BRAND_TAG = "BankerAI · AI football tips for Nigeria"
@@ -106,16 +195,30 @@ def _shell(inner_html: str) -> str:
 
 
 def send_welcome(*, to_email: str, name: str = "", referral_code: str | None = None) -> bool:
-    subject = "Welcome to BankerAI — you're on the list"
+    """The first email a new account gets, whichever way it was created.
+
+    The free allowances come from nigeria.config.TIERS, and no price is
+    written here: the plan prices change with the founding offer, so the
+    email links to /pricing rather than quoting a figure that can drift.
+    It used to say "you're on the waitlist" months after launch, and its
+    HTML and text halves disagreed about the free allowance (5 vs 1).
+    """
+    from nigeria.config import COMMUNITY_LINK, TIERS
+
+    free = TIERS["Free"]
+    picks = int(free["picks_per_day"])
+    checks = int(free["predicts_per_day"])
+    greet = f", {escape(name)}" if name else ""
+    subject = "Welcome to BankerAI: your free account is ready"
     ref_line_html = ""
     ref_line_text = ""
     if referral_code:
         link = f"{SITE_URL}/?ref={referral_code}"
         ref_line_html = (
             f'<p style="margin:16px 0 0;color:#c8d5d0;">Your referral code: '
-            f'<b style="color:#22c55e;font-family:ui-monospace,monospace;">{referral_code}</b>. '
+            f'<b style="color:#22c55e;font-family:ui-monospace,monospace;">{escape(referral_code)}</b>. '
             f'Share this link so your invitation can be attributed.<br>'
-            f'<a href="{link}" style="color:#22c55e;">{link}</a></p>'
+            f'<a href="{escape(link, quote=True)}" style="color:#22c55e;">{escape(link)}</a></p>'
         )
         ref_line_text = (
             f"\nYour referral code: {referral_code}\n"
@@ -123,15 +226,28 @@ def send_welcome(*, to_email: str, name: str = "", referral_code: str | None = N
             f"{link}\n"
         )
     inner = f"""
-<h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">Welcome{f", {name}" if name else ""}. 🚀</h1>
+<h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">Welcome{greet}.</h1>
 <p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
-  You're on the BankerAI waitlist. As a Free-tier member you get <b style="color:#22c55e;">3 picks per day</b>
-  plus <b style="color:#22c55e;">5 predictor requests per day</b>.
+  Your free account is ready. Every day you get:
+</p>
+<ul style="margin:0 0 12px;padding-left:18px;color:#c8d5d0;line-height:1.6;">
+  <li><b style="color:#22c55e;">{picks} top picks</b>, published before kickoff</li>
+  <li><b style="color:#22c55e;">{checks} Match Predictor checks</b> on any fixture we cover</li>
+  <li>The full public Track Record, wins and losses alike</li>
+</ul>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  Three things to try first:
+  <a href="{SITE_URL}/picks" style="color:#22c55e;">today's picks</a>,
+  <a href="{SITE_URL}/predict" style="color:#22c55e;">check a match you're watching</a>, and
+  <a href="{SITE_URL}/track-record" style="color:#22c55e;">the record behind them</a>.
 </p>
 <p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
-  When you're ready for more picks, the accumulator builder, and the AI Coach, upgrade to
-  <b>Silver (₦1,500/mo)</b>, <b>Gold (₦3,500/mo)</b>, or <b>Diamond (₦10,000/mo)</b>. Pay with Naira
-  (Paystack) or USDT-TRC20.
+  Free picks and yesterday's results are also posted daily in our
+  <a href="{COMMUNITY_LINK}" style="color:#22c55e;">WhatsApp Community</a>.
+</p>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  Paid plans add more picks, every market, the accumulator builder and the AI Coach.
+  <a href="{SITE_URL}/pricing" style="color:#22c55e;">See plans and prices</a>.
 </p>
 {ref_line_html}
 <p style="margin:20px 0 0;">
@@ -141,12 +257,18 @@ def send_welcome(*, to_email: str, name: str = "", referral_code: str | None = N
 </p>
 """
     text = (
-        f"Welcome to BankerAI{f', {name}' if name else ''}!\n\n"
-        f"You're on the waitlist. Free tier = 3 picks/day + 1 prediction/day.\n\n"
-        f"Upgrade options: Silver ₦1,500/mo · Gold ₦3,500/mo · Diamond ₦10,000/mo.\n"
-        f"Pay with Naira (Paystack) or USDT-TRC20.\n"
+        f"Welcome to BankerAI{f', {name}' if name else ''}.\n\n"
+        f"Your free account is ready. Every day you get:\n"
+        f"- {picks} top picks, published before kickoff\n"
+        f"- {checks} Match Predictor checks on any fixture we cover\n"
+        f"- The full public Track Record, wins and losses alike\n\n"
+        f"Today's picks: {SITE_URL}/picks\n"
+        f"Check a match: {SITE_URL}/predict\n"
+        f"The record: {SITE_URL}/track-record\n\n"
+        f"Free picks and results daily in our WhatsApp Community: {COMMUNITY_LINK}\n\n"
+        f"Paid plans add more picks, every market, the accumulator builder and the AI Coach: "
+        f"{SITE_URL}/pricing\n"
         f"{ref_line_text}\n"
-        f"Open today's picks: {SITE_URL}/picks\n\n"
         f"— BankerAI · Not financial advice · 18+"
     )
     return _send(to_email, subject, _shell(inner), text)
@@ -550,7 +672,7 @@ def send_weekly_recap(*, to_email: str, settled: int, wins: int, losses: int) ->
         f"Check every result: {SITE_URL}/track-record\n"
         f"{manage_text}\n— BankerAI"
     )
-    return _send(to_email, subject, _shell(inner), text)
+    return _send_bulk(to_email, subject, _shell(inner), text)
 
 
 def send_match_ready_digest(*, to_email: str, fixtures: list[dict[str, Any]]) -> bool:
@@ -603,7 +725,7 @@ def send_match_ready_digest(*, to_email: str, fixtures: list[dict[str, Any]]) ->
         "These are not guaranteed outcomes.\n"
         f"{manage_text}\n— BankerAI"
     )
-    return _send(to_email, subject, _shell(inner), text)
+    return _send_bulk(to_email, subject, _shell(inner), text)
 
 
 def send_picks_alert(
@@ -674,7 +796,7 @@ def send_picks_alert(
         f"Every result is on the Track Record: {record_url}\n"
         f"{manage_text}\n— BankerAI"
     )
-    return _send(to_email, subject, _shell(inner), text)
+    return _send_bulk(to_email, subject, _shell(inner), text)
 
 
 def _naira(amount: float, *, signed: bool = False) -> str:
@@ -783,7 +905,7 @@ def send_weekly_review(*, to_email: str, review: dict[str, Any]) -> bool:
         f"record, not BankerAI's. Every published pick: {record_url}\n"
         f"{manage_text}\n— BankerAI"
     )
-    return _send(to_email, subject, _shell(inner), text)
+    return _send_bulk(to_email, subject, _shell(inner), text)
 
 
 def send_match_ready(
