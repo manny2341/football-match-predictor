@@ -55,7 +55,7 @@ Web searches for the same questions are dominated by:
    that publishes its losses") targets exactly the outlets these answers
    draw on (Legit.ng, Premium Times, Guardian.ng, BusinessDay).
 3. **Nairaland and Reddit threads** where Nigerians ask which prediction
-   site to trust: the owner answers honestly, disclosing he runs BankerAI.
+   site to trust: the owner answers honestly, disclosing that they run BankerAI.
 4. **Owned side (done):** robots.txt blocks no AI crawler; added
    `/llms.txt` summarising what BankerAI is and how it meets the four tests.
    Optional next: a plain page "How to tell if a prediction site is honest"
