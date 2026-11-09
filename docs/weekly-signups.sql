@@ -57,8 +57,10 @@ BEGIN TRANSACTION READ ONLY;
 
 \echo '== S1  Accounts against the plan''s month-end targets'
 WITH targets(month, target) AS (
-    VALUES ('2026-11', 550), ('2026-12', 900), ('2027-01', 1400), ('2027-02', 2200),
-           ('2027-03', 3300), ('2027-04', 4800), ('2027-05', 7000), ('2027-06', 10000)
+    -- Reset 9 Nov 2026 from the first scorecard (309 accounts, 1.4 a day):
+    -- the owner kept 10,000 by June 2027 and the climb starts from today.
+    VALUES ('2026-11', 340), ('2026-12', 600), ('2027-01', 1100), ('2027-02', 1900),
+           ('2027-03', 3100), ('2027-04', 4800), ('2027-05', 7100), ('2027-06', 10000)
 )
 SELECT t.month,
        t.target,

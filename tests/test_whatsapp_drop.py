@@ -177,3 +177,16 @@ def test_admin_endpoint_is_token_gated_and_never_reaches_past_the_free_slate(api
     assert "Subscribers get 10–40 picks a day" in body["text"]
     # No mail provider in tests, so nothing was sent and nothing is recorded.
     assert body["sent"] is False
+
+
+def test_every_site_link_in_the_drop_carries_the_community_tag():
+    """The first weekly scorecard (9 Nov 2026) showed every signup untagged:
+    the Community's links were bare, so its signups could not be counted."""
+    import re
+    from nigeria.whatsapp_drop import COMMUNITY_REF, compose
+
+    text = compose([], "2026-11-09", [], None, paid_range=(10, 40))
+    links = re.findall(r"https?://\S+", text)
+    assert links, "the drop links to the site"
+    for link in links:
+        assert link.endswith(f"?ref={COMMUNITY_REF}"), link

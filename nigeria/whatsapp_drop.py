@@ -126,6 +126,19 @@ def settle(picks: list[dict]) -> list[dict]:
     return out
 
 
+#: Channel tag on every link in the drop. The site stores ?ref= on the first
+#: visit and records it on the account at signup (users.referred_by), so the
+#: weekly scorecard (docs/weekly-signups.sql, S3) can count the signups the
+#: Community brings. Until 9 Nov 2026 these links were bare, and the first
+#: scorecard showed 100% of eight weeks' signups as untagged. A tag that is
+#: not a member's code earns no referral reward (nigeria/referral_rewards.py).
+COMMUNITY_REF = "WACOMMUNITY"
+
+
+def _tagged(path: str) -> str:
+    return f"{SITE_URL}{path}?ref={COMMUNITY_REF}"
+
+
 _MARK = {"won": "✅", "lost": "❌", "void": "↩️", "pending": "⏳"}
 _WORD = {"won": "won", "lost": "lost", "void": "void, stake back", "pending": "result not in yet"}
 
@@ -159,8 +172,8 @@ def compose(picks: list[dict], day: str, results: list[dict], results_day: str |
     lo, hi = paid_range
     lines += [
         "",
-        f"Subscribers get {lo}–{hi} picks a day across every market: {SITE_URL}/pricing",
-        f"Every pick is published before kickoff and graded on the Track Record: {SITE_URL}/track-record",
+        f"Subscribers get {lo}–{hi} picks a day across every market: {_tagged('/pricing')}",
+        f"Every pick is published before kickoff and graded on the Track Record: {_tagged('/track-record')}",
         "",
         "18+ · Only stake what you can afford to lose.",
     ]
