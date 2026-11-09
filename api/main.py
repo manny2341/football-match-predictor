@@ -1862,6 +1862,9 @@ def picks_history(n: int = 100, graded_only: bool = True) -> dict:
 
     The Track Record page reads both: this first, backtest as the fallback
     while live history is still filling up.
+
+    `n` is capped at PICKS_HISTORY_MAX (50,000) so the page can read the whole
+    settled record; reads above 500 rows are cached for 60 seconds.
     """
     # Filtered and capped in SQL. This read the whole table and sliced in
     # Python, so `n` never reached the query and the cost grew with every pick
