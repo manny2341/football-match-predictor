@@ -18,6 +18,7 @@ const ROUTES: { path: string; priority: number; changeFreq: MetadataRoute.Sitema
   { path: "/injuries",     priority: 0.6, changeFreq: "daily"  },
   { path: "/pricing",      priority: 0.8, changeFreq: "monthly" },
   { path: "/about",        priority: 0.5, changeFreq: "monthly" },
+  { path: "/how-to-choose-a-prediction-site", priority: 0.6, changeFreq: "monthly" },
   { path: "/help",         priority: 0.6, changeFreq: "monthly" },
   { path: "/predictions",  priority: 0.9, changeFreq: "daily"  },
   { path: "/updates",      priority: 0.6, changeFreq: "weekly" },
