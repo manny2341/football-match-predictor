@@ -1,15 +1,14 @@
 /**
- * Client-side referral loop.
+ * Client side of the referral loop.
  *
- * We can't verify referrer→referee links without a backend, but we can:
- *   1. Read `?ref=CODE` from any URL and persist it to localStorage
- *   2. Include `referred_by` in every Formspree signup + feedback payload
- *      so the founder can attribute referrals from their inbox
- *   3. Give each signed-up user their own referral code + shareable link
+ * 1. Read `?ref=CODE` from any URL and keep the first one in localStorage.
+ * 2. Send it as `referred_by` on /auth/ensure_user, which records the
+ *    referral server-side when the account is created.
+ * 3. Give each member their own code and shareable link (ReferralCard).
  *
- * When we deploy the FastAPI backend and swap Formspree for real endpoints,
- * this same shape gets promoted to server-side attribution + real 3-friends
- * → 1-week-Silver unlocks.
+ * The reward is server-side (nigeria/referral_rewards.py): the inviter earns
+ * days of access when the friend makes a first signed-in Match Predictor
+ * check. Nothing here can grant or claim it.
  */
 
 import { SITE_URL } from "./site";

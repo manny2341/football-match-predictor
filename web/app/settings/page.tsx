@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Flame, Gift, MessageCircle, Scale, Settings, Shield, X, type LucideIcon } from "lucide-react";
+import { Bell, Flame, Scale, Settings, Shield, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/useSession";
@@ -12,9 +12,8 @@ import {
   type UserPreferences, type RiskTolerance, type Market,
 } from "@/lib/preferences";
 import { usePreferences } from "@/lib/usePreferences";
-import {
-  getMyReferralCode, buildReferralLink, buildWhatsAppShare,
-} from "@/lib/referrals";
+import { getMyReferralCode } from "@/lib/referrals";
+import { ReferralCard } from "@/components/account/ReferralCard";
 import { SectionHeader } from "@/components/more/primitives";
 import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 
@@ -42,9 +41,7 @@ export default function SettingsPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [teamQuery, setTeamQuery] = useState("");
-  const [copyError, setCopyError] = useState<string | null>(null);
   const [myCode, setMyCode] = useState<string | null>(null);
-  const [copiedLink, setCopiedLink] = useState(false);
 
   useEffect(() => { setMyCode(getMyReferralCode()); }, []);
 
@@ -422,49 +419,12 @@ export default function SettingsPage() {
 
       {/* Referral link */}
       {myCode && (
-        <section className="rounded-2xl border border-ng-green/30 bg-gradient-to-br from-ng-green/10 via-surface-raised to-surface-hover p-5">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-lg" aria-hidden="true"><Gift size={16} strokeWidth={2} aria-hidden="true" /></span>
-            <h2 className="font-display font-bold text-ink-primary">Your referral link</h2>
-          </div>
-          <p className="text-body-sm text-ink-secondary mb-3">
-              Share this link so friends land on Match Predictor, try a fixture for themselves and your invite can be attributed.
-          </p>
-          <div className="flex flex-wrap items-center gap-2 mb-3">
-            <code className="flex-1 min-w-0 bg-surface-base border border-outline-subtle rounded-lg px-3 py-2 text-caption text-ink-primary break-all font-mono">
-              {buildReferralLink(myCode)}
-            </code>
-            <button
-              type="button"
-              onClick={() => {
-                setCopyError(null);
-                if (!navigator.clipboard) {
-                  setCopyError("Copy is not available in this browser. Select the link manually.");
-                  return;
-                }
-                navigator.clipboard.writeText(buildReferralLink(myCode)).then(() => {
-                  setCopiedLink(true);
-                  setTimeout(() => setCopiedLink(false), 2000);
-                }).catch(() => setCopyError("Could not copy the link. Select it manually."));
-              }}
-              className="motion-press min-h-11 bg-surface-hover border border-outline-subtle hover:border-outline-strong text-ink-primary text-body-sm font-semibold px-3 py-2 rounded-lg transition-colors"
-            >
-              {copiedLink ? "Copied" : "Copy"}
-            </button>
-          </div>
-          {copyError && <p role="alert" className="text-caption text-danger mb-3">{copyError}</p>}
-          <a
-            href={buildWhatsAppShare(myCode)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="motion-press inline-flex min-h-11 items-center gap-2 bg-gradient-brand text-white font-semibold px-4 py-3 rounded-xl shadow-glow-brand hover:brightness-110 transition-all text-body-sm"
-          >
-            <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Share on WhatsApp
-          </a>
-          <div className="text-caption text-ink-tertiary mt-3">
-            Your code: <span className="font-mono text-ink-primary">{myCode}</span>
-          </div>
-        </section>
+        <ReferralCard
+          code={myCode}
+          headingLevel="h2"
+          showCode
+          className="bg-gradient-to-br from-ng-green/10 via-surface-raised to-surface-hover"
+        />
       )}
 
       {/* Sticky save bar — always in reach without scrolling to bottom */}

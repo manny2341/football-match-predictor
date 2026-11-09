@@ -1291,6 +1291,13 @@ def _run_migrations() -> None:
             if col not in _columns(c, "users"):
                 c.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
 
+        # Referral rewards (9 Nov 2026). `rewarded` existed but was never set;
+        # these record when a reward was applied and how many days it gave, so
+        # the monthly cap can be counted from the table itself.
+        for col, ddl in (("rewarded_at", "TEXT"), ("reward_days", "INTEGER DEFAULT 0")):
+            if col not in _columns(c, "referrals"):
+                c.execute(f"ALTER TABLE referrals ADD COLUMN {col} {ddl}")
+
         # Existing recurring customers predate the explicit billing-state
         # columns. Preserve their current subscription and tier so a verified
         # renewal can still restore access after an expiry sweep.
@@ -1600,6 +1607,49 @@ def count_users(tier: str | None = None) -> int:
                 "SELECT COUNT(*) FROM users WHERE tier = ?", (tier,)
             ).fetchone()[0]
         return c.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+
+
+def attach_late_referral(*, email: str, referral_code: str,
+                         max_age_hours: int = 24) -> bool:
+    """Record a referral on an account that was created a moment earlier
+    without one.
+
+    A web magic-link sign-in fires two account-creating requests:
+    /auth/on_signin from the server callback (which never carries the invite
+    code) and /auth/ensure_user from the browser (which does). Whichever
+    reaches the server first creates the account, so when on_signin won, the
+    invite was silently dropped and the inviter could never be rewarded.
+
+    Only a fresh account with no referrer is touched, only by a real member's
+    code, and never by its own: an old account cannot be claimed by whoever
+    next sends a code.
+    """
+    ensure_schema()
+    email_norm = email.strip().lower()
+    code = (referral_code or "").strip().upper()
+    if not code:
+        return False
+    cutoff = (datetime.now(timezone.utc) - timedelta(hours=max_age_hours)).isoformat()
+    with get_conn() as c:
+        owner = c.execute(
+            "SELECT email FROM users WHERE referral_code = ?", (code,)
+        ).fetchone()
+        owner_email = (owner["email"] if owner is not None else None)
+        if not owner_email or str(owner_email).lower() == email_norm:
+            return False
+        updated = c.execute(
+            "UPDATE users SET referred_by = ? WHERE email = ? AND referred_by IS NULL "
+            "AND created_at >= ?",
+            (code, email_norm, cutoff),
+        )
+        if not updated.rowcount:
+            return False
+        c.execute(
+            "INSERT INTO referrals (referrer_code, referred_email, created_at) "
+            "VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
+            (code, email_norm, now_iso()),
+        )
+        return True
 
 
 def user_by_referral_code(code: str) -> dict | None:

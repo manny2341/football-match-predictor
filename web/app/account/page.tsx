@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Bookmark, Brain, ClipboardList, Gem, Gift, Goal, MessageCircle,
+import { BookOpen, Bookmark, Brain, ClipboardList, Gem, Goal,
          Rocket, Satellite, Settings, Target, Ticket, TrendingUp, X,
          type LucideIcon, Users } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -8,7 +8,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
 import { useSession } from "@/lib/useSession";
-import { getMyReferralCode, buildReferralLink, buildWhatsAppShare } from "@/lib/referrals";
+import { getMyReferralCode } from "@/lib/referrals";
+import { ReferralCard } from "@/components/account/ReferralCard";
 import { formatPickAllowance, tierByKey, type Tier } from "@/lib/tiers";
 import { whatsappLink, COMMUNITY_LINK } from "@/lib/whatsapp";
 import { MembershipCard, type TierVariant } from "@/components/account/MembershipCard";
@@ -124,8 +125,6 @@ export default function AccountPage() {
   const { user, loading } = useSession();
   const [signingOut, setSigningOut] = useState(false);
   const [myCode, setMyCode] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [copyError, setCopyError] = useState<string | null>(null);
   const [me, setMe] = useState<MeResponse | null>(null);
   const [cancelState, setCancelState] = useState<"idle" | "working" | "done">("idle");
   const [cancelError, setCancelError] = useState<string | null>(null);
@@ -774,44 +773,7 @@ export default function AccountPage() {
 
       {/* Referral */}
       {myCode && (
-        <section className="rounded-2xl border border-ng-green/30 bg-surface-raised/60 backdrop-blur-sm p-5">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-lg" aria-hidden="true"><Gift size={16} strokeWidth={2} aria-hidden="true" /></span>
-            <h3 className="font-display font-bold text-ink-primary">Your referral link</h3>
-          </div>
-          <p className="text-ink-secondary text-body-sm mb-3">
-            Share this link so friends land on Match Predictor, try a fixture for themselves and your invite can be attributed.
-          </p>
-          <div className="flex flex-wrap items-center gap-2 mb-3">
-            <code className="flex-1 min-w-0 bg-surface-base border border-outline-subtle rounded-lg px-3 py-2 text-caption text-ink-primary break-all font-mono">
-              {buildReferralLink(myCode)}
-            </code>
-            <button
-              onClick={() => {
-                setCopyError(null);
-                if (!navigator.clipboard) {
-                  setCopyError("Copy is not available in this browser. Select the link manually.");
-                  return;
-                }
-                navigator.clipboard.writeText(buildReferralLink(myCode)).then(() => {
-                  setCopied(true); setTimeout(() => setCopied(false), 2000);
-                }).catch(() => setCopyError("Could not copy the link. Select it manually."));
-              }}
-              className="motion-press min-h-11 bg-surface-hover border border-outline-subtle hover:border-outline-strong text-ink-primary text-body-sm font-semibold px-3 py-2 rounded-lg transition-colors"
-            >
-              {copied ? "Copied" : "Copy"}
-            </button>
-          </div>
-          {copyError && <p role="alert" className="text-caption text-danger mb-3">{copyError}</p>}
-          <a
-            href={buildWhatsAppShare(myCode)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="motion-press inline-flex min-h-11 items-center gap-2 bg-gradient-brand text-white font-semibold px-4 py-3 rounded-xl shadow-glow-brand hover:brightness-110 transition-all text-body-sm"
-          >
-            <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Share on WhatsApp
-          </a>
-        </section>
+        <ReferralCard code={myCode} className="bg-surface-raised/60 backdrop-blur-sm" />
       )}
 
       {/* Account details */}

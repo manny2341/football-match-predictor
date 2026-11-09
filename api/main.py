@@ -1061,6 +1061,7 @@ def _anon_key(request: Request) -> str:
 @app.post("/predict")
 @limiter.limit("30/minute")   # generous — the free-tier daily counter is the real gate
 def predict(request: Request, req: PredictRequest,
+            background_tasks: BackgroundTasks,
             authorization: str | None = Header(default=None)) -> dict:
     from club.cross_league import UEFA_COMPS
     from club.international import INTL_COMPS, PUBLISHABLE as INTL_PUBLISHABLE
@@ -1214,6 +1215,11 @@ def predict(request: Request, req: PredictRequest,
     if not claimed["already_counted"]:
         log_event(email=counter_key, event_type="predict_call",
                   event_data=json.dumps({"league": req.league, "home": req.home, "away": req.away}))
+        if verified:
+            # A friend's first signed-in check is what earns their inviter a
+            # referral reward (nigeria/referral_rewards.py). After the
+            # response: the prediction must not wait on it or fail with it.
+            background_tasks.add_task(apply_referral_reward, email)
 
     tomorrow = (datetime.now(timezone.utc).date() + timedelta(days=1)).isoformat()
 
@@ -2487,6 +2493,42 @@ def quota_check(
         log_event(email=who, event_type=req.event_type,
                   event_data=f'{{"tier":"{tier}","used_before":{used}}}')
     return {"ok": ok, "used": used, "limit": limit, "tier": tier}
+
+
+def apply_referral_reward(friend_email: str) -> dict | None:
+    """Reward the inviter of `friend_email` once, and tell them. Never raises."""
+    from nigeria.email import send_referral_reward
+    from nigeria.referral_rewards import reward_for_first_check
+    try:
+        result = reward_for_first_check(friend_email)
+    except Exception as e:
+        print(f"[referral] reward failed: {type(e).__name__}")
+        return None
+    if result and result.get("days") and result.get("inviter"):
+        try:
+            send_referral_reward(to_email=result["inviter"], result=result)
+        except Exception as e:
+            print(f"[referral] reward email failed: {type(e).__name__}")
+    return result
+
+
+@app.get("/referrals/me")
+@limiter.limit("60/minute")
+def referrals_me(request: Request, authorization: str | None = Header(default=None)) -> dict:
+    """The signed-in member's own invite counts and the reward rule.
+
+    Counts only: no friend is named. The rule's numbers come from
+    nigeria.config so the account page never advertises a reward the server
+    would not grant.
+    """
+    email = verified_email(authorization)
+    if not email:
+        raise HTTPException(401, detail={"error": "login_required"})
+    u = get_user_by_email(email)
+    if not u or not u.get("referral_code"):
+        raise HTTPException(404, detail="no account")
+    from nigeria.referral_rewards import referral_summary
+    return {"referral_code": u["referral_code"], **referral_summary(u["referral_code"])}
 
 
 def send_welcome_once(*, email: str, name: str = "", referral_code: str | None = None) -> bool:
@@ -4683,6 +4725,14 @@ def auth_ensure_user(request: Request, req: EnsureUserRequest,
 
     existing = get_user_by_email(email)
     if existing:
+        if req.referred_by and not existing.get("referred_by"):
+            # The web callback's /auth/on_signin can create the account a
+            # moment before this request, without the invite code.
+            from nigeria.db import attach_late_referral
+            try:
+                attach_late_referral(email=email, referral_code=req.referred_by)
+            except Exception as e:
+                print(f"[ensure_user] late referral not recorded: {type(e).__name__}")
         return {"ok": True, "created": False, "tier": existing.get("tier")}
 
     from nigeria.db import create_user

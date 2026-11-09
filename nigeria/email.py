@@ -203,7 +203,9 @@ def send_welcome(*, to_email: str, name: str = "", referral_code: str | None = N
     It used to say "you're on the waitlist" months after launch, and its
     HTML and text halves disagreed about the free allowance (5 vs 1).
     """
-    from nigeria.config import COMMUNITY_LINK, TIERS
+    from nigeria.config import (
+        COMMUNITY_LINK, REFERRAL_REWARD_DAYS, REFERRAL_REWARD_TIER, TIERS,
+    )
 
     free = TIERS["Free"]
     picks = int(free["picks_per_day"])
@@ -217,12 +219,14 @@ def send_welcome(*, to_email: str, name: str = "", referral_code: str | None = N
         ref_line_html = (
             f'<p style="margin:16px 0 0;color:#c8d5d0;">Your referral code: '
             f'<b style="color:#22c55e;font-family:ui-monospace,monospace;">{escape(referral_code)}</b>. '
-            f'Share this link so your invitation can be attributed.<br>'
+            f'Each friend who joins with this link and checks a match earns you '
+            f'{REFERRAL_REWARD_DAYS} days of {REFERRAL_REWARD_TIER.capitalize()}.<br>'
             f'<a href="{escape(link, quote=True)}" style="color:#22c55e;">{escape(link)}</a></p>'
         )
         ref_line_text = (
             f"\nYour referral code: {referral_code}\n"
-            f"Share this link so your invitation can be attributed.\n"
+            f"Each friend who joins with this link and checks a match earns you "
+            f"{REFERRAL_REWARD_DAYS} days of {REFERRAL_REWARD_TIER.capitalize()}.\n"
             f"{link}\n"
         )
     inner = f"""
@@ -270,6 +274,61 @@ def send_welcome(*, to_email: str, name: str = "", referral_code: str | None = N
         f"{SITE_URL}/pricing\n"
         f"{ref_line_text}\n"
         f"— BankerAI · Not financial advice · 18+"
+    )
+    return _send(to_email, subject, _shell(inner), text)
+
+
+def send_referral_reward(*, to_email: str, result: dict) -> bool:
+    """Tell an inviter their friend qualified and what it earned them.
+
+    Account mail, never held for the sign-in reserve: it reports a change to
+    the member's own plan. The friend is not named: the inviter shared a link,
+    and which inbox it reached is the friend's business.
+    """
+    kind = str(result.get("kind") or "")
+    days = int(result.get("days") or 0)
+    tier = str(result.get("tier") or "").capitalize()
+    until_raw = str(result.get("until") or "")
+    try:
+        from datetime import datetime
+        until = datetime.fromisoformat(until_raw).strftime("%-d %B %Y")
+    except ValueError:
+        until = ""
+    if kind.startswith("extended_"):
+        headline = f"{days} more days of {tier}"
+        body = f"Your {tier} plan now runs until <b>{escape(until)}</b>."
+        body_text = f"Your {tier} plan now runs until {until}."
+    elif days:
+        headline = f"{days} days of {tier}, on us"
+        body = (f"Your account is on <b>{escape(tier)}</b> until <b>{escape(until)}</b>: more picks, "
+                "every market in the Match Predictor, the accumulator builder and the AI Coach.")
+        body_text = (f"Your account is on {tier} until {until}: more picks, every market in the "
+                     "Match Predictor, the accumulator builder and the AI Coach.")
+    else:
+        return False
+    subject = f"A friend you invited joined BankerAI: {headline}"
+    inner = f"""
+<h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">{escape(headline)}</h1>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  Someone you invited created an account and checked their first match.
+</p>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">{body}</p>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  Every friend who joins and checks a match earns you more. Your link is on
+  <a href="{SITE_URL}/account" style="color:#22c55e;">your account page</a>.
+</p>
+<p style="margin:20px 0 0;">
+  <a href="{SITE_URL}/picks" style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px;">
+    Open today's picks →
+  </a>
+</p>
+"""
+    text = (
+        f"{headline}\n\n"
+        "Someone you invited created an account and checked their first match.\n"
+        f"{body_text}\n\n"
+        f"Every friend who joins and checks a match earns you more. Your link: {SITE_URL}/account\n\n"
+        "— BankerAI · Not financial advice · 18+"
     )
     return _send(to_email, subject, _shell(inner), text)
 

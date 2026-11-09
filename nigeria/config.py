@@ -56,6 +56,19 @@ COMMUNITY_LINK = "https://chat.whatsapp.com/Jxt6uuAkgo834tFW3Gmz9R"
 # costs the visitor something and the whole funnel inverts.
 ANONYMOUS_PREDICTS_PER_DAY = 2
 
+# Referral reward (owner decision, 9 Nov 2026).
+#
+# A member whose invited friend creates an account and makes a first Match
+# Predictor check earns REFERRAL_REWARD_DAYS of access, at most
+# REFERRAL_MONTHLY_CAP_DAYS per calendar month (UTC). A Free member gets
+# Silver for those days; a member already on a paid plan that ends on a date
+# gets the days added to that plan. A recurring card subscription billed by
+# Paystack is not touched: the reward is recorded only. The invited friend
+# gets nothing extra. nigeria/referral_rewards.py applies it.
+REFERRAL_REWARD_TIER = "silver"
+REFERRAL_REWARD_DAYS = 3
+REFERRAL_MONTHLY_CAP_DAYS = 30
+
 # ---- Pricing (Naira, monthly) ---------------------------------------------
 TIERS = {
     "Free": {
