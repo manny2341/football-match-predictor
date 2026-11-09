@@ -63,7 +63,7 @@ export default function StandingsClient() {
         </div>
       </header>
 
-      <section aria-labelledby="choose-league" className="rounded-2xl border border-outline-subtle bg-surface-raised/70 p-4 backdrop-blur-sm">
+      <section aria-labelledby="choose-league" className="relative z-20 rounded-2xl border border-outline-subtle bg-surface-raised/70 p-4 backdrop-blur-sm">
         <label id="choose-league" className="mb-2 block text-caption font-bold uppercase tracking-widest text-ink-tertiary">Choose league</label>
         <Select value={league} onChange={setLeague} options={options} ariaLabel="Choose league table" />
       </section>
