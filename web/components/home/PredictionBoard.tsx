@@ -36,14 +36,9 @@ export function PredictionBoard({ rows }: { rows: BoardRow[] }) {
           {heading}
         </h2>
         <p className="mt-1 text-ds-xs leading-relaxed text-ds-muted">
-          The model&apos;s chance of each result. Tap a match for form, head-to-head and every market.
+          The model&apos;s chance of a home win, a draw and an away win. Tap a match for form,
+          head-to-head and every market.
         </p>
-      </div>
-
-      <div className="mt-3 flex items-center justify-end gap-1 pr-2.5 text-[11px] font-semibold uppercase tracking-wide text-ds-subtle" aria-hidden="true">
-        <span className="w-10 text-center">1</span>
-        <span className="w-10 text-center">X</span>
-        <span className="w-10 text-center">2</span>
       </div>
 
       {days.map((day) => (
@@ -55,10 +50,20 @@ export function PredictionBoard({ rows }: { rows: BoardRow[] }) {
             <div key={league.name} className="mb-2 overflow-hidden rounded-ds-md border border-ds-border bg-ds-raised">
               <Link
                 href={`/predictions/league/${league.slug}`}
-                className="flex min-h-9 items-center justify-between gap-2 border-b border-ds-border bg-ds-hover px-3 text-ds-xs font-semibold text-ds-fg"
+                className="flex min-h-9 items-center gap-2 border-b border-ds-border bg-ds-hover pl-3 pr-2.5 text-ds-xs font-semibold text-ds-fg"
               >
-                <span className="min-w-0 truncate"><span aria-hidden="true">{league.flag}</span> {league.name}</span>
-                <span className="shrink-0 text-ds-accent" aria-hidden="true">→</span>
+                <span className="min-w-0 flex-1 truncate">
+                  <span aria-hidden="true">{league.flag}</span> {league.name}
+                  <span className="text-ds-accent" aria-hidden="true"> ›</span>
+                </span>
+                {/* Column labels in every competition's bar, so they stay in
+                    view however far down the list a reader has scrolled.
+                    "1 X 2" read as three unexplained numbers (owner, 9 Nov). */}
+                <span className="flex shrink-0 gap-1 text-[10px] font-semibold uppercase tracking-wide text-ds-subtle" aria-hidden="true">
+                  <span className="w-[42px] text-center">Home</span>
+                  <span className="w-[42px] text-center">Draw</span>
+                  <span className="w-[42px] text-center">Away</span>
+                </span>
               </Link>
               <ul>
                 {league.rows.map((r) => {
@@ -68,9 +73,9 @@ export function PredictionBoard({ rows }: { rows: BoardRow[] }) {
                       <Link
                         href={`/predictions/${r.slug}`}
                         aria-label={`${r.home} vs ${r.away}, ${r.dayLabel} ${r.time}. Model chances: ${r.home} ${pct(r.pHome)}, draw ${pct(r.pDraw)}, ${r.away} ${pct(r.pAway)}.`}
-                        className="flex min-h-[56px] items-center gap-2 px-2.5 py-2 transition-colors hover:bg-ds-hover"
+                        className="flex min-h-[56px] items-center gap-1.5 px-2.5 py-2 transition-colors hover:bg-ds-hover"
                       >
-                        <span className="w-9 shrink-0 text-[11px] tabular-nums text-ds-subtle">{r.time}</span>
+                        <span className="w-8 shrink-0 text-[11px] tabular-nums text-ds-subtle">{r.time}</span>
                         <span className="min-w-0 flex-1 text-ds-sm leading-snug text-ds-fg">
                           <span className="block truncate">{r.home}</span>
                           <span className="block truncate">{r.away}</span>
@@ -109,11 +114,11 @@ function pct(p: number): string {
 function Chance({ p, top }: { p: number; top: boolean }) {
   return (
     <span
-      className={`inline-flex h-8 w-10 items-center justify-center rounded-ds-sm text-[13px] font-bold tabular-nums ${
+      className={`inline-flex h-8 w-[42px] items-center justify-center rounded-ds-sm text-[13px] font-bold tabular-nums ${
         top ? "bg-ds-accent text-ds-accent-fg" : "bg-ds-inset text-ds-muted"
       }`}
     >
-      {Math.round(p * 100)}
+      {Math.round(p * 100)}<span className="text-[10px] font-semibold">%</span>
     </span>
   );
 }
