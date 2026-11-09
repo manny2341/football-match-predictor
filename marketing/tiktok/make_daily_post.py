@@ -275,6 +275,7 @@ def build_board(out: Path, now: datetime, matches: int = 4) -> dict:
     title, description = captions(rows, heading_word)
     post = {
         "status": "ok",
+        "heading": heading,
         "title": title,
         "description": description,
         "images": [str(out / f"slide{i}.jpg") for i in range(count)],

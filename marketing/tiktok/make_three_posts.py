@@ -146,7 +146,9 @@ def build_match(out: Path, now: datetime) -> dict:
                "Full analysis free at bankerai.ng (link in bio). Model estimates, not guarantees. 18+\n\n"
                f"{HASHTAGS}")
     return {"status": "ok", "caption": caption, "match": f"{r['home_name']} vs {r['away_name']}",
-            "chances": r["p"]}
+            "chances": r["p"], "home": r["home_name"], "away": r["away_name"],
+            "league": r["league_name"], "kickoff": when,
+            "form_home": fh.get("form_string") or "", "form_away": fa.get("form_string") or ""}
 
 
 # --- 3. Results ---------------------------------------------------------------
@@ -192,7 +194,8 @@ def build_results(out: Path, now: datetime) -> dict:
                "Every pick is saved before kick-off and graded after the final whistle. "
                "Full record: bankerai.ng/track-record (link in bio). 18+\n\n"
                "#football #naijafootball #nigeria #footballresults #matchday")
-    return {"status": "ok", "caption": caption, "day": data["day"], "results": len(results)}
+    return {"status": "ok", "caption": caption, "day": data["day"], "results": len(results),
+            "rows": results, "label": label}
 
 
 # --- the three together --------------------------------------------------------
@@ -222,6 +225,15 @@ def main() -> None:
     if summary[plan[2][0]].get("status") == "ok":
         (root / plan[2][0] / "caption.txt").write_text(summary[plan[2][0]]["caption"] + "\n")
 
+    # X versions: one 4:5 card and the post text per made post (x_posts.py).
+    import x_posts
+    if summary[plan[0][0]].get("status") == "ok":
+        x_posts.board(root / plan[0][0] / "x", summary[plan[0][0]])
+    if summary[plan[1][0]].get("status") == "ok":
+        x_posts.match(root / plan[1][0] / "x", summary[plan[1][0]])
+    if summary[plan[2][0]].get("status") == "ok":
+        x_posts.results(root / plan[2][0] / "x", summary[plan[2][0]])
+
     # Tidy: keep only what the owner uploads.
     for folder, _ in plan:
         for f in (root / folder).glob("s*.html"):
@@ -234,7 +246,11 @@ def main() -> None:
     lines = [f"BankerAI TikTok posts for {now.astimezone(WAT):%A %-d %B %Y}", "",
              "In TikTok Studio (tiktok.com/tiktokstudio/upload): upload post.mp4, paste caption.txt,",
              "choose Schedule and the time below, Everyone can view, comments on,",
-             "Content disclosure: Your brand. Add a trending sound if you like.", ""]
+             "Content disclosure: Your brand. Add a trending sound if you like.",
+             "",
+             "X: each made post also has an x/ folder with card.jpg and post.txt.",
+             "Post card.jpg with the text at the same times; add the poll options where post.txt",
+             "lists them (X does not allow an image and a poll in one post: post the poll as a reply).", ""]
     for folder, when in plan:
         s = summary[folder]
         lines.append(f"{folder}: schedule for {when}" if s.get("status") == "ok"
