@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { toast } from "@/lib/toast";
+import { markOnboardingStep } from "@/lib/onboarding";
 
 /**
  * The user's own slip, built from any market on the match predictor and from
@@ -212,6 +213,9 @@ export function addToSlip(leg: SlipLeg): AddResult {
     toast({ message: note, action: { label: "Undo", run: () => { addSlipLeg(previous); } } });
   } else {
     window.dispatchEvent(new CustomEvent<string>(NOTE_EVENT, { detail: note }));
+  }
+  if (result.status === "added" || result.status === "replaced") {
+    markOnboardingStep("accumulator");
   }
   return result;
 }

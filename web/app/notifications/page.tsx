@@ -7,6 +7,7 @@ import { Button, Switch } from "@/components/ui";
 import { api, type NotificationPreferences } from "@/lib/api";
 import { useSession } from "@/lib/useSession";
 import { whatsappLink, WA_TEMPLATES } from "@/lib/whatsapp";
+import { markOnboardingStep } from "@/lib/onboarding";
 
 const EMPTY: NotificationPreferences = {
   weekly_recap_enabled: false,
@@ -76,6 +77,14 @@ export default function NotificationsPage() {
           : {}),
       });
       setSettings(next);
+      if (
+        next.weekly_recap_enabled
+        || next.match_ready_enabled
+        || next.picks_alert_enabled
+        || next.weekly_review_enabled
+      ) {
+        markOnboardingStep("notifications");
+      }
       setSaved(true);
     } catch {
       setError("Your choices were not saved. Check your connection and try again.");

@@ -16,6 +16,7 @@ import { getMyReferralCode } from "@/lib/referrals";
 import { ReferralCard } from "@/components/account/ReferralCard";
 import { SectionHeader } from "@/components/more/primitives";
 import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
+import { markOnboardingStep } from "@/lib/onboarding";
 
 export default function SettingsPage() {
   // Start from the same value on the server and first client render, then
@@ -105,6 +106,7 @@ export default function SettingsPage() {
     setSaveError(null);
     try {
       await accountPreferences.persist(prefs);
+      markOnboardingStep("preferences");
       setSaved(true);
       setDirty(false);
       setTimeout(() => setSaved(false), 3000);
@@ -119,6 +121,7 @@ export default function SettingsPage() {
     setSaveError(null);
     try {
       await accountPreferences.persist(prefs);
+      markOnboardingStep("preferences");
       setSaved(true);
       setDirty(false);
       router.push("/notifications");

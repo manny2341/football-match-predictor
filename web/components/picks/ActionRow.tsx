@@ -12,6 +12,7 @@ import { useSession } from "@/lib/useSession";
 import { savedPickRevision, touchSavedPickRevision } from "@/lib/savedPickRevision";
 import { toast } from "@/lib/toast";
 import { addToSlip, removeSlipLeg, slipMatchKey, useSlip, type SlipLeg } from "@/lib/predictorSlip";
+import { markOnboardingStep } from "@/lib/onboarding";
 
 const SAVED_KEY = "bankerai_saved_picks";
 
@@ -159,6 +160,7 @@ export function ActionRow({ pick, showAnalyse = true, showSlip = true }: Props) 
     if (!saved) requestFavouritePickNotificationPrompt({ home: pick.home, away: pick.away });
     if (!user?.email) {
       toggleSet(SAVED_KEY, !saved, setSaved);
+      if (!saved) markOnboardingStep("saved_pick");
       return;
     }
     if (saving) return;
@@ -172,6 +174,7 @@ export function ActionRow({ pick, showAnalyse = true, showSlip = true }: Props) 
       savedRevision = touchSavedPickRevision();
       setSaved(true);
       setSavedId(item.saved_id);
+      markOnboardingStep("saved_pick");
     };
 
     // Optimistic: the bookmark changes on the tap, and flips back with an

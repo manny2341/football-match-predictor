@@ -23,6 +23,7 @@ import { DecisionPanel } from "@/components/DecisionPanel";
 import { ScoreBreakdown, ScoreBreakdownLocked } from "@/components/predict/ScoreBreakdown";
 import { ReferralNudge } from "@/components/referral/ReferralNudge";
 import { decisionFromPrediction, decisionFromSearch, decisionHref, type DecisionContext } from "@/lib/decision";
+import { markOnboardingStep } from "@/lib/onboarding";
 
 interface LimitInfo {
   tier: string;
@@ -332,6 +333,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
         neutral_site: Boolean(target?.neutral_site),
       });
       setPred(p);
+      markOnboardingStep("predictor");
       const anyP = p as unknown as Record<string, unknown>;
       setQuota({
         used: Number(anyP.used_today ?? 0),

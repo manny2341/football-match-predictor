@@ -10,10 +10,11 @@
  *   2. Contextual — mounted inside a modal from a pick card; matchContext
  *      is preloaded so the model calls form + h2h tools right away.
  */
-import { Bot, Check, ChevronDown, Gem, MessageCircle } from "lucide-react";
+import { Bot, Check, ChevronDown, Gem, MessageCircle, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useState, useRef, useEffect, useMemo, type FormEvent } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
+import { track } from "@vercel/analytics";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useSession } from "@/lib/useSession";
@@ -118,6 +119,7 @@ export function CoachChat({
   const { user, loading: sessionLoading } = useSession();
   const [input, setInput] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [answerFeedback, setAnswerFeedback] = useState<Record<string, "helpful" | "not_helpful">>({});
   const scrollRef = useRef<HTMLDivElement>(null);
   const autoSentRef = useRef(false);
   const [quota, setQuota] = useState<CoachQuota | null>(null);
@@ -416,6 +418,14 @@ export function CoachChat({
             message={m}
             onCopy={() => copyAnswer(m)}
             copied={copiedId === m.id}
+            feedback={answerFeedback[m.id]}
+            onFeedback={(feedback) => {
+              setAnswerFeedback((current) => ({ ...current, [m.id]: feedback }));
+              track("coach_answer_feedback", {
+                helpful: feedback === "helpful",
+                has_match_context: Boolean(matchContext?.home && matchContext?.away),
+              });
+            }}
           />
         ))}
 
@@ -622,15 +632,20 @@ function MessageBubble({
   message,
   onCopy,
   copied,
+  feedback,
+  onFeedback,
 }: {
   message: UIMessage;
   onCopy: () => void;
   copied: boolean;
+  feedback?: "helpful" | "not_helpful";
+  onFeedback: (feedback: "helpful" | "not_helpful") => void;
 }) {
   const isUser = message.role === "user";
   const textParts = message.parts.filter((p) => p.type === "text");
   const textLen = textParts.reduce((acc, p) => acc + ((p as { text: string }).text?.length || 0), 0);
   const shareText = textParts.map((p) => (p as { text: string }).text).join("\n");
+  const hasEvidence = message.parts.some((part) => part.type.startsWith("tool-"));
 
   if (isUser) {
     return (
@@ -660,7 +675,9 @@ function MessageBubble({
         {/* Header row: name + timestamp */}
         <div className="flex items-baseline gap-2">
           <span className="text-caption font-bold text-ink-primary">The Coach</span>
-          <span className="text-[10px] text-ink-tertiary uppercase tracking-widest">AI Pundit</span>
+          <span className="text-[10px] text-ink-tertiary uppercase tracking-widest">
+            {hasEvidence ? "Evidence checked" : "Football research"}
+          </span>
         </div>
 
         {/* Content card */}
@@ -687,7 +704,7 @@ function MessageBubble({
 
         {/* Action row */}
         {textLen > 0 && (
-          <div className="flex gap-3 pl-1 pt-0.5">
+          <div className="flex flex-wrap items-center gap-2 pl-1 pt-0.5">
             <button
               type="button"
               onClick={onCopy}
@@ -704,6 +721,38 @@ function MessageBubble({
             >
               <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Share
             </a>
+            <span className="ml-auto text-caption text-ink-tertiary">Helpful?</span>
+            <button
+              type="button"
+              onClick={() => onFeedback("helpful")}
+              className={`min-h-11 min-w-11 rounded-lg grid place-items-center transition-colors ${
+                feedback === "helpful"
+                  ? "bg-ng-green/15 text-ng-green"
+                  : "text-ink-tertiary hover:bg-surface-hover hover:text-ink-primary"
+              }`}
+              aria-label="Mark this Coach answer as helpful"
+              aria-pressed={feedback === "helpful"}
+            >
+              <ThumbsUp size={17} strokeWidth={2} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onFeedback("not_helpful")}
+              className={`min-h-11 min-w-11 rounded-lg grid place-items-center transition-colors ${
+                feedback === "not_helpful"
+                  ? "bg-danger/10 text-danger"
+                  : "text-ink-tertiary hover:bg-surface-hover hover:text-ink-primary"
+              }`}
+              aria-label="Mark this Coach answer as not helpful"
+              aria-pressed={feedback === "not_helpful"}
+            >
+              <ThumbsDown size={17} strokeWidth={2} aria-hidden="true" />
+            </button>
+            {feedback && (
+              <span className="basis-full text-caption text-ink-tertiary" role="status">
+                Thanks for the feedback.
+              </span>
+            )}
           </div>
         )}
       </div>

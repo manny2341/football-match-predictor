@@ -19,6 +19,7 @@ import { PREMIUM_CARD, PREMIUM_CTA, PREMIUM_PLAN_KEY } from "@/components/pricin
 import { Predictor } from "@/components/predict/Predictor";
 import { TodaysPrediction } from "@/components/predict/TodaysPrediction";
 import { ReturnHook } from "@/components/retention/ReturnHook";
+import { GuideInlineCard } from "@/components/guide/GuideInlineCard";
 import { api, domesticLeagueCount, type Pick, type PicksHistoryResponse } from "@/lib/api";
 import { formatNaira, planFrom, weekPassFrom, type PlanId, type PricingSnapshot } from "@/lib/pricing";
 import {
@@ -207,6 +208,10 @@ export default function HomeClient({ seedPick, seedPricing = null, seedHistory =
       </div>
 
       <HowItWorks leagueCount={leagueCount} />
+
+      <div className="my-8 md:my-10">
+        <GuideInlineCard />
+      </div>
 
       <section
         className="my-8 md:my-10"

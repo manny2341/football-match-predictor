@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Pagination } from "@/components/ui/Pagination";
 import { ScrollChips, type ScrollChipOption } from "@/components/ui/ScrollChips";
+import { markOnboardingStep } from "@/lib/onboarding";
 
 const PAGE_SIZE = 20;
 
@@ -132,6 +133,7 @@ export function ManualAccumulatorBuilder({
       next[index] = pick;
       return next;
     });
+    markOnboardingStep("accumulator");
     setMessage(current ? "Selection replaced for this match." : null);
   }
 

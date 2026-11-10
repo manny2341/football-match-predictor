@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Camera, Check, LoaderCircle, Pencil, ScanLine, ShieldCheck, Trash2, TriangleAlert } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import Image from "next/image";
+import { Camera, Check, ImagePlus, LoaderCircle, Pencil, RotateCcw, ScanLine, ShieldCheck, Trash2, TriangleAlert, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Input } from "@/components/ui";
 import { useSession } from "@/lib/useSession";
 import { decisionHref } from "@/lib/decision";
@@ -35,10 +36,42 @@ export default function SlipScanClient() {
   const [scanning, setScanning] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState("");
+  const [previewUrl, setPreviewUrl] = useState("");
 
   const validOdds = result?.legs.filter((leg) => leg.odds != null && leg.odds > 1) ?? [];
   const totalOdds = useMemo(() => validOdds.reduce((total, leg) => total * (leg.odds ?? 1), 1), [validOdds]);
   const impliedChance = totalOdds > 1 ? 1 / totalOdds : null;
+
+  useEffect(() => {
+    if (!file) {
+      setPreviewUrl("");
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  function chooseFile(next: File | null) {
+    setResult(null); setConfirmed(false); setError("");
+    if (!next) { setFile(null); return; }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(next.type.toLowerCase())) {
+      setFile(null);
+      setError("Use a JPG, PNG or WebP screenshot.");
+      return;
+    }
+    if (next.size > 4 * 1024 * 1024) {
+      setFile(null);
+      setError("That screenshot is larger than 4 MB. Crop or compress it and try again.");
+      return;
+    }
+    setFile(next);
+  }
+
+  function resetScan() {
+    setFile(null); setResult(null); setConfirmed(false); setError("");
+    if (inputRef.current) inputRef.current.value = "";
+  }
 
   async function scan() {
     if (!file || !user?.email) return;
@@ -103,25 +136,63 @@ export default function SlipScanClient() {
           </div>
         ) : (
           <div className="mt-5 space-y-4">
-            <label className="block text-body-sm font-semibold text-ink-primary">
-              Bet-slip screenshot
-              <Input
-                ref={inputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                capture="environment"
-                className="mt-2 file:mr-3 file:rounded-lg file:border-0 file:bg-ds-accent file:px-3 file:py-2 file:font-semibold file:text-ds-accent-fg"
-                onChange={(event) => {
-                  const next = event.target.files?.[0] ?? null;
-                  setFile(next); setResult(null); setConfirmed(false); setError("");
+            <ScanProgress hasFile={Boolean(file)} scanning={scanning} hasResult={Boolean(result)} />
+
+            <input
+              ref={inputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              capture="environment"
+              className="sr-only"
+              aria-label="Choose a bet-slip screenshot"
+              onChange={(event) => chooseFile(event.target.files?.[0] ?? null)}
+            />
+
+            {!file ? (
+              <button
+                type="button"
+                onClick={() => inputRef.current?.click()}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  chooseFile(event.dataTransfer.files?.[0] ?? null);
                 }}
-              />
-            </label>
-            <p className="text-caption text-ink-tertiary">JPG, PNG or WebP · maximum 4 MB · show every selection and its decimal odds.</p>
+                className="group flex min-h-56 w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-ds-border-strong bg-ds-inset px-5 py-8 text-center transition-colors hover:border-ds-accent hover:bg-ds-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent/60"
+              >
+                <span className="grid h-14 w-14 place-items-center rounded-2xl border border-ds-accent/30 bg-ds-accent/10 text-ds-accent transition-transform group-hover:-translate-y-0.5">
+                  <ImagePlus size={25} aria-hidden="true" />
+                </span>
+                <span className="mt-4 text-body-sm font-bold text-ink-primary">Take a photo or choose a screenshot</span>
+                <span className="mt-1 max-w-sm text-caption leading-relaxed text-ink-tertiary">Keep every team, market and decimal odd visible. On desktop, you can also drop the image here.</span>
+                <span className="mt-4 rounded-xl bg-ds-accent px-4 py-2 text-caption font-bold text-ds-accent-fg">Choose image</span>
+              </button>
+            ) : (
+              <div className="overflow-hidden rounded-2xl border border-ds-border bg-ds-inset">
+                <div className="relative aspect-[16/9] max-h-[360px] w-full bg-black/70">
+                  {previewUrl && <Image src={previewUrl} alt="Preview of the selected bet-slip screenshot" fill unoptimized className="object-contain" sizes="(max-width: 768px) 100vw, 768px" />}
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4">
+                  <div className="min-w-0">
+                    <p className="truncate text-body-sm font-semibold text-ink-primary">{file.name}</p>
+                    <p className="text-caption text-ink-tertiary">{(file.size / 1024 / 1024).toFixed(2)} MB · ready to scan</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="secondary" icon={RotateCcw} onClick={() => inputRef.current?.click()} disabled={scanning}>Retake or replace</Button>
+                    <Button variant="ghost" icon={X} onClick={resetScan} disabled={scanning}>Remove</Button>
+                  </div>
+                </div>
+              </div>
+            )}
+            <p className="text-caption text-ink-tertiary">JPG, PNG or WebP · maximum 4 MB · the image is not retained after processing.</p>
             {error && <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 p-3 text-body-sm text-danger">{error}</p>}
             <Button className="w-full" size="lg" icon={scanning ? LoaderCircle : Camera} disabled={!file || scanning} onClick={scan}>
-              {scanning ? "Reading screenshot…" : "Scan screenshot"}
+              {scanning ? "Reading selections…" : "Read this slip"}
             </Button>
+            {error && (
+              <p className="text-center text-caption text-ink-tertiary">
+                Still stuck? <Link href="/predict" className="font-semibold text-ds-accent underline underline-offset-2">Enter a match manually in Predictor</Link>.
+              </p>
+            )}
           </div>
         )}
       </section>
@@ -133,7 +204,10 @@ export default function SlipScanClient() {
               <h2 id="scan-results-title" className="text-h2 font-bold text-ink-primary">Review every leg</h2>
               <p className="text-body-sm text-ink-secondary">{result.bookmaker} · {result.legs.length} extracted {result.legs.length === 1 ? "selection" : "selections"}</p>
             </div>
-            {result.allowance && <span className="text-caption text-ink-tertiary">Audit allowance: {result.allowance.used}/{result.allowance.limit} used today</span>}
+            <div className="flex flex-wrap items-center gap-2">
+              {result.allowance && <span className="text-caption text-ink-tertiary">Audit allowance: {result.allowance.used}/{result.allowance.limit} used today</span>}
+              <Button variant="secondary" icon={RotateCcw} onClick={resetScan}>Scan another slip</Button>
+            </div>
           </div>
 
           {result.warnings.map((warning) => (
@@ -146,7 +220,10 @@ export default function SlipScanClient() {
             {result.legs.map((leg, index) => (
               <li key={index} className="rounded-2xl border border-outline-subtle bg-surface-raised/70 p-4">
                 <div className="mb-3 flex items-center justify-between gap-3">
-                  <span className="text-caption font-bold uppercase tracking-widest text-ink-tertiary">Selection {index + 1}</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-caption font-bold uppercase tracking-widest text-ink-tertiary">Selection {index + 1}</span>
+                    {leg.confidence < 0.75 && <span className="rounded-full border border-ds-warn/35 bg-ds-warn/10 px-2 py-0.5 text-[11px] font-semibold text-ds-warn">Text needs careful review</span>}
+                  </div>
                   <button type="button" onClick={() => removeLeg(index)} aria-label={`Remove selection ${index + 1}`} className="grid h-11 w-11 place-items-center rounded-xl text-ink-tertiary hover:bg-surface-hover hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent"><Trash2 size={16} aria-hidden="true" /></button>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -203,4 +280,24 @@ function Field({ label, value, onChange }: { label: string; value: string; onCha
 
 function Metric({ label, value }: { label: string; value: string }) {
   return <div className="rounded-xl border border-outline-subtle bg-surface-hover p-3"><div className="text-caption text-ink-tertiary">{label}</div><div className="mt-1 text-h2 font-extrabold tabular-nums text-ds-accent">{value}</div></div>;
+}
+
+function ScanProgress({ hasFile, scanning, hasResult }: { hasFile: boolean; scanning: boolean; hasResult: boolean }) {
+  const steps = [
+    { label: "Choose image", done: hasFile, active: !hasFile },
+    { label: "Read selections", done: hasResult, active: hasFile && (scanning || !hasResult) },
+    { label: "Review and correct", done: false, active: hasResult },
+  ];
+  return (
+    <ol className="grid grid-cols-3 gap-2" aria-label="Slip scan progress">
+      {steps.map((step, index) => (
+        <li key={step.label} aria-current={step.active ? "step" : undefined} className="min-w-0">
+          <div className={`h-1.5 rounded-full ${step.done || step.active ? "bg-ds-accent" : "bg-ds-border"}`} />
+          <div className={`mt-2 text-[11px] font-semibold leading-tight sm:text-caption ${step.active ? "text-ink-primary" : "text-ink-tertiary"}`}>
+            {index + 1}. {step.label}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
 }
