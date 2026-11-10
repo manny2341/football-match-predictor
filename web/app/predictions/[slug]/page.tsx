@@ -260,18 +260,41 @@ export default async function FixturePage({ params }: Props) {
       })
     : "/predict";
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "SportsEvent",
-    name: `${n.home} vs ${n.away}`,
-    sport: "Football",
-    ...(fx.date ? { startDate: fx.date } : {}),
-    eventStatus: "https://schema.org/EventScheduled",
-    homeTeam: { "@type": "SportsTeam", name: n.home },
-    awayTeam: { "@type": "SportsTeam", name: n.away },
-    url: `${SITE_URL}/predictions/${slug}`,
-    ...(fx.league_name ? { superEvent: { "@type": "SportsOrganization", name: fx.league_name } } : {}),
-  };
+  // Structured data: what the page is, and where it sits. Not a SportsEvent.
+  // It was one until 10 Nov 2026, when Search Console flagged 7 Events issues
+  // across these pages: Google's event results want a venue (critical), an
+  // image, ticket offers, performers, an end time and a description, i.e. an
+  // event someone can attend. These pages are prediction analysis of a match
+  // we neither host nor sell; filling those fields would mean inventing a
+  // venue and tickets. A breadcrumb trail is true, and shows in results.
+  const pageUrl = `${SITE_URL}/predictions/${slug}`;
+  const crumbs = [
+    { name: "Home", url: SITE_URL },
+    { name: "Football predictions", url: `${SITE_URL}/predictions` },
+    ...(fx.league_name
+      ? [{ name: fx.league_name, url: `${SITE_URL}/predictions/league/${competitionSlug(fx.league_name)}` }]
+      : []),
+    { name: `${n.home} vs ${n.away}`, url: pageUrl },
+  ];
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      name: `${n.home} vs ${n.away} prediction`,
+      url: pageUrl,
+      description: `${n.home} vs ${n.away}${fx.league_name ? ` (${fx.league_name})` : ""}: the model's home, `
+        + "draw and away chances, both teams' recent form and the head-to-head record.",
+      inLanguage: "en-NG",
+      isPartOf: { "@type": "WebSite", name: "BankerAI", url: SITE_URL },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: crumbs.map((c, i) => ({
+        "@type": "ListItem", position: i + 1, name: c.name, item: c.url,
+      })),
+    },
+  ];
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10 space-y-8">

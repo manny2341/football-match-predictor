@@ -125,3 +125,13 @@ def test_fixture_page_uses_display_names_and_redirects_old_urls():
     for surface in ("sitemap.ts", "predictions/PredictionsIndexClient.tsx"):
         text = (WEB / "app" / surface).read_text(encoding="utf-8")
         assert "fixturePageSlug(" in text, f"{surface} still builds feed-name URLs"
+
+
+def test_match_pages_are_not_marked_up_as_events():
+    """Search Console, 10 Nov 2026: 7 Events structured-data issues (missing
+    location, image, offers, performer, description, endDate). The pages are
+    prediction analysis, not an event anyone attends; the honest markup is a
+    WebPage with a breadcrumb trail, not a SportsEvent with invented fields."""
+    src = (WEB / "app" / "predictions" / "[slug]" / "page.tsx").read_text(encoding="utf-8")
+    assert '"@type": "SportsEvent"' not in src
+    assert '"@type": "BreadcrumbList"' in src and '"@type": "WebPage"' in src
