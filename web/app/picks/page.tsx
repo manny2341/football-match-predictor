@@ -1,6 +1,7 @@
 import PicksClient, { type PicksSeed } from "./PicksClient";
 import { serverAccessToken } from "@/lib/supabaseServer";
 import { serverPicksForCaller } from "@/lib/serverApi";
+import { internationalBreak } from "@/lib/internationalBreak";
 import type { Pick, PicksEnvelope } from "@/lib/api";
 
 import type { Metadata } from "next";
@@ -36,7 +37,11 @@ export const revalidate = 0;
 
 export default async function PicksPage() {
   const token = await serverAccessToken();
-  const env = await serverPicksForCaller<PicksEnvelope>(token, 30);
+  // The break notice reads only public, hour-cached fixture lists.
+  const [env, intlBreak] = await Promise.all([
+    serverPicksForCaller<PicksEnvelope>(token, 30),
+    internationalBreak(),
+  ]);
 
   const seed: PicksSeed | null = env
     ? {
@@ -52,5 +57,5 @@ export default async function PicksPage() {
       }
     : null;
 
-  return <PicksClient seed={seed} />;
+  return <PicksClient seed={seed} intlBreak={intlBreak} />;
 }

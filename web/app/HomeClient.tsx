@@ -9,6 +9,8 @@ import { EmptyState } from "@/components/EmptyState";
 import { HomeFaq } from "@/components/home/HomeFaq";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import { PredictionBoard } from "@/components/home/PredictionBoard";
+import { InternationalBreakNotice } from "@/components/home/InternationalBreakNotice";
+import type { InternationalBreak } from "@/lib/internationalBreak";
 import type { BoardRow } from "@/lib/predictionBoard";
 import { RecordStrip } from "@/components/home/RecordStrip";
 import { MatchCard } from "@/components/MatchCard";
@@ -45,7 +47,7 @@ const PLAN_UI: Record<string, { tagline: string; cta: string }> = {
   diamond: { tagline: "For heavy daily use", cta: "Go Diamond" },
 };
 
-export default function HomeClient({ seedPick, seedPricing = null, seedHistory = null, board = [], halloween = false }: { seedPick?: Pick | null; seedPricing?: PricingSnapshot | null; seedHistory?: PicksHistoryResponse | null; board?: BoardRow[]; halloween?: boolean }) {
+export default function HomeClient({ seedPick, seedPricing = null, seedHistory = null, board = [], intlBreak = null, halloween = false }: { seedPick?: Pick | null; seedPricing?: PricingSnapshot | null; seedHistory?: PicksHistoryResponse | null; board?: BoardRow[]; intlBreak?: InternationalBreak | null; halloween?: boolean }) {
   const { user, loading: sessionLoading } = useSession();
   const signedIn = !sessionLoading && !!user;
   // Seeded from the server render, so the record strip and the latest
@@ -112,6 +114,9 @@ export default function HomeClient({ seedPick, seedPricing = null, seedHistory =
           expected to. The pitch below follows for anyone who wants it.
           Desktop keeps the hero first: its two-column first screen already
           shows a real pick beside the promise. */}
+      {/* On an international break the board starts days ahead or is
+          empty; say why first, at every width. */}
+      {intlBreak && <InternationalBreakNotice info={intlBreak} className="mb-6" />}
       {board.length > 0 && (
         <div className="mb-6 md:hidden">
           <p className="mb-3 px-1 text-ds-xs leading-relaxed text-ds-muted">
