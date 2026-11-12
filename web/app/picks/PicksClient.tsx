@@ -14,19 +14,20 @@ import type { RiskTolerance } from "@/lib/preferences";
 import { EmptyState } from "@/components/EmptyState";
 import { InternationalBreakNotice } from "@/components/home/InternationalBreakNotice";
 import type { InternationalBreak } from "@/lib/internationalBreak";
+import { Top5DailyPanel } from "@/components/Top5DailyPanel";
 import { useSession } from "@/lib/useSession";
 import { ReferralNudge } from "@/components/referral/ReferralNudge";
 import { authHeader } from "@/lib/supabase";
 import { StatsBar } from "@/components/picks/StatsBar";
 import { PreferencesCard } from "@/components/picks/PreferencesCard";
 import { PremiumMatchCard } from "@/components/picks/PremiumMatchCard";
-import { DiamondToolsPanel } from "@/components/picks/DiamondToolsPanel";
 import { SlipTray } from "@/components/predict/SlipTray";
 import { FilterChip, ChipRow } from "@/components/picks/FilterChips";
 import { groupPicksByFixture } from "@/lib/groupPicks";
+import { limitForTier } from "@/lib/useTier";
+import { tierByKey } from "@/lib/tiers";
 import { planFrom, formatMonthly, formatNaira, weekPassFrom } from "@/lib/pricing";
 import { usePricing } from "@/lib/usePricing";
-import { accountEntitlements, type AccountEntitlements } from "@/lib/entitlements";
 import { NotificationOptInPrompt } from "@/components/notifications/NotificationOptInPrompt";
 import { CinematicPageShell } from "@/components/CinematicPageShell";
 import { Input } from "@/components/ui/Input";
@@ -126,11 +127,7 @@ export default function PicksClient({ seed, intlBreak = null }: { seed?: PicksSe
   // Tier is fetched separately via /me so we never fall through to the
   // Waitlist banner while a paid user's /picks response is in flight or
   // returns something stale. null = not yet resolved.
-  const [meTier, setMeTier] = useState<{
-    tier: string;
-    label: string;
-    entitlements?: AccountEntitlements;
-  } | null>(seed?.tier ?? null);
+  const [meTier, setMeTier] = useState<{ tier: string; label: string } | null>(seed?.tier ?? null);
   const [meFailed, setMeFailed] = useState(false);
 
   // /me had no timeout and no retry, and swallowed failures. One blip — a
@@ -162,9 +159,7 @@ export default function PicksClient({ seed, intlBreak = null }: { seed?: PicksSe
           if (cancelled || !d) return;
           const raw = (d.tier || "waitlist").toString().trim().toLowerCase();
           const valid = ["waitlist", "free", "silver", "gold", "diamond"].includes(raw) ? raw : "waitlist";
-          const entitlements = accountEntitlements(d.entitlements);
-          if (!entitlements) continue;
-          setMeTier({ tier: valid, label: d.tier_label || labelForTier(valid), entitlements });
+          setMeTier({ tier: valid, label: d.tier_label || labelForTier(valid) });
           setMeFailed(false);
           return;
         } catch { /* retry on the shorter budget */ }
@@ -379,10 +374,12 @@ export default function PicksClient({ seed, intlBreak = null }: { seed?: PicksSe
       : (envelopeTrustworthy ? envelopeTier : null)
         || (user?.email ? "loading" : "waitlist"));
   const tierResolved = tier !== "loading";
-  // Authenticated allowance comes from the numeric, versioned /me contract.
-  // The picks envelope remains authoritative for anonymous/server-rendered
-  // slates; marketing copy is never parsed to decide access.
-  const tierLimit = meTier?.entitlements?.picks.daily_limit ?? envelope?.tier_limit ?? 3;
+  // Derived from TIERS, not re-typed here. This was a second hardcoded ladder
+  // — "diamond ? 25 : gold ? 25 : silver ? 10" — sitting a few files away from
+  // tiers.ts and TIER_PICK_LIMIT in api/main.py, three copies of one fact.
+  // Raising Diamond meant editing all three, and whichever got missed would
+  // quietly show a number the API does not honour.
+  const tierLimit = limitForTier(tier) ?? envelope?.tier_limit ?? 3;
   const tierLabel = meTier?.label
     ?? envelope?.tier_label
     ?? (tier === "loading" ? "Loading…" : labelForTier(tier));
@@ -391,15 +388,15 @@ export default function PicksClient({ seed, intlBreak = null }: { seed?: PicksSe
     if (tierResolved && !nChosen.current) setN(tierLimit);
   }, [tierResolved, tierLimit]);
   const nextTierUp = tier === "waitlist" || tier === "free"
-    ? { key: "silver",  label: "Silver",  picks: planFrom(pricing, "silver").picks_per_day, price: pricing.available === false ? "See current price" : formatMonthly(planFrom(pricing, "silver").price) }
+    ? { key: "silver",  label: "Silver",  picks: limitForTier("silver") ?? 10, price: pricing.available === false ? "See current price" : formatMonthly(planFrom(pricing, "silver").price) }
     : tier === "silver"
-    ? { key: "gold",    label: "Gold",    picks: planFrom(pricing, "gold").picks_per_day, price: pricing.available === false ? "See current price" : formatMonthly(planFrom(pricing, "gold").price) }
+    ? { key: "gold",    label: "Gold",    picks: limitForTier("gold") ?? 25, price: pricing.available === false ? "See current price" : formatMonthly(planFrom(pricing, "gold").price) }
     : null;
 
   const freshness = formatFreshness(fetchedAt);
   const modeLabel = mode === "upcoming" ? "Today's AI Picks" : "Recent Results";
   // Paid plans are capped per match day, with a larger weekend allowance.
-  const weekendLimit = meTier?.entitlements?.picks.weekend_daily_limit ?? envelope?.tier_limit_weekend;
+  const weekendLimit = tierByKey(tier)?.weekend_picks_per_day ?? envelope?.tier_limit_weekend;
   const allowanceLabel = !tierResolved
     ? "Confirming allowance"
     : weekendLimit && weekendLimit > tierLimit
@@ -447,8 +444,8 @@ export default function PicksClient({ seed, intlBreak = null }: { seed?: PicksSe
                   </Link>
                 ) : null}
                 {tierResolved && tier === "diamond" ? (
-                  <a href="#diamond-tools" className="inline-flex min-h-11 items-center font-semibold text-ds-accent hover:underline">
-                    Diamond tools ↓
+                  <a href="#top5-daily" className="inline-flex min-h-11 items-center font-semibold text-ds-accent hover:underline">
+                    Top 5 report ↓
                   </a>
                 ) : null}
                 {tierResolved && !nextTierUp && isPaid ? (
@@ -855,7 +852,10 @@ export default function PicksClient({ seed, intlBreak = null }: { seed?: PicksSe
         </div>
       ) : !hasPrefs ? <PreferencesCard /> : null}
 
-      {tierResolved && tier === "diamond" ? <DiamondToolsPanel /> : null}
+      {/* Diamond perk: how the daily Top 5 has actually performed. Gated on the
+          resolved tier, never on the loading state, so it can't flash in for a
+          free user or flash out for a Diamond one mid-restore. */}
+      {tierResolved && tier === "diamond" && <div id="top5-daily" className="scroll-mt-24"><Top5DailyPanel /></div>}
 
       {/* Stats bar — shows real numbers so users see the model working */}
       <StatsBar />
