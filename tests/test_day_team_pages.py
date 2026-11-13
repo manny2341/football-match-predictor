@@ -93,3 +93,21 @@ def test_lists_show_chances_and_nothing_tier_gated():
     assert "serverLeagueChances" in lib and "serverFixtureChances" not in lib
     for page in (DAY, TEAM):
         assert "not published picks" in " ".join(page.read_text(encoding="utf-8").split())
+
+
+def test_homepage_links_every_day_page_with_counts():
+    """13 Nov 2026: the owner found "predictions today" too hidden. The board
+    lists only priced league games, so it showed one match (Leganes v Burgos)
+    while 23 were on, and only the footer linked the day pages."""
+    home = (WEB / "app" / "HomeClient.tsx").read_text(encoding="utf-8")
+    board = (WEB / "components" / "home" / "PredictionBoard.tsx").read_text(encoding="utf-8")
+    links = (WEB / "components" / "home" / "DayLinks.tsx").read_text(encoding="utf-8")
+    assert "<DayLinks" in board and "<DayLinks" in home
+    assert 'hidden md:flex' in home, "desktop gets the links too, where the board is hidden"
+    assert 'href="/predictions/today"' in board
+    assert "dayCounts()" in (WEB / "app" / "page.tsx").read_text(encoding="utf-8")
+    # A dead schedule must not read as "0 matches".
+    assert "if (!result.reachable) return null;" in LIB.read_text(encoding="utf-8")
+    assert '"All matches"' in links
+    nav = (WEB / "lib" / "nav.ts").read_text(encoding="utf-8")
+    assert 'href: "/predictions/today"' in nav and "ROUTES.predictions" in nav

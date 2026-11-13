@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { BoardRow } from "@/lib/predictionBoard";
+import type { DayCounts } from "@/lib/dayPages";
+import { DayLinks } from "@/components/home/DayLinks";
 
 /**
  * The next matches and the model's chances, as a scannable list: what a
@@ -14,7 +16,7 @@ import type { BoardRow } from "@/lib/predictionBoard";
  * as such. They are not published picks and say nothing about the record;
  * the record lives on the Track Record page and is linked below the list.
  */
-export function PredictionBoard({ rows }: { rows: BoardRow[] }) {
+export function PredictionBoard({ rows, dayCounts = null }: { rows: BoardRow[]; dayCounts?: DayCounts | null }) {
   if (!rows.length) return null;
 
   // Day → competition → matches, in kick-off order.
@@ -40,6 +42,10 @@ export function PredictionBoard({ rows }: { rows: BoardRow[] }) {
           head-to-head and every market.
         </p>
       </div>
+
+      {/* Every match on each day, not just the ones the board prices:
+          national-team days showed one game here while 23 were on. */}
+      <DayLinks counts={dayCounts} className="mt-3 mb-1" />
 
       {days.map((day) => (
         <div key={day.label} className="mt-1">
@@ -96,8 +102,8 @@ export function PredictionBoard({ rows }: { rows: BoardRow[] }) {
       ))}
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">
-        <Link href="/predictions" className="inline-flex min-h-11 items-center text-ds-sm font-semibold text-ds-accent hover:underline">
-          All upcoming predictions →
+        <Link href="/predictions/today" className="inline-flex min-h-11 items-center text-ds-sm font-semibold text-ds-accent hover:underline">
+          All of today&apos;s matches →
         </Link>
         <Link href="/track-record" className="inline-flex min-h-11 items-center text-ds-xs text-ds-muted underline underline-offset-2">
           Estimates, not published picks. See our graded record

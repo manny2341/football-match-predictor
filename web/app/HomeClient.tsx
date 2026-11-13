@@ -9,6 +9,8 @@ import { EmptyState } from "@/components/EmptyState";
 import { HomeFaq } from "@/components/home/HomeFaq";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import { PredictionBoard } from "@/components/home/PredictionBoard";
+import { DayLinks } from "@/components/home/DayLinks";
+import type { DayCounts } from "@/lib/dayPages";
 import { InternationalBreakNotice } from "@/components/home/InternationalBreakNotice";
 import type { InternationalBreak } from "@/lib/internationalBreak";
 import type { BoardRow } from "@/lib/predictionBoard";
@@ -47,7 +49,7 @@ const PLAN_UI: Record<string, { tagline: string; cta: string }> = {
   diamond: { tagline: "For heavy daily use", cta: "Go Diamond" },
 };
 
-export default function HomeClient({ seedPick, seedPricing = null, seedHistory = null, board = [], intlBreak = null, halloween = false }: { seedPick?: Pick | null; seedPricing?: PricingSnapshot | null; seedHistory?: PicksHistoryResponse | null; board?: BoardRow[]; intlBreak?: InternationalBreak | null; halloween?: boolean }) {
+export default function HomeClient({ seedPick, seedPricing = null, seedHistory = null, board = [], intlBreak = null, dayCounts = null, halloween = false }: { seedPick?: Pick | null; seedPricing?: PricingSnapshot | null; seedHistory?: PicksHistoryResponse | null; board?: BoardRow[]; intlBreak?: InternationalBreak | null; dayCounts?: DayCounts | null; halloween?: boolean }) {
   const { user, loading: sessionLoading } = useSession();
   const signedIn = !sessionLoading && !!user;
   // Seeded from the server render, so the record strip and the latest
@@ -123,9 +125,17 @@ export default function HomeClient({ seedPick, seedPricing = null, seedHistory =
             <b className="text-ds-fg">AI football predictions</b> for {leagueCount} leagues. Every pick
             we publish is graded in public, wins and losses.
           </p>
-          <PredictionBoard rows={board} />
+          <PredictionBoard rows={board} dayCounts={dayCounts} />
         </div>
       )}
+      {/* Phones without a board (feed down) still get the day links. */}
+      {board.length === 0 && <DayLinks counts={dayCounts} className="mb-6 md:hidden" />}
+      {/* Desktop keeps the hero first, but opens with the day pages one
+          click away: "football predictions today" was footer-only. */}
+      <div className="mb-6 hidden md:flex md:items-center md:gap-4">
+        <h2 className="shrink-0 font-display text-ds-lg font-bold text-ds-fg">Football predictions</h2>
+        <DayLinks counts={dayCounts} className="flex-1" />
+      </div>
       <section
         aria-label="BankerAI introduction"
         // No card of its own: the hero sat in a frosted card inside the

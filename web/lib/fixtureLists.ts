@@ -51,13 +51,8 @@ export function shortDay(t: number, now: number): string {
 const kickoffTime = (t: number) =>
   new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: LAGOS });
 
-export type DayKind = "today" | "tomorrow" | "weekend";
-
-export const DAY_PAGES: { kind: DayKind; path: string; label: string }[] = [
-  { kind: "today", path: "/predictions/today", label: "Today" },
-  { kind: "tomorrow", path: "/predictions/tomorrow", label: "Tomorrow" },
-  { kind: "weekend", path: "/predictions/weekend", label: "This weekend" },
-];
+import { DAY_PAGES, type DayCounts, type DayKind } from "@/lib/dayPages";
+export { DAY_PAGES, type DayKind };
 
 /** The Lagos calendar days a day page covers. The weekend is this Saturday
  *  and Sunday; on a Sunday it is just today, since Saturday has been played. */
@@ -232,4 +227,22 @@ export function byDay(list: ListedFixture[]): { day: string; fixtures: ListedFix
     groups.set(key, [...(groups.get(key) ?? []), f]);
   }
   return [...groups.entries()].map(([day, fixtures]) => ({ day, fixtures }));
+}
+
+/** How many matches are still to kick off on each day page, every
+ *  competition included: the homepage's links show these. Schedule only, no
+ *  chances read. Null when the schedule cannot be read, so a dead feed never
+ *  shows as "0 matches". */
+export async function dayCounts(now = Date.now()): Promise<DayCounts | null> {
+  const result = await serverAllFixturesWithStatus();
+  if (!result.reachable) return null;
+  const days = Object.fromEntries(DAY_PAGES.map((p) => [p.kind, daysFor(p.kind, now)])) as Record<DayKind, string[]>;
+  const counts: DayCounts = { today: 0, tomorrow: 0, weekend: 0 };
+  for (const f of result.fixtures) {
+    const t = f.date ? new Date(f.date).getTime() : NaN;
+    if (!Number.isFinite(t) || t <= now || !f.league_name) continue;
+    const day = lagosDay(t);
+    for (const p of DAY_PAGES) if (days[p.kind].includes(day)) counts[p.kind] += 1;
+  }
+  return counts;
 }
