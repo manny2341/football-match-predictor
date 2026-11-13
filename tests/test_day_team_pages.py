@@ -1,0 +1,95 @@
+"""Day pages (/predictions/today, /tomorrow, /weekend) and team pages
+(/predictions/team/<team>): what they may show and how they read it.
+
+13 Nov 2026: "football predictions today" and "arsenal prediction" had no
+page on the site. These pages list fixtures with the same public 1X2 chances
+the match pages show (owner-approved 9 Nov 2026), and nothing else. Their
+chances come from one call per league, because a weekend page priced fixture
+by fixture made ~70 requests at once against a 120/minute limit.
+"""
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "web"
+LIB = WEB / "lib" / "fixtureLists.ts"
+LIST = WEB / "components" / "predictions" / "FixtureChanceList.tsx"
+DAY = WEB / "components" / "predictions" / "DayPredictions.tsx"
+TEAM = WEB / "app" / "predictions" / "team" / "[team]" / "page.tsx"
+
+
+def _fake_model(m, monkeypatch, calls, unpriceable=()):
+    def fake_predict(home, away, league=None, use_draw_boost=False, book_odds=None):
+        calls.append((league, home, away))
+        if home in unpriceable or away in unpriceable:
+            raise KeyError(f"{home} not rated")
+        return {"p_home": 0.5, "p_draw": 0.3, "p_away": 0.2, "provisional_teams": [],
+                "lambda_home": 1.5, "lambda_away": 1.0, "top_scores": [], "most_likely_score": (1, 0)}
+    monkeypatch.setattr(m, "predict_match", fake_predict)
+
+
+def test_league_chances_lists_priceable_fixtures_and_nothing_else(api, monkeypatch):
+    client, m, _ = api
+    calls = []
+    _fake_model(m, monkeypatch, calls, unpriceable={"Hull"})
+    monkeypatch.setattr(m, "_scheduled_fixture_rows", lambda code, days: [
+        {"HomeTeam": "Arsenal", "AwayTeam": "Chelsea", "Predictable": True},
+        {"HomeTeam": "Leeds", "AwayTeam": "Burnley", "Predictable": False},
+        {"HomeTeam": "Hull", "AwayTeam": "Fulham", "Predictable": True},
+    ])
+    body = client.get("/fixtures/chances/league", params={"league": "E0"}).json()
+    assert [(f["home"], f["away"]) for f in body["fixtures"]] == [("Arsenal", "Chelsea")]
+    # 1X2 only, exactly as /fixtures/chances: no paid market reaches a public page.
+    assert set(body["fixtures"][0]) == {"league", "home", "away", "p_home", "p_draw", "p_away", "provisional_teams"}
+    assert ("E0", "Leeds", "Burnley") not in calls, "a non-predictable fixture is never priced"
+
+
+def test_league_chances_share_the_single_fixture_cache(api, monkeypatch):
+    client, m, _ = api
+    calls = []
+    _fake_model(m, monkeypatch, calls)
+    monkeypatch.setattr(m, "_scheduled_fixture_rows",
+                        lambda code, days: [{"HomeTeam": "Arsenal", "AwayTeam": "Chelsea", "Predictable": True}])
+    monkeypatch.setattr(m, "_scheduled_fixture_row",
+                        lambda code, home, away: {"HomeTeam": home, "AwayTeam": away, "Predictable": True})
+    client.get("/fixtures/chances/league", params={"league": "E0"})
+    single = client.get("/fixtures/chances", params={"league": "E0", "home": "Arsenal", "away": "Chelsea"}).json()
+    assert single["p_home"] == 0.5
+    assert len(calls) == 1, "the match page reuses what the day page priced"
+
+
+def test_league_chances_refuse_non_domestic_and_clamp_the_window(api, monkeypatch):
+    client, m, _ = api
+    seen = []
+    monkeypatch.setattr(m, "_scheduled_fixture_rows", lambda code, days: seen.append(days) or [])
+    # National-team and UEFA chances stay unpublished while that model is checked.
+    for code in ("NATIONS", "UCL", "AFCONQ"):
+        assert client.get("/fixtures/chances/league", params={"league": code}).status_code == 404
+    client.get("/fixtures/chances/league", params={"league": "E0", "days": 365})
+    assert seen == [m._LEAGUE_CHANCES_MAX_DAYS]
+
+
+def test_pages_exist_and_are_in_the_sitemap():
+    for kind in ("today", "tomorrow", "weekend"):
+        page = (WEB / "app" / "predictions" / kind / "page.tsx").read_text(encoding="utf-8")
+        assert f'<DayPredictions kind="{kind}" />' in page
+    assert TEAM.exists()
+    sitemap = (WEB / "app" / "sitemap.ts").read_text(encoding="utf-8")
+    for path in ("/predictions/today", "/predictions/tomorrow", "/predictions/weekend", "/predictions/team/"):
+        assert path in sitemap, path
+    # Linked from every page, not only reachable through the sitemap.
+    assert 'href="/predictions/today"' in (WEB / "components" / "Footer.tsx").read_text(encoding="utf-8")
+    match_page = (WEB / "app" / "predictions" / "[slug]" / "page.tsx").read_text(encoding="utf-8")
+    assert "/predictions/team/${slugifyTeam(team)}" in match_page
+
+
+def test_lists_show_chances_and_nothing_tier_gated():
+    src = "".join(p.read_text(encoding="utf-8") for p in (LIB, LIST, DAY, TEAM))
+    for field in ("pick_prob", "pick_label", "confidence", "fair_odds", "serverPublicPicks", "/picks"):
+        assert field not in src, field
+    lib = LIB.read_text(encoding="utf-8")
+    # National-team and UEFA games are decided before any chances lookup.
+    assert lib.index('if (f.elo_only) note = "national-or-uefa"') < lib.index("index.get(chanceKey(")
+    # One read per league, not one per fixture.
+    assert "serverLeagueChances" in lib and "serverFixtureChances" not in lib
+    for page in (DAY, TEAM):
+        assert "not published picks" in " ".join(page.read_text(encoding="utf-8").split())

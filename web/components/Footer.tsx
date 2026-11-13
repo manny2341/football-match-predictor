@@ -75,6 +75,8 @@ export function Footer() {
           {/* Product column */}
           <FooterCol title="Product">
             <FooterLink href="/picks">Today's Picks</FooterLink>
+            <FooterLink href="/predictions/today">Predictions today</FooterLink>
+            <FooterLink href="/predictions/weekend">Weekend predictions</FooterLink>
             <FooterLink href="/predict">Predictor</FooterLink>
             <FooterLink href="/coach">AI Coach</FooterLink>
             <FooterLink href="/accumulator">Accumulator</FooterLink>

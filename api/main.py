@@ -735,6 +735,26 @@ def _scheduled_fixture_row(code: str, home: str, away: str) -> dict | None:
     return df.sort_values("Date").iloc[0].to_dict()
 
 
+def _scheduled_fixture_rows(code: str, days: int) -> list[dict]:
+    """Upcoming, unplayed fixtures.csv rows kicking off within `days`."""
+    from pathlib import Path
+    from club.leagues import league_data_dir
+
+    path = league_data_dir(code, Path(__file__).resolve().parents[1] / "club") / "fixtures.csv"
+    if not path.exists():
+        return []
+    df = pd.read_csv(path)
+    if df.empty or not {"Date", "HomeTeam", "AwayTeam"} <= set(df.columns):
+        return []
+    df["Date"] = pd.to_datetime(df["Date"], errors="coerce", utc=True)
+    today = pd.Timestamp.utcnow().normalize()
+    df = df[df["Date"].notna() & (df["Date"] >= today)
+            & (df["Date"] < today + pd.Timedelta(days=days + 1))]
+    if "FTHG" in df.columns:
+        df = df[df["FTHG"].isna()]
+    return df.sort_values("Date").to_dict("records")
+
+
 @app.get("/fixtures/chances")
 @limiter.limit("120/minute")
 def fixture_chances(request: Request, league: str, home: str, away: str) -> dict:
@@ -757,9 +777,20 @@ def fixture_chances(request: Request, league: str, home: str, away: str) -> dict
     if predictable is not None and not pd.isna(predictable) and not bool(predictable):
         raise HTTPException(404, detail="this fixture cannot be priced yet")
     try:
-        r = predict_match(home, away, league=code)
+        return _price_chances(code, home, away, now)
     except KeyError as e:
         raise HTTPException(404, str(e))
+
+
+def _price_chances(code: str, home: str, away: str, now: float) -> dict:
+    """1X2 chances for a fixture already checked to be scheduled and
+    predictable, through the shared hourly cache. KeyError when the model
+    cannot price a team."""
+    key = (code, home, away)
+    hit = _CHANCES_CACHE.get(key)
+    if hit and now - hit[0] < _CHANCES_TTL_SECONDS:
+        return hit[1]
+    r = predict_match(home, away, league=code)
     body = {
         "league": code, "home": home, "away": away,
         "p_home": r["p_home"], "p_draw": r["p_draw"], "p_away": r["p_away"],
@@ -772,6 +803,45 @@ def fixture_chances(request: Request, league: str, home: str, away: str) -> dict
             for stale in sorted(_CHANCES_CACHE, key=lambda k: _CHANCES_CACHE[k][0])[:1000]:
                 _CHANCES_CACHE.pop(stale, None)
     return body
+
+
+# One league's chances in one call, for the day and team pages
+# (/predictions/today, /predictions/team/arsenal). Priced one fixture at a
+# time, a weekend page asked for ~70 chances in the same second against a
+# 120/minute limit keyed on the caller's IP, which for a server render is
+# Vercel's: a cold cache would have shown "Preview" where the numbers belong.
+# Same rules as /fixtures/chances (scheduled, unplayed, predictable, domestic
+# only, nothing counted or recorded) and the same cache.
+_LEAGUE_CHANCES_MAX_DAYS = 28
+
+
+@app.get("/fixtures/chances/league")
+@limiter.limit("60/minute")
+def league_fixture_chances(request: Request, league: str, days: int = 14) -> dict:
+    code = league.strip().upper()
+    if code not in LEAGUES:
+        raise HTTPException(404, detail="chances are shown for domestic league fixtures only")
+    days = max(1, min(int(days), _LEAGUE_CHANCES_MAX_DAYS))
+    try:
+        rows = _scheduled_fixture_rows(code, days)
+    except Exception as e:
+        print(f"! [chances] fixture read failed: {type(e).__name__}")
+        raise HTTPException(500, detail="could not read fixtures")
+    now = time.time()
+    out = []
+    for row in rows:
+        predictable = row.get("Predictable", True)
+        if predictable is not None and not pd.isna(predictable) and not bool(predictable):
+            continue
+        try:
+            out.append(_price_chances(code, row["HomeTeam"], row["AwayTeam"], now))
+        except KeyError:
+            continue  # unpriceable team: the page shows the fixture without numbers
+        except Exception as e:
+            # One bad fixture must not blank the league; logged, not hidden.
+            print(f"! [chances] {code} {row['HomeTeam']} v {row['AwayTeam']}: {type(e).__name__}")
+            continue
+    return {"league": code, "days": days, "fixtures": out}
 
 
 @app.get("/social/free-results")

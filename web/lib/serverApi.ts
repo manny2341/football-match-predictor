@@ -28,14 +28,14 @@ const API_BASE =
  *  refresh; a minute of staleness is invisible next to a 2s wait. */
 const REVALIDATE_SECONDS = 60;
 
-async function get<T>(path: string, revalidate = REVALIDATE_SECONDS): Promise<T | null> {
+async function get<T>(path: string, revalidate = REVALIDATE_SECONDS, timeoutMs = 4000): Promise<T | null> {
   try {
     const r = await fetch(`${API_BASE}${path}`, {
       headers: { "Content-Type": "application/json" },
       next: { revalidate },
       // The server render must not hang on a cold Railway container. If this
       // budget is missed the page still ships, just without seeded data.
-      signal: AbortSignal.timeout(4000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!r.ok) return null;
     return (await r.json()) as T;
@@ -176,11 +176,28 @@ export function serverFixtureChances(league: string, home: string, away: string)
   );
 }
 
+/** Every scheduled, priceable fixture's chances in one domestic league over
+ *  the next `days`, in one call: what the day and team pages read, so a
+ *  weekend page is ~20 requests rather than ~70 against the API's rate limit.
+ *  Null when the league cannot be read. */
+export function serverLeagueChances(league: string, days = 14) {
+  return get<{ league: string; days: number; fixtures: FixtureChances[] }>(
+    `/fixtures/chances/league?league=${encodeURIComponent(league)}&days=${days}`,
+    FIXTURE_TTL,
+    // A cold league is priced fixture by fixture (~1s for 40 on a laptop),
+    // and a day page asks for ~20 leagues at once. Waiting longer once an
+    // hour beats rendering "Preview" where the numbers belong.
+    15_000,
+  );
+}
+
 export interface TeamForm {
   team: string; form_string?: string; streak?: string;
   record?: { W: number; D: number; L: number };
   goals_for?: number; goals_against?: number; goal_diff?: number;
-  matches?: { date: string; home: string; away: string; score: string }[];
+  /** Newest first. Opponent is the feed name; venue "H" or "A";
+   *  score is the team's goals first. */
+  matches?: { date: string; opponent: string; venue: "H" | "A"; score: string; result: "W" | "D" | "L" }[];
 }
 
 export function serverTeamForm(league: string, team: string) {
