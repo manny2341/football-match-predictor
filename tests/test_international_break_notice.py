@@ -31,5 +31,6 @@ def test_notice_shows_no_chance_or_pick_for_national_teams():
 
 def test_uefa_club_nights_are_not_called_a_break():
     src = LIB.read_text(encoding="utf-8")
-    assert 'new Set(["UCL", "UEL", "UECL", "UCLQ", "UELQ"])' in src
+    assert "const CLUB_ELO_ONLY = UEFA_COMPETITIONS;" in src
+    assert 'new Set(["UCL", "UEL", "UECL", "UCLQ", "UELQ"])' in (WEB / "lib" / "competitions.ts").read_text(encoding="utf-8")
     assert "!!f.elo_only && !CLUB_ELO_ONLY.has" in src

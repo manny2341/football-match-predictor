@@ -7,7 +7,7 @@ import {
   type ApiFixture, type TeamForm, type H2H, type FixtureChances,
 } from "@/lib/serverApi";
 import {
-  competitionSlug, fixturePageSlug, legacyFixtureSlug, parseFixtureSlug,
+  competitionSlug, fixturePageSlug, legacyFixtureSlug, parseFixtureSlug, slugifyTeam,
 } from "@/lib/fixtureSlug";
 import { decisionHref } from "@/lib/decision";
 
@@ -373,6 +373,16 @@ export default async function FixturePage({ params }: Props) {
       </section>
 
       <nav className="flex flex-wrap gap-x-6 text-body-sm">
+        {[n.home, n.away].map((team) => (
+          <Link key={team} href={`/predictions/team/${slugifyTeam(team)}`}
+            className="inline-flex min-h-11 items-center text-ink-tertiary hover:text-ink-primary underline underline-offset-4">
+            {team} predictions
+          </Link>
+        ))}
+        <Link href="/predictions/today"
+          className="inline-flex min-h-11 items-center text-ink-tertiary hover:text-ink-primary underline underline-offset-4">
+          Today&apos;s predictions
+        </Link>
         {fx.league_name && (
           <Link href={`/predictions/league/${competitionSlug(fx.league_name)}`}
             className="inline-flex min-h-11 items-center text-ink-tertiary hover:text-ink-primary underline underline-offset-4">

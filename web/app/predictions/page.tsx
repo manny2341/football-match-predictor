@@ -3,6 +3,7 @@ import Link from "next/link";
 import { serverAllFixturesWithStatus } from "@/lib/serverApi";
 import { PredictionsIndexClient } from "./PredictionsIndexClient";
 import { competitionSlug } from "@/lib/fixtureSlug";
+import { DAY_PAGES } from "@/lib/fixtureLists";
 
 export const dynamic = "force-dynamic";
 
@@ -74,6 +75,20 @@ export default async function PredictionsIndex() {
           </p>
         </div>
       )}
+
+      <nav aria-labelledby="day-pages-heading" className="space-y-3">
+        <h2 id="day-pages-heading" className="font-semibold text-ink-primary">Predictions by day</h2>
+        <ul className="flex flex-wrap gap-2">
+          {DAY_PAGES.map((p) => (
+            <li key={p.kind}>
+              <Link href={p.path}
+                className="inline-flex min-h-11 items-center rounded-ds-md border border-outline-strong px-3 text-body-sm text-ink-secondary hover:border-ng-green hover:text-ink-primary transition-colors">
+                {p.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
       {competitions.length > 0 && (
         <nav aria-labelledby="competition-hubs-heading" className="space-y-3">

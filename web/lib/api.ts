@@ -475,7 +475,8 @@ export const BROWSER_PRICEABLE_LEAGUES = new Set([
   "B1", "D1", "E0", "E1", "F1", "I1", "MLS", "N1", "P1", "SC0", "SP1", "T1",
 ]);
 
-export const UEFA_COMPETITIONS = new Set(["UCL", "UEL", "UECL", "UCLQ", "UELQ"]);
+import { UEFA_COMPETITIONS } from "@/lib/competitions";
+export { UEFA_COMPETITIONS };
 
 /**
  * Domestic leagues only, for anywhere that says "N leagues".

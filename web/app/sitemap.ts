@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL as BASE } from "@/lib/site";
 import { serverAllFixtures } from "@/lib/serverApi";
-import { competitionSlug, fixturePageSlug } from "@/lib/fixtureSlug";
+import { competitionSlug, fixturePageSlug, slugifyTeam } from "@/lib/fixtureSlug";
 
 /**
  * Discoverable routes. Kept lean — every URL here should be indexable and
@@ -21,6 +21,9 @@ const ROUTES: { path: string; priority: number; changeFreq: MetadataRoute.Sitema
   { path: "/how-to-choose-a-prediction-site", priority: 0.6, changeFreq: "monthly" },
   { path: "/help",         priority: 0.6, changeFreq: "monthly" },
   { path: "/predictions",  priority: 0.9, changeFreq: "daily"  },
+  { path: "/predictions/today",    priority: 0.9, changeFreq: "daily" },
+  { path: "/predictions/tomorrow", priority: 0.8, changeFreq: "daily" },
+  { path: "/predictions/weekend",  priority: 0.8, changeFreq: "daily" },
   { path: "/updates",      priority: 0.6, changeFreq: "weekly" },
   // /settings and /tracker are NOT here. They were, while robots.ts
   // disallowed both — a sitemap is a request to index, so submitting a URL
@@ -83,5 +86,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // As above: recoverable on the next revalidation.
   }
 
-  return [...stat, ...hubs, ...fixtures];
+  // One page per team with an upcoming fixture, for "arsenal prediction"
+  // searches that name no opponent. Searched names, as the pages use.
+  let teams: MetadataRoute.Sitemap = [];
+  try {
+    const slugs = new Set<string>();
+    for (const f of await serverAllFixtures()) {
+      for (const name of [f.home_display || f.home, f.away_display || f.away]) {
+        const slug = slugifyTeam(name);
+        if (slug) slugs.add(slug);
+      }
+    }
+    teams = [...slugs].sort().map((slug) => ({
+      url: `${BASE}/predictions/team/${slug}`,
+      changeFrequency: "daily" as const,
+      priority: 0.6,
+    }));
+  } catch {
+    // As above: recoverable on the next revalidation.
+  }
+
+  return [...stat, ...hubs, ...teams, ...fixtures];
 }

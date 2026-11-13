@@ -1,6 +1,7 @@
 import { serverAllFixtures, type ApiFixture } from "@/lib/serverApi";
 import { fixturePageSlug } from "@/lib/fixtureSlug";
 import { decisionHref } from "@/lib/decision";
+import { UEFA_COMPETITIONS } from "@/lib/competitions";
 
 /**
  * What to tell a visitor during an international break.
@@ -43,7 +44,7 @@ export interface InternationalBreak {
 
 const LAGOS = "Africa/Lagos";
 /** UEFA club competitions are elo_only too, but they are not a break. */
-const CLUB_ELO_ONLY = new Set(["UCL", "UEL", "UECL", "UCLQ", "UELQ"]);
+const CLUB_ELO_ONLY = UEFA_COMPETITIONS;
 const MAX_GAMES = 8;
 /** "A break" means the league programme is close to empty, not just thin. */
 const MAX_LEAGUE_FIXTURES = 3;

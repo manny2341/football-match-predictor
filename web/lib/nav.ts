@@ -21,6 +21,9 @@ export interface NavRoute {
 
 export const ROUTES = {
   home:        { href: "/",             label: "Home" },
+  // Every match today, tomorrow and this weekend with the model's chances.
+  predictions: { href: "/predictions/today", label: "Football predictions", short: "Predictions",
+                 desc: "Every match today, tomorrow and this weekend, with the model's chances." },
   // "Today's Picks" = the AI's ranked picks for upcoming fixtures. Renamed from
   // "My Picks" so it's no longer confused with "Bet Tracker" (the user's own
   // logged bets), which was previously "My Bets".
@@ -77,7 +80,7 @@ export const DESKTOP_PRIMARY: NavRoute[] = [
   ROUTES.picks, ROUTES.predict, ROUTES.accumulator, ROUTES.trackRecord,
 ];
 export const DESKTOP_MORE: NavRoute[] = [
-  ROUTES.coach, ROUTES.tracker, ROUTES.slipScan,
+  ROUTES.predictions, ROUTES.coach, ROUTES.tracker, ROUTES.slipScan,
   ROUTES.updates,
   ROUTES.pricing,
   ROUTES.injuries, ROUTES.leaderboard, ROUTES.standings,
@@ -103,7 +106,7 @@ export const MOBILE_PRIMARY: NavRoute[] = [
 // settings + support + meta.
 export const MOBILE_MORE_SECTIONS: { title: string; items: NavRoute[] }[] = [
   { title: "Tools",    items: [ROUTES.coach, ROUTES.tracker, ROUTES.slipScan, ROUTES.injuries] },
-  { title: "Insights", items: [ROUTES.trackRecord, ROUTES.leaderboard, ROUTES.standings] },
+  { title: "Insights", items: [ROUTES.predictions, ROUTES.trackRecord, ROUTES.leaderboard, ROUTES.standings] },
   { title: "Account",  items: [ROUTES.updates, ROUTES.pricing, ROUTES.notifications, ROUTES.settings, ROUTES.help, ROUTES.handbook, ROUTES.about] },
 ];
 
@@ -121,9 +124,10 @@ export const MOBILE_MORE: NavRoute[] = MOBILE_MORE_SECTIONS.flatMap((s) => s.ite
 // League FLAGS elsewhere in the product stay as emoji deliberately: they come
 // from the API as data, and with club/competition logos blocked on licensing
 // grounds they're the only visual league identifier we have.
-import { Bell, Bot, BookOpen, ClipboardList, CreditCard, Info, Megaphone, MessageCircle, ScanLine, Settings, Stethoscope, TableProperties, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
+import { Bell, Bot, BookOpen, CalendarDays, ClipboardList, CreditCard, Info, Megaphone, MessageCircle, ScanLine, Settings, Stethoscope, TableProperties, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
 
 export const MOBILE_MORE_ICON: Record<string, LucideIcon> = {
+  "/predictions/today": CalendarDays,
   "/updates":       Megaphone,
   "/pricing":       CreditCard,
   "/coach":         Bot,
