@@ -14,7 +14,8 @@ export { Input, type InputProps } from "./Input";
 export { Button, type ButtonProps } from "./Button";
 export { Switch, type SwitchProps } from "./Switch";
 export { GlassRadioGroup, type GlassRadioOption } from "./GlassRadioGroup";
+export { SegmentedControl, type SegmentOption } from "./SegmentedControl";
 export {
   controlClass, CONTROL_LABEL, CONTROL_SELECTED, POPOVER_SURFACE,
-  CONTROL_SIZE, type ControlSize, GLASS_TONES, type GlassTone,
+  CONTROL_SIZE, type ControlSize, GLASS_TONES, type GlassTone, SEGMENT_TRACK, SEGMENT_THUMB,
 } from "./tokens";

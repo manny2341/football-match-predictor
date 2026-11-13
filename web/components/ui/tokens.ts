@@ -80,3 +80,14 @@ export type GlassTone = keyof typeof GLASS_TONES;
 /** The highlight's slide: a short overshoot, so the choice feels physical. */
 export const GLASS_GLIDE =
   "transition-[transform,background-color,box-shadow] duration-500 ease-[cubic-bezier(0.37,1.6,0.66,0.86)] motion-reduce:transition-none";
+
+/** Solid segmented control (SegmentedControl). A quiet inset track with an
+ *  accent pill that slides to the selection: the pattern Apple Sports and the
+ *  segmented controls on 21st.dev use for switching views of one list. Solid
+ *  rather than glass so it reads on the light picks card as well as the dark
+ *  theme. Shares GLASS_GLIDE's timing so every sliding control moves alike. */
+export const SEGMENT_TRACK =
+  "bg-ds-inset border border-ds-border rounded-ds-full p-1";
+export const SEGMENT_THUMB =
+  "bg-ds-accent shadow-ds-glow rounded-ds-full";
+

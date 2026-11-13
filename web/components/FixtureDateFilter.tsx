@@ -9,13 +9,16 @@
  * reloads without carrying between different browsers.
  */
 import { useCallback, useEffect, useState } from "react";
-import type { FixtureDateFilter as FilterKey } from "@/lib/format";
+import { SegmentedControl } from "@/components/ui";
+import { fixtureDateFilterLabel, type FixtureDateFilter as FilterKey } from "@/lib/format";
 
+// "All" first: it is the default, and the old order put it last, past the
+// right edge of a phone, so the visible chips looked as if none was chosen.
 const OPTIONS: { key: FilterKey; label: string }[] = [
+  { key: "all",      label: "All" },
   { key: "today",    label: "Today" },
   { key: "tomorrow", label: "Tomorrow" },
   { key: "weekend",  label: "Weekend" },
-  { key: "all",      label: "All" },
 ];
 
 const STORAGE_KEY = "bankerai.fixtureDateFilter";
@@ -43,47 +46,44 @@ interface Props {
   className?: string;
 }
 
+const plural = (n: number) => `${n} pick${n === 1 ? "" : "s"}`;
+
+/**
+ * Segmented control (components/ui/SegmentedControl): all four options always
+ * visible, each day with its date ("Fri 13", "14–15") and pick count under
+ * it. Empty days stay visible but cannot be chosen.
+ *
+ * Dates are read after mount, from the reader's own clock. Rendered on the
+ * server (UTC) they would disagree with a Lagos browser for the hour around
+ * midnight; the second line keeps its height meanwhile, so nothing jumps.
+ */
 export function FixtureDateFilter({ value, onChange, counts, className }: Props) {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => { setNow(new Date()); }, []);
+
+  const options = OPTIONS.map((opt) => {
+    const n = counts?.[opt.key];
+    const date = opt.key !== "all" && now ? fixtureDateFilterLabel(opt.key, now) : null;
+    const countText = n != null ? (opt.key === "all" ? plural(n) : String(n)) : null;
+    const sublabel = [date, countText].filter(Boolean).join(" · ") || "\u00a0";
+    return {
+      value: opt.key,
+      label: opt.label,
+      sublabel,
+      ariaLabel: [opt.label, date, n != null ? plural(n) : null].filter(Boolean).join(", "),
+      disabled: n === 0 && opt.key !== value,
+    };
+  });
+
   return (
-    // One scrolling row: wrapped, the four chips took two rows of a phone screen.
-    <div className={`flex gap-2 overflow-x-auto pb-0.5 ${className || ""}`} role="group" aria-label="Fixture date">
-      {OPTIONS.map((opt) => {
-        const n = counts?.[opt.key];
-        const disabled = n === 0;
-        const active = value === opt.key;
-        return (
-          <button
-            key={opt.key}
-            onClick={() => onChange(opt.key)}
-            disabled={disabled}
-            aria-pressed={active}
-            className={
-              "inline-flex min-h-11 shrink-0 items-center rounded-md px-3 text-caption font-semibold transition-colors " +
-              (active
-                ? "bg-ds-accent text-ds-accent-fg"
-                : disabled
-                  ? "bg-surface-base text-ink-tertiary/50 border border-outline-subtle cursor-not-allowed"
-                  : "bg-surface-base text-ink-secondary border border-outline-subtle hover:border-outline-strong")
-            }
-          >
-            {opt.label}
-            {n != null && (
-              // Screen readers and hover get the unit. The bare number reads as
-              // a match count, which it isn't — it counts picks, and several
-              // picks can sit on one fixture.
-              <span
-                // Must follow the chip, not sit at a fixed grey: on the active
-                // accent fill that measured 1.4:1. Full inherit rather than a
-                // dimmed variant — opacity-80 only reached 4.3:1 in light mode.
-                className={`ml-1 tabular-nums ${active ? "" : "text-ink-tertiary"}`}
-                title={`${n} pick${n === 1 ? "" : "s"}`}
-              >
-                ({n})<span className="sr-only"> pick{n === 1 ? "" : "s"}</span>
-              </span>
-            )}
-          </button>
-        );
-      })}
-    </div>
+    <SegmentedControl
+      label="Fixture date"
+      options={options}
+      value={value}
+      onChange={onChange}
+      // Full width on a phone; on wider screens it sits in the filter row
+      // beside the heading and the filters button, at its natural width.
+      className={`sm:w-auto sm:min-w-[26rem] ${className ?? ""}`}
+    />
   );
 }

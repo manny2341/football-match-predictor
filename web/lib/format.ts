@@ -61,11 +61,33 @@ function trim(x: number, digits: number): string {
 /** Possible date-filter options for the picks + accumulator pages. */
 export type FixtureDateFilter = "today" | "tomorrow" | "weekend" | "all";
 
+/** Day offsets from today (0 = today) that each date filter covers, in the
+ *  reader's local timezone. The one definition the filter and its labels
+ *  share, so a tab can never say "Sat 14" while filtering Sunday.
+ *
+ *  "Weekend" is this Saturday and Sunday. On a Saturday that is today and
+ *  tomorrow; on a Sunday it is today. The old arithmetic sent Sunday to the
+ *  NEXT weekend (six days out), so on one of football's busiest days the
+ *  Weekend tab hid that day's matches, despite a comment saying the current
+ *  weekend still counts. */
+export function fixtureDateOffsets(
+  filter: Exclude<FixtureDateFilter, "all">,
+  now: Date = new Date(),
+): number[] {
+  if (filter === "today") return [0];
+  if (filter === "tomorrow") return [1];
+  const dow = now.getDay();  // 0 = Sun, 6 = Sat
+  if (dow === 0) return [0];
+  if (dow === 6) return [0, 1];
+  return [6 - dow, 7 - dow];
+}
+
 /** Test whether an ISO fixture date matches a filter (local timezone). Rows
  *  with no date (null / undefined) are excluded from every non-`all` filter. */
 export function matchesFixtureDateFilter(
   iso: string | null | undefined,
   filter: FixtureDateFilter,
+  now: Date = new Date(),
 ): boolean {
   if (filter === "all") return true;
   if (!iso) return false;
@@ -75,19 +97,25 @@ export function matchesFixtureDateFilter(
   const { t } = parsePickDate(iso);
   const d = new Date(t);
   if (isNaN(d.getTime())) return false;
-  const now = new Date();
   const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diffDays = Math.round((day(d) - day(now)) / 86400000);
-  if (filter === "today")    return diffDays === 0;
-  if (filter === "tomorrow") return diffDays === 1;
-  if (filter === "weekend") {
-    // "Weekend" = the next upcoming Saturday + Sunday. If it's already Sat
-    // or Sun, the current weekend still counts.
-    const dow = now.getDay();  // 0 = Sun, 6 = Sat
-    const daysUntilSat = dow === 6 ? 0 : dow === 0 ? 6 : 6 - dow;
-    return diffDays === daysUntilSat || diffDays === daysUntilSat + 1;
+  return fixtureDateOffsets(filter, now).includes(diffDays);
+}
+
+/** The short date a filter tab shows under its name: "Fri 13", "Sat 14",
+ *  or "14–15" for a two-day weekend (the month is dropped to fit a phone). */
+export function fixtureDateFilterLabel(
+  filter: Exclude<FixtureDateFilter, "all">,
+  now: Date = new Date(),
+): string {
+  const days = fixtureDateOffsets(filter, now).map((n) => {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + n);
+    return d;
+  });
+  if (days.length === 1) {
+    return days[0].toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
   }
-  return false;
+  return `${days[0].getDate()}–${days[days.length - 1].getDate()}`;
 }
 
 /** Format an ISO fixture date into a compact "Today", "Tomorrow" or "Sat 2 Aug"
