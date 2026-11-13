@@ -80,7 +80,9 @@ export function SegmentedControl<T extends string>({
               onChange={() => onChange(o.value)}
               className="sr-only"
             />
-            <span className="block max-w-full truncate text-[13px] font-semibold">{o.label}</span>
+            {/* 12px below 380px: at 360px a segment is ~59px of text and
+                "Tomorrow" at 13px clipped. */}
+            <span className="block max-w-full truncate text-[12px] font-semibold tracking-[-0.01em] min-[380px]:text-[13px] min-[380px]:tracking-normal">{o.label}</span>
             {o.sublabel && (
               <span className={`block max-w-full truncate text-[11px] tabular-nums ${checked ? "" : "text-ds-subtle"}`}>
                 {o.sublabel}
