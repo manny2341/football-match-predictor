@@ -30,7 +30,7 @@ export default async function Home() {
     serverPublicPicks<PicksEnvelope | Pick[]>(5),
     fetchPricing(),
     // The live record strip and the latest results, in the HTML.
-    serverPicksHistory<PicksHistoryResponse>(10),
+    serverPicksHistory<PicksHistoryResponse>(30),
     // The next matches with the model's chances: the phone homepage opens
     // on these (components/home/PredictionBoard.tsx).
     predictionBoard().catch(() => []),

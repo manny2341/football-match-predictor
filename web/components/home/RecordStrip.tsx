@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Clock, Info } from "lucide-react";
-import type { PicksHistoryResponse } from "@/lib/api";
+import type { Pick, PicksHistoryResponse } from "@/lib/api";
+import { displayPickTerms } from "@/lib/pickLabel";
 
 /**
  * The live record: performance, transparency and trust in one block.
@@ -21,8 +22,16 @@ import type { PicksHistoryResponse } from "@/lib/api";
  * Server-safe: no hooks, the win-rate explanation is a native <details>.
  *
  * Used on the homepage (HomeClient) and /how-to-choose-a-prediction-site.
+ *
+ * `recent` (homepage only) adds the latest settled picks as compact rows. It
+ * replaced a separate "latest settled picks" section further down the page:
+ * the same record, told twice, about a phone screen apart.
  */
-export function RecordStrip({ history }: { history: PicksHistoryResponse | null }) {
+export function RecordStrip({ history, recent }: {
+  history: PicksHistoryResponse | null;
+  /** Settled picks, newest first. Unsettled rows are ignored. */
+  recent?: Pick[];
+}) {
   const all = history?.all_time;
   if (!all || !all.graded) {
     return (
@@ -100,6 +109,8 @@ export function RecordStrip({ history }: { history: PicksHistoryResponse | null 
         </div>
       )}
 
+      {recent && <LatestResults picks={recent} />}
+
       <Link
         href="/track-record"
         className="mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-ds-md bg-ds-accent px-5 text-ds-sm font-semibold text-ds-accent-fg transition-[filter] hover:brightness-[1.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent/60"
@@ -151,3 +162,48 @@ function formatDay(iso: string | null | undefined): string | null {
   if (Number.isNaN(d.getTime())) return null;
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 }
+
+/** The newest graded pick from each of the three most recent matches, one
+ *  line each: score, selection, result. One per match because three markets
+ *  on one fixture (three Leganés v Burgos rows, on 14 Nov) tell the reader
+ *  about one game, not the record. Newest first and never filtered by
+ *  result: a loss stays exactly where it fell. */
+function LatestResults({ picks }: { picks: Pick[] }) {
+  const seen = new Set<string>();
+  const settled = picks.filter((p) => {
+    if (p.correct === null || p.correct === undefined) return false;
+    const key = `${String(p.date ?? "").slice(0, 10)}|${p.home}|${p.away}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, 3);
+  if (!settled.length) return null;
+  return (
+    <div className="mt-4">
+      <h3 className="text-ds-xs text-ds-muted">Latest results</h3>
+      <ul className="mt-2 divide-y divide-ds-border overflow-hidden rounded-ds-lg border border-ds-border bg-ds-raised">
+        {settled.map((p, i) => {
+          const score = p.actual_score ? `${p.actual_score.home}–${p.actual_score.away}` : "v";
+          return (
+            <li key={`${p.date}-${p.home}-${p.away}-${i}`} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+              <div className="min-w-0">
+                <div className="truncate text-ds-sm font-semibold text-ds-fg">
+                  {p.home} <span className="tabular-nums">{score}</span> {p.away}
+                </div>
+                <div className="truncate text-ds-xs text-ds-muted">
+                  {displayPickTerms(p).selection}{p.league_name ? ` · ${p.league_name}` : ""}
+                </div>
+              </div>
+              <span className={`shrink-0 rounded-ds-full border px-2.5 py-0.5 text-ds-xs font-semibold ${
+                p.correct ? "border-ds-win/40 text-ds-win" : "border-ds-loss/40 text-ds-loss"
+              }`}>
+                {p.correct ? "Won" : "Lost"}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+

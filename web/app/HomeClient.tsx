@@ -1,11 +1,10 @@
 "use client";
 
-import { Banknote, BarChart3, Check, Gem, Lock, MoonStar, Search, ShieldCheck, Undo2 } from "lucide-react";
+import { Banknote, BarChart3, Check, Gem, Lock, MoonStar, ShieldCheck, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { track } from "@vercel/analytics";
 import { CinematicPageShell } from "@/components/CinematicPageShell";
-import { EmptyState } from "@/components/EmptyState";
 import { HomeFaq } from "@/components/home/HomeFaq";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import { PredictionBoard } from "@/components/home/PredictionBoard";
@@ -15,9 +14,7 @@ import { InternationalBreakNotice } from "@/components/home/InternationalBreakNo
 import type { InternationalBreak } from "@/lib/internationalBreak";
 import type { BoardRow } from "@/lib/predictionBoard";
 import { RecordStrip } from "@/components/home/RecordStrip";
-import { MatchCard } from "@/components/MatchCard";
-import { NotificationFeed } from "@/components/NotificationFeed";
-import { PickListSkeleton } from "@/components/Skeleton";
+import { StickyCheckBar } from "@/components/home/StickyCheckBar";
 import { PaymentMethodChooser } from "@/components/pricing/PaymentMethodChooser";
 import { PREMIUM_CARD, PREMIUM_CTA, PREMIUM_PLAN_KEY } from "@/components/pricing/planTone";
 import { Predictor } from "@/components/predict/Predictor";
@@ -36,7 +33,6 @@ import { SUPPORTED_LEAGUES, TRAINING_MATCHES, TRAINING_SPAN } from "@/lib/trackR
 import { usePricing } from "@/lib/usePricing";
 import { useSession } from "@/lib/useSession";
 import { useTier } from "@/lib/useTier";
-import { displayPickTerms } from "@/lib/pickLabel";
 
 // Tagline and button only. What each plan includes comes from TIERS in
 // lib/tiers.ts, the list /pricing renders: this file kept its own copy, and
@@ -80,7 +76,7 @@ export default function HomeClient({ seedPick, seedPricing = null, seedHistory =
 
   useEffect(() => {
     if (sessionLoading || seededSettled) return;
-    api.picksHistory({ n: 10 })
+    api.picksHistory({ n: 30 })
       .then((result) => {
         setHistoryFailed(!!result.unavailable);
         if (!result.unavailable) setHistory(result);
@@ -102,8 +98,6 @@ export default function HomeClient({ seedPick, seedPricing = null, seedHistory =
       })
       .catch(() => {});
   }, []);
-
-  const visibleSettledPicks = (picks ?? []).slice(0, 3);
 
   return (
     // Same full-page stadium scene as Picks, Predict and Pricing. The
@@ -219,7 +213,10 @@ export default function HomeClient({ seedPick, seedPricing = null, seedHistory =
       </section>
 
       <div className="mt-6">
-        <RecordStrip history={history} />
+        {/* The latest results live inside the record block now; they were a
+            separate section a phone screen further down, telling the same
+            record twice. */}
+        <RecordStrip history={history} recent={historyFailed ? undefined : picks ?? undefined} />
       </div>
 
       <HowItWorks leagueCount={leagueCount} />
@@ -238,57 +235,6 @@ export default function HomeClient({ seedPick, seedPricing = null, seedHistory =
       </section>
 
       <ReturnHook identity={sessionLoading ? undefined : user?.email ?? null} />
-
-      <section
-        className="my-8 md:my-12"
-        aria-label="Recent track record"
-      >
-        <div className="home-feature-panel relative z-10 rounded-ds-xl border p-5 sm:p-6 md:p-8">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <div className="text-ds-xs font-medium uppercase tracking-wide text-ds-subtle">Nothing hidden</div>
-            <h2 className="mt-2 flex items-center gap-2 font-display text-ds-xl font-bold text-ds-fg">
-              <BarChart3 size={20} strokeWidth={2} aria-hidden="true" /> The latest settled picks
-            </h2>
-            <p className="mt-2 max-w-xl text-ds-sm leading-relaxed text-ds-muted">
-              These picks come straight from our public record. Once a match is settled, the result stays here whether it won or lost.
-            </p>
-          </div>
-          <Link href="/track-record" className="inline-flex min-h-11 items-center gap-2 text-ds-sm font-semibold text-ds-accent hover:underline">
-            <Search size={16} strokeWidth={2} aria-hidden="true" /> See every result
-          </Link>
-          </div>
-
-          {picks === null ? (
-          <div className="mt-7"><PickListSkeleton count={3} /></div>
-        ) : historyFailed ? (
-          <div className="mt-7">
-            <EmptyState kind="general" title="We could not load the record just now" subtitle="We will not show a performance figure without the data. Open the Track Record to try again." />
-          </div>
-        ) : picks.length === 0 ? (
-          <div className="mt-7">
-            <EmptyState kind="picks" title="No results to show yet" subtitle="Results will appear here after published picks have finished and been graded." />
-          </div>
-        ) : (
-          <NotificationFeed className="mt-7 space-y-3">
-            {visibleSettledPicks.map((pick, index) => (
-              <MatchCard
-                key={`${pick.date}-${pick.home}-${pick.away}-${index}`}
-                home={pick.home}
-                away={pick.away}
-                league={pick.league_name}
-                flag={pick.flag}
-                pickLabel={displayPickTerms(pick).selection}
-                pickProb={pick.pick_prob}
-                bookOdds={pick.book_odds}
-                score={pick.actual_score}
-                correct={pick.correct}
-              />
-            ))}
-          </NotificationFeed>
-          )}
-        </div>
-      </section>
 
       {showPricing && (
         <section className="border-t border-ds-border py-12 md:py-16">
@@ -410,7 +356,7 @@ export default function HomeClient({ seedPick, seedPricing = null, seedHistory =
       <HomeFaq />
 
       <section className="border-t border-ds-border py-12 md:py-16">
-        <div className="rounded-ds-xl border border-ds-accent/35 bg-gradient-glow p-6 text-center sm:p-8">
+        <div id="home-final-cta" className="rounded-ds-xl border border-ds-accent/35 bg-gradient-glow p-6 text-center sm:p-8">
           <ShieldCheck size={28} strokeWidth={2} aria-hidden="true" className="mx-auto text-ds-accent" />
           <h2 className="mt-3 font-display text-ds-xl font-bold text-ds-fg">Still have a match to check?</h2>
           <p className="mx-auto mt-2 max-w-xl text-ds-sm leading-relaxed text-ds-muted">Choose it, see what the numbers say and decide for yourself.</p>
@@ -425,6 +371,7 @@ export default function HomeClient({ seedPick, seedPricing = null, seedHistory =
         Trained on {TRAINING_MATCHES.toLocaleString()} matches, {TRAINING_SPAN} · {leagueCount} domestic leagues
         {competitionCount ? ` + ${competitionCount} European competitions` : ""}
       </p>
+      <StickyCheckBar signedIn={signedIn} />
     </CinematicPageShell>
   );
 }

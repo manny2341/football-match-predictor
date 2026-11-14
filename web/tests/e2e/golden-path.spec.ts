@@ -47,6 +47,40 @@ test.describe("Landing page", () => {
     await expect(page.getByRole("heading", { name: /Log in or sign up/i })).toBeVisible();
   });
 
+  test("phones get a pinned check-a-match bar only where no other one is in view", async ({ page }) => {
+    await page.goto("/");
+    const bar = page.locator('body > div > a[href="#match-predictor-tool"]');
+    const shown = async () => {
+      await page.waitForTimeout(450);
+      return bar.evaluate((a) => getComputedStyle(a.parentElement as Element).opacity === "1");
+    };
+    if ((page.viewportSize()?.width ?? 1280) >= 768) {
+      await expect(bar).toBeHidden();
+      return;
+    }
+    expect(await shown()).toBe(false);                       // hero button on screen
+    await page.evaluate(() => {
+      const hero = document.querySelector('[aria-label="BankerAI introduction"]')!;
+      scrollTo(0, hero.getBoundingClientRect().bottom + scrollY + 50);
+    });
+    expect(await shown()).toBe(true);
+    const box = (await bar.boundingBox())!;
+    const tabs = (await page.locator('nav[aria-label="Primary"]').boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(tabs.y);  // above the tab bar
+    await page.evaluate(() => document.getElementById("match-predictor-tool")!.scrollIntoView());
+    expect(await shown()).toBe(false);                       // the predictor is right there
+  });
+
+  test("the record shows the latest results, one per match", async ({ page }) => {
+    await page.goto("/");
+    const rows = page.getByRole("region", { name: /Live record/i }).locator("ul li");
+    const n = await rows.count();
+    expect(n).toBeGreaterThan(0);
+    expect(n).toBeLessThanOrEqual(3);
+    const matches = await rows.locator("div > div:first-child").allInnerTexts();
+    expect(new Set(matches.map((m) => m.replace(/\d+–\d+/, "v"))).size).toBe(matches.length);
+  });
+
   test("FAQ answers open from the keyboard", async ({ page }) => {
     await page.goto("/");
     const faq = page.getByRole("region", { name: "Before you start" });
