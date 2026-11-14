@@ -358,10 +358,12 @@ def test_the_pool_can_fill_the_largest_tier_allowance(monkeypatch):
         f"pool offers {n_bankers + n_value} candidates for a "
         f"{_LARGEST_TIER_ALLOWANCE}-pick allowance"
     )
-    # And no single cap may sit below the allowance itself, or it alone
-    # becomes the ceiling.
+    # And the family cap may not sit below the allowance itself, or a
+    # one-market slate makes it the ceiling.
     assert per_family >= _LARGEST_TIER_ALLOWANCE
-    assert per_league * 4 >= _LARGEST_TIER_ALLOWANCE
+    # The largest allowance is a weekend one, and weekend slates run 20+
+    # leagues; eight leagues at the cap must be able to fill it.
+    assert per_league * 8 >= _LARGEST_TIER_ALLOWANCE
 
 
 def test_the_allowance_matches_what_the_api_enforces():
@@ -369,4 +371,46 @@ def test_the_allowance_matches_what_the_api_enforces():
     if it tracks the real tier table."""
     from club.top_picks import _LARGEST_TIER_ALLOWANCE
     from nigeria.config import TIERS
-    assert _LARGEST_TIER_ALLOWANCE == max(c["picks_per_day"] for c in TIERS.values())
+    assert _LARGEST_TIER_ALLOWANCE == max(
+        c.get("weekend_picks_per_day", c["picks_per_day"]) for c in TIERS.values()
+    )
+
+
+@pytest.mark.parametrize("today, expected", [
+    (datetime.date(2026, 11, 13), {"free": 3, "silver": 10, "gold": 25, "diamond": 40}),  # Friday
+    (datetime.date(2026, 11, 14), {"free": 3, "silver": 20, "gold": 50, "diamond": 80}),  # Saturday
+    (datetime.date(2026, 11, 15), {"free": 3, "silver": 20, "gold": 50, "diamond": 80}),  # Sunday
+])
+def test_the_pool_doubles_on_saturdays_and_sundays(pool, monkeypatch, today, expected):
+    """The accumulator pool follows AI Picks: the weekend allowance on a
+    Saturday or Sunday in Lagos, the weekday one otherwise, free unchanged."""
+    client, m, sign_in, install = pool
+    install([_pick(2 + i * 0.1, f"Home {i}", f"Away {i}", league=f"L{i % 30}")
+             for i in range(150)])
+    monkeypatch.setattr(m, "_lagos_today", lambda: today)
+    from nigeria.db import update_user_tier
+    for tier, cap in expected.items():
+        email = f"pool-{tier}@example.com"
+        sign_in(email)
+        h = {"Authorization": "Bearer t", "X-Forwarded-For": f"197.210.9.{len(tier)}"}
+        client.post("/auth/ensure_user", json={}, headers=h)
+        if tier != "free":
+            update_user_tier(email=email, tier=tier)
+        r = client.get("/picks/pool?mode=upcoming", headers=h).json()
+        assert r["tier"] == tier
+        assert r["tier_limit"] == cap, tier
+        assert r["returned"] == cap, tier
+
+
+def test_the_pool_uses_the_lagos_date(monkeypatch):
+    """23:30 UTC on a Friday is already Saturday in Lagos."""
+    import api.main as m
+
+    class _Late(datetime.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime.datetime(2026, 11, 13, 23, 30, tzinfo=UTC)
+
+    monkeypatch.setattr(m, "datetime", _Late)
+    assert m._lagos_today() == datetime.date(2026, 11, 14)
+    assert m._pool_allowance("diamond") == 80

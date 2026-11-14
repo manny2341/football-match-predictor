@@ -2235,6 +2235,22 @@ def picks_history(n: int = 100, graded_only: bool = True) -> dict:
 # ---------------------------------------------------------------------------
 # Diverse pool — for the accumulator builder specifically
 # ---------------------------------------------------------------------------
+def _lagos_today() -> _date:
+    """Today's date where the members are (WAT, UTC+1, no daylight saving)."""
+    return (datetime.now(timezone.utc) + timedelta(hours=1)).date()
+
+
+def _pool_allowance(tier: str) -> int:
+    """The accumulator pool's cap: the weekend allowance on a Saturday or
+    Sunday in Lagos, the weekday one otherwise. Free and anonymous keep 3.
+
+    The pool is one list for the builder, not a per-day slate, so it takes
+    the allowance of the day the member is building on rather than capping
+    each match day the way /picks does.
+    """
+    return _day_allowance(tier, _lagos_today().isoformat())
+
+
 @app.get("/picks/pool")
 @limiter.limit("30/minute")   # compute-heavy: 12 leagues × ~50 preds each
 def picks_pool(
@@ -2250,7 +2266,8 @@ def picks_pool(
     7-leg build has nothing to draw from. This endpoint mixes both flavours.
 
     Tier-capped, same table as /picks: free and waitlist get 3, Silver 10,
-    Gold 25 and Diamond 40. This is the raw ingredient for the accumulator, so
+    Gold 25 and Diamond 40, doubled to 20 / 50 / 80 on Saturdays and Sundays
+    (Lagos time; see _pool_allowance). This is the raw ingredient for the accumulator, so
     the cap has to match — a free user seeing 3 predictions on /picks and 40
     here is the same product leaking through a second door.
     """
@@ -2300,7 +2317,7 @@ def picks_pool(
         # before either eligibility checks or the caller's tier cap.
         rows = filter_automated_picks(rows)
     rows = [r for r in rows if _is_eligible_pick(r)]
-    limit = TIER_PICK_LIMIT.get(tier, 3)
+    limit = _pool_allowance(tier)
     if account_preferences:
         rows = filter_pick_preferences(
             rows, account_preferences, limit=limit,

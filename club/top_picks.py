@@ -592,19 +592,23 @@ def _rebuild_pool_async(cache_key, mode, n_bankers, n_value,
 #:     90/90, family 40, league 10  ->  78 built,  58 usable   <- chosen
 #:    120/120, family 60, league 12 -> 115 built,  95 usable
 #:
-#: 90/90 clears 40 with room to spare late in the day without inflating the
-#: pool past anything a reader will look at. max_per_match stays at 2: legs
-#: from the same fixture are correlated, the accumulator builder refuses more
-#: than one of them anyway, and a third would displace a usable pick.
-_LARGEST_TIER_ALLOWANCE = 40
+#: 90/90 cleared Diamond's weekday 40. Since 14 Nov 2026 the accumulator pool
+#: doubles on Saturdays and Sundays like AI Picks (Diamond 80), and 58 usable
+#: late in the day cannot fill that, so the pool uses the 120/120 row, with
+#: the family cap at the allowance so a one-market slate cannot become the
+#: ceiling. max_per_league stays at the measured 12: weekend slates run 20+
+#: leagues (70-106 matches a day, Oct-Nov 2026). max_per_match stays at 2:
+#: legs from the same fixture are correlated, the accumulator builder refuses
+#: more than one of them anyway, and a third would displace a usable pick.
+_LARGEST_TIER_ALLOWANCE = 80
 
 
 def rank_diverse_pool(mode: str = "upcoming",
-                       n_bankers: int = 90,
-                       n_value: int = 90,
-                       max_per_league: int = 10,
+                       n_bankers: int = 120,
+                       n_value: int = 120,
+                       max_per_league: int = 12,
                        max_per_match: int = 2,
-                       max_per_market_family: int = 40,
+                       max_per_market_family: int = 80,
                        _force_rebuild: bool = False) -> list[dict]:
     """Return a market-diverse pool for the accumulator engine.
 
