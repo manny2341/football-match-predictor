@@ -8,9 +8,9 @@ import { OgBrandIcon, OgWordmark } from "@/lib/ogBrand";
  * twitter:card was already declared as "summary_large_image" and openGraph
  * carried no `images` at all, so every link shared to WhatsApp, X or Facebook
  * rendered as bare text — on a product whose growth loop is people forwarding
- * /p/ pick links to group chats. Declaring the large-image card without an
- * image is worse than declaring nothing: the platform reserves the slot and
- * then has nothing to put in it.
+ * stable BankerAI pages when they are shared. Declaring the large-image card
+ * without an image is worse than declaring nothing: the platform reserves the
+ * slot and then has nothing to put in it.
  *
  * Generated rather than committed as a PNG so the league count and the strap
  * can never drift from the site copy, and drawn with flexbox only — Satori

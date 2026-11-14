@@ -126,9 +126,10 @@ def _send_once(
     sender: Callable[[], bool],
 ) -> str:
     """Return sent, failed, or skipped for one duplicate-safe delivery."""
-    if not claim_notification_delivery(
+    attempt_id = claim_notification_delivery(
         email=email, kind=kind, dedupe_key=dedupe_key, now=now,
-    ):
+    )
+    if not attempt_id:
         return "skipped"
     error = ""
     try:
@@ -140,6 +141,7 @@ def _send_once(
         email=email,
         kind=kind,
         dedupe_key=dedupe_key,
+        attempt_id=attempt_id,
         sent=sent,
         error=error or "provider_rejected",
         now=now,
@@ -254,7 +256,7 @@ def run_retention_email_batch(
             continue
         if bool(user.get("match_ready_enabled")):
             fixtures = _fixtures_for_user(user, now=current)
-            claimed: list[tuple[str, dict[str, Any]]] = []
+            claimed: list[tuple[str, str, dict[str, Any]]] = []
             for fixture in fixtures:
                 fixture_key = public_fixture_id(
                     league=str(fixture["league"]),
@@ -262,13 +264,14 @@ def run_retention_email_batch(
                     home=str(fixture["home"]),
                     away=str(fixture["away"]),
                 )
-                if claim_notification_delivery(
+                attempt_id = claim_notification_delivery(
                     email=email,
                     kind="match_ready",
                     dedupe_key=fixture_key,
                     now=current,
-                ):
-                    claimed.append((fixture_key, fixture))
+                )
+                if attempt_id:
+                    claimed.append((fixture_key, attempt_id, fixture))
             if claimed:
                 delivery_error = ""
                 email_fixtures = [
@@ -279,18 +282,19 @@ def run_retention_email_batch(
                         "match_date": str(fixture["match_date"]),
                         "prediction_path": _prediction_url(fixture),
                     }
-                    for _fixture_key, fixture in claimed
+                    for _fixture_key, _attempt_id, fixture in claimed
                 ]
                 try:
                     sent = bool(match_sender(to_email=email, fixtures=email_fixtures))
                 except Exception as exc:
                     sent = False
                     delivery_error = type(exc).__name__
-                for fixture_key, _fixture in claimed:
+                for fixture_key, attempt_id, _fixture in claimed:
                     finish_notification_delivery(
                         email=email,
                         kind="match_ready",
                         dedupe_key=fixture_key,
+                        attempt_id=attempt_id,
                         sent=sent,
                         error=delivery_error or "provider_rejected",
                         now=current,

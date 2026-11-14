@@ -1,6 +1,11 @@
 import datetime
 
-from nigeria.pick_identity import kickoff_precision, public_fixture_id, published_pick_status
+from nigeria.pick_identity import (
+    kickoff_precision,
+    public_fixture_id,
+    public_selection_id,
+    published_pick_status,
+)
 
 
 def _future(days: int) -> str:
@@ -21,6 +26,19 @@ def test_public_fixture_id_groups_markets_but_separates_rematches():
     assert first == another_market
     assert first != rematch
     assert first.startswith("fx_")
+
+
+def test_public_selection_id_keeps_markets_separate_inside_one_fixture():
+    fixture_id = public_fixture_id(
+        league="E0", match_date="2026-10-20", home="Arsenal", away="Chelsea"
+    )
+    home = public_selection_id(fixture_id=fixture_id, market="1X2", pick_label="H")
+    same = public_selection_id(fixture_id=fixture_id, market=" 1x2 ", pick_label=" h ")
+    btts = public_selection_id(fixture_id=fixture_id, market="BTTS", pick_label="BTTS_Y")
+
+    assert home == same
+    assert home != btts
+    assert home.startswith("sel_")
 
 
 def test_pick_status_keeps_void_out_of_wins_and_losses():
@@ -77,6 +95,8 @@ def test_picks_api_exposes_one_fixture_id_for_all_allowed_markets(api):
     rematch = [pick for pick in picks if pick["date"].startswith(_future(8))]
     assert len(first_fixture) == 2
     assert len({pick["fixture_id"] for pick in first_fixture}) == 1
+    assert len({pick["selection_id"] for pick in first_fixture}) == 2
     assert first_fixture[0]["fixture_id"] != rematch[0]["fixture_id"]
+    assert first_fixture[0]["selection_id"] != rematch[0]["selection_id"]
     assert all(pick["status"] == "pending" for pick in picks)
     assert all(pick["kickoff_precision"] == "date" for pick in picks)

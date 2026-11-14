@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator, Pressable, ScrollView, Share,
   StyleSheet, Text, TextInput, View,
@@ -9,6 +9,8 @@ import {
   buildAccumulators, formatSlipForShare, type AccumulatorSlip,
 } from "@/lib/accumulator";
 import { displayPickTerms } from "@/lib/marketTerms";
+import { authoritativeErrorMessage } from "@/lib/authoritativeRequest";
+import { AccountableDataNotice } from "@/components/AccountableDataNotice";
 
 const LEG_OPTIONS = [2, 3, 5, 7, 10];
 const STAKE_OPTIONS = [500, 1000, 2000, 5000, 10000];
@@ -20,14 +22,25 @@ export default function Accumulator() {
   const [customOdds, setCustomOdds] = useState("");
   const [loading, setLoading] = useState(true);
   const [prefs, setPrefs] = useState<UserPreferences>(DEFAULT_PREFS);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadPool = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setPool(await api.picks({ n: 60 }));
+    } catch (loadError) {
+      setPool([]);
+      setError(authoritativeErrorMessage(loadError));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     loadPreferences().then(setPrefs);
-    api.picks({ mode: "upcoming", n: 60 })
-      .then(setPool)
-      .catch(() => setPool([]))
-      .finally(() => setLoading(false));
-  }, []);
+    void loadPool();
+  }, [loadPool]);
 
   const slips: AccumulatorSlip[] = useMemo(() => {
     if (pool.length === 0) return [];
@@ -97,10 +110,12 @@ export default function Accumulator() {
       {/* Slips */}
       <View style={{ height: 12 }} />
 
-      {pool.length === 0 && (
+      {error && <AccountableDataNotice message={error} onRetry={loadPool} />}
+
+      {!error && pool.length === 0 && (
         <Text style={s.empty}>No picks available yet.</Text>
       )}
-      {pool.length > 0 && slips.length === 0 && (
+      {!error && pool.length > 0 && slips.length === 0 && (
         <Text style={s.empty}>
           Can't build a {numLegs}-leg with those constraints. Try fewer legs.
         </Text>

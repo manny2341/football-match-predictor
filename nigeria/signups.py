@@ -5,7 +5,7 @@ import csv
 from datetime import datetime, timezone
 from pathlib import Path
 
-from nigeria.db import create_user, count_users
+from nigeria.db import create_user
 
 ROOT = Path(__file__).resolve().parent
 SIGNUPS_CSV = ROOT / "signups.csv"
@@ -54,7 +54,3 @@ def save_signup(*, name: str, email: str, whatsapp: str,
             "referred_by": referred_by or "",
         })
     return code, is_new
-
-
-def count_signups() -> int:
-    return count_users()

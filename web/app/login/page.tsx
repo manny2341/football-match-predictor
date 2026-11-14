@@ -8,6 +8,7 @@ import { getSupabase } from "@/lib/supabase";
 import { useSession } from "@/lib/useSession";
 import { consumeReferralWelcome, getReferredBy } from "@/lib/referrals";
 import { CinematicPageShell } from "@/components/CinematicPageShell";
+import { safeInternalPath } from "@/lib/internalRedirect";
 
 /**
  * Read ?next= without useSearchParams().
@@ -30,14 +31,7 @@ function nextPathFromUrl(): string {
   if (!requested) {
     return referralWelcome ? "/predict?welcome=match-predictor" : "/account";
   }
-  if (!requested.startsWith("/") || requested.startsWith("//")) return "/account";
-  try {
-    const destination = new URL(requested, window.location.origin);
-    if (destination.origin !== window.location.origin || destination.pathname === "/login") return "/account";
-    return `${destination.pathname}${destination.search}${destination.hash}`;
-  } catch {
-    return "/account";
-  }
+  return safeInternalPath(requested, window.location.origin);
 }
 
 export default function LoginPage() {

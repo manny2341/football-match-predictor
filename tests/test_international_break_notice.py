@@ -12,6 +12,7 @@ from pathlib import Path
 WEB = Path(__file__).resolve().parent.parent / "web"
 NOTICE = WEB / "components" / "home" / "InternationalBreakNotice.tsx"
 LIB = WEB / "lib" / "internationalBreak.ts"
+COMPETITIONS = WEB / "lib" / "competitions.ts"
 
 
 def test_notice_is_on_the_homepage_and_the_picks_page():
@@ -31,6 +32,7 @@ def test_notice_shows_no_chance_or_pick_for_national_teams():
 
 def test_uefa_club_nights_are_not_called_a_break():
     src = LIB.read_text(encoding="utf-8")
-    assert "const CLUB_ELO_ONLY = UEFA_COMPETITIONS;" in src
-    assert 'new Set(["UCL", "UEL", "UECL", "UCLQ", "UELQ"])' in (WEB / "lib" / "competitions.ts").read_text(encoding="utf-8")
-    assert "!!f.elo_only && !CLUB_ELO_ONLY.has" in src
+    competition_src = COMPETITIONS.read_text(encoding="utf-8")
+    assert 'new Set(["UCL", "UEL", "UECL", "UCLQ", "UELQ"])' in competition_src
+    assert 'import { UEFA_COMPETITIONS } from "@/lib/competitions"' in src
+    assert "!!f.elo_only && !UEFA_COMPETITIONS.has" in src

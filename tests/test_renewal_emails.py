@@ -6,11 +6,14 @@ told Naira customers their "USDT payment" was expiring. Nothing went out when
 access ended, and nobody was asked why they left.
 """
 from datetime import datetime, timedelta, timezone
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier, Lock
 from pathlib import Path
 
 import pytest
 
 import nigeria.db as db
+from nigeria.accounts import ensure_account_from_verified_identity
 
 NOW = datetime(2026, 11, 2, 8, 0, tzinfo=timezone.utc)
 
@@ -24,7 +27,7 @@ def store(tmp_path, monkeypatch):
 
 def _customer(email, *, tier, expires, paid=True, sub_code=None, last_ref=None, status=None,
               paid_tier="gold"):
-    db.upsert_waitlist_user(email=email, name="Steady Manny")
+    ensure_account_from_verified_identity(email=email, name="Steady Manny")
     with db.get_conn() as c:
         c.execute(
             "UPDATE users SET tier = ?, tier_expires_at = ?, paystack_subscription_code = ?, "
@@ -128,6 +131,65 @@ def test_failed_send_is_retried_next_run(store):
     box = Outbox()
     box.run()
     assert [kind for kind, _ in box.to("flaky@example.com")] == ["ended"]
+
+
+def test_overlapping_cron_runs_send_one_renewal_email(store):
+    from nigeria.renewals import run_renewal_emails
+
+    _customer("race@example.com", tier="free", expires=NOW - timedelta(hours=5))
+    start = Barrier(2)
+    sent = []
+    sent_lock = Lock()
+
+    def ended_sender(**kwargs):
+        with sent_lock:
+            sent.append(kwargs["to_email"])
+        return True
+
+    def run():
+        start.wait()
+        return run_renewal_emails(
+            NOW,
+            reminder_sender=lambda **_: True,
+            ended_sender=ended_sender,
+            winback_sender=lambda **_: True,
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: run(), range(2)))
+
+    assert sent == ["race@example.com"]
+    assert sum(result["access_ended_sent"] for result in results) == 1
+
+
+def test_stale_notification_attempt_cannot_finish_a_newer_retry(store):
+    first = store.claim_notification_delivery(
+        email="retry@example.com", kind="match_ready", dedupe_key="fixture-1", now=NOW,
+    )
+    assert first
+    second = store.claim_notification_delivery(
+        email="retry@example.com", kind="match_ready", dedupe_key="fixture-1",
+        now=NOW + timedelta(hours=3),
+    )
+    assert second and second != first
+
+    assert store.finish_notification_delivery(
+        email="retry@example.com", kind="match_ready", dedupe_key="fixture-1",
+        attempt_id=first, sent=True, now=NOW + timedelta(hours=3, minutes=1),
+    ) is False
+    with store.get_conn() as c:
+        row = c.execute(
+            "SELECT status, attempt_id FROM notification_deliveries "
+            "WHERE user_email = ? AND kind = ? AND dedupe_key = ?",
+            ("retry@example.com", "match_ready", "fixture-1"),
+        ).fetchone()
+    saved = dict(row)
+    assert saved == {"status": "pending", "attempt_id": second}
+
+    assert store.finish_notification_delivery(
+        email="retry@example.com", kind="match_ready", dedupe_key="fixture-1",
+        attempt_id=second, sent=True, now=NOW + timedelta(hours=3, minutes=2),
+    ) is True
 
 
 def _capture(monkeypatch):

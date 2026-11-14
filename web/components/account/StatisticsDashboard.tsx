@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { computeMetrics } from "@/lib/trackRecord";
 import { authHeader } from "@/lib/supabase";
+import { accountEntitlements } from "@/lib/entitlements";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
 
@@ -68,12 +69,13 @@ export function StatisticsDashboard({ email, tierExpiresAt, premium }: Props) {
         const daysRemaining = tierExpiresAt
           ? Math.max(0, Math.ceil((new Date(tierExpiresAt).getTime() - Date.now()) / 86_400_000))
           : null;
+        const entitlements = accountEntitlements(meResp?.entitlements);
         setStats({
           sample: all.total,
           hits: all.hits,
-          predictsUsed: typeof meResp?.predicts_today === "number" ? meResp.predicts_today : null,
-          predictsLimit: meResp?.predicts_daily_limit ?? null,
-          predictsScope: meResp?.predicts_limit_scope ?? "daily",
+          predictsUsed: entitlements?.predictor.used_today ?? null,
+          predictsLimit: entitlements?.predictor.daily_limit ?? null,
+          predictsScope: entitlements?.predictor.scope ?? "daily",
           accuracy: all.hit_rate,
           avgConfidence: avgConf,
           daysRemaining,

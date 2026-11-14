@@ -11,7 +11,7 @@ import { api } from "@/lib/api";
 import { useSession } from "@/lib/useSession";
 import { savedPickRevision, touchSavedPickRevision } from "@/lib/savedPickRevision";
 import { toast } from "@/lib/toast";
-import { addToSlip, removeSlipLeg, slipMatchKey, useSlip, type SlipLeg } from "@/lib/predictorSlip";
+import { addToSlip, removeSlipLeg, useSlip, type SlipLeg } from "@/lib/predictorSlip";
 import { markOnboardingStep } from "@/lib/onboarding";
 
 const SAVED_KEY = "bankerai_saved_picks";
@@ -42,7 +42,7 @@ function accountSavedPicks(owner: string): Promise<Map<string, number>> {
 }
 
 function pickKey(p: Pick): string {
-  return `${String(p.date || "").slice(0, 10)}|${p.league}|${p.home}|${p.away}|${p.pick_label}`;
+  return p.selection_id;
 }
 
 function readSet(key: string): Set<string> {
@@ -60,10 +60,14 @@ function writeSet(key: string, s: Set<string>) {
  *  second pick from the same fixture swaps the first out. */
 function slipLegFromPick(pick: Pick): SlipLeg {
   const date = pick.date ? String(pick.date).slice(0, 10) : undefined;
-  const leg = { date, league: pick.league, home: pick.home, away: pick.away };
   return {
-    ...leg,
-    matchKey: slipMatchKey(leg),
+    date,
+    league: pick.league,
+    home: pick.home,
+    away: pick.away,
+    fixture_id: pick.fixture_id,
+    selection_id: pick.selection_id,
+    matchKey: pick.fixture_id,
     leagueName: pick.league_name || undefined,
     market: pick.market || "Pick",
     selection: pick.selection || pick.pick_label,
@@ -222,7 +226,7 @@ export function ActionRow({ pick, showAnalyse = true, showSlip = true }: Props) 
   // 390px; Save and the Coach sit behind More, which shows a filled
   // bookmark when the pick is saved so that state is never hidden. A
   // one-pick Share button was removed (Nov 2026): one match is not something
-  // members pass on. Old /p/ links still open; slips keep their own Share.
+  // members pass on. Slips keep their own Share.
   return (
     <div className="space-y-2 border-t border-outline-subtle pt-3">
       <div className="flex flex-wrap items-center gap-2">

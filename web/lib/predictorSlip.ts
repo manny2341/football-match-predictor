@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { toast } from "@/lib/toast";
 import { markOnboardingStep } from "@/lib/onboarding";
+import { fixtureIdentity } from "@/lib/pickIdentity";
 
 /**
  * The user's own slip, built from any market on the match predictor and from
@@ -16,6 +17,8 @@ import { markOnboardingStep } from "@/lib/onboarding";
  */
 export interface SlipLeg {
   matchKey: string;
+  fixture_id?: string;
+  selection_id?: string;
   league: string;
   leagueName?: string;
   date?: string;
@@ -40,10 +43,10 @@ const EVENT = "bankerai:slip";
 /** Legs this long after kickoff are dropped on read. */
 const STALE_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
 
-export function slipMatchKey(leg: Pick<SlipLeg, "date" | "league" | "home" | "away">): string {
-  return [(leg.date || "").slice(0, 10), leg.league, leg.home, leg.away]
-    .map((part) => part.trim().toLowerCase())
-    .join("|");
+export function slipMatchKey(
+  leg: Pick<SlipLeg, "date" | "league" | "home" | "away"> & Partial<Pick<SlipLeg, "fixture_id">>,
+): string {
+  return fixtureIdentity(leg);
 }
 
 function isLeg(value: unknown): value is SlipLeg {

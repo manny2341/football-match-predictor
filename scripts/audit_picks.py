@@ -4,8 +4,8 @@ Answers two questions the Track Record could not:
   · which stored picks can never be graded, and
   · which leagues' result feeds are too far behind to settle what's pending.
 
-Deletes nothing. The companion cleanup_invalid_picks.sql is generated
-alongside so the removal can be reviewed before it runs.
+Mutates nothing. The companion void_invalid_picks.sql is generated alongside
+so the pending-only void operation can be reviewed before it runs.
 
     python -m scripts.audit_picks                 # report
     python -m scripts.audit_picks --write-sql     # + regenerate the SQL
@@ -23,28 +23,9 @@ sys.path.insert(0, str(ROOT))
 
 from club.leagues import LEAGUES, league_data_dir          # noqa: E402
 from nigeria.db import invalid_picks, pick_health, pick_health_by_league  # noqa: E402
-from nigeria.refresh import _latest_csv_for_league          # noqa: E402
+from nigeria.results import latest_result_date              # noqa: E402
 
 STALE_DAYS = 30
-
-
-def _latest_result(code: str) -> str | None:
-    try:
-        path = _latest_csv_for_league(code)
-        if path is None:
-            return None
-        df = pd.read_csv(path, encoding="latin-1")
-        if "HG" in df.columns and "HomeTeam" not in df.columns:
-            df = df.rename(columns={"Home": "HomeTeam", "Away": "AwayTeam",
-                                    "HG": "FTHG", "AG": "FTAG", "Res": "FTR"})
-        if "FTHG" in df.columns:
-            df = df[df["FTHG"].notna()]
-        d = pd.to_datetime(df.get("Date"), dayfirst=True, errors="coerce").max()
-        return str(d)[:10] if pd.notna(d) else None
-    except Exception:
-        return None
-
-
 def _latest_fixture(code: str) -> str | None:
     fp = league_data_dir(code, ROOT / "club") / "fixtures.csv"
     if not fp.exists():
@@ -95,7 +76,7 @@ def report() -> dict:
     stale, dormant = [], []
     rows = []
     for code, info in LEAGUES.items():
-        lr, lf = _latest_result(code), _latest_fixture(code)
+        lr, lf = latest_result_date(code), _latest_fixture(code)
         behind = int((today - pd.Timestamp(lr)).days) if lr else None
         pend = int((per.get(code) or {}).get("pending") or 0)
         src = ("fd.co.uk single" if info.get("source") == "new_leagues_single_file"
@@ -122,16 +103,16 @@ def report() -> dict:
         print("   · No league is currently blocking grading.")
     print("   · Dormant leagues need no action; they resume when their season starts.")
     if bad:
-        print(f"   · {len(bad)} ungradable rows: review scripts/cleanup_invalid_picks.sql, "
+        print(f"   · {len(bad)} ungradable rows: review scripts/void_invalid_picks.sql, "
               f"then run it manually.")
     return {"health": h, "invalid": bad, "stale": stale, "dormant": dormant}
 
 
 def write_sql(bad: list[dict]) -> Path:
-    out = ROOT / "scripts" / "cleanup_invalid_picks.sql"
+    out = ROOT / "scripts" / "void_invalid_picks.sql"
     ids = [str(r["id"]) for r in bad]
     lines = [
-        "-- Cleanup: picks_history rows that can never be graded.",
+        "-- Void pending picks_history rows that can never be graded.",
         "--",
         "-- These rows have an empty match_date. backfill_results() selects on",
         "--   correct IS NULL AND match_date < today AND match_date != ''",
@@ -139,42 +120,48 @@ def write_sql(bad: list[dict]) -> Path:
         "-- so an undated fixture can overwrite another one.",
         "--",
         "-- record_pick() now rejects these at the write path (nigeria/db.py,",
-        "-- validate_pick), so this is a one-off cleanup of pre-validation rows.",
+        "-- validate_pick), so this classifies pre-validation rows without deleting them.",
+        "-- Ledger rows are never deleted.",
         "--",
         "-- REVIEW BEFORE RUNNING. Nothing here executes automatically.",
         f"-- Generated from live data: {len(ids)} row(s).",
         "",
         "BEGIN;",
         "",
-        "-- 1. Confirm the scope before deleting.",
+        "-- 1. Confirm the pending-only scope before voiding.",
         "SELECT id, match_date, league, home, away, pick_label, created_at",
         "  FROM picks_history",
-        " WHERE match_date IS NULL OR TRIM(match_date) = '';",
+        " WHERE (match_date IS NULL OR TRIM(match_date) = '')",
+        "   AND correct IS NULL AND COALESCE(voided, 0) = 0;",
         "",
         "-- 2. Expected row count.",
-        "SELECT COUNT(*) AS rows_to_delete",
+        "SELECT COUNT(*) AS rows_to_void",
         "  FROM picks_history",
-        " WHERE match_date IS NULL OR TRIM(match_date) = '';",
+        " WHERE (match_date IS NULL OR TRIM(match_date) = '')",
+        "   AND correct IS NULL AND COALESCE(voided, 0) = 0;",
         "",
-        "-- 3. The delete. Predicate-based, so it stays correct even if ids shift.",
-        "DELETE FROM picks_history",
-        " WHERE match_date IS NULL OR TRIM(match_date) = '';",
+        "-- 3. Keep the row and mark only an ungraded entry void.",
+        "UPDATE picks_history",
+        "   SET voided = 1,",
+        "       void_reason = 'missing kickoff date; cannot grade'",
+        " WHERE (match_date IS NULL OR TRIM(match_date) = '')",
+        "   AND correct IS NULL AND COALESCE(voided, 0) = 0;",
         "",
     ]
     if ids:
         lines += [
-            "-- Equivalent explicit form, for the ids present when this was generated:",
-            "-- DELETE FROM picks_history WHERE id IN (" + ", ".join(ids) + ");",
+            "-- IDs present when this was generated: " + ", ".join(ids),
             "",
         ]
     lines += [
         "-- 4. Verify, then COMMIT. ROLLBACK if the count looks wrong.",
         "SELECT COUNT(*) AS remaining_invalid",
         "  FROM picks_history",
-        " WHERE match_date IS NULL OR TRIM(match_date) = '';",
+        " WHERE (match_date IS NULL OR TRIM(match_date) = '')",
+        "   AND correct IS NULL AND COALESCE(voided, 0) = 0;",
         "",
-        "-- COMMIT;",
-        "ROLLBACK;  -- default to safe; change to COMMIT deliberately",
+        "-- Change the final ROLLBACK to COMMIT only after reviewing the counts",
+        "ROLLBACK;  -- default to safe, change to COMMIT deliberately",
         "",
     ]
     out.write_text("\n".join(lines), encoding="utf-8")
@@ -184,7 +171,7 @@ def write_sql(bad: list[dict]) -> Path:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--write-sql", action="store_true",
-                    help="regenerate scripts/cleanup_invalid_picks.sql")
+                    help="regenerate scripts/void_invalid_picks.sql")
     args = ap.parse_args()
     res = report()
     if args.write_sql:

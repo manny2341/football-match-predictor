@@ -10,8 +10,6 @@ interface Stats {
    *  without its denominator is the number that misleads. */
   sample: number;
   hits: number;
-  /** False when we're showing the backtest because nothing has settled yet. */
-  isLive: boolean;
 }
 
 interface TileProps {
@@ -55,7 +53,7 @@ export function StatsBar() {
   // live-first / backtest-fallback logic, as did QuickStats and the account
   // dashboard — and the same defect (presenting the backtest as the live
   // record) shipped in all of them. The hook owns source, sample and
-  // fallback so there is nothing left to get independently wrong.
+  // selection so there is nothing left to get independently wrong.
   const data = useSettledMetrics(100);
   const stats: Stats | null = data && {
     winRate:     data.metrics.hit_rate,
@@ -65,7 +63,6 @@ export function StatsBar() {
     recentTotal: data.recent.total,
     sample:      data.sample,
     hits:        data.metrics.hits,
-    isLive:      data.isLive,
   };
 
   const winPct = !stats ? "…" : stats.sample === 0 ? "—" : `${(stats.winRate * 100).toFixed(0)}%`;
@@ -74,18 +71,12 @@ export function StatsBar() {
     : stats.recentTotal === 0 ? "—" : `${(stats.recentAcc * 100).toFixed(0)}%`;
 
   // The denominator travels with the percentage AND names its source. This
-  // said "Last N settled picks" whatever the source, so when the live fetch
-  // timed out and the backtest filled in, the tile read "50% · Last 10 settled
-  // picks" while the real settled record was 24/31. The disclaimer underneath
-  // said "backtest" at the same time — the two contradicted each other, and
-  // the label was the one that was wrong.
+  // always names the published settled source.
   const sampleHint = !stats
     ? ""
     : stats.sample === 0
       ? "No settled picks yet"
-      : stats.isLive
-        ? `Last ${stats.sample} settled pick${stats.sample === 1 ? "" : "s"}`
-        : `Backtest · ${stats.sample} pick${stats.sample === 1 ? "" : "s"}`;
+      : `Last ${stats.sample} settled pick${stats.sample === 1 ? "" : "s"}`;
 
   return (
     <div className="space-y-2">
@@ -106,7 +97,7 @@ export function StatsBar() {
           <Tile
             label="Last 7 days"
             value={recentPct}
-            hint={`${stats.recentTotal}${stats.isLive ? " settled" : " backtest"}`}
+            hint={`${stats.recentTotal} settled`}
             accent="cyan"
             delay={120}
           />
@@ -115,18 +106,6 @@ export function StatsBar() {
       <a href="/track-record" className="inline-flex min-h-11 items-center text-caption font-semibold text-ds-accent hover:underline">
         See every result on the Track Record →
       </a>
-      {stats && !stats.isLive && (
-        // Saying nothing here would let backtest figures read as the live
-        // record, which is the specific claim this product must never make.
-        <p className="text-[10px] leading-relaxed text-ink-tertiary">
-          Backtest figures — the model re-scored on past fixtures using only
-          pre-kickoff data. Not the live published record; that&apos;s on the{" "}
-          <a href="/track-record" className="text-ds-accent underline underline-offset-2">
-            track record
-          </a>{" "}
-          page, and fills in as picks settle.
-        </p>
-      )}
     </div>
   );
 }

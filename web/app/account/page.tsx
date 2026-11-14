@@ -103,8 +103,8 @@ const TIER_HERO: Record<DashboardTier, {
   diamond: {
     emoji: "", displayLabel: "Diamond Membership", premium: true,
     benefits: [
-      "40 picks per day", "Unlimited Match Predictor analyses", "Diamond Accumulator Lab", "Top 5 daily report",
-      "AI Coach — 110 questions/day",
+      "40 picks per day", "Unlimited Match Predictor analyses", "Diamond Accumulator Lab",
+      "Full correct-score breakdown", "AI Coach — 110 questions/day",
     ],
     toolkitTitle: "VIP Toolkit",
   },
@@ -829,7 +829,7 @@ function buildToolkit(tier: DashboardTier): ToolkitItem[] {
     return [
       savedPicks,
       { icon: Rocket, title: "Diamond Accumulator Lab", desc: "Compare 5, 8, 10 or 15-leg approaches and replace individual selections.", status: "available", action: "Launch", href: "/accumulator", premium: true },
-      { icon: TrendingUp, title: "Top 5 daily report", desc: "Review the accountable daily Top 5 panel on the picks page.", status: "available", action: "Open", href: "/picks", premium: true },
+      { icon: TrendingUp, title: "Correct-score breakdown", desc: "Review every scoreline to 5–5, the top 10 fair odds and exact total goals.", status: "available", action: "Open", href: "/predict", premium: true },
       { icon: Brain, title: "AI Coach", desc: "Ask up to 110 football-analysis questions per day.", status: "available", action: "Open", href: "/coach", premium: true },
       { icon: Target, title: "40 daily picks", desc: "Open the full Diamond pick allowance and supported markets.", status: "available", action: "Launch", href: "/picks" },
       { icon: Ticket, title: "Accumulator Builder", desc: "Use Quick Build or choose every leg yourself, up to 10 legs.", status: "available", action: "Launch", href: "/accumulator" },

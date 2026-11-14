@@ -22,6 +22,7 @@
  *   - League diversity — max 3 legs from the same league.
  */
 import type { Pick } from "@/lib/api";
+import { marketFamily } from "../../shared/markets";
 import { preferenceMarket, type UserPreferences, type RiskTolerance, type Market } from "@/lib/preferences";
 import { describePick } from "@/lib/pickLabel";
 
@@ -69,17 +70,13 @@ export interface AccumulatorInput {
 
 /** Stable fixture identity for the one-selection-per-match accumulator rule. */
 export function accumulatorFixtureKey(pick: Pick): string {
-  return pick.fixture_id?.trim()
-    || [pick.date?.slice(0, 10) || "", pick.league, pick.home, pick.away]
-      .map((part) => part.trim().toLowerCase())
-      .join("|");
+  return pick.fixture_id;
 }
 
 /** Stable selection identity used when a Diamond member asks the server to
- * replace one leg. Prefer the provider fixture id when it exists; otherwise
- * include the dated fixture identity so repeat meetings never collapse. */
+ * replace one leg. */
 export function accumulatorPickKey(pick: Pick): string {
-  return `${accumulatorFixtureKey(pick)}|${pick.pick_label.trim().toLowerCase()}`;
+  return pick.selection_id;
 }
 
 /**
@@ -152,18 +149,6 @@ const MAX_PER_MARKET = 10;
 // Loosened same-league cap for large accas — 3 was too tight when picks are
 // concentrated in a few strong leagues (EPL + La Liga + Serie A dominance).
 const MAX_PER_LEAGUE = 5;
-
-function marketFamily(m: string | undefined): string {
-  if (!m) return "1x2";
-  if (m.startsWith("Over/Under")) return "totals";
-  if (m === "Double Chance")     return "dc";
-  if (m === "1X2")               return "1x2";
-  if (m === "BTTS")              return "btts";
-  if (m === "Correct Score")     return "cs";
-  if (m === "Clean sheet")       return "cs2";
-  if (m.toLowerCase().includes("handicap")) return "handicap";
-  return m.toLowerCase();
-}
 
 /** Naïve independent-legs probability. Overstates hit chance in the real world. */
 function naiveProb(legs: Pick[]): number {
@@ -249,7 +234,7 @@ function pickLegs(
   const leagueCount: Record<string, number> = {};
 
   for (const anchor of anchors) {
-    const matchKey = `${anchor.league}|${anchor.home}|${anchor.away}`;
+    const matchKey = accumulatorFixtureKey(anchor);
     if (usedMatch.has(matchKey) || legs.length >= numLegs) continue;
     legs.push(anchor);
     usedMatch.add(matchKey);
@@ -271,7 +256,7 @@ function pickLegs(
     if (perLegOddsMin != null && p.fair_odds < perLegOddsMin) continue;
     if (perLegOddsMax != null && p.fair_odds > perLegOddsMax) continue;
 
-    const matchKey = `${p.league}|${p.home}|${p.away}`;
+    const matchKey = accumulatorFixtureKey(p);
     if (usedMatch.has(matchKey)) continue;
 
     const fam = marketFamily(p.market);
@@ -377,7 +362,7 @@ function buildManyForTier(
     if (results.length >= SLIPS_PER_TIER) break;
     const slip = buildOne(pool, numLegs, tierKey, cfg, targetTotal, anchors, prefs);
     if (!slip) continue;
-    const sig = slip.legs.map((l) => `${l.home}-${l.away}-${l.pick_label}`).sort().join("|");
+    const sig = slip.legs.map(accumulatorPickKey).sort().join("|");
     if (seen.has(sig)) continue;
     seen.add(sig);
     results.push(slip);
@@ -440,20 +425,6 @@ export function buildAccumulatorTiers(
   };
 }
 
-/** Backward-compat wrapper — returns a flat array of up to 3 slips (one best per tier). */
-export function buildAccumulators(
-  pool: Pick[],
-  input: AccumulatorInput,
-  prefs?: UserPreferences,
-): AccumulatorSlip[] {
-  const tiers = buildAccumulatorTiers(pool, input, prefs);
-  const flat: AccumulatorSlip[] = [];
-  if (tiers.aggressive[0]) flat.push(tiers.aggressive[0]);
-  if (tiers.balanced[0])   flat.push(tiers.balanced[0]);
-  if (tiers.safe[0])       flat.push(tiers.safe[0]);
-  return flat;
-}
-
 /** Return the top N bankers (>= 75% probability) from the pool for the UI to
  *  surface as anchor candidates. Deduped by match. */
 export function selectBankers(pool: Pick[], limit = 6): Pick[] {
@@ -461,7 +432,7 @@ export function selectBankers(pool: Pick[], limit = 6): Pick[] {
   const filtered = pool.filter((p) => {
     if ((p as any).is_sample) return false;
     if (p.pick_prob < BANKER_THRESHOLD) return false;
-    const k = `${p.league}|${p.home}|${p.away}`;
+    const k = accumulatorFixtureKey(p);
     if (seen.has(k)) return false;
     seen.add(k);
     return true;

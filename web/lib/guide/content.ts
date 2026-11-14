@@ -420,6 +420,6 @@ export function contextFor(pathname: string): GuideContext {
  *  internal screens. Interrupting a payment to offer a tour would be
  *  worse than never appearing at all. */
 export function guideAllowedOn(pathname: string): boolean {
-  const blocked = ["/login", "/subscribe/callback", "/subscribe/crypto", "/ds", "/p/"];
+  const blocked = ["/login", "/subscribe/callback", "/subscribe/crypto", "/ds"];
   return !blocked.some((b) => pathname.startsWith(b));
 }

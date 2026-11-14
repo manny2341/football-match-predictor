@@ -8,6 +8,7 @@ moment the 500th signup lands.
 """
 import pytest
 
+from nigeria.accounts import ensure_account_from_verified_identity
 from nigeria.pricing import (
     FOUNDING_CAP, PLANS, is_acceptable_amount, plan_def,
     price_for_user, resolve_pricing, to_kobo,
@@ -147,9 +148,9 @@ def test_picks_per_day_matches_what_the_api_enforces():
 def test_first_payment_locks_and_a_renewal_cannot_move_it(api):
     client, m, _ = api
     from nigeria.db import (lock_founding_price, locked_price_for,
-                            paid_subscriber_count, upsert_waitlist_user)
+                            paid_subscriber_count)
 
-    upsert_waitlist_user(email="founder@example.com")
+    ensure_account_from_verified_identity(email="founder@example.com")
     assert paid_subscriber_count() == 0
 
     lock_founding_price("founder@example.com", "gold", 3500, founding=True)
@@ -167,9 +168,9 @@ def test_a_cancelled_member_still_occupies_their_spot(api):
     """They used one. Freeing it would sell the same 500 spots twice."""
     client, m, _ = api
     from nigeria.db import (lock_founding_price, paid_subscriber_count,
-                            update_user_tier, upsert_waitlist_user)
+                            update_user_tier)
 
-    upsert_waitlist_user(email="lapsed@example.com")
+    ensure_account_from_verified_identity(email="lapsed@example.com")
     lock_founding_price("lapsed@example.com", "silver", 1500, founding=True)
     update_user_tier(email="lapsed@example.com", tier="free")   # swept on expiry
     assert paid_subscriber_count() == 1
@@ -177,9 +178,9 @@ def test_a_cancelled_member_still_occupies_their_spot(api):
 
 def test_founder_price_is_tier_bound_and_ends_after_lapse(api):
     from nigeria.db import (deactivate_founding_price, lock_founding_price,
-                            locked_price_for, upsert_waitlist_user)
+                            locked_price_for)
 
-    upsert_waitlist_user(email="member@example.com")
+    ensure_account_from_verified_identity(email="member@example.com")
     lock_founding_price("member@example.com", "silver", 1500, founding=True)
 
     assert locked_price_for("member@example.com", "silver") == 1500
@@ -194,21 +195,21 @@ def test_founder_price_is_tier_bound_and_ends_after_lapse(api):
 
 def test_free_accounts_never_count(api):
     client, m, _ = api
-    from nigeria.db import paid_subscriber_count, upsert_waitlist_user
+    from nigeria.db import paid_subscriber_count
 
     for i in range(5):
-        upsert_waitlist_user(email=f"free{i}@example.com")
+        ensure_account_from_verified_identity(email=f"free{i}@example.com")
     assert paid_subscriber_count() == 0
 
 
 def test_backfill_locks_existing_members_at_what_they_pay(api):
     client, m, _ = api
     from nigeria.db import (backfill_founding_members, locked_price_for,
-                            update_user_tier, upsert_waitlist_user)
+                            update_user_tier)
 
     for email, tier in (("a@example.com", "silver"), ("b@example.com", "gold"),
                         ("c@example.com", "free")):
-        upsert_waitlist_user(email=email)
+        ensure_account_from_verified_identity(email=email)
         update_user_tier(email=email, tier=tier)
 
     assert backfill_founding_members() == 2
@@ -243,10 +244,10 @@ def test_pricing_endpoint_never_publishes_the_subscriber_count(api):
     assert "spots_left" not in d
     # And the payload must not change shape as members join — if any field
     # tracked the count, adding payers would move it.
-    from nigeria.db import lock_founding_price, upsert_waitlist_user
+    from nigeria.db import lock_founding_price
     before = client.get("/pricing").json()
     for i in range(7):
-        upsert_waitlist_user(email=f"payer{i}@example.com")
+        ensure_account_from_verified_identity(email=f"payer{i}@example.com")
         lock_founding_price(f"payer{i}@example.com", "silver", 1500, founding=True)
     m._bust_pricing_cache()
     after = client.get("/pricing").json()
@@ -267,9 +268,9 @@ def test_admin_stats_still_reports_the_founding_position(api, monkeypatch):
     owner's own view — otherwise nobody can see the window closing."""
     client, m, _ = api
     monkeypatch.setenv("ADMIN_TOKEN", "test-admin-token")
-    from nigeria.db import lock_founding_price, upsert_waitlist_user
+    from nigeria.db import lock_founding_price
     for i in range(4):
-        upsert_waitlist_user(email=f"paid{i}@example.com")
+        ensure_account_from_verified_identity(email=f"paid{i}@example.com")
         lock_founding_price(f"paid{i}@example.com", "gold", 3500, founding=True)
 
     r = client.get("/admin/stats", headers={"x-admin-token": "test-admin-token"})

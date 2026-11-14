@@ -154,15 +154,10 @@ TIERS = {
         # high risk for chargebacks; advertising a performance guarantee is the
         # thing that confirms the classification rather than arguing against it.
         #
-        # Replaced with the Top 5 daily report, which is real, already built,
-        # and already gated to this tier (PicksClient renders Top5DailyPanel
-        # only when tier === "diamond"). It describes what the tier gives
-        # rather than promising what the football will do.
         "features": [
             "All Gold features",
             "80 picks a day on Saturdays and Sundays",
             "Unlimited Match Predictor analyses",
-            "Top 5 daily report — 30-day settled performance",
             "Diamond Accumulator Lab — compare and adjust advanced slips",
             "Correct-score breakdown: every score to 5–5, top 10 with fair odds, exact total goals",
             "AI Coach — 110 questions/day, typed or spoken",

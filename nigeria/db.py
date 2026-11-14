@@ -35,6 +35,8 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from nigeria.results import score_from_csv
+
 ROOT = Path(__file__).resolve().parent
 DB_PATH = ROOT / "bankerai.db"
 
@@ -172,7 +174,7 @@ CREATE INDEX IF NOT EXISTS idx_saved_picks_owner
     ON saved_picks (email, saved_at);
 
 -- Provider-neutral foundation for future sports. Football stays in
--- picks_history until a deliberate migration; basketball and tennis use these
+-- picks_history until a deliberate migration, basketball and tennis use these
 -- tables for shadow evaluation and are not served by any public endpoint.
 CREATE TABLE IF NOT EXISTS sport_events (
     id              TEXT PRIMARY KEY,
@@ -400,11 +402,21 @@ CREATE TABLE IF NOT EXISTS analytics_events (
 CREATE INDEX IF NOT EXISTS idx_events_email ON analytics_events (user_email);
 CREATE INDEX IF NOT EXISTS idx_events_type ON analytics_events (event_type);
 
+CREATE TABLE IF NOT EXISTS event_quota_days (
+    identity        TEXT NOT NULL,
+    event_type      TEXT NOT NULL,
+    usage_date      TEXT NOT NULL,
+    used            INTEGER NOT NULL DEFAULT 0,
+    updated_at      TEXT NOT NULL,
+    PRIMARY KEY (identity, event_type, usage_date)
+);
+
 CREATE TABLE IF NOT EXISTS notification_deliveries (
     user_email     TEXT NOT NULL,
     kind           TEXT NOT NULL,
     dedupe_key     TEXT NOT NULL,
     status         TEXT NOT NULL DEFAULT 'pending',
+    attempt_id     TEXT,
     attempted_at   TEXT NOT NULL,
     sent_at        TEXT,
     error          TEXT,
@@ -664,7 +676,7 @@ CREATE INDEX IF NOT EXISTS idx_saved_picks_owner
     ON saved_picks (email, saved_at);
 
 -- Provider-neutral foundation for future sports. Football stays in
--- picks_history until a deliberate migration; basketball and tennis use these
+-- picks_history until a deliberate migration, basketball and tennis use these
 -- tables for shadow evaluation and are not served by any public endpoint.
 CREATE TABLE IF NOT EXISTS sport_events (
     id              TEXT PRIMARY KEY,
@@ -891,11 +903,21 @@ CREATE TABLE IF NOT EXISTS analytics_events (
 CREATE INDEX IF NOT EXISTS idx_events_email ON analytics_events (user_email);
 CREATE INDEX IF NOT EXISTS idx_events_type ON analytics_events (event_type);
 
+CREATE TABLE IF NOT EXISTS event_quota_days (
+    identity        TEXT NOT NULL,
+    event_type      TEXT NOT NULL,
+    usage_date      TEXT NOT NULL,
+    used            INTEGER NOT NULL DEFAULT 0,
+    updated_at      TEXT NOT NULL,
+    PRIMARY KEY (identity, event_type, usage_date)
+);
+
 CREATE TABLE IF NOT EXISTS notification_deliveries (
     user_email     TEXT NOT NULL,
     kind           TEXT NOT NULL,
     dedupe_key     TEXT NOT NULL,
     status         TEXT NOT NULL DEFAULT 'pending',
+    attempt_id     TEXT,
     attempted_at   TEXT NOT NULL,
     sent_at        TEXT,
     error          TEXT,
@@ -1356,6 +1378,9 @@ def _run_migrations() -> None:
             if col not in _columns(c, "picks_history"):
                 c.execute(f"ALTER TABLE picks_history ADD COLUMN {col} {ddl}")
 
+        if "attempt_id" not in _columns(c, "notification_deliveries"):
+            c.execute("ALTER TABLE notification_deliveries ADD COLUMN attempt_id TEXT")
+
         crypto_migrations = [
             ("entitlement_expires_at", "TEXT"),
         ]
@@ -1376,25 +1401,6 @@ def _run_migrations() -> None:
             if col not in _columns(c, "payment_intents"):
                 c.execute(f"ALTER TABLE payment_intents ADD COLUMN {col} {ddl}")
 
-        # One-off re-grade: rows for markets the old grader could not decide.
-        # Cards ("YU4.5") and half-time ("HT_ht_draw") labels had no branch in
-        # _decide_correct, so they fell through to a catch-all `return 0` and
-        # were recorded as losses no matter the result — Celtic v Dundee was
-        # 1-0 with two yellow cards, so "under 4.5 bookings" won, and the
-        # record showed it lost.
-        #
-        # Clearing `correct` puts them back in the backfill queue so they are
-        # graded properly against the data now stored alongside. Self-limiting:
-        # once regraded the outcome columns are populated, so the WHERE no
-        # longer matches and this cannot loop.
-        c.execute(
-            "UPDATE picks_history SET correct = NULL "
-            "WHERE correct IS NOT NULL "
-            "AND (pick_label LIKE 'YU%' OR pick_label LIKE 'YO%' "
-            "     OR pick_label LIKE 'HT!_%' ESCAPE '!') "
-            "AND actual_cards IS NULL AND actual_ht_h IS NULL"
-        )
-
         # Post-launch, "waitlist" is the wrong word for someone who already has
         # full free-tier access. The two tiers grant identical entitlements —
         # 3 picks/day each — so this only changes the label a user reads, not
@@ -1402,118 +1408,6 @@ def _run_migrations() -> None:
         # signed-up user they are still queuing for a product that is live.
         c.execute("UPDATE users SET tier = 'free' WHERE tier = 'waitlist'")
 
-        _migrate_picks_history_key(c)
-
-
-# ---- picks_history uniqueness migration ------------------------------------
-# The original key was UNIQUE(match_date, league, home, away), with match_date
-# holding a full timestamp. That was wrong in two ways that cancelled each
-# other out badly:
-#
-#   * The same fixture arrived with two date formats — '2026-07-26T19:00:00+00:00'
-#     from the fixture feed and '2026-07-26T00:00:00' from the model rows — so
-#     the key saw two different matches and stored the pick twice. 30 rows in
-#     production were really 21 picks, which would have double-counted ~40% of
-#     the track record.
-#   * The key omits pick_label, so the multi-market ranker's several picks on
-#     one fixture collide and overwrite each other. They only survived at all
-#     *because* the timestamps differed.
-#
-# Fixing the dates without widening the key would have silently destroyed the
-# extra markets, so both change together: normalise match_date to a plain date
-# and key on the market too.
-PICKS_UNIQUE_COLS = ("match_date", "league", "home", "away", "pick_label")
-
-
-def _migrate_picks_history_key(c) -> None:
-    """Idempotent. Normalises match_date to YYYY-MM-DD, collapses duplicates,
-    and widens the unique key to include pick_label."""
-    if IS_POSTGRES:
-        already = c.execute(
-            "SELECT 1 FROM pg_indexes WHERE tablename = 'picks_history' "
-            "AND indexname = 'uq_picks_history_fixture_market'"
-        ).fetchone()
-        if already:
-            return
-    else:
-        row = c.execute(
-            "SELECT sql FROM sqlite_master WHERE type='table' AND name='picks_history'"
-        ).fetchone()
-        if row is None or "pick_label)" in (row["sql"] or ""):
-            return
-
-    # Order matters: normalising dates first would collide under the OLD key
-    # (that's the whole point — two rows become one fixture), so the old
-    # constraint has to be gone before the data is touched.
-    #
-    # Keeps a graded row over an ungraded one, then the lowest id.
-    DEDUPE_RANK = """
-        SELECT id, ROW_NUMBER() OVER (
-            PARTITION BY substr(match_date, 1, 10), league, home, away, pick_label
-            ORDER BY (correct IS NULL), id
-        ) AS rn
-        FROM picks_history
-    """
-
-    if IS_POSTGRES:
-        old = c.execute(
-            "SELECT conname FROM pg_constraint WHERE conrelid = 'picks_history'::regclass "
-            "AND contype = 'u'"
-        ).fetchall()
-        for r in old:
-            name = r["conname"] if not isinstance(r, tuple) else r[0]
-            c.execute(f'ALTER TABLE picks_history DROP CONSTRAINT IF EXISTS "{name}"')
-
-        c.execute(f"DELETE FROM picks_history WHERE id IN "
-                  f"(SELECT id FROM ({DEDUPE_RANK}) t WHERE t.rn > 1)")
-        c.execute("UPDATE picks_history SET match_date = substr(match_date, 1, 10) "
-                  "WHERE length(match_date) > 10")
-        c.execute(
-            "CREATE UNIQUE INDEX IF NOT EXISTS uq_picks_history_fixture_market "
-            "ON picks_history (match_date, league, home, away, pick_label)"
-        )
-    else:
-        # SQLite can't drop a table-level UNIQUE, so rebuild. Normalising and
-        # deduping happen inside the copy, which never trips the old key.
-        c.executescript(
-            f"""
-            CREATE TABLE picks_history_new (
-                id              INTEGER PRIMARY KEY AUTOINCREMENT,
-                match_date      TEXT NOT NULL,
-                league          TEXT NOT NULL,
-                home            TEXT NOT NULL,
-                away            TEXT NOT NULL,
-                pick_label      TEXT NOT NULL,
-                pick_team       TEXT NOT NULL,
-                pick_prob       REAL NOT NULL,
-                confidence      REAL NOT NULL,
-                fair_odds       REAL,
-                edge_vs_book    REAL,
-                expected_h      INTEGER,
-                expected_a      INTEGER,
-                actual_h        INTEGER,
-                actual_a        INTEGER,
-                correct         INTEGER,
-                created_at      TEXT NOT NULL,
-                UNIQUE(match_date, league, home, away, pick_label)
-            );
-            INSERT INTO picks_history_new
-                (id, match_date, league, home, away, pick_label, pick_team,
-                 pick_prob, confidence, fair_odds, edge_vs_book, expected_h,
-                 expected_a, actual_h, actual_a, correct, created_at)
-            SELECT id, substr(match_date, 1, 10), league, home, away, pick_label,
-                   pick_team, pick_prob, confidence, fair_odds, edge_vs_book,
-                   expected_h, expected_a, actual_h, actual_a, correct, created_at
-            FROM picks_history
-            WHERE id NOT IN (SELECT id FROM ({DEDUPE_RANK}) t WHERE t.rn > 1);
-            DROP TABLE picks_history;
-            ALTER TABLE picks_history_new RENAME TO picks_history;
-            CREATE INDEX IF NOT EXISTS idx_picks_league  ON picks_history (league);
-            CREATE INDEX IF NOT EXISTS idx_picks_correct ON picks_history (correct);
-            CREATE INDEX IF NOT EXISTS idx_picks_date    ON picks_history (match_date);
-            """
-        )
-    print("✓ picks_history: dates normalised, duplicates collapsed, key now includes pick_label")
 
 
 # ---- Helpers ---------------------------------------------------------------
@@ -1614,11 +1508,9 @@ def attach_late_referral(*, email: str, referral_code: str,
     """Record a referral on an account that was created a moment earlier
     without one.
 
-    A web magic-link sign-in fires two account-creating requests:
-    /auth/on_signin from the server callback (which never carries the invite
-    code) and /auth/ensure_user from the browser (which does). Whichever
-    reaches the server first creates the account, so when on_signin won, the
-    invite was silently dropped and the inviter could never be rewarded.
+    A first authenticated write can create the account before the browser's
+    bootstrap request carries the invite code. Without this bounded repair,
+    the inviter would silently lose attribution.
 
     Only a fresh account with no referrer is touched, only by a real member's
     code, and never by its own: an old account cannot be claimed by whoever
@@ -1836,7 +1728,7 @@ def update_notification_preferences(
 
 def claim_notification_delivery(
     *, email: str, kind: str, dedupe_key: str, now: datetime | None = None,
-) -> bool:
+) -> str | None:
     """Atomically reserve one logical notification delivery.
 
     Sent rows are permanent duplicate guards. Failed attempts may be retried,
@@ -1851,6 +1743,7 @@ def claim_notification_delivery(
         raise ValueError("email, kind and dedupe_key are required")
     current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     attempted_at = current.isoformat(timespec="seconds")
+    attempt_id = secrets.token_urlsafe(18)
     stale_before = (current - timedelta(hours=2)).isoformat(timespec="seconds")
 
     with get_conn() as c:
@@ -1865,11 +1758,11 @@ def claim_notification_delivery(
             # usable after the losing insert, unlike catching UniqueViolation.
             inserted = c.execute(
                 "INSERT INTO notification_deliveries "
-                "(user_email, kind, dedupe_key, status, attempted_at) "
-                "VALUES (?, ?, ?, 'pending', ?) ON CONFLICT DO NOTHING",
-                (email_norm, kind_norm, key_norm, attempted_at),
+                "(user_email, kind, dedupe_key, status, attempt_id, attempted_at) "
+                "VALUES (?, ?, ?, 'pending', ?, ?) ON CONFLICT DO NOTHING",
+                (email_norm, kind_norm, key_norm, attempt_id, attempted_at),
             )
-            return bool(inserted.rowcount)
+            return attempt_id if inserted.rowcount else None
 
         saved = row._d if IS_POSTGRES else dict(row)
         status = str(saved.get("status") or "")
@@ -1878,40 +1771,42 @@ def claim_notification_delivery(
             status == "pending" and previous_attempt <= stale_before
         )
         if not retryable:
-            return False
+            return None
         result = c.execute(
-            "UPDATE notification_deliveries SET status = 'pending', attempted_at = ?, "
+            "UPDATE notification_deliveries SET status = 'pending', attempt_id = ?, attempted_at = ?, "
             "sent_at = NULL, error = NULL WHERE user_email = ? AND kind = ? "
             "AND dedupe_key = ? AND status = ? AND attempted_at = ?",
             (
-                attempted_at, email_norm, kind_norm, key_norm,
+                attempt_id, attempted_at, email_norm, kind_norm, key_norm,
                 status, previous_attempt,
             ),
         )
-        return bool(result.rowcount)
+        return attempt_id if result.rowcount else None
 
 
 def finish_notification_delivery(
-    *, email: str, kind: str, dedupe_key: str, sent: bool,
+    *, email: str, kind: str, dedupe_key: str, attempt_id: str, sent: bool,
     error: str = "", now: datetime | None = None,
-) -> None:
+) -> bool:
     """Finish a reserved delivery without exposing recipient data in logs."""
     ensure_schema()
     completed_at = (now or datetime.now(timezone.utc)).astimezone(timezone.utc).isoformat(
         timespec="seconds"
     )
     with get_conn() as c:
-        c.execute(
+        result = c.execute(
             "UPDATE notification_deliveries SET status = ?, sent_at = ?, error = ? "
             "WHERE user_email = ? AND kind = ? AND dedupe_key = ? "
-            "AND status = 'pending'",
+            "AND status = 'pending' AND attempt_id = ?",
             (
                 "sent" if sent else "failed",
                 completed_at if sent else None,
                 None if sent else (error or "send_failed")[:200],
                 email.strip().lower(), kind.strip().lower(), dedupe_key.strip(),
+                attempt_id,
             ),
         )
+    return bool(result.rowcount)
 
 
 def touch_user_activity(email: str) -> None:
@@ -1922,29 +1817,6 @@ def touch_user_activity(email: str) -> None:
             "UPDATE users SET last_active_at = ? WHERE email = ?",
             (now_iso(), email.strip().lower()),
         )
-
-
-def upsert_waitlist_user(*, email: str, name: str = "", whatsapp: str = "") -> str:
-    """Ensure a `users` row exists for this email (creates a placeholder if
-    the email isn't in the waitlist yet). Used by the Paystack checkout flow
-    so a user can pay before joining the waitlist. Returns the referral code."""
-    ensure_schema()
-    email_norm = email.strip().lower()
-    with get_conn() as c:
-        row = c.execute(
-            "SELECT referral_code FROM users WHERE email = ?", (email_norm,),
-        ).fetchone()
-        if row:
-            return row["referral_code"]
-
-    # Fall back to create_user for the placeholder path.
-    code, _ = create_user(
-        name=name or email_norm.split("@")[0],
-        email=email_norm,
-        whatsapp=whatsapp or "",
-        signup_source="paystack_checkout",
-    )
-    return code
 
 
 def update_user_tier(
@@ -1997,29 +1869,50 @@ def update_user_tier(
         sets.append("paystack_last_failure_at = NULL")
     args.append(email_norm)
 
-    # Create the row if it does not exist, then update.
-    #
-    # This was UPDATE-only, and returned True whether or not it matched
-    # anything. A magic-link sign-in creates a Supabase session but no `users`
-    # row — nothing in the app created one except the landing-page signup form
-    # — so a customer could sign in, pay, and have the webhook update zero
-    # rows. Charged, never upgraded, no error anywhere. A payment must never be
-    # lost because a row was missing.
-    if not get_user_by_email(email_norm):
-        try:
-            create_user(name="", email=email_norm, whatsapp="", country="NG",
-                        tier=tier)
-        except Exception as e:
-            print(f"! update_user_tier: could not create row for {email_norm}: {e}")
-
     with get_conn() as c:
         cur = c.execute(
             f"UPDATE users SET {', '.join(sets)} WHERE email = ?",
             tuple(args),
         )
-        changed = getattr(cur, "rowcount", 1)
+        changed = getattr(cur, "rowcount", 0)
     if not changed:
-        print(f"! update_user_tier matched no row for {email_norm}")
+        raise LookupError(f"no account exists for {email_norm}")
+    return bool(changed)
+
+
+def record_paystack_subscription_create(
+    *,
+    email: str,
+    subscription_code: str,
+    customer_code: str | None,
+    subscription_tier: str | None,
+) -> bool:
+    """Attach a ``subscription.create`` event without moving the pointer back.
+
+    Paystack does not include an ordering fact on this event.  A single
+    conditional UPDATE therefore owns both the comparison and mutation: the
+    event may fill an empty pointer or confirm the same code, but it cannot
+    overwrite a different code installed by an authoritative ``charge.success``.
+    """
+    ensure_schema()
+    email_norm = email.strip().lower()
+    sub_code = subscription_code.strip()
+    if not email_norm or not sub_code:
+        return False
+    with get_conn() as c:
+        cur = c.execute(
+            "UPDATE users SET "
+            "paystack_customer_code = COALESCE(?, paystack_customer_code), "
+            "paystack_subscription_code = ?, "
+            "paystack_subscription_status = 'active', "
+            "paystack_subscription_tier = COALESCE(?, paystack_subscription_tier), "
+            "paystack_last_failure_at = NULL "
+            "WHERE email = ? AND (paystack_subscription_code IS NULL "
+            "OR TRIM(paystack_subscription_code) = '' "
+            "OR paystack_subscription_code = ?)",
+            (customer_code or None, sub_code, subscription_tier or None, email_norm, sub_code),
+        )
+        changed = getattr(cur, "rowcount", 0)
     return bool(changed)
 
 
@@ -2103,8 +1996,10 @@ def record_pick(*, match_date: str, league: str, home: str, away: str,
                                              picks_history.edge_vs_book),
                      expected_h = EXCLUDED.expected_h,
                      expected_a = EXCLUDED.expected_a,
-                     actual_h   = EXCLUDED.actual_h,
-                     actual_a   = EXCLUDED.actual_a,
+                     -- Publication may refresh probabilities, but it must
+                     -- never erase an outcome already in the public ledger.
+                     actual_h   = COALESCE(picks_history.actual_h, EXCLUDED.actual_h),
+                     actual_a   = COALESCE(picks_history.actual_a, EXCLUDED.actual_a),
                      market     = EXCLUDED.market,
                      selection  = EXCLUDED.selection,
                      -- A captured price survives a refresh that has none.
@@ -2116,7 +2011,13 @@ def record_pick(*, match_date: str, league: str, home: str, away: str,
                      book_odds  = COALESCE(EXCLUDED.book_odds,
                                            picks_history.book_odds),
                      reasons    = EXCLUDED.reasons,
-                     correct    = EXCLUDED.correct""",
+                     correct    = COALESCE(picks_history.correct, EXCLUDED.correct),
+                     voided     = CASE
+                       WHEN COALESCE(picks_history.correct, EXCLUDED.correct) IS NOT NULL
+                       THEN 0 ELSE picks_history.voided END,
+                     void_reason = CASE
+                       WHEN COALESCE(picks_history.correct, EXCLUDED.correct) IS NOT NULL
+                       THEN NULL ELSE picks_history.void_reason END""",
                 (match_date, league, home, away, pick_label, pick_team, pick_prob,
                  confidence, fair_odds, edge_vs_book, expected_h, expected_a,
                  actual_h, actual_a, market, selection, book_odds, reasons,
@@ -2140,8 +2041,8 @@ def record_pick(*, match_date: str, league: str, home: str, away: str,
                                              picks_history.edge_vs_book),
                      expected_h = EXCLUDED.expected_h,
                      expected_a = EXCLUDED.expected_a,
-                     actual_h   = EXCLUDED.actual_h,
-                     actual_a   = EXCLUDED.actual_a,
+                     actual_h   = COALESCE(picks_history.actual_h, EXCLUDED.actual_h),
+                     actual_a   = COALESCE(picks_history.actual_a, EXCLUDED.actual_a),
                      market     = EXCLUDED.market,
                      selection  = EXCLUDED.selection,
                      -- A captured price survives a refresh that has none.
@@ -2153,7 +2054,13 @@ def record_pick(*, match_date: str, league: str, home: str, away: str,
                      book_odds  = COALESCE(EXCLUDED.book_odds,
                                            picks_history.book_odds),
                      reasons    = EXCLUDED.reasons,
-                     correct    = EXCLUDED.correct""",
+                     correct    = COALESCE(picks_history.correct, EXCLUDED.correct),
+                     voided     = CASE
+                       WHEN COALESCE(picks_history.correct, EXCLUDED.correct) IS NOT NULL
+                       THEN 0 ELSE picks_history.voided END,
+                     void_reason = CASE
+                       WHEN COALESCE(picks_history.correct, EXCLUDED.correct) IS NOT NULL
+                       THEN NULL ELSE picks_history.void_reason END""",
                 (match_date, league, home, away, pick_label, pick_team, pick_prob,
                  confidence, fair_odds, edge_vs_book, expected_h, expected_a,
                  actual_h, actual_a, market, selection, book_odds, reasons,
@@ -2580,7 +2487,7 @@ def event_exists(event_type: str) -> bool:
     return row is not None
 
 
-def paid_subscriber_count(live: bool = False) -> int:
+def paid_subscriber_count() -> int:
     """How many paid subscriptions have ever existed.
 
     Counts rows that have ever completed a payment, which is exactly what
@@ -2589,8 +2496,6 @@ def paid_subscriber_count(live: bool = False) -> int:
     so cancellations would free up a spot that was genuinely used, and a
     manually granted trial tier would consume one that was never bought.
 
-    `live` is accepted for symmetry with the cached reader in the API layer;
-    this function always reads the database.
     """
     ensure_schema()
     with get_conn() as c:
@@ -3482,18 +3387,35 @@ def delete_saved_pick_for(*, email: str, saved_id: int) -> bool:
 def invalid_picks() -> list[dict]:
     """Rows that can never be graded, for the audit report.
 
-    Read-only by design. These are pre-validation leftovers and deleting them is
-    a separate, reviewed step — see scripts/cleanup_invalid_picks.sql.
+    Read-only by design. These are pre-validation leftovers. They remain in the
+    ledger and may only be voided while ungraded.
     """
     ensure_schema()
     with get_conn() as c:
         rows = c.execute(
             "SELECT id, match_date, league, home, away, pick_label, created_at "
             "FROM picks_history "
-            "WHERE match_date IS NULL OR TRIM(match_date) = '' "
+            "WHERE (match_date IS NULL OR TRIM(match_date) = '') "
+            "AND correct IS NULL AND COALESCE(voided, 0) = 0 "
             "ORDER BY created_at DESC, id DESC"
         ).fetchall()
         return [(r._d if IS_POSTGRES else dict(r)) for r in rows]
+
+
+def void_invalid_picks(*, reason: str = "missing kickoff date; cannot grade") -> int:
+    """Void ungraded, undated legacy rows without deleting ledger evidence."""
+    ensure_schema()
+    note = reason.strip()
+    if not note:
+        raise ValueError("void reason is required")
+    with get_conn() as c:
+        result = c.execute(
+            "UPDATE picks_history SET voided = 1, void_reason = ? "
+            "WHERE (match_date IS NULL OR TRIM(match_date) = '') "
+            "AND correct IS NULL AND COALESCE(voided, 0) = 0",
+            (note[:200],),
+        )
+    return int(result.rowcount or 0)
 
 
 def pick_health() -> dict:
@@ -3891,10 +3813,10 @@ def match_scores(
             out[k] = (int(r["actual_h"]), int(r["actual_a"]))
 
     # Anything the table doesn't know about falls back to the league results
-    # CSV — now parsed at most once per league thanks to _load_results_df.
+    # Anything not in the ledger is resolved through the shared cached result feed.
     for k in uniq:
         if k not in out:
-            hit = _score_from_csv(*k)
+            hit = score_from_csv(*k)
             if hit is not None:
                 out[k] = hit
     return out
@@ -3928,75 +3850,7 @@ def match_score(match_date: str, league: str, home: str, away: str) -> tuple[int
     # be a match we never published a pick on — Lanus v Instituto had no row of
     # any kind. Fall back to the league results CSV, the same source the daily
     # backfill grades from, so those legs can still settle.
-    return _score_from_csv(str(match_date)[:10], league, home, away)
-
-
-# Parsed results CSVs, keyed by path and invalidated on mtime. These files are
-# 400-840KB and 3-6k rows; re-reading one per slip leg meant a single page of
-# 11 slips could parse the same file a dozen times. The daily refresh rewrites
-# them, so mtime is the correct invalidation signal.
-_RESULTS_CSV_CACHE: dict[str, tuple[float, object]] = {}
-
-
-def _load_results_df(path):
-    """Parsed, column-normalised results frame for a league, cached by mtime."""
-    import pandas as pd
-    key = str(path)
-    try:
-        mtime = path.stat().st_mtime
-    except OSError:
-        return None
-    hit = _RESULTS_CSV_CACHE.get(key)
-    if hit is not None and hit[0] == mtime:
-        return hit[1]
-    try:
-        df = pd.read_csv(path, encoding="latin-1")
-    except Exception:
-        return None
-    if "HG" in df.columns and "HomeTeam" not in df.columns:
-        df = df.rename(columns={"Home": "HomeTeam", "Away": "AwayTeam",
-                                "HG": "FTHG", "AG": "FTAG", "Res": "FTR"})
-    if not {"HomeTeam", "AwayTeam", "FTHG", "FTAG", "Date"}.issubset(df.columns):
-        return None
-    df["Date"] = pd.to_datetime(df["Date"], dayfirst=True, errors="coerce")
-    _RESULTS_CSV_CACHE[key] = (mtime, df)
-    return df
-
-
-def _score_from_csv(match_date: str, league: str, home: str, away: str) -> tuple[int, int] | None:
-    """Final score from the league's results CSV. Returns None if the file is
-    missing, the match isn't in it yet, or it hasn't been played."""
-    try:
-        import pandas as pd
-        from nigeria.refresh import _latest_csv_for_league, _team_matches
-    except Exception:
-        return None
-    path = _latest_csv_for_league(league)
-    if path is None or not path.exists():
-        return None
-    df = _load_results_df(path)
-    if df is None:
-        return None
-    target = pd.to_datetime(match_date, errors="coerce")
-    if pd.isna(target):
-        return None
-    hit = df[(df["Date"].dt.date == target.date())
-             & (df["HomeTeam"].apply(lambda x: _team_matches(x, home)))
-             & (df["AwayTeam"].apply(lambda x: _team_matches(x, away)))]
-    if hit.empty:
-        return None
-    row = hit.iloc[0]
-    if pd.isna(row["FTHG"]) or pd.isna(row["FTAG"]):
-        return None
-    return int(row["FTHG"]), int(row["FTAG"])
-
-
-def grade_leg(pick_label: str, home: int, away: int) -> int | None:
-    """1 hit, 0 miss, None push. Delegates to the single market grader in
-    nigeria.refresh so slips and daily picks can never disagree about what a
-    label means. Imported lazily — refresh imports this module."""
-    from nigeria.refresh import _decide_correct
-    return _decide_correct(pick_label, home, away)
+    return score_from_csv(str(match_date)[:10], league, home, away)
 
 
 def settle_slips() -> dict:
@@ -4007,6 +3861,7 @@ def settle_slips() -> dict:
     partially-graded slip would be inventing an outcome.
     """
     import json as _json
+    from nigeria.grading import GradeResult, grade_pick
     ensure_schema()
     with get_conn() as c:
         rows = c.execute(
@@ -4041,20 +3896,23 @@ def settle_slips() -> dict:
             if score is None:
                 results.append("unknown")
                 continue
-            results.append(grade_leg(str(lg.get("pick_label") or ""), score[0], score[1]))
+            results.append(grade_pick(str(lg.get("pick_label") or ""), score[0], score[1]))
 
         # A confirmed losing leg settles the slip immediately — an accumulator
         # is dead the moment any leg misses, whatever the others do. The old
         # rule waited for EVERY leg to grade before deciding anything, so a
         # slip already lost on Sunday sat "Open" until its last leg happened to
         # be published and graded, which for pool-built legs might be never.
-        if any(x == 0 for x in results):
+        if any(x is GradeResult.LOSS for x in results):
             outcome = 0
-        elif any(x == "unknown" for x in results):
+        elif any(
+            x == "unknown" or x is GradeResult.UNDECIDABLE
+            for x in results
+        ):
             still_open += 1        # still winning so far, but not home yet
             continue
         else:
-            decided = [x for x in results if x is not None]  # None = push
+            decided = [x for x in results if x is GradeResult.WIN]
             # Every leg pushed: nothing was risked, so there is no outcome to
             # report. Leave it open rather than invent a win.
             if not decided:
@@ -4180,6 +4038,72 @@ def count_events_today(*, email: str, event_type: str) -> int:
             (email_norm, event_type),
         ).fetchone()
     return int(row["n"]) if row else 0
+
+
+def claim_event_quota(*, identity: str, event_type: str, daily_limit: int,
+                      event_data: str = "") -> dict:
+    """Atomically reserve one daily event allowance and record its event.
+
+    The quota decision and analytics insert share one transaction. The day
+    row is locked before the limit check, so concurrent final-slot requests
+    cannot both proceed to a paid provider call.
+    """
+    ensure_schema()
+    who = identity.strip().lower()
+    kind = event_type.strip()
+    day = datetime.now(timezone.utc).date().isoformat()
+    ts = now_iso()
+    limit = max(0, int(daily_limit))
+    if not who or not kind:
+        return {"ok": False, "used": 0, "limit": limit, "usage_date": day}
+
+    with get_conn() as c:
+        if not IS_POSTGRES:
+            c.execute("BEGIN IMMEDIATE")
+        c.execute(
+            "INSERT INTO event_quota_days "
+            "(identity,event_type,usage_date,used,updated_at) "
+            "VALUES (?,?,?,0,?) "
+            "ON CONFLICT(identity,event_type,usage_date) DO NOTHING",
+            (who, kind, day, ts),
+        )
+        lock = " FOR UPDATE" if IS_POSTGRES else ""
+        row = c.execute(
+            "SELECT used FROM event_quota_days "
+            "WHERE identity=? AND event_type=? AND usage_date=?" + lock,
+            (who, kind, day),
+        ).fetchone()
+        used = int(row["used"]) if row else 0
+
+        # Seed the new counter from today's existing event ledger so a deploy
+        # cannot hand back allowance already consumed earlier the same day.
+        clause = "created_at::date = CURRENT_DATE" if IS_POSTGRES else "date(created_at) = date('now')"
+        historical = c.execute(
+            "SELECT COUNT(*) AS n FROM analytics_events "
+            f"WHERE user_email=? AND event_type=? AND {clause}",
+            (who, kind),
+        ).fetchone()
+        used = max(used, int(historical["n"]) if historical else 0)
+        if used >= limit:
+            c.execute(
+                "UPDATE event_quota_days SET used=?,updated_at=? "
+                "WHERE identity=? AND event_type=? AND usage_date=?",
+                (used, ts, who, kind, day),
+            )
+            return {"ok": False, "used": used, "limit": limit, "usage_date": day}
+
+        used += 1
+        c.execute(
+            "UPDATE event_quota_days SET used=?,updated_at=? "
+            "WHERE identity=? AND event_type=? AND usage_date=?",
+            (used, ts, who, kind, day),
+        )
+        c.execute(
+            "INSERT INTO analytics_events "
+            "(user_email,event_type,event_data,created_at) VALUES (?,?,?,?)",
+            (who, kind, event_data, ts),
+        )
+    return {"ok": True, "used": used, "limit": limit, "usage_date": day}
 
 
 def prediction_usage_status(*, identity: str, fixture_key: str,
@@ -4623,6 +4547,7 @@ def delete_user_account(email: str) -> dict:
         c.execute("DELETE FROM prediction_usage_days WHERE identity = ?", (addr,))
         c.execute("DELETE FROM prediction_usage_scope_fixtures WHERE identity = ?", (addr,))
         c.execute("DELETE FROM prediction_usage_scope_days WHERE identity = ?", (addr,))
+        c.execute("DELETE FROM event_quota_days WHERE identity = ?", (addr,))
         c.execute("DELETE FROM notification_deliveries WHERE user_email = ?", (addr,))
         out["saved_picks"] = "deleted"
         out["accumulator_slips"] = "deleted"

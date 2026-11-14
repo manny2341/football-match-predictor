@@ -4,7 +4,7 @@ import test from "node:test";
 import { auditGroupedPredictions, groupPicksByFixture } from "../../lib/groupPicks.ts";
 
 interface Row {
-  fixture_id?: string;
+  fixture_id: string;
   league: string;
   date: string | null;
   home: string;
@@ -14,6 +14,7 @@ interface Row {
 
 function row(overrides: Partial<Row> = {}): Row {
   return {
+    fixture_id: "fx_default",
     league: "E0",
     date: "2026-10-20",
     home: "Arsenal",
@@ -37,6 +38,16 @@ test("one fixture with several predictions becomes one card without dropping row
   assert.deepEqual(groups[0].picks, rows);
 });
 
+test("server fixture identity wins over harmless date serialization differences", () => {
+  const groups = groupPicksByFixture([
+    row({ fixture_id: "fx_same", date: "2026-10-20T19:45:00Z", pick_label: "H" }),
+    row({ fixture_id: "fx_same", date: "2026-10-20", pick_label: "BTTS_Y" }),
+  ]);
+
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].picks.length, 2);
+});
+
 test("rematches between the same teams remain separate fixtures", () => {
   const groups = groupPicksByFixture([
     row({ fixture_id: "fx_first", date: "2026-10-20" }),
@@ -45,18 +56,6 @@ test("rematches between the same teams remain separate fixtures", () => {
 
   assert.equal(groups.length, 2);
   assert.deepEqual(groups.map((group) => group.fixtureId), ["fx_first", "fx_second"]);
-});
-
-test("legacy rows group by competition, date and teams rather than team names alone", () => {
-  const groups = groupPicksByFixture([
-    row({ league: "E0", date: "2026-10-20", pick_label: "H" }),
-    row({ league: "E0", date: "2026-10-20", pick_label: "BTTS_Y" }),
-    row({ league: "FAC", date: "2027-01-05", pick_label: "H" }),
-  ]);
-
-  assert.equal(groups.length, 2);
-  assert.equal(groups[0].picks.length, 2);
-  assert.equal(groups[1].picks.length, 1);
 });
 
 test("duplicate or conflicting ledger rows are preserved for audit", () => {

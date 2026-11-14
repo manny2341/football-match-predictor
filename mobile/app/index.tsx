@@ -43,7 +43,7 @@ export default function Home() {
       <NavCard title="📊 My Bets" description="Log your real bets, track ROI, Kelly-recommend stakes" href="/tracker" />
       <NavCard title="🏥 EPL Injuries" description="Live suspensions + injuries from the FPL API" href="/injuries" />
       <NavCard title="🎯 Match Predictor" description="Pick two teams, get full markets" href="/predict" />
-      <NavCard title="🔍 Track record" description="Public hit rate, ROI, and hash-committed picks" href="/track-record" />
+      <NavCard title="🔍 Track record" description="Public wins, losses, hit rate, and settled streaks" href="/track-record" />
       <NavCard title="🏆 Leaderboard" description="Live hit rate per league" href="/leaderboard" />
       <NavCard title="⚙️ Preferences" description="Risk level, favourite teams & leagues" href="/settings" />
 

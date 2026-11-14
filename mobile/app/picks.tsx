@@ -1,29 +1,40 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { api, type Pick } from "@/lib/api";
 import { loadPreferences, hasPreferences, RISK_BANDS, DEFAULT_PREFS, type UserPreferences } from "@/lib/preferences";
 import { personalizePicks, type PersonalizedPick } from "@/lib/personalize";
 import { displayPickTerms } from "@/lib/marketTerms";
+import { authoritativeErrorMessage } from "@/lib/authoritativeRequest";
+import { AccountableDataNotice } from "@/components/AccountableDataNotice";
 
 export default function Picks() {
   const [rawPicks, setRawPicks] = useState<Pick[]>([]);
   const [loading, setLoading] = useState(true);
   const [prefs, setPrefs] = useState<UserPreferences>(DEFAULT_PREFS);
   const [hasPrefs, setHasPrefs] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadPicks = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setRawPicks(await api.picks({ n: 30 }));
+    } catch (loadError) {
+      setRawPicks([]);
+      setError(authoritativeErrorMessage(loadError));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     loadPreferences().then(setPrefs);
     hasPreferences().then(setHasPrefs);
-    api.picks({ mode: "backtest", n: 30 })
-      .then(setRawPicks)
-      .catch(() => setRawPicks([]))
-      .finally(() => setLoading(false));
-  }, []);
+    void loadPicks();
+  }, [loadPicks]);
 
   const picks: PersonalizedPick[] = personalizePicks(rawPicks, prefs, 10);
-  const correct = picks.filter((p) => p.correct).length;
-  const scored  = picks.filter((p) => p.correct !== null).length;
   const band = RISK_BANDS[prefs.risk_tolerance];
 
   if (loading) return (
@@ -58,12 +69,9 @@ export default function Picks() {
         </Pressable>
       </View>
 
-      {scored > 0 && (
-        <View style={s.hitPill}>
-          <Text style={s.hitText}>📊 {correct}/{scored} correct on last matchday</Text>
-        </View>
-      )}
-      {picks.map((p, i) => (
+      {error && <AccountableDataNotice message={error} onRetry={loadPicks} />}
+
+      {!error && picks.map((p, i) => (
         <View key={`${p.home}-${p.away}-${i}`} style={s.card}>
           <View style={s.row}>
             <View style={{ flex: 1 }}>
@@ -104,7 +112,7 @@ export default function Picks() {
           ))}
         </View>
       ))}
-      {picks.length === 0 && (
+      {!error && picks.length === 0 && (
         <Text style={s.empty}>
           No picks match your filters — broaden your risk tolerance or pick more leagues.
         </Text>

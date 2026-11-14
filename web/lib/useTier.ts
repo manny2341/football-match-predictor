@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { TIERS } from "@/lib/tiers";
 import { authHeader } from "@/lib/supabase";
+import { accountEntitlements, type AccountEntitlements } from "@/lib/entitlements";
 
 /**
  * The signed-in reader's plan, resolved from /me.
@@ -35,19 +36,11 @@ export interface TierState {
   label: string | null;
   /** Picks/day this tier is entitled to. null when the tier is unknown. */
   limit: number | null;
+  /** Full numeric server-owned allowance snapshot. */
+  entitlements: AccountEntitlements | null;
   /** True once both attempts failed. Show "couldn't confirm", not "free". */
   failed: boolean;
   loading: boolean;
-}
-
-/** Entitlement for a tier, read off the pricing catalog so the hero stat and
- *  the pricing card can never disagree. Waitlist gets the free allowance. */
-export function limitForTier(tier: string): number | null {
-  const key = tier === "waitlist" ? "free" : tier;
-  const t = TIERS.find((x) => x.key === key);
-  if (!t) return null;
-  const n = parseInt(t.picks_per_day, 10);
-  return Number.isFinite(n) ? n : null;
 }
 
 export function labelForTier(tier: string): string {
@@ -60,12 +53,12 @@ export function labelForTier(tier: string): string {
 
 export function useTier(email: string | undefined): TierState {
   const [state, setState] = useState<TierState>({
-    tier: null, label: null, limit: null, failed: false, loading: !!email,
+    tier: null, label: null, limit: null, entitlements: null, failed: false, loading: !!email,
   });
 
   useEffect(() => {
     if (!email) {
-      setState({ tier: null, label: null, limit: null, failed: false, loading: false });
+      setState({ tier: null, label: null, limit: null, entitlements: null, failed: false, loading: false });
       return;
     }
     let cancelled = false;
@@ -98,10 +91,13 @@ export function useTier(email: string | undefined): TierState {
           if (!d) continue;
           const raw = (d.tier || "").toString().trim().toLowerCase();
           if (!(VALID_TIERS as readonly string[]).includes(raw)) continue;
+          const entitlements = accountEntitlements(d.entitlements);
+          if (!entitlements) continue;
           setState({
             tier: raw,
             label: d.tier_label || labelForTier(raw),
-            limit: limitForTier(raw),
+            limit: entitlements.picks.daily_limit,
+            entitlements,
             failed: false,
             loading: false,
           });
@@ -109,7 +105,7 @@ export function useTier(email: string | undefined): TierState {
         } catch { /* retry on the shorter budget */ }
       }
       if (!cancelled) {
-        setState({ tier: null, label: null, limit: null, failed: true, loading: false });
+        setState({ tier: null, label: null, limit: null, entitlements: null, failed: true, loading: false });
       }
     })();
 

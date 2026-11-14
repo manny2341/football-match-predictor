@@ -1,6 +1,3 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import { Info, TrendingDown } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/Card";
 
@@ -14,32 +11,13 @@ import { Card, CardHeader } from "@/components/ui/Card";
  * card, and it was the loudest thing on it.
  *
  * The compounding demo below is arithmetic, not persuasion — 85% five times is
- * 44%, and seeing the chain is what makes it land. The observed figure at the
- * end comes from our own 30-day top-5 backtest artifact, so it is measured,
- * not illustrative. If that file is unavailable the sentence is omitted rather
- * than replaced with a plausible-sounding number.
+ * 44%, and seeing the chain is what makes it land.
  */
-interface Top5 {
-  top_n: number;
-  by_confidence?: { days: number; acca_wins: number; acca_rate: number; hit_rate: number };
-}
-
 export function AccaExplainer() {
-  const [obs, setObs] = useState<Top5 | null>(null);
-
-  useEffect(() => {
-    fetch("/data/top5-daily.json", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then(setObs)
-      .catch(() => {});
-  }, []);
-
   // 85% is roughly our "safe" leg floor, so the chain reflects a genuinely
   // optimistic slip rather than a strawman.
   const per = 0.85;
   const chain = [1, 2, 3, 4, 5].map((n) => ({ n, p: Math.pow(per, n) }));
-  const c = obs?.by_confidence;
-
   return (
     <Card as="section">
       <CardHeader title="Before you build one" icon={Info} headingLevel="h2" />
@@ -86,16 +64,6 @@ export function AccaExplainer() {
           though every individual call looked good.
         </p>
       </div>
-
-      {c && c.days > 0 && (
-        <p className="mt-4 text-ds-sm text-ds-muted leading-relaxed">
-          <b className="text-ds-fg">What actually happened.</b> Over our last{" "}
-          {obs!.top_n}-a-day backtest, individual picks won{" "}
-          {(c.hit_rate * 100).toFixed(0)}% of the time — but all {obs!.top_n} landing on
-          the same day happened on <b className="text-ds-fg">{c.acca_wins} of {c.days} days</b>{" "}
-          ({(c.acca_rate * 100).toFixed(0)}%). That gap is the whole point.
-        </p>
-      )}
 
       <p className="mt-4 text-ds-xs text-ds-subtle leading-relaxed">
         Accumulators are the highest-variance way to use these predictions. Longer slips

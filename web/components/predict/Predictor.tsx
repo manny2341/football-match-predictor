@@ -17,6 +17,7 @@ import { track } from "@vercel/analytics";
 import { ANONYMOUS_PREDICTS_PER_DAY, FREE_PREDICTS_PER_DAY } from "@/lib/tiers";
 import { useSession } from "@/lib/useSession";
 import { authHeader } from "@/lib/supabase";
+import { accountEntitlements, type AccountEntitlements } from "@/lib/entitlements";
 import { planFrom, formatMonthly, formatNaira, weekPassFrom } from "@/lib/pricing";
 import { usePricing } from "@/lib/usePricing";
 import { DecisionPanel } from "@/components/DecisionPanel";
@@ -40,11 +41,7 @@ interface LimitInfo {
 interface MeQuota {
   tier: string;
   tier_label: string;
-  predicts_today: number | null;
-  predicts_daily_limit: number | null;
-  predicts_limit_scope: "daily" | "per_league" | "unlimited";
-  predicts_per_league_limit?: number | null;
-  predict_limit_exempt_until?: string | null;
+  entitlements: AccountEntitlements;
 }
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
@@ -173,7 +170,14 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
     const em = user.email;
     authHeader().then((h) => fetch(`${API_BASE}/me?email=${encodeURIComponent(em)}`, { cache: "no-store", headers: h }))
       .then((r) => r.ok ? r.json() : null)
-      .then((d) => { if (d) setMeQuota(d); })
+      .then((d) => {
+        const entitlements = accountEntitlements(d?.entitlements);
+        if (d && entitlements) setMeQuota({
+          tier: d.tier,
+          tier_label: d.tier_label,
+          entitlements,
+        });
+      })
       .catch(() => {});
   }, [user?.email, pred]);
   useEffect(() => {
@@ -557,11 +561,12 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
 
       {/* Pre-submit allowance banner. The server owns the count and cap. */}
       {meQuota && !fixture && (() => {
-        const isPerLeague = meQuota.predicts_limit_scope === "per_league";
-        const isUnlimited = meQuota.predicts_limit_scope === "unlimited";
-        const used = meQuota.predicts_today ?? 0;
-        const left = meQuota.predicts_daily_limit == null
-          ? null : Math.max(0, meQuota.predicts_daily_limit - used);
+        const predictor = meQuota.entitlements.predictor;
+        const isPerLeague = predictor.scope === "per_league";
+        const isUnlimited = predictor.scope === "unlimited";
+        const used = predictor.used_today ?? 0;
+        const left = predictor.daily_limit == null
+          ? null : Math.max(0, predictor.daily_limit - used);
         const exhausted = !isPerLeague && !isUnlimited && left === 0;
         const nextTier = meQuota.tier === "silver" ? "gold" : meQuota.tier === "gold" ? "diamond" : meQuota.tier === "diamond" ? null : "silver";
         return (
@@ -578,10 +583,10 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
               {isUnlimited
                 ? <>Unlimited Match Predictor analyses.</>
                 : isPerLeague
-                  ? <><b>{meQuota.predicts_per_league_limit ?? meQuota.predicts_daily_limit}</b> unique match analyses per league, per day.</>
+                  ? <><b>{predictor.per_league_limit ?? predictor.daily_limit}</b> unique match analyses per league, per day.</>
                   : exhausted
                 ? <>Daily allowance reached — resets at 00:00 UTC.</>
-                : <><b>{left}</b> of {meQuota.predicts_daily_limit} unique match analys{meQuota.predicts_daily_limit === 1 ? "is" : "es"} left today.</>}
+                : <><b>{left}</b> of {predictor.daily_limit} unique match analys{predictor.daily_limit === 1 ? "is" : "es"} left today.</>}
             </div>
             {nextTier && <Link
               href={`/subscribe/${nextTier}`}
@@ -833,7 +838,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
 
           {/* The invite link where the product has just been useful: a
               signed-in member's third (or later) analysis today. */}
-          {!!user && (meQuota?.predicts_today ?? 0) >= 3 && (
+          {!!user && (meQuota?.entitlements.predictor.used_today ?? 0) >= 3 && (
             <ReferralNudge placement="predictor" />
           )}
 

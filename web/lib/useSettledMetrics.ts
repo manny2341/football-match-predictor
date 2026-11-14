@@ -14,9 +14,9 @@ import { computeMetrics, filterByWindow } from "@/lib/trackRecord";
  * than a sample that existed. Every one of them was presenting a simulation as
  * the live record, and fixing them one at a time invites a fifth.
  *
- * Live settled picks win. The backtest is a labelled fallback, never a silent
- * one, and `sample` always travels with the numbers so a caller cannot render
- * a percentage without its denominator.
+ * Only the published settled ledger is accepted, and `sample` always travels
+ * with the numbers so a caller cannot render a percentage without its
+ * denominator.
  */
 export interface SettledMetrics {
   metrics: ReturnType<typeof computeMetrics>;
@@ -26,9 +26,6 @@ export interface SettledMetrics {
   recent: ReturnType<typeof computeMetrics>;
   /** Settled picks the figures are computed from. 0 means "unknown", not 0%. */
   sample: number;
-  /** Always true now — kept so callers that branch on it keep compiling.
-   *  Backtest figures are no longer served anywhere. */
-  isLive: boolean;
 }
 
 export function useSettledMetrics(n = 100): SettledMetrics | null {
@@ -37,11 +34,11 @@ export function useSettledMetrics(n = 100): SettledMetrics | null {
   useEffect(() => {
     let cancelled = false;
 
-    const finish = (picks: Pick[], isLive: boolean) => {
+    const finish = (picks: Pick[]) => {
       if (cancelled) return;
       const metrics = computeMetrics(picks);
       const recent = computeMetrics(filterByWindow(picks, 7));
-      setState({ metrics, recent, sample: metrics.total, isLive });
+      setState({ metrics, recent, sample: metrics.total });
     };
 
     api.picksHistory({ n })
@@ -51,7 +48,7 @@ export function useSettledMetrics(n = 100): SettledMetrics | null {
         // product performed, and every component that fell back to it
         // eventually presented it as the live record. An empty state is
         // honest; a simulation wearing the live record's label is not.
-        finish(live.picks.filter((p) => p.correct !== null), true);
+        finish(live.picks.filter((p) => p.correct !== null));
       })
       .catch(() => { if (!cancelled) setState(null); });
 
@@ -70,8 +67,8 @@ export function pctOrDash(value: number, sample: number, signed = false): string
 }
 
 /** Sample label, so the denominator is never separated from the figure. */
-export function sampleLabel(sample: number, isLive: boolean): string {
+export function sampleLabel(sample: number): string {
   if (sample === 0) return "No settled picks yet";
   const noun = `settled pick${sample === 1 ? "" : "s"}`;
-  return isLive ? `Last ${sample} ${noun}` : `Backtest · ${sample} picks`;
+  return `Last ${sample} ${noun}`;
 }

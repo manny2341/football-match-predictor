@@ -5,6 +5,7 @@
 import type { Pick } from "@/lib/api";
 import type { UserPreferences, RiskTolerance } from "@/lib/preferences";
 import { displayPickTerms } from "@/lib/marketTerms";
+import { marketFamily } from "../../shared/markets";
 
 export interface AccumulatorSlip {
   legs: Pick[];
@@ -19,17 +20,6 @@ export interface AccumulatorInput {
   num_legs: number;
   target_odds?: number;
   risk: RiskTolerance;
-}
-
-function marketFamily(m: string | undefined): string {
-  if (!m) return "1x2";
-  if (m.startsWith("Over/Under")) return "totals";
-  if (m === "Double Chance")     return "dc";
-  if (m === "1X2")               return "1x2";
-  if (m === "BTTS")              return "btts";
-  if (m === "Correct Score")     return "cs";
-  if (m === "Clean sheet")       return "cs2";
-  return m.toLowerCase();
 }
 
 const MAX_PER_MARKET = 2;
@@ -54,7 +44,7 @@ function pickLegs(pool: Pick[], numLegs: number, min: number, max: number): Pick
     if (legs.length >= numLegs) break;
     if (p.fair_odds < min || p.fair_odds > max) continue;
     if (p.pick_prob < 0.30) continue;
-    const key = `${p.league}|${p.home}|${p.away}`;
+    const key = p.fixture_id;
     if (usedMatch.has(key)) continue;
     const fam = marketFamily(p.market);
     if ((marketCount[fam] || 0) >= MAX_PER_MARKET) continue;

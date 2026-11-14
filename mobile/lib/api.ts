@@ -11,6 +11,12 @@
  */
 import Constants from "expo-constants";
 import { authHeader } from "@/lib/supabase";
+import {
+  AuthoritativeApiError,
+  fetchAccountablePicks,
+  fetchPublishedHistory,
+  type PublishedHistoryEnvelope,
+} from "@/lib/authoritativeRequest";
 
 // Bundled fallback data (Metro bundler inlines JSON imports).
 import leagues from "@/data/leagues.json";
@@ -26,8 +32,6 @@ import teamsSC0 from "@/data/teams-SC0.json";
 import teamsB1 from "@/data/teams-B1.json";
 import teamsT1 from "@/data/teams-T1.json";
 import teamsMLS from "@/data/teams-MLS.json";
-import picksBacktest from "@/data/picks-backtest.json";
-import picksUpcoming from "@/data/picks-upcoming.json";
 import leaderboard from "@/data/leaderboard.json";
 import samplePredict from "@/data/sample-predict.json";
 import predictMCArs from "@/data/predict-E0_Man_City_Arsenal.json";
@@ -121,10 +125,6 @@ export function isShowingSampleData(): boolean {
   return servedFromSample.size > 0;
 }
 
-export function sampleDataEndpoints(): string[] {
-  return [...servedFromSample];
-}
-
 async function apiOrFallback<T>(path: string, fallback: T, init?: RequestInit): Promise<T> {
   // The fallback itself is fine — an app that shows nothing offline is worse
   // than one showing samples. What was wrong is that it was SILENT at the
@@ -160,6 +160,8 @@ export interface League {
   coming_soon?: boolean;
 }
 export interface Pick {
+  fixture_id: string;
+  selection_id?: string;
   league: string; league_name: string; flag: string; date: string | null;
   home: string; away: string;
   pick_team: string; pick_label: string;
@@ -180,6 +182,7 @@ export interface Leaderboard {
   }[];
   per_bucket: { label: string; n: number; correct: number; rate: number }[];
 }
+export type PublishedPickHistory = PublishedHistoryEnvelope<Pick>;
 
 // ---- Public API ------------------------------------------------------------
 export const api = {
@@ -230,15 +233,27 @@ export const api = {
                  };
                },
 
-  picks:       (params: { mode?: "backtest" | "upcoming"; n?: number } = {}) => {
-                 const q = new URLSearchParams();
-                 if (params.mode) q.set("mode", params.mode);
-                 if (params.n)    q.set("n", String(params.n));
-                 const staticPicks = params.mode === "upcoming"
-                   ? (picksUpcoming as Pick[])
-                   : (picksBacktest as Pick[]);
-                 return apiOrFallback<Pick[]>(`/picks?${q.toString()}`, staticPicks);
+  picks:       async (params: { n?: number } = {}) => {
+                 if (!(await isApiUp())) {
+                   throw new AuthoritativeApiError("/picks", null);
+                 }
+                 return fetchAccountablePicks<Pick>(
+                   API_BASE,
+                   params,
+                   { headers: { "Content-Type": "application/json", ...(await authHeader()) } },
+                 );
                },
+
+  picksHistory: async (params: { n?: number; gradedOnly?: boolean } = {}) => {
+                  if (!(await isApiUp())) {
+                    throw new AuthoritativeApiError("/picks/history", null);
+                  }
+                  return fetchPublishedHistory<Pick>(
+                    API_BASE,
+                    params,
+                    { headers: { "Content-Type": "application/json", ...(await authHeader()) } },
+                  );
+                },
 
   leaderboard: () => apiOrFallback<Leaderboard>("/leaderboard", leaderboard as Leaderboard),
 

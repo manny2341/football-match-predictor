@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { trackerStorageKey } from "@/lib/trackerIdentity";
 
 export type BetStatus = "pending" | "win" | "loss" | "push";
 export type BetSource = "bankerai" | "custom";
@@ -23,39 +24,39 @@ export interface Bet {
 const KEY_BETS = "bankerai_bets";
 const KEY_BANKROLL = "bankerai_bankroll";
 
-export async function loadBets(): Promise<Bet[]> {
-  try { return JSON.parse((await AsyncStorage.getItem(KEY_BETS)) || "[]"); }
+export async function loadBets(ownerId: string): Promise<Bet[]> {
+  try { return JSON.parse((await AsyncStorage.getItem(trackerStorageKey(KEY_BETS, ownerId))) || "[]"); }
   catch { return []; }
 }
 
-export async function saveBet(b: Omit<Bet, "id">): Promise<Bet> {
+export async function saveBet(ownerId: string, b: Omit<Bet, "id">): Promise<Bet> {
   const bet: Bet = { ...b, id: Math.random().toString(36).slice(2) + Date.now().toString(36) };
-  const list = await loadBets();
+  const list = await loadBets(ownerId);
   list.push(bet);
-  await AsyncStorage.setItem(KEY_BETS, JSON.stringify(list));
+  await AsyncStorage.setItem(trackerStorageKey(KEY_BETS, ownerId), JSON.stringify(list));
   return bet;
 }
 
-export async function updateBetStatus(id: string, status: BetStatus): Promise<void> {
-  const list = await loadBets();
+export async function updateBetStatus(ownerId: string, id: string, status: BetStatus): Promise<void> {
+  const list = await loadBets(ownerId);
   const i = list.findIndex((b) => b.id === id);
   if (i < 0) return;
   list[i] = { ...list[i], status, date_settled: new Date().toISOString() };
-  await AsyncStorage.setItem(KEY_BETS, JSON.stringify(list));
+  await AsyncStorage.setItem(trackerStorageKey(KEY_BETS, ownerId), JSON.stringify(list));
 }
 
-export async function deleteBet(id: string): Promise<void> {
-  const list = (await loadBets()).filter((b) => b.id !== id);
-  await AsyncStorage.setItem(KEY_BETS, JSON.stringify(list));
+export async function deleteBet(ownerId: string, id: string): Promise<void> {
+  const list = (await loadBets(ownerId)).filter((b) => b.id !== id);
+  await AsyncStorage.setItem(trackerStorageKey(KEY_BETS, ownerId), JSON.stringify(list));
 }
 
-export async function loadBankroll(): Promise<number> {
-  const raw = await AsyncStorage.getItem(KEY_BANKROLL);
+export async function loadBankroll(ownerId: string): Promise<number> {
+  const raw = await AsyncStorage.getItem(trackerStorageKey(KEY_BANKROLL, ownerId));
   return raw ? parseFloat(raw) : 10_000;
 }
 
-export async function saveBankroll(amount: number): Promise<void> {
-  await AsyncStorage.setItem(KEY_BANKROLL, String(Math.max(0, amount)));
+export async function saveBankroll(ownerId: string, amount: number): Promise<void> {
+  await AsyncStorage.setItem(trackerStorageKey(KEY_BANKROLL, ownerId), String(Math.max(0, amount)));
 }
 
 export interface Stats {

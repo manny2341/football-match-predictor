@@ -17,18 +17,33 @@ Env vars:
 """
 from __future__ import annotations
 
+import base64
 import os
 import secrets
 from typing import TypedDict
 from urllib.parse import urlencode
 
 import requests
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding
 
 
 # ---------------------------------------------------------------------------
 # Config
 # ---------------------------------------------------------------------------
 CRYPTAPI_BASE = "https://api.cryptapi.io"
+
+# CryptAPI signs the full callback URL with this published RSA key and places
+# the base64 signature in X-CA-Signature. Keep the provider signature and our
+# per-payment nonce: the signature proves the settlement facts came from
+# CryptAPI, while the nonce binds them to the checkout BankerAI created.
+CRYPTAPI_CALLBACK_PUBLIC_KEY = """-----BEGIN PUBLIC KEY-----
+MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC3FT0Ym8b3myVxhQW7ESuuu6lo
+dGAsUJs4fq+Ey//jm27jQ7HHHDmP1YJO7XE7Jf/0DTEJgcw4EZhJFVwsk6d3+4fy
+Bsn0tKeyGMiaE6cVkX0cy6Y85o8zgc/CwZKc0uw6d5siAo++xl2zl+RGMXCELQVE
+ox7pp208zTvown577wIDAQAB
+-----END PUBLIC KEY-----"""
 
 #: Which USDT chain we collect on.
 #:
@@ -264,6 +279,37 @@ def _callback_base() -> str:
         "CRYPTAPI_CALLBACK_BASE",
         "https://bankerai-production.up.railway.app",
     ).rstrip("/")
+
+
+def callback_signature_payload(path: str, raw_query: bytes) -> bytes:
+    """Exact public GET URL CryptAPI signs, preserving query ordering."""
+    query = raw_query.decode("ascii")
+    suffix = f"?{query}" if query else ""
+    return f"{_callback_base()}{path}{suffix}".encode("utf-8")
+
+
+def verify_callback_signature(
+    *,
+    path: str,
+    raw_query: bytes,
+    signature_b64: str,
+    public_key_pem: str = CRYPTAPI_CALLBACK_PUBLIC_KEY,
+) -> bool:
+    """Verify CryptAPI's X-CA-Signature over the complete callback URL."""
+    if not signature_b64:
+        return False
+    try:
+        signature = base64.b64decode(signature_b64, validate=True)
+        public_key = serialization.load_pem_public_key(public_key_pem.encode("ascii"))
+        public_key.verify(
+            signature,
+            callback_signature_payload(path, raw_query),
+            padding.PKCS1v15(),
+            hashes.SHA256(),
+        )
+        return True
+    except (InvalidSignature, ValueError, TypeError):
+        return False
 
 
 # ---------------------------------------------------------------------------

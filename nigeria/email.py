@@ -967,23 +967,6 @@ def send_weekly_review(*, to_email: str, review: dict[str, Any]) -> bool:
     return _send_bulk(to_email, subject, _shell(inner), text)
 
 
-def send_match_ready(
-    *, to_email: str, league: str, home: str, away: str,
-    match_date: str, prediction_path: str,
-) -> bool:
-    """Backward-compatible single-fixture wrapper."""
-    return send_match_ready_digest(
-        to_email=to_email,
-        fixtures=[{
-            "league": league,
-            "home": home,
-            "away": away,
-            "match_date": match_date,
-            "prediction_path": prediction_path,
-        }],
-    )
-
-
 #: Where owner alerts go. Not a customer address — these carry subscriber
 #: counts and revenue implications.
 SUPPORT_EMAIL = os.environ.get("SUPPORT_EMAIL", "oitechdev@bankerai.ng").strip()

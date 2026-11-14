@@ -110,7 +110,7 @@ export const TIERS: TierConfig[] = [
     label: "Diamond",
     price_naira: 10000,
     price_display: "₦10,000/mo",
-    // Must match TIER_PICK_LIMIT["diamond"] in api/main.py — limitForTier()
+    // Must match TIER_PICK_LIMIT["diamond"] in api/main.py.
     // parses this string, so it is what the whole UI believes.
     picks_per_day: "40 picks/day",
     weekend_picks_per_day: 80,
@@ -124,7 +124,6 @@ export const TIERS: TierConfig[] = [
       "80 picks a day on Saturdays and Sundays",
       "Diamond Accumulator Lab — compare and adjust advanced slips",
       "Unlimited Match Predictor analyses",
-      "Top 5 daily report",
       "Correct-score breakdown: every score to 5–5, top 10 with fair odds, exact total goals",
       "AI Coach — 110 questions/day, typed or spoken",
       "Match audit — 100/day",

@@ -2,6 +2,7 @@ import { expect, test } from "playwright/test";
 import type { Pick } from "../../lib/api";
 import {
   accumulatorFixtureKey,
+  buildAccumulatorTiers,
   formatManualAccumulatorForShare,
   summarizeManualAccumulator,
 } from "../../lib/accumulator";
@@ -73,6 +74,18 @@ test.describe("Manual accumulator logic", () => {
     const rematch = pick({ fixture_id: "fixture-rematch", date: "2027-05-19T20:00:00Z" });
     expect(accumulatorFixtureKey(first)).not.toBe(accumulatorFixtureKey(rematch));
     expect(summarizeManualAccumulator([first, rematch])).not.toBeNull();
+  });
+
+  test("automatic builds can use separate rematches between the same teams", () => {
+    const first = pick({ fixture_id: "fixture-first" });
+    const rematch = pick({ fixture_id: "fixture-rematch", date: "2027-05-19T20:00:00Z" });
+
+    const tiers = buildAccumulatorTiers(
+      [first, rematch],
+      { num_legs: 2, risk: "safe" },
+    );
+
+    expect(tiers.safe[0]?.legs).toEqual([first, rematch]);
   });
 
   test("shares selections as model estimates without implying a stake or payout", () => {

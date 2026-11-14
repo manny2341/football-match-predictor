@@ -1,20 +1,17 @@
-# 🇳🇬 BankerAI — Nigeria launch module
+# BankerAI — Nigeria application modules
 
-The go-to-market layer on top of the 8-league football predictor.
-
-Everything a solo founder needs to launch a Nigerian AI-tips brand: landing
-page, waitlist, referral system, legal, and a Telegram auto-poster.
+Server-owned configuration, persistence and domain services for the live
+FastAPI + Next.js product. The retired Streamlit landing/prototype is not a
+supported application surface.
 
 ## Files
 
 ```
 nigeria/
-├── config.py           # Brand name, tiers, launch date, channel URLs, geo
+├── config.py           # Brand, tier allowances and channel URLs
 ├── db.py               # SQLite schema (users, picks_history, referrals)
-├── signups.py          # Waitlist capture (SQLite + CSV backup)
-├── geo.py              # IP-based Africa-only geo-restriction
-├── landing.py          # Streamlit landing page (public site)
-├── legal_page.py       # Legal-page router used by landing.py
+├── grading.py          # Pure typed pick grading rules
+├── signups.py          # Signup capture (database + CSV backup)
 ├── legal/
 │   ├── terms_of_service.md
 │   └── privacy_policy.md
@@ -26,23 +23,20 @@ nigeria/
 ## Local dev
 
 ```bash
-# 1. Ensure the shared 8-league models are trained (one-time)
-python3 -m club.train
-
-# 2. Ensure DB schema exists
+# Ensure DB schema exists
 python3 -m nigeria.db
 
-# 3. Run the landing page
-streamlit run nigeria/landing.py --server.port 8000
-```
+# Run the API
+uvicorn api.main:app --reload --port 8080
 
-Open http://localhost:8000. Geo-restriction is **off** in dev
-(`DEV_MODE=True` in `config.py`).
+# Run the web app in another shell
+cd web && npm run dev
+```
 
 ## Test the referral flow
 
 1. Sign up as user A (any email). Note the referral code shown.
-2. Visit `http://localhost:8000/?ref=BKXXXX` (paste the code)
+2. Visit the web signup flow with `?ref=BKXXXX` (paste the code)
 3. Sign up as user B with a different email.
 4. Check the DB:
 
@@ -73,23 +67,6 @@ You should see user B's `referred_by` = user A's `referral_code`.
    python3 -m nigeria.telegram_bot --n 5 --mode backtest
    ```
    The channel should receive a formatted post with the top 5 backtest picks.
-
-## Prod deploy checklist
-
-- [ ] Update `config.py`:
-  - [ ] `BRAND_NAME` → your chosen name
-  - [ ] `WHATSAPP_CHANNEL_URL` → real invite link
-  - [ ] `TELEGRAM_CHANNEL_URL` → real link
-  - [ ] `INSTAGRAM_URL`, `TWITTER_URL` → real handles
-  - [ ] `DEV_MODE = False`
-- [ ] Push repo to GitHub
-- [ ] Deploy `nigeria/landing.py` to Streamlit Cloud
-- [ ] Add domain via Cloudflare (Africa-only firewall rule)
-- [ ] Set env vars in prod: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHANNEL_ID`
-- [ ] Add crontab entry to auto-post daily picks:
-  ```
-  0 8 * * * cd /path && python3 -m nigeria.telegram_bot --n 5 --mode upcoming
-  ```
 
 ## Data model — quick reference
 

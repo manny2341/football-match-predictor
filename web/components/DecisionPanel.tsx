@@ -199,6 +199,7 @@ export function DecisionPanel({ context }: { context: DecisionContext }) {
             type="button"
             onClick={() => addToSlip({
               matchKey: slipMatchKey(context),
+              fixture_id: context.fixture_id,
               league: context.league,
               leagueName: context.leagueName,
               date: context.date,

@@ -44,7 +44,6 @@ export interface InternationalBreak {
 
 const LAGOS = "Africa/Lagos";
 /** UEFA club competitions are elo_only too, but they are not a break. */
-const CLUB_ELO_ONLY = UEFA_COMPETITIONS;
 const MAX_GAMES = 8;
 /** "A break" means the league programme is close to empty, not just thin. */
 const MAX_LEAGUE_FIXTURES = 3;
@@ -65,7 +64,7 @@ function dayLabel(t: number, now: number): string {
 const time = (t: number) =>
   new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: LAGOS });
 
-const isNational = (f: ApiFixture) => !!f.elo_only && !CLUB_ELO_ONLY.has(f.league ?? "");
+const isNational = (f: ApiFixture) => !!f.elo_only && !UEFA_COMPETITIONS.has(f.league ?? "");
 const isLeague = (f: ApiFixture) => !f.elo_only && f.predictable !== false;
 const involvesNigeria = (f: ApiFixture) => [f.home, f.away].some((n) => /nigeria/i.test(n));
 

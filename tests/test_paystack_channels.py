@@ -14,6 +14,7 @@ import json
 
 import pytest
 
+from nigeria.accounts import ensure_account_from_verified_identity
 from nigeria.paystack import TIER_AMOUNT_KOBO, TIER_PLAN_CODE
 
 
@@ -152,11 +153,11 @@ def test_same_active_plan_cannot_create_second_subscription(api, monkeypatch):
     client, m, sign_in = api
     sign_in("buyer@example.com")
     monkeypatch.setattr(m, "paystack_configured", lambda: True)
-    from nigeria.db import update_user_tier, upsert_waitlist_user
+    from nigeria.db import update_user_tier
     from nigeria.paystack import TIER_PLAN_CODE
     import nigeria.subscriptions as subscriptions
 
-    upsert_waitlist_user(email="buyer@example.com")
+    ensure_account_from_verified_identity(email="buyer@example.com")
     update_user_tier(
         email="buyer@example.com",
         tier="gold",
@@ -195,10 +196,10 @@ def test_attention_subscription_can_be_replaced_after_customer_starts_checkout(a
     client, m, sign_in = api
     sign_in("buyer@example.com")
     monkeypatch.setattr(m, "paystack_configured", lambda: True)
-    from nigeria.db import get_payment_intent, update_user_tier, upsert_waitlist_user
+    from nigeria.db import get_payment_intent, update_user_tier
     import nigeria.subscriptions as subscriptions
 
-    upsert_waitlist_user(email="buyer@example.com")
+    ensure_account_from_verified_identity(email="buyer@example.com")
     update_user_tier(
         email="buyer@example.com",
         tier="gold",
@@ -281,10 +282,10 @@ def _charge(reference: str, *, plan: dict | None, metadata: dict,
 
 
 def _prepare_intent(reference: str, tier: str = "gold") -> None:
-    from nigeria.db import create_payment_intent, upsert_waitlist_user
+    from nigeria.db import create_payment_intent
     from nigeria.pricing import plan_def, to_kobo
 
-    upsert_waitlist_user(email="buyer@example.com")
+    ensure_account_from_verified_identity(email="buyer@example.com")
     create_payment_intent(
         reference=reference,
         email="buyer@example.com",
@@ -332,8 +333,8 @@ def test_metadata_tier_is_validated_not_trusted(hook):
 def test_subscription_charge_still_resolves_from_the_plan(hook):
     """An automatic renewal is bound to the stored subscription and plan."""
     client, m, _ = hook
-    from nigeria.db import update_user_tier, upsert_waitlist_user
-    upsert_waitlist_user(email="buyer@example.com")
+    from nigeria.db import update_user_tier
+    ensure_account_from_verified_identity(email="buyer@example.com")
     update_user_tier(
         email="buyer@example.com",
         tier="gold",
@@ -350,10 +351,10 @@ def test_plan_change_cancels_previous_subscription_after_new_payment(hook, monke
     client, m, sign_in = hook
     sign_in("buyer@example.com")
     monkeypatch.setattr(m, "paystack_configured", lambda: True)
-    from nigeria.db import get_payment_intent, update_user_tier, upsert_waitlist_user
+    from nigeria.db import get_payment_intent, update_user_tier
     import nigeria.subscriptions as subscriptions
 
-    upsert_waitlist_user(email="buyer@example.com")
+    ensure_account_from_verified_identity(email="buyer@example.com")
     update_user_tier(
         email="buyer@example.com",
         tier="silver",
@@ -411,17 +412,132 @@ def test_plan_change_cancels_previous_subscription_after_new_payment(hook, monke
     assert settled_intent["replacement_status"] == "complete"
 
 
+def test_replayed_subscription_create_cannot_restore_an_old_subscription(hook):
+    """A provider redelivery must not move the account pointer backwards.
+
+    Paystack may redeliver a signed ``subscription.create`` event after a
+    later plan change has already installed a different subscription.  The
+    event ledger knows the old delivery was processed, so the replay must be
+    observational only.
+    """
+    client, m, _ = hook
+    from nigeria.db import create_payment_intent, update_user_tier
+    from nigeria.pricing import plan_def, to_kobo
+
+    ensure_account_from_verified_identity(email="buyer@example.com")
+    create_payment_intent(
+        reference="ref_old_subscription",
+        email="buyer@example.com",
+        tier="gold",
+        amount_minor=to_kobo(plan_def("gold")["founding_price"]),
+        currency="NGN",
+        recurring=True,
+    )
+    event = {
+        "event": "subscription.create",
+        "data": {
+            "subscription_code": "SUB_OLD",
+            "customer": {
+                "email": "buyer@example.com",
+                "customer_code": "CUS_1",
+            },
+            "plan": {"plan_code": TIER_PLAN_CODE["gold"]},
+        },
+    }
+
+    first = _webhook(hook, event)
+    assert first.status_code == 200
+    assert m.get_user_by_email("buyer@example.com")["paystack_subscription_code"] == "SUB_OLD"
+
+    update_user_tier(
+        email="buyer@example.com",
+        tier="gold",
+        paystack_subscription_code="SUB_NEWER",
+    )
+    replay = _webhook(hook, event)
+
+    assert replay.status_code == 200
+    assert m.get_user_by_email("buyer@example.com")["paystack_subscription_code"] == "SUB_NEWER"
+
+
+def test_late_subscription_create_cannot_replace_the_current_subscription(hook):
+    """Even a first delivery can be stale when provider events arrive late."""
+    client, m, _ = hook
+    from nigeria.db import create_payment_intent, update_user_tier
+    from nigeria.pricing import plan_def, to_kobo
+
+    ensure_account_from_verified_identity(email="buyer@example.com")
+    create_payment_intent(
+        reference="ref_abandoned_old_subscription",
+        email="buyer@example.com",
+        tier="gold",
+        amount_minor=to_kobo(plan_def("gold")["founding_price"]),
+        currency="NGN",
+        recurring=True,
+    )
+    update_user_tier(
+        email="buyer@example.com",
+        tier="gold",
+        paystack_subscription_code="SUB_CURRENT",
+    )
+
+    late = _webhook(hook, {
+        "event": "subscription.create",
+        "data": {
+            "subscription_code": "SUB_ABANDONED",
+            "customer": {
+                "email": "buyer@example.com",
+                "customer_code": "CUS_1",
+            },
+            "plan": {"plan_code": TIER_PLAN_CODE["gold"]},
+        },
+    })
+
+    assert late.status_code == 200
+    assert m.get_user_by_email("buyer@example.com")["paystack_subscription_code"] == "SUB_CURRENT"
+
+
+def test_subscription_create_pointer_is_compare_and_set_in_the_database(hook):
+    _client, _module, _sign_in = hook
+    from nigeria.db import (
+        get_user_by_email,
+        record_paystack_subscription_create,
+        update_user_tier,
+            )
+
+    ensure_account_from_verified_identity(email="buyer@example.com")
+    assert record_paystack_subscription_create(
+        email="buyer@example.com",
+        subscription_code="SUB_FIRST",
+        customer_code="CUS_1",
+        subscription_tier="gold",
+    )
+    update_user_tier(
+        email="buyer@example.com",
+        tier="gold",
+        paystack_subscription_code="SUB_NEWER",
+    )
+
+    assert not record_paystack_subscription_create(
+        email="buyer@example.com",
+        subscription_code="SUB_FIRST",
+        customer_code="CUS_1",
+        subscription_tier="gold",
+    )
+    assert get_user_by_email("buyer@example.com")["paystack_subscription_code"] == "SUB_NEWER"
+
+
 def test_failed_old_subscription_cancellation_is_saved_for_retry(hook, monkeypatch):
     client, m, sign_in = hook
     sign_in("buyer@example.com")
     monkeypatch.setattr(m, "paystack_configured", lambda: True)
     from nigeria.db import (
         get_payment_intent, pending_subscription_replacements,
-        update_user_tier, upsert_waitlist_user,
+        update_user_tier,
     )
     import nigeria.subscriptions as subscriptions
 
-    upsert_waitlist_user(email="buyer@example.com")
+    ensure_account_from_verified_identity(email="buyer@example.com")
     update_user_tier(
         email="buyer@example.com",
         tier="silver",
@@ -638,9 +754,9 @@ def test_checkout_intent_still_rejects_underpayment_in_ngn(hook):
 
 def test_renewal_accepts_provider_fee_above_configured_plan(hook):
     _, m, _ = hook
-    from nigeria.db import update_user_tier, upsert_waitlist_user
+    from nigeria.db import update_user_tier
 
-    upsert_waitlist_user(email="buyer@example.com")
+    ensure_account_from_verified_identity(email="buyer@example.com")
     update_user_tier(
         email="buyer@example.com",
         tier="gold",
@@ -664,9 +780,9 @@ def test_renewal_accepts_provider_fee_above_configured_plan(hook):
 
 def test_verified_renewal_restores_expired_matching_subscription(hook):
     _, m, _ = hook
-    from nigeria.db import update_user_tier, upsert_waitlist_user
+    from nigeria.db import update_user_tier
 
-    upsert_waitlist_user(email="buyer@example.com")
+    ensure_account_from_verified_identity(email="buyer@example.com")
     update_user_tier(
         email="buyer@example.com",
         tier="free",
@@ -694,8 +810,8 @@ def test_verified_renewal_restores_expired_matching_subscription(hook):
 
 def test_provider_cancellation_clears_the_local_recurring_marker(hook):
     _, m, _ = hook
-    from nigeria.db import update_user_tier, upsert_waitlist_user
-    upsert_waitlist_user(email="buyer@example.com")
+    from nigeria.db import update_user_tier
+    ensure_account_from_verified_identity(email="buyer@example.com")
     update_user_tier(
         email="buyer@example.com",
         tier="gold",
@@ -719,9 +835,9 @@ def test_provider_cancellation_clears_the_local_recurring_marker(hook):
 
 def test_failed_renewal_marks_attention_keeps_access_and_emails_once(hook, monkeypatch):
     _, m, _ = hook
-    from nigeria.db import update_user_tier, upsert_waitlist_user
+    from nigeria.db import update_user_tier
 
-    upsert_waitlist_user(email="buyer@example.com")
+    ensure_account_from_verified_identity(email="buyer@example.com")
     update_user_tier(
         email="buyer@example.com",
         tier="gold",
@@ -762,10 +878,10 @@ def test_failed_renewal_marks_attention_keeps_access_and_emails_once(hook, monke
 def test_manage_subscription_link_is_owner_only(api, monkeypatch):
     client, m, sign_in = api
     sign_in("buyer@example.com")
-    from nigeria.db import update_user_tier, upsert_waitlist_user
+    from nigeria.db import update_user_tier
     import nigeria.paystack as paystack
 
-    upsert_waitlist_user(email="buyer@example.com")
+    ensure_account_from_verified_identity(email="buyer@example.com")
     update_user_tier(
         email="buyer@example.com",
         tier="gold",
@@ -795,9 +911,9 @@ def test_manage_subscription_link_is_owner_only(api, monkeypatch):
 
 def test_expiry_downgrades_access_but_keeps_failed_subscription_recoverable(api, monkeypatch):
     client, _, _ = api
-    from nigeria.db import get_user_by_email, update_user_tier, upsert_waitlist_user
+    from nigeria.db import get_user_by_email, update_user_tier
 
-    upsert_waitlist_user(email="buyer@example.com")
+    ensure_account_from_verified_identity(email="buyer@example.com")
     update_user_tier(
         email="buyer@example.com",
         tier="gold",
@@ -826,10 +942,10 @@ def test_expiry_downgrades_access_but_keeps_failed_subscription_recoverable(api,
 # A failed card renewal can be replaced by paying once (transfer / USSD)
 # --------------------------------------------------------------------------
 def _attention_customer(m, monkeypatch, status="attention"):
-    from nigeria.db import update_user_tier, upsert_waitlist_user
+    from nigeria.db import update_user_tier
     import nigeria.subscriptions as subscriptions
 
-    upsert_waitlist_user(email="buyer@example.com")
+    ensure_account_from_verified_identity(email="buyer@example.com")
     update_user_tier(
         email="buyer@example.com", tier="gold",
         paystack_subscription_code="SUB_FAILED",
@@ -878,11 +994,11 @@ def test_healthy_renewal_still_blocks_a_one_off_payment(api, monkeypatch):
 def test_one_off_payment_retires_the_failed_card_renewal(hook, monkeypatch):
     """Otherwise Paystack tries the old card again next month: charged twice."""
     client, m, _ = hook
-    from nigeria.db import create_payment_intent, get_payment_intent, update_user_tier, upsert_waitlist_user
+    from nigeria.db import create_payment_intent, get_payment_intent, update_user_tier
     from nigeria.pricing import plan_def, to_kobo
     import nigeria.subscriptions as subscriptions
 
-    upsert_waitlist_user(email="buyer@example.com")
+    ensure_account_from_verified_identity(email="buyer@example.com")
     update_user_tier(email="buyer@example.com", tier="gold", paystack_subscription_code="SUB_FAILED",
                      paystack_subscription_status="attention", paystack_subscription_tier="gold")
     create_payment_intent(
@@ -904,11 +1020,11 @@ def test_one_off_payment_retires_the_failed_card_renewal(hook, monkeypatch):
 
 def test_retirement_failure_is_retried_by_the_sweep(hook, monkeypatch):
     client, m, _ = hook
-    from nigeria.db import create_payment_intent, get_payment_intent, update_user_tier, upsert_waitlist_user
+    from nigeria.db import create_payment_intent, get_payment_intent, update_user_tier
     from nigeria.pricing import plan_def, to_kobo
     import nigeria.subscriptions as subscriptions
 
-    upsert_waitlist_user(email="buyer@example.com")
+    ensure_account_from_verified_identity(email="buyer@example.com")
     update_user_tier(email="buyer@example.com", tier="gold", paystack_subscription_code="SUB_FAILED",
                      paystack_subscription_status="attention")
     create_payment_intent(

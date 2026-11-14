@@ -9,7 +9,7 @@ import { bookmakerMarketLabel } from "@/lib/marketTerms";
  * market being graded was never on screen, so a "wrong" result on an
  * apparent home win looked like the model erring rather than the grader.
  *
- * Mirrors the families `_decide_correct` in nigeria/refresh.py grades. Any
+ * Mirrors the families `grade_pick` in nigeria/grading.py grades. Any
  * label it can't decode falls back to the raw string rather than guessing —
  * an unknown market shown verbatim is honest; a wrong description isn't.
  */

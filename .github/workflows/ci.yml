@@ -48,7 +48,7 @@ jobs:
         run: python -m pytest -q
 
   web:
-    name: Web type-check and build
+    name: Web unit tests, type-check and build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -65,6 +65,10 @@ jobs:
       - name: Install web dependencies
         working-directory: web
         run: npm ci
+
+      - name: Run web unit tests
+        working-directory: web
+        run: npm run test:unit
 
       - name: Type-check web application
         working-directory: web
@@ -150,7 +154,7 @@ jobs:
           retention-days: 14
 
   mobile:
-    name: Mobile type-check
+    name: Mobile unit tests and type-check
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -167,6 +171,10 @@ jobs:
       - name: Install mobile dependencies
         working-directory: mobile
         run: npm ci
+
+      - name: Run mobile unit tests
+        working-directory: mobile
+        run: npm run test:unit
 
       - name: Type-check mobile application
         working-directory: mobile

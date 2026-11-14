@@ -28,10 +28,18 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 from urllib.parse import quote
 
-from nigeria.db import IS_POSTGRES, ensure_schema, get_conn, log_event
+from nigeria.db import (
+    IS_POSTGRES,
+    claim_notification_delivery,
+    ensure_schema,
+    finish_notification_delivery,
+    get_conn,
+    log_event,
+)
 from nigeria.email import SITE_URL, send_whatsapp_drop
 
 DROP_EVENT = "whatsapp_drop_built"
+DROP_DELIVERY_IDENTITY = "owner:whatsapp-drop"
 LAGOS = timezone(timedelta(hours=1))
 
 
@@ -225,10 +233,36 @@ def run_whatsapp_drop(
     if not picks and not results:
         return {"sent": False, "day": day, "reason": "no_picks_today"}
 
+    attempt_id = None
+    if not force:
+        attempt_id = claim_notification_delivery(
+            email=DROP_DELIVERY_IDENTITY,
+            kind=DROP_EVENT,
+            dedupe_key=day,
+            now=now,
+        )
+        if not attempt_id:
+            return {"sent": False, "day": day, "reason": "already_built"}
+
     text = compose(picks, day, results, prev.get("day") if prev else None, paid_range)
     link = share_link(text)
-    sent = sender(day_label=_short_day(day), text=text, link=link,
-                  picks=len(picks), results=len(results))
+    error = ""
+    try:
+        sent = bool(sender(day_label=_short_day(day), text=text, link=link,
+                           picks=len(picks), results=len(results)))
+    except Exception as exc:
+        sent = False
+        error = type(exc).__name__
+    if not force:
+        finish_notification_delivery(
+            email=DROP_DELIVERY_IDENTITY,
+            kind=DROP_EVENT,
+            dedupe_key=day,
+            attempt_id=attempt_id,
+            sent=sent,
+            error=error or "provider_rejected",
+            now=now,
+        )
     if sent:
         log_event(email="", event_type=DROP_EVENT, event_data=json.dumps({
             "day": day, "picks": [_pick_key(r) for r in picks],

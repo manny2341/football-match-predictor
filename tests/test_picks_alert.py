@@ -3,12 +3,13 @@ emails a pick the ledger will not grade."""
 from datetime import datetime, timedelta, timezone
 
 import nigeria.db as db
+from nigeria.accounts import ensure_account_from_verified_identity
 
 NOW = datetime(2030, 1, 8, 5, 30, tzinfo=timezone.utc)   # 06:30 Lagos
 
 
 def _member(email: str, tier: str, *, alert: bool = True, leagues=None) -> None:
-    db.upsert_waitlist_user(email=email, name="Steady Manny")
+    ensure_account_from_verified_identity(email=email, name="Steady Manny")
     with db.get_conn() as c:
         c.execute("UPDATE users SET tier = ? WHERE email = ?", (tier, email))
     if leagues is not None:

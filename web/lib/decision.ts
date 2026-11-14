@@ -1,4 +1,5 @@
 import type { Pick, Prediction } from "@/lib/api";
+import { fixtureIdentity, selectionIdentity } from "@/lib/pickIdentity";
 
 /** One outcome of the market, with the model's figures for it. */
 export interface DecisionOutcome {
@@ -11,6 +12,8 @@ export interface DecisionOutcome {
 
 /** A portable, non-sensitive selection shared by BankerAI's five products. */
 export interface DecisionContext {
+  fixture_id?: string;
+  selection_id?: string;
   league: string;
   leagueName?: string;
   date?: string;
@@ -32,14 +35,13 @@ export interface DecisionContext {
 }
 
 export function fixtureKey(value: Pick | DecisionContext): string {
-  const date = "date" in value ? value.date || "" : "";
-  return [date.slice(0, 10), value.league, value.home, value.away]
-    .map((part) => part.trim().toLowerCase())
-    .join("|");
+  return fixtureIdentity(value);
 }
 
 export function decisionFromPick(pick: Pick, source: DecisionContext["source"] = "picks"): DecisionContext {
   return {
+    fixture_id: pick.fixture_id,
+    selection_id: pick.selection_id,
     league: pick.league,
     leagueName: pick.league_name,
     date: pick.date || undefined,
@@ -96,6 +98,7 @@ export function decisionSearch(value: DecisionContext): string {
     source: value.source,
   });
   const optional: [string, string | number | undefined][] = [
+    ["fixtureId", value.fixture_id], ["selectionId", value.selection_id],
     ["leagueName", value.leagueName], ["date", value.date], ["market", value.market],
     ["selection", value.selection], ["pickLabel", value.pickLabel],
     ["probability", value.probability], ["fairOdds", value.fairOdds],
@@ -133,6 +136,8 @@ export function decisionFromSearch(search: URLSearchParams): DecisionContext | n
   const source = search.get("source");
   const rawDate = text("date", 40);
   return {
+    fixture_id: text("fixtureId", 64),
+    selection_id: text("selectionId", 64),
     league,
     leagueName: text("leagueName", 120),
     date: rawDate && /^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(rawDate) ? rawDate : undefined,
@@ -151,7 +156,14 @@ export function decisionFromSearch(search: URLSearchParams): DecisionContext | n
 
 export function pickFromDecision(value: DecisionContext): Pick | null {
   if (value.probability == null || value.fairOdds == null || !value.pickLabel) return null;
+  const fixture_id = fixtureIdentity(value);
   return {
+    fixture_id,
+    selection_id: selectionIdentity({
+      ...value,
+      fixture_id,
+      pick_label: value.pickLabel,
+    }),
     league: value.league,
     league_name: value.leagueName || value.league,
     flag: "",

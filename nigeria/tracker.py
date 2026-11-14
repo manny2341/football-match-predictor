@@ -13,11 +13,11 @@ from typing import Iterable
 from nigeria.db import (
     InvalidPick,
     create_tracked_bet,
-    grade_leg,
     match_scores,
     set_tracked_bet_status,
     tracked_bets_for,
 )
+from nigeria.grading import GradeResult, grade_pick
 
 
 TRACKER_STATUSES = {"pending", "win", "loss", "push"}
@@ -153,22 +153,6 @@ def _score_settleable(label: str) -> bool:
     return value.startswith(("O", "U", "CS_", "AH_")) and any(ch.isdigit() for ch in value)
 
 
-def _known_push(label: str, home: int, away: int) -> bool:
-    value = label.upper().strip()
-    if value in {"DNB_H", "DNBH", "DNB_A", "DNBA"}:
-        return home == away
-    if value.startswith("AH_"):
-        try:
-            body = value[3:]
-            side, handicap = body[0], float(body[1:])
-            adjusted_home = home + (handicap if side == "H" else 0)
-            adjusted_away = away + (handicap if side == "A" else 0)
-            return adjusted_home == adjusted_away
-        except (ValueError, IndexError):
-            return False
-    return False
-
-
 def settle_tracked_bets(email: str) -> int:
     """Settle only BankerAI-linked score markets from official result rows."""
     pending = [
@@ -191,10 +175,14 @@ def settle_tracked_bets(email: str) -> int:
         score = scores.get((str(row["match_date"])[:10], row["league"], row["home"], row["away"]))
         if score is None:
             continue
-        verdict = grade_leg(str(row["pick_label"]), score[0], score[1])
-        if verdict is None and not _known_push(str(row["pick_label"]), score[0], score[1]):
+        verdict = grade_pick(str(row["pick_label"]), score[0], score[1])
+        if verdict is GradeResult.UNDECIDABLE:
             continue
-        status = "push" if verdict is None else "win" if verdict else "loss"
+        status = {
+            GradeResult.WIN: "win",
+            GradeResult.LOSS: "loss",
+            GradeResult.PUSH: "push",
+        }[verdict]
         set_tracked_bet_status(
             email=email,
             bet_id=str(row["id"]),

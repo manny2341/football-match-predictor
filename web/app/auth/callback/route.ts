@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { normalizePartnerCode } from "@/lib/partnerAttribution";
+import { safeInternalPath } from "@/lib/internalRedirect";
 
 /**
  * Supabase auth callback — reached when a user clicks a magic-link email
@@ -11,7 +12,7 @@ import { normalizePartnerCode } from "@/lib/partnerAttribution";
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") || "/account";
+  const next = safeInternalPath(searchParams.get("next"), origin);
 
   if (!code) {
     return NextResponse.redirect(`${origin}/login?error=missing_code`);
@@ -43,24 +44,24 @@ export async function GET(request: Request) {
     return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent(error.message)}`);
   }
 
-  // Fire post-signin bootstrap so first-time magic-link users get our
-  // welcome email + a users row. Idempotent — subsequent logins are no-ops.
+  // Run the same account bootstrap used by typed-code and mobile sign-ins.
+  // Idempotent — subsequent logins are no-ops.
   // Never block the redirect if this fails.
   const email = data?.user?.email;
   const accessToken = data?.session?.access_token;
   if (email && accessToken) {
     const apiBase = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
     if (apiBase) {
-      fetch(`${apiBase}/auth/on_signin`, {
+      fetch(`${apiBase}/auth/ensure_user`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${accessToken}`,
         },
-        body: JSON.stringify({ email, partner_code: partnerCode }),
+        body: JSON.stringify({ partner_code: partnerCode }),
       }).catch(() => { /* silent — auth already succeeded */ });
     }
   }
 
-  return NextResponse.redirect(`${origin}${next}`);
+  return NextResponse.redirect(new URL(next, origin));
 }

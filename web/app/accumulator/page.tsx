@@ -141,7 +141,7 @@ export default function AccumulatorPage() {
   const filteredPool = useMemo(
     () => pool.filter((p) =>
       matchesFixtureDateFilter(p.date, dateFilter)
-      && !excludedPickKeys.has(`${fixtureKey(p)}|${p.pick_label}`),
+      && !excludedPickKeys.has(accumulatorPickKey(p)),
     ),
     [pool, dateFilter, excludedPickKeys],
   );
@@ -261,7 +261,7 @@ export default function AccumulatorPage() {
               <div className="flex flex-wrap gap-2">
                 {lockedPicks.map((pick) => (
                   <button
-                    key={`${fixtureKey(pick)}|${pick.pick_label}`}
+                    key={accumulatorPickKey(pick)}
                     type="button"
                     onClick={() => setLockedPicks((rows) => rows.filter((row) => row !== pick))}
                     className="min-h-11 rounded-ds-md border border-ds-border-strong px-3 text-left text-ds-sm text-ds-fg hover:border-danger"
@@ -817,8 +817,8 @@ export default function AccumulatorPage() {
             <div className="space-y-2">
               {slip.legs.map((leg, li) => {
                 const isBanker = leg.pick_prob >= BANKER_THRESHOLD;
-                const legKey = `${fixtureKey(leg)}|${leg.pick_label}`;
-                const isLockedLeg = lockedPicks.some((pick) => `${fixtureKey(pick)}|${pick.pick_label}` === legKey);
+                const legKey = accumulatorPickKey(leg);
+                const isLockedLeg = lockedPicks.some((pick) => accumulatorPickKey(pick) === legKey);
                 const riskColor = isBanker
                   ? "border-l-ng-green-light"
                   : leg.pick_prob >= 0.55
@@ -861,7 +861,7 @@ export default function AccumulatorPage() {
                         aria-pressed={isLockedLeg}
                         onClick={() => setLockedPicks((rows) =>
                           isLockedLeg
-                            ? rows.filter((pick) => `${fixtureKey(pick)}|${pick.pick_label}` !== legKey)
+                            ? rows.filter((pick) => accumulatorPickKey(pick) !== legKey)
                             : [...rows, leg],
                         )}
                       >
@@ -872,7 +872,7 @@ export default function AccumulatorPage() {
                         size="sm"
                         variant="ghost"
                         onClick={() => {
-                          setLockedPicks((rows) => rows.filter((pick) => `${fixtureKey(pick)}|${pick.pick_label}` !== legKey));
+                          setLockedPicks((rows) => rows.filter((pick) => accumulatorPickKey(pick) !== legKey));
                           setExcludedPickKeys((keys) => new Set([...keys, legKey]));
                         }}
                       >
@@ -1190,7 +1190,7 @@ function DiamondLabSection({
             Compare plans
           </Link>
         </div>
-        <div className="text-caption text-ink-tertiary">Also included: unlimited Match Predictor analyses, Top 5 daily report and up to 40 daily picks.</div>
+        <div className="text-caption text-ink-tertiary">Also included: unlimited Match Predictor analyses, full correct-score breakdown and up to 40 daily picks.</div>
       </div>
     );
   }

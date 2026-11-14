@@ -84,6 +84,13 @@ def reward_for_first_check(referred_email: str, *, now: datetime | None = None) 
     friend = referred_email.strip().lower()
 
     with get_conn() as c:
+        # Every reward for one inviter must pass through the same lock. The
+        # per-referral `rewarded = 0` guard only serializes two requests for the
+        # same friend; it does not protect the shared monthly cap or the
+        # inviter's read-modify-write expiry when different friends qualify at
+        # the same time.
+        if not IS_POSTGRES:
+            c.execute("BEGIN IMMEDIATE")
         ref = _row(c.execute(
             "SELECT id, referrer_code FROM referrals "
             "WHERE referred_email = ? AND rewarded = 0 ORDER BY id LIMIT 1",
@@ -91,9 +98,11 @@ def reward_for_first_check(referred_email: str, *, now: datetime | None = None) 
         ).fetchone())
         if not ref:
             return None
+        inviter_lock = " FOR UPDATE" if IS_POSTGRES else ""
         inviter = _row(c.execute(
             "SELECT email, tier, tier_expires_at, active, paystack_subscription_code, "
-            "paystack_subscription_status FROM users WHERE referral_code = ?",
+            "paystack_subscription_status FROM users WHERE referral_code = ?"
+            + inviter_lock,
             (ref["referrer_code"],),
         ).fetchone())
 

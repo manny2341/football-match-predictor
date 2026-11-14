@@ -15,6 +15,7 @@ TIERS is served publicly as the pricing catalogue, so anything added here
 is a public promise.
 """
 import re
+from pathlib import Path
 
 from nigeria.config import TIERS
 
@@ -64,6 +65,30 @@ def test_diamond_still_describes_what_it_gives():
     """Removing the promise must not leave the tier looking empty."""
     feats = TIERS["Diamond"]["features"]
     assert len(feats) >= 3, "Diamond lost its feature list with the guarantee"
-    assert any("Top 5" in f for f in feats), (
-        "expected the Diamond-only Top 5 daily report to be listed"
+    assert any("Accumulator Lab" in f for f in feats), (
+        "expected the Diamond-only accumulator tools to remain listed"
     )
+
+
+def test_old_top5_feature_is_removed_instead_of_falling_back(api):
+    """The retired report must not survive as a compatibility surface."""
+    client, _, _ = api
+
+    response = client.get("/picks/top5-daily")
+    assert response.status_code == 404
+    root = Path(__file__).resolve().parents[1]
+    assert not (root / "club" / "top5_daily.py").exists()
+    assert not (root / "club" / "data" / "top5-daily.json").exists()
+    assert not (root / "web" / "public" / "data" / "top5-daily.json").exists()
+
+
+def test_retired_streamlit_product_surfaces_are_not_shippable():
+    """The current product is FastAPI + Next; old claim-bearing UIs stay gone."""
+    root = Path(__file__).resolve().parents[1]
+    for path in (
+        root / "app.py",
+        root / "nigeria" / "landing.py",
+        root / "nigeria" / "prototype.py",
+        root / "nigeria" / "legal_page.py",
+    ):
+        assert not path.exists(), f"retired Streamlit surface returned: {path}"

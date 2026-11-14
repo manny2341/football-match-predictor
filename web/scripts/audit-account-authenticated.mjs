@@ -63,12 +63,24 @@ async function mockAccount(page, tier, autoRenews) {
     tier_expires_at: tier === "free" ? null : "2026-10-25T00:00:00Z",
     auto_renews: autoRenews,
     referral_code: "BKOWNER1",
-    predicts_today: tier === "free" ? 2 : null,
-    predicts_daily_limit: tier === "free" ? 5 : tier === "silver" ? 10 : tier === "gold" ? 30 : null,
-    predicts_limit_scope: tier === "free" ? "daily" : tier === "diamond" ? "unlimited" : "per_league",
-    predicts_per_league_limit: tier === "silver" ? 10 : tier === "gold" ? 30 : null,
-    coach_today: 0,
-    coach_daily_limit: tier === "diamond" ? 110 : 0,
+    entitlements: {
+      version: 1,
+      picks: {
+        daily_limit: tier === "free" ? 3 : tier === "silver" ? 10 : tier === "gold" ? 25 : 40,
+        weekend_daily_limit: tier === "free" ? 3 : tier === "silver" ? 20 : tier === "gold" ? 50 : 80,
+      },
+      predictor: {
+        used_today: tier === "free" ? 2 : null,
+        daily_limit: tier === "free" ? 5 : tier === "silver" ? 20 : tier === "gold" ? 60 : null,
+        scope: tier === "diamond" ? "unlimited" : "daily",
+        per_league_limit: null,
+        exempt_until: null,
+      },
+      coach: {
+        used_today: 0,
+        daily_limit: tier === "diamond" ? 110 : tier === "gold" ? 30 : tier === "silver" ? 10 : 0,
+      },
+    },
   };
   await page.route(`${apiBase}/auth/ensure_user`, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) }));
   await page.route(new RegExp(`${apiBase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/me\\?email=`), (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(me) }));

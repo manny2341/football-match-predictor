@@ -12,6 +12,7 @@ subscription Paystack is still billing, and subscription charges themselves.
 from datetime import datetime, timedelta, timezone
 
 import nigeria.db as db
+from nigeria.accounts import ensure_account_from_verified_identity
 
 EMAIL = "renewer@example.com"
 PAID_AT = "2026-11-06T12:00:00+00:00"
@@ -22,7 +23,7 @@ def _at(days: float, base: str = PAID_AT) -> str:
 
 
 def _account(*, tier="silver", expires=None, sub_code=None, sub_status=None):
-    db.upsert_waitlist_user(email=EMAIL)
+    ensure_account_from_verified_identity(email=EMAIL)
     with db.get_conn() as c:
         c.execute(
             "UPDATE users SET tier = ?, tier_expires_at = ?, paystack_subscription_code = ?, "

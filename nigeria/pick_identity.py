@@ -10,6 +10,17 @@ from __future__ import annotations
 import hashlib
 
 
+def _normalize_identity_part(value: object) -> str:
+    if value is not None and hasattr(value, "isoformat"):
+        value = value.isoformat()
+    text = " ".join(str(value or "").strip().casefold().split())
+    if len(text) > 10 and text[10] == " ":
+        text = text[:10] + "t" + text[11:]
+    if text.endswith("+00:00"):
+        text = text[:-6] + "z"
+    return text
+
+
 def public_fixture_id(*, league: str, match_date: object, home: str, away: str) -> str:
     """Return a stable, non-secret ID shared by every pick for one fixture.
 
@@ -19,28 +30,32 @@ def public_fixture_id(*, league: str, match_date: object, home: str, away: str) 
     we must not invent a kickoff time the source did not preserve.
     """
 
-    def normalize(value: object) -> str:
-        if value is not None and hasattr(value, "isoformat"):
-            value = value.isoformat()
-        text = " ".join(str(value or "").strip().casefold().split())
-        # The same UTC instant can arrive as a datetime, a pandas timestamp or
-        # an ISO string. Normalize harmless serialization differences so an ID
-        # does not change merely because the caller used another date type.
-        if len(text) > 10 and text[10] == " ":
-            text = text[:10] + "t" + text[11:]
-        if text.endswith("+00:00"):
-            text = text[:-6] + "z"
-        return text
-
     canonical = "|".join(
         (
-            normalize(league),
-            normalize(match_date),
-            normalize(home),
-            normalize(away),
+            _normalize_identity_part(league),
+            _normalize_identity_part(match_date),
+            _normalize_identity_part(home),
+            _normalize_identity_part(away),
         )
     )
     return "fx_" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
+
+
+def public_selection_id(*, fixture_id: str, market: str, pick_label: str) -> str:
+    """Return a stable public identity for one market selection.
+
+    The ledger row ID remains private and database-specific.  This identity is
+    derived only from the public fixture and canonical selection facts, so it
+    is safe to carry through browsers, saved picks and accumulator state.
+    """
+    canonical = "|".join(
+        (
+            _normalize_identity_part(fixture_id),
+            _normalize_identity_part(market),
+            _normalize_identity_part(pick_label),
+        )
+    )
+    return "sel_" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
 
 
 def published_pick_status(*, correct: object, voided: object = False) -> str:

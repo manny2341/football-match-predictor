@@ -3,12 +3,13 @@ graded, for the last complete Mon–Sun week, once, and never an empty email."""
 from datetime import datetime, timezone
 
 import nigeria.db as db
+from nigeria.accounts import ensure_account_from_verified_identity
 
 MONDAY = datetime(2030, 1, 14, 7, 0, tzinfo=timezone.utc)   # reviews 7–13 Jan
 
 
 def _member(email: str, tier: str, *, on: bool = True) -> None:
-    db.upsert_waitlist_user(email=email, name="Steady Manny")
+    ensure_account_from_verified_identity(email=email, name="Steady Manny")
     with db.get_conn() as c:
         c.execute("UPDATE users SET tier = ? WHERE email = ?", (tier, email))
     db.update_notification_preferences(

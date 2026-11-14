@@ -1,15 +1,28 @@
-"""Crypto settlements grant one entitlement per blockchain transaction."""
+"""Crypto settlements grant one entitlement per authenticated transaction."""
 
+import pytest
+
+from nigeria.accounts import ensure_account_from_verified_identity
 from nigeria.db import (
     create_crypto_payment,
     get_conn,
     get_crypto_payment,
-    upsert_waitlist_user,
 )
 
 
+@pytest.fixture(autouse=True)
+def cryptapi_provider_signature(api, monkeypatch):
+    """These settlement tests model an already authenticated provider call."""
+    _, module, _ = api
+    monkeypatch.setattr(
+        module,
+        "crypto_verify_callback_signature",
+        lambda **_: True,
+    )
+
+
 def _payment(payment_id: str, *, email: str, nonce: str, address: str) -> None:
-    upsert_waitlist_user(email=email)
+    ensure_account_from_verified_identity(email=email)
     create_crypto_payment(
         payment_id=payment_id,
         email=email,

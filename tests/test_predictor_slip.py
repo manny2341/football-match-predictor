@@ -92,7 +92,7 @@ def test_ai_pick_cards_add_to_the_same_slip_in_place():
     assert "Add to Accumulator" not in code and '"/accumulator"' not in code
     assert "inSlip ? removeSlipLeg(slipLeg.matchKey) : addToSlip(slipLeg)" in code
     assert "aria-pressed={inSlip}" in code
-    assert "matchKey: slipMatchKey(leg)" in code
+    assert "matchKey: pick.fixture_id" in code
     assert "<SlipTray />" in _code(PICKS_PAGE)
 
 

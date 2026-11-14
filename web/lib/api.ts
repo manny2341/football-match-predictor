@@ -12,6 +12,7 @@ import { authHeader } from "@/lib/supabase";
 import type { Bet } from "@/lib/tracker";
 import type { UserPreferences } from "@/lib/preferences";
 import { getPartnerCode } from "@/lib/partnerAttribution";
+import { UEFA_COMPETITIONS } from "@/lib/competitions";
 
 // .trim() is not defensive padding — NEXT_PUBLIC_API_URL currently carries a
 // trailing newline in production, so every request URL was built as
@@ -475,9 +476,6 @@ export const BROWSER_PRICEABLE_LEAGUES = new Set([
   "B1", "D1", "E0", "E1", "F1", "I1", "MLS", "N1", "P1", "SC0", "SP1", "T1",
 ]);
 
-import { UEFA_COMPETITIONS } from "@/lib/competitions";
-export { UEFA_COMPETITIONS };
-
 /**
  * Domestic leagues only, for anywhere that says "N leagues".
  *
@@ -528,7 +526,9 @@ export class PredictLimitReachedError extends Error {
 }
 export interface Pick {
   /** Stable public fixture identity shared by every market for one match. */
-  fixture_id?: string;
+  fixture_id: string;
+  /** Stable public identity for this market selection inside the fixture. */
+  selection_id: string;
   league: string; league_name: string; flag: string; date: string | null;
   /** `date` means the source did not preserve a trustworthy kickoff time. */
   kickoff_precision?: "date" | "datetime";

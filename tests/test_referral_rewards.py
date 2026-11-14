@@ -7,6 +7,7 @@ most 30 days a month; days are added to a dated paid plan; card
 subscriptions are recorded only; the friend gets nothing extra.
 """
 from datetime import datetime, timedelta, timezone
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -104,6 +105,27 @@ def test_the_monthly_cap(inviter):
     assert nxt["days"] == REFERRAL_REWARD_DAYS
 
 
+def test_different_friends_cannot_race_past_the_monthly_cap(inviter):
+    allowed = REFERRAL_MONTHLY_CAP_DAYS // REFERRAL_REWARD_DAYS
+    for n in range(allowed - 1):
+        reward_for_first_check(_friend(inviter, n), now=NOW)
+
+    first = _friend(inviter, 90)
+    second = _friend(inviter, 91)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(
+            lambda email: reward_for_first_check(email, now=NOW),
+            (first, second),
+        ))
+
+    assert sorted(result["kind"] for result in results) == [
+        "capped",
+        f"extended_{REFERRAL_REWARD_TIER}",
+    ]
+    assert referral_summary(inviter, now=NOW)["days_this_month"] \
+        == REFERRAL_MONTHLY_CAP_DAYS
+
+
 def test_a_channel_tag_rewards_nobody(inviter):
     db.create_user(name="", email="tagged@example.com", whatsapp="", referred_by="WACOMMUNITY")
     assert reward_for_first_check("tagged@example.com", now=NOW) is None
@@ -168,13 +190,13 @@ def test_referrals_me_is_the_members_own_counts(api):
 
 # --- the sign-in race ------------------------------------------------------
 
-def test_an_invite_survives_on_signin_creating_the_account_first(api):
+def test_an_invite_survives_another_authenticated_write_creating_the_account_first(api):
     client, _, sign_in = api
     code, _ = db.create_user(name="Steady Manny", email=INVITER, whatsapp="")
     sign_in("friend@example.com")
     h = {"Authorization": "Bearer t"}
-    # The web callback's on_signin carries no invite code and wins the race.
-    client.post("/auth/on_signin", json={"email": "friend@example.com"}, headers=h)
+    # Another authenticated write can win the race without the invite code.
+    client.put("/preferences", json={}, headers=h)
     client.post("/auth/ensure_user", json={"referred_by": code}, headers=h)
     assert db.get_user_by_email("friend@example.com")["referred_by"] == code
     assert reward_for_first_check("friend@example.com")["inviter"] == INVITER

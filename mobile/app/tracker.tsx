@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ActivityIndicator, Pressable, ScrollView, StyleSheet,
   Text, TextInput, View,
@@ -11,52 +11,94 @@ import {
   type Bet,
 } from "@/lib/tracker";
 import { displayPickTerms } from "@/lib/marketTerms";
+import { authoritativeErrorMessage } from "@/lib/authoritativeRequest";
+import { AccountableDataNotice } from "@/components/AccountableDataNotice";
+import { useSession } from "@/lib/session";
+import { createEmptyTrackerDraft, createTrackerLoadGuard } from "@/lib/trackerIdentity";
 
 export default function Tracker() {
+  const { session } = useSession();
+  const trackerOwner = session?.user.id ?? "anonymous";
   const [bets, setBets] = useState<Bet[]>([]);
   const [bankroll, setBankroll] = useState(10_000);
   const [bankrollInput, setBankrollInput] = useState("10000");
   const [picks, setPicks] = useState<Pick[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
-  const [f, setF] = useState({ selection: "", odds: "", stake: "", bookmaker: "" });
+  const [f, setF] = useState(createEmptyTrackerDraft);
+  const [picksError, setPicksError] = useState<string | null>(null);
+  const trackerLoadGuard = useRef(createTrackerLoadGuard());
+  const trackerLoadToken = useRef(0);
 
-  useEffect(() => {
-    Promise.all([loadBets(), loadBankroll()])
-      .then(([b, br]) => {
-        setBets(b); setBankroll(br); setBankrollInput(String(br));
-      });
-    api.picks({ mode: "upcoming", n: 20 }).then(setPicks).catch(() => {})
-      .finally(() => setLoading(false));
+  const loadPicks = useCallback(async () => {
+    setLoading(true);
+    setPicksError(null);
+    try {
+      setPicks(await api.picks({ n: 20 }));
+    } catch (loadError) {
+      setPicks([]);
+      setPicksError(authoritativeErrorMessage(loadError));
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
+  useLayoutEffect(() => {
+    const token = trackerLoadGuard.current.begin();
+    trackerLoadToken.current = token;
+    setBets([]);
+    setBankroll(10_000);
+    setBankrollInput("10000");
+    setF(createEmptyTrackerDraft());
+    setShowForm(false);
+    void Promise.all([loadBets(trackerOwner), loadBankroll(trackerOwner)])
+      .then(([b, br]) => {
+        if (!trackerLoadGuard.current.isCurrent(token)) return;
+        setBets(b); setBankroll(br); setBankrollInput(String(br));
+      });
+    return () => trackerLoadGuard.current.invalidate(token);
+  }, [trackerOwner]);
+
+  useEffect(() => {
+    void loadPicks();
+  }, [loadPicks]);
+
   const stats = computeStats(bets);
-  async function refresh() { setBets(await loadBets()); }
+  type TrackerContext = { owner: string; token: number };
+  function trackerContext(): TrackerContext {
+    return { owner: trackerOwner, token: trackerLoadToken.current };
+  }
+  async function refresh(context: TrackerContext) {
+    const nextBets = await loadBets(context.owner);
+    if (trackerLoadGuard.current.isCurrent(context.token)) setBets(nextBets);
+  }
 
   async function updateBankroll(text: string) {
     setBankrollInput(text);
     const val = parseFloat(text) || 0;
     setBankroll(val);
-    await saveBankroll(val);
+    await saveBankroll(trackerOwner, val);
   }
 
   async function submitForm() {
+    const context = trackerContext();
     const o = parseFloat(f.odds); const s = parseFloat(f.stake);
     if (!f.selection.trim() || !o || !s) return;
-    await saveBet({
+    await saveBet(context.owner, {
       date_placed: new Date().toISOString(),
       selection: f.selection.trim(),
       odds: o, stake: s,
       bookmaker: f.bookmaker.trim() || undefined,
       source: "custom", status: "pending",
     });
-    setF({ selection: "", odds: "", stake: "", bookmaker: "" });
+    setF(createEmptyTrackerDraft());
     setShowForm(false);
-    refresh();
+    await refresh(context);
   }
 
   async function logFromPick(p: Pick, stake: number) {
-    await saveBet({
+    const context = trackerContext();
+    await saveBet(context.owner, {
       date_placed: new Date().toISOString(),
       league: p.league, home: p.home, away: p.away,
       selection: displayPickTerms(p).selection,
@@ -64,7 +106,19 @@ export default function Tracker() {
       pick_prob: p.pick_prob,
       source: "bankerai", status: "pending",
     });
-    refresh();
+    await refresh(context);
+  }
+
+  async function settleBet(id: string, status: "win" | "loss") {
+    const context = trackerContext();
+    await updateBetStatus(context.owner, id, status);
+    await refresh(context);
+  }
+
+  async function removeBet(id: string) {
+    const context = trackerContext();
+    await deleteBet(context.owner, id);
+    await refresh(context);
   }
 
   if (loading) return (
@@ -140,6 +194,9 @@ export default function Tracker() {
 
       {/* Kelly recommendations */}
       <Text style={s.section}>🧮 Kelly stakes for upcoming picks</Text>
+      {picksError && (
+        <AccountableDataNotice message={picksError} onRetry={loadPicks} />
+      )}
       {picks.slice(0, 5).map((p, i) => {
         const rec = kellyRecommendation(p.pick_prob, p.fair_odds, bankroll, "quarter");
         return (
@@ -192,10 +249,10 @@ export default function Tracker() {
           <View style={{ alignItems: "flex-end", gap: 4 }}>
             {b.status === "pending" ? (
               <View style={{ flexDirection: "row", gap: 4 }}>
-                <Pressable style={s.winBtn} onPress={async () => { await updateBetStatus(b.id, "win"); refresh(); }}>
+                <Pressable style={s.winBtn} onPress={() => void settleBet(b.id, "win")}>
                   <Text style={s.winBtnText}>✓</Text>
                 </Pressable>
-                <Pressable style={s.lossBtn} onPress={async () => { await updateBetStatus(b.id, "loss"); refresh(); }}>
+                <Pressable style={s.lossBtn} onPress={() => void settleBet(b.id, "loss")}>
                   <Text style={s.lossBtnText}>✗</Text>
                 </Pressable>
               </View>
@@ -206,7 +263,7 @@ export default function Tracker() {
                   : "#8b949e",
               }]}>{b.status.toUpperCase()}</Text>
             )}
-            <Pressable onPress={async () => { await deleteBet(b.id); refresh(); }}>
+            <Pressable onPress={() => void removeBet(b.id)}>
               <Text style={s.delText}>×</Text>
             </Pressable>
           </View>

@@ -15,16 +15,26 @@ import { transcribe } from "ai";
 import { gateway } from "@ai-sdk/gateway";
 import { checkAndIncrementQuota } from "@/lib/quota";
 import { serverAccessToken } from "@/lib/supabaseServer";
+import { MultipartBodyTooLargeError, parseBoundedMultipart } from "@/lib/boundedMultipart";
+
+const MAX_AUDIO_BYTES = 15 * 1024 * 1024;
+const MAX_BODY_BYTES = 16 * 1024 * 1024;
 
 export async function POST(req: Request) {
-  const declared = Number(req.headers.get("content-length") || 0);
-  if (declared > 16 * 1024 * 1024) {
-    return Response.json({ error: "audio_too_large", limit_mb: 15 }, { status: 413 });
+  const accessToken = await serverAccessToken();
+  if (!accessToken) {
+    return Response.json(
+      { error: "login_required", message: "Sign in to use voice input." },
+      { status: 401 },
+    );
   }
   let form: FormData;
   try {
-    form = await req.formData();
-  } catch {
+    form = await parseBoundedMultipart(req, MAX_BODY_BYTES);
+  } catch (error) {
+    if (error instanceof MultipartBodyTooLargeError) {
+      return Response.json({ error: "audio_too_large", limit_mb: 15 }, { status: 413 });
+    }
     return Response.json({ error: "invalid_form" }, { status: 400 });
   }
 
@@ -36,7 +46,7 @@ export async function POST(req: Request) {
   if (audio.size === 0) {
     return Response.json({ error: "empty_audio" }, { status: 400 });
   }
-  if (audio.size > 15 * 1024 * 1024) {
+  if (audio.size > MAX_AUDIO_BYTES) {
     return Response.json({ error: "audio_too_large", limit_mb: 15 }, { status: 413 });
   }
   if (audio.type && !audio.type.toLowerCase().startsWith("audio/")) {
@@ -44,8 +54,7 @@ export async function POST(req: Request) {
   }
 
   // Tier gating + per-user daily quota — see /lib/quota.ts.
-  const accessToken = await serverAccessToken();
-  if (!email || !accessToken) {
+  if (!email) {
     return Response.json(
       { error: "login_required", message: "Sign in to use voice input." },
       { status: 401 },

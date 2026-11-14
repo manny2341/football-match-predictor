@@ -1,11 +1,10 @@
 """Production must rebuild features, not just fetch results.
 
-Everything downstream reads the feature table (processed.parquet): the Top 5
-report, live predictions' form inputs, the pick pools, multi-market picks and
-the season simulations. Production fetched fresh results nightly and rebuilt
+Everything downstream reads the feature table (processed.parquet): live
+predictions' form inputs, the pick pools, multi-market picks and the season
+simulations. Production fetched fresh results nightly and rebuilt
 none of it, so on 2026-10-30 its results were current to 26 October while its
-feature table ended on 20 September. The Top 5 report found no match in its
-30-day window and failed every rebuild for five weeks.
+feature table ended on 20 September.
 
 These pin the order CLAUDE.md requires — results, then priors, then features —
 and that no single failure takes the refresh down.
@@ -15,6 +14,13 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def test_espn_scoreboard_sources_require_authenticated_transport():
+    for relative in ("club/fetch_fixtures.py", "nigeria/refresh.py"):
+        source = (ROOT / relative).read_text(encoding="utf-8")
+        assert "http://site.api.espn.com" not in source
+        assert "https://site.api.espn.com" in source
 
 
 @pytest.fixture
@@ -111,5 +117,3 @@ def test_both_production_paths_use_it():
     # comment — it passed with the real call deleted.
     warm = "\n".join(line.split("#", 1)[0] for line in warm.splitlines())
     assert "refresh_match_data()" in warm
-    # ...and before the Top 5 check, which needs the fresh feature table.
-    assert warm.index("refresh_match_data()") < warm.index("_maybe_rebuild_top5(")

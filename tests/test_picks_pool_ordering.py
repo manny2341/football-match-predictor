@@ -199,7 +199,7 @@ def _iso(days):
 
 def test_rescheduled_orphan_is_voided_not_deleted(api):
     """A league moves a match; we republish under the new date. The original
-    row can never grade — _score_from_csv matches on the exact date — so it is
+    row can never grade — result lookup matches on the exact date — so it is
     voided, with the row kept for audit."""
     client, m, _ = api
     from nigeria.db import record_pick, get_conn
@@ -269,6 +269,68 @@ def test_a_graded_pick_does_not_stay_voided(api):
     assert row["correct"] == 1, "the grade must be kept, not discarded"
     assert (row["voided"] or 0) == 0
     assert row["void_reason"] is None
+
+
+def test_void_mutation_rechecks_that_the_pick_is_still_pending(api):
+    """A grader may win the race after void candidates are selected.
+
+    The mutation itself must reject the now-settled row rather than relying on
+    the earlier SELECT or a later repair pass.
+    """
+    client, m, _ = api
+    from nigeria.db import get_conn, record_pick
+    from nigeria.refresh import _void_pick_if_pending
+
+    record_pick(match_date=_iso(-3), league="E1", home="Derby", away="Leeds",
+                pick_label="H", pick_team="Derby", pick_prob=0.6,
+                confidence=1.0)
+    with get_conn() as c:
+        row = c.execute("SELECT id FROM picks_history").fetchone()
+        pick_id = dict(row)["id"]
+        c.execute(
+            "UPDATE picks_history SET correct=1, actual_h=2, actual_a=0 WHERE id=?",
+            (pick_id,),
+        )
+        changed = _void_pick_if_pending(
+            c,
+            pick_id=pick_id,
+            reason="fixture rescheduled",
+            placeholder="?",
+        )
+
+    assert changed is False
+    with get_conn() as c:
+        settled = dict(c.execute(
+            "SELECT correct, voided, void_reason FROM picks_history WHERE id=?",
+            (pick_id,),
+        ).fetchone())
+    assert settled["correct"] == 1
+    assert not settled["voided"]
+    assert settled["void_reason"] is None
+
+
+def test_recording_a_grade_clears_an_old_void_atomically(api):
+    """A settled row cannot retain a stale void marker."""
+    client, m, _ = api
+    from nigeria.db import get_conn, record_pick
+
+    fields = dict(match_date=_iso(-4), league="E1", home="Hull", away="Leeds",
+                  pick_label="A", pick_team="Leeds", pick_prob=0.6,
+                  confidence=1.0)
+    record_pick(**fields)
+    with get_conn() as c:
+        c.execute(
+            "UPDATE picks_history SET voided=1, void_reason=?",
+            ("result feed delayed",),
+        )
+
+    record_pick(actual_h=0, actual_a=1, correct=1, **fields)
+
+    with get_conn() as c:
+        settled = dict(c.execute(
+            "SELECT correct, voided, void_reason FROM picks_history"
+        ).fetchone())
+    assert settled == {"correct": 1, "voided": 0, "void_reason": None}
 
 
 def test_the_pool_can_fill_the_largest_tier_allowance(monkeypatch):

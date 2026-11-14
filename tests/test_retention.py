@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
 import nigeria.db as db
+from nigeria.accounts import ensure_account_from_verified_identity
 
 
 def test_notification_preferences_require_verified_owner(api):
@@ -101,7 +102,7 @@ def test_retention_batch_is_opt_in_capped_and_ledger_based(api):
     summary = weekly_settled_summary(now=now)
     assert summary == {"settled": 2, "wins": 1, "losses": 1}
 
-    db.upsert_waitlist_user(email="opted@example.com", name="Opted")
+    ensure_account_from_verified_identity(email="opted@example.com", name="Opted")
     db.update_user_preferences(
         email="opted@example.com",
         risk_tolerance="balanced",
@@ -163,7 +164,7 @@ def test_favourite_team_alerts_are_strict_and_combined(api):
                 (kickoff.isoformat(), league, home, away, home, created),
             )
 
-    db.upsert_waitlist_user(email="teams@example.com", name="Teams")
+    ensure_account_from_verified_identity(email="teams@example.com", name="Teams")
     db.update_user_preferences(
         email="teams@example.com",
         risk_tolerance="balanced",
@@ -201,7 +202,7 @@ def test_favourite_team_alert_does_not_fall_back_to_unrelated_league_match(api):
         correct=None,
         suffix="unrelated",
     )
-    db.upsert_waitlist_user(email="strict@example.com", name="Strict")
+    ensure_account_from_verified_identity(email="strict@example.com", name="Strict")
     db.update_user_preferences(
         email="strict@example.com",
         risk_tolerance="balanced",
@@ -231,7 +232,7 @@ def test_weekly_recap_reaches_active_opted_in_user_once_per_week(api):
 
     now = datetime(2030, 1, 7, 9, tzinfo=timezone.utc)  # Monday
     _insert_pick(match_date=(now - timedelta(days=1)).isoformat(), correct=1, suffix="weekly")
-    db.upsert_waitlist_user(email="weekly@example.com", name="Weekly")
+    ensure_account_from_verified_identity(email="weekly@example.com", name="Weekly")
     db.update_notification_preferences(
         email="weekly@example.com",
         weekly_recap_enabled=True,
@@ -263,7 +264,7 @@ def test_enabling_notifications_sends_one_confirmation_and_retries_failures(api)
     _client, _module, _sign_in = api
     from nigeria.retention import save_notification_preferences
 
-    db.upsert_waitlist_user(email="confirm@example.com", name="Confirm")
+    ensure_account_from_verified_identity(email="confirm@example.com", name="Confirm")
     sends: list[dict] = []
     first = save_notification_preferences(
         email="confirm@example.com",

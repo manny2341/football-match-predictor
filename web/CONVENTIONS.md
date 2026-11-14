@@ -53,23 +53,23 @@ caller read that as "nothing has settled" — so the page published backtest
 figures as the live record while 31 graded picks sat in the database.
 
 **Rule.** Use `lib/useSettledMetrics.ts`. It owns source selection, sample
-size, the 7-day window and the fallback. Do not re-implement it — the reason
+size and the 7-day window. Do not re-implement it — the reason
 this shipped four times is that four components each had their own copy.
 
 ```ts
 const data = useSettledMetrics(100);
-// data.metrics · data.recent · data.sample · data.isLive
+// data.metrics · data.recent · data.sample
 ```
 
 Three things it enforces, all learned the hard way:
 
-- **Live settled picks win**; the backtest is a *labelled* fallback, never a
-  silent one.
+- **Only settled published picks are accepted**; a backtest is never a
+  substitute for the product record.
 - **Zero sample renders `—`, never `0%`.** A percentage over an empty sample
   is unknown, not zero — "0%" reads as the model going 0-for-something.
-- **The label names its source.** `Last N settled picks` when live,
-  `Backtest · N picks` when not. A tile saying "settled" above a disclaimer
-  saying "backtest" is a contradiction, and the label is usually the one lying.
+- **The label names its source.** `Last N settled picks` always refers to the
+  published ledger. A failed ledger fetch is an error, not permission to show
+  simulated data.
 
 **Corollary.** A failed fetch and an empty result are different states. Return
 a distinguishable failure (`unavailable: true`) rather than an empty success,

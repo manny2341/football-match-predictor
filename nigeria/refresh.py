@@ -26,17 +26,15 @@ import argparse
 import json
 import sys
 from datetime import date, datetime, timedelta, timezone
-from pathlib import Path
 
 import pandas as pd
 
 from nigeria.db import (
     ensure_schema, record_pick, get_conn, IS_POSTGRES,
 )
-from club.leagues import LEAGUES, all_codes, league_data_dir
-
-
-ROOT = Path(__file__).resolve().parent.parent
+from nigeria.grading import GradeResult, grade_pick, stored_correct
+from nigeria.results import latest_csv_for_league, load_results_frame, team_matches
+from club.leagues import LEAGUES, all_codes
 
 
 # Mirrors CONFIDENCE_MIN / CONFIDENCE_MAX in web/lib/api.ts. Below the floor a
@@ -241,20 +239,6 @@ def refresh_upcoming_picks(n: int = 20) -> int:
     invalidate_picks_cache()
     invalidate_h2h_cache()
 
-    # Keep the Diamond Top-5 report current. It is precomputed because it
-    # trains a model per league (~21s), and it used to be a file committed
-    # under web/public that only changed on a deploy — so the panel kept
-    # claiming "last 30 days" over a window that had closed days earlier.
-    # Failure here must not abort the picks refresh: a stale report is worse
-    # than no report only if it lies about its window, and the panel now
-    # states the window it actually covers.
-    try:
-        from club.top5_daily import build_report
-        build_report(days=30, top=5)
-        print("→ regenerated Top 5 daily report")
-    except Exception as e:
-        print(f"! Top 5 daily report not regenerated ({e}) — panel will show its last window")
-
     # Refresh player availability alongside the picks.
     #
     # /injuries serves this live with a six-hour cache, so the app is never
@@ -428,6 +412,22 @@ def refresh_upcoming_picks(n: int = 20) -> int:
 STALE_AFTER_DAYS = 10
 
 
+def _void_pick_if_pending(c, *, pick_id: int, reason: str, placeholder: str) -> bool:
+    """Void one pick only while it is still ungraded and unvoided.
+
+    Candidate discovery and mutation are deliberately guarded separately.
+    A grader can settle the row after discovery, so repeating the invariant in
+    the UPDATE is what prevents a settled ledger row from becoming voided.
+    """
+    row = c.execute(
+        f"UPDATE picks_history SET voided=1, void_reason={placeholder} "
+        f"WHERE id={placeholder} AND correct IS NULL "
+        f"AND COALESCE(voided,0)=0 RETURNING id",
+        (reason, pick_id),
+    ).fetchone()
+    return row is not None
+
+
 def void_unresolvable(days: int = STALE_AFTER_DAYS) -> dict:
     """Settle picks that can never be graded, so they leave the pending queue.
 
@@ -442,7 +442,7 @@ def void_unresolvable(days: int = STALE_AFTER_DAYS) -> dict:
          unique on (match_date, league, home, away, pick_label), so when a
          league moves a match the republished pick is a new row and the
          original is orphaned under a date on which nothing was played. It can
-         never grade: _score_from_csv matches on the exact date. Waiting the
+         never grade: score lookup matches on the exact date. Waiting the
          full `days` for case 2 to sweep it is wrong when the same fixture has
          already been graded under another date — and actively harmful if the
          orphan is future-dated, because committed_picks() would keep serving
@@ -475,11 +475,10 @@ def void_unresolvable(days: int = STALE_AFTER_DAYS) -> dict:
             reason = ("draw no bet — match drawn, stake returned"
                       if lbl.upper().startswith("DNB") and h == a
                       else f"no data to settle {lbl}")
-            c.execute(
-                f"UPDATE picks_history SET voided=1, void_reason={ph} WHERE id={ph}",
-                (reason, rid),
-            )
-            voided["undecidable"] += 1
+            if _void_pick_if_pending(
+                c, pick_id=rid, reason=reason, placeholder=ph
+            ):
+                voided["undecidable"] += 1
 
         # (2) Long past, still no result — the fixture was not played.
         # Count first, then update. The Postgres cursor wrapper this codebase
@@ -536,11 +535,13 @@ def void_unresolvable(days: int = STALE_AFTER_DAYS) -> dict:
                     break
             if played_on is None:
                 continue
-            c.execute(
-                f"UPDATE picks_history SET voided=1, void_reason={ph} WHERE id={ph}",
-                (f"fixture rescheduled — played and graded on {played_on}", r["id"]),
-            )
-            voided["rescheduled"] += 1
+            if _void_pick_if_pending(
+                c,
+                pick_id=r["id"],
+                reason=f"fixture rescheduled — played and graded on {played_on}",
+                placeholder=ph,
+            ):
+                voided["rescheduled"] += 1
 
         # (0) Un-void anything that has since been graded.
         #
@@ -578,26 +579,6 @@ def void_unresolvable(days: int = STALE_AFTER_DAYS) -> dict:
 # ---------------------------------------------------------------------------
 # Backfill actual results
 # ---------------------------------------------------------------------------
-def _team_matches(name_a: str, name_b: str) -> bool:
-    """Fuzzy match: strip whitespace + case + common suffix noise."""
-    def norm(s: str) -> str:
-        return (s or "").strip().lower().replace("fc", "").replace(".", "").strip()
-    return norm(name_a) == norm(name_b)
-
-
-def _latest_csv_for_league(code: str) -> Path | None:
-    """Return the highest-season CSV for a league (SC0_2526.csv, etc.)."""
-    data_dir = league_data_dir(code, ROOT / "club")
-    if not data_dir.exists():
-        return None
-    # MLS-style single-file source
-    single = data_dir / f"{code}_all.csv"
-    if single.exists():
-        return single
-    csvs = sorted(data_dir.glob(f"{code}_*.csv"))
-    return csvs[-1] if csvs else None
-
-
 def _refresh_results_csv(code: str) -> bool:
     """Re-download a league's results CSV from football-data.co.uk.
 
@@ -677,7 +658,7 @@ def backfill_from_espn() -> int:
             INTL_COMPS[code]["espn"] if is_intl else None)
         if not path:
             continue
-        url = ("http://site.api.espn.com/apis/site/v2/sports/soccer/"
+        url = ("https://site.api.espn.com/apis/site/v2/sports/soccer/"
                f"{path}/scoreboard?dates={day.replace('-', '')}")
         try:
             payload = _json.load(urllib.request.urlopen(url, timeout=25))
@@ -736,7 +717,7 @@ def backfill_from_espn() -> int:
             hit = finals.get((r["home"], r["away"]))
             if hit is None:
                 for (h, a), sc in finals.items():
-                    if _team_matches(h, r["home"]) and _team_matches(a, r["away"]):
+                    if team_matches(h, r["home"]) and team_matches(a, r["away"]):
                         hit = sc
                         break
             if hit is None:
@@ -746,8 +727,9 @@ def backfill_from_espn() -> int:
             # ESPN's scoreboard gives goals, not bookings or half-time, so
             # cards and HT markets come back undecidable here and are left for
             # the CSV pass below, which has HY/AY/HTHG/HTAG.
-            correct = _decide_correct(r["pick_label"], ah, aa)
-            if correct is None:
+            verdict = grade_pick(r["pick_label"], ah, aa)
+            correct = stored_correct(verdict)
+            if verdict in {GradeResult.PUSH, GradeResult.UNDECIDABLE}:
                 # Either a push (stake refunded) or a market this feed cannot
                 # decide. Recording it as a hit or a miss would misstate the
                 # record; leaving `correct` null lets the CSV pass finish the
@@ -763,14 +745,18 @@ def backfill_from_espn() -> int:
                         "UPDATE picks_history SET actual_h = ?, actual_a = ? WHERE id = ?",
                         (ah, aa, r["id"]),
                     )
-                pushed.append(f"{r['home']} v {r['away']} ({r['pick_label']})")
+                if verdict is GradeResult.PUSH:
+                    pushed.append(f"{r['home']} v {r['away']} ({r['pick_label']})")
                 continue
             with get_conn() as c:
-                c.execute(
-                    "UPDATE picks_history SET actual_h = ?, actual_a = ?, correct = ? "
-                    "WHERE id = ?", (ah, aa, correct, r["id"]),
-                )
-            filled += 1
+                updated = c.execute(
+                    "UPDATE picks_history SET actual_h = ?, actual_a = ?, correct = ?, "
+                    "voided = 0, void_reason = NULL "
+                    "WHERE id = ? AND correct IS NULL RETURNING id",
+                    (ah, aa, correct, r["id"]),
+                ).fetchone()
+            if updated is not None:
+                filled += 1
 
     print(f"✓ ESPN graded {filled} of {len(rows)} pending picks")
     if pushed:
@@ -813,27 +799,14 @@ def backfill_results(refresh_csv: bool = True) -> int:
         # finished since the last deploy, which the committed CSV won't have.
         if refresh_csv:
             _refresh_results_csv(code)
-        csv_path = _latest_csv_for_league(code)
+        csv_path = latest_csv_for_league(code)
         if csv_path is None:
             print(f"! {code}: no CSV cached — cannot backfill ({len(group)} picks)")
             continue
-        try:
-            df = pd.read_csv(csv_path, encoding="latin-1")
-        except Exception as e:
-            print(f"! {code}: failed to read {csv_path.name}: {e}")
+        df = load_results_frame(csv_path)
+        if df is None:
+            print(f"! {code}: result CSV is unreadable or missing expected columns")
             continue
-
-        # Normalise column names — MLS single-file source uses different columns.
-        if "HG" in df.columns and "HomeTeam" not in df.columns:
-            df = df.rename(columns={
-                "Home": "HomeTeam", "Away": "AwayTeam",
-                "HG": "FTHG", "AG": "FTAG", "Res": "FTR",
-            })
-        if not {"HomeTeam", "AwayTeam", "FTHG", "FTAG"}.issubset(df.columns):
-            print(f"! {code}: CSV missing expected columns")
-            continue
-
-        df["Date"] = pd.to_datetime(df["Date"], dayfirst=True, errors="coerce")
 
         csv_latest = df["Date"].max()
         league_filled = 0
@@ -844,8 +817,8 @@ def backfill_results(refresh_csv: bool = True) -> int:
                 continue
             candidates = df[
                 (df["Date"].dt.date == match_date.date()) &
-                (df["HomeTeam"].apply(lambda x: _team_matches(x, r["home"]))) &
-                (df["AwayTeam"].apply(lambda x: _team_matches(x, r["away"])))
+                (df["HomeTeam"].apply(lambda x: team_matches(x, r["home"]))) &
+                (df["AwayTeam"].apply(lambda x: team_matches(x, r["away"])))
             ]
             if candidates.empty:
                 # Used to `continue` silently, which is how a completely
@@ -870,24 +843,35 @@ def backfill_results(refresh_csv: bool = True) -> int:
             ht_h, ht_a = _int_or_none("HTHG"), _int_or_none("HTAG")
             ht = (ht_h, ht_a) if (ht_h is not None and ht_a is not None) else None
 
-            correct = _decide_correct(r["pick_label"], actual_h, actual_a,
-                                      cards=cards, ht=ht)
+            verdict = grade_pick(r["pick_label"], actual_h, actual_a,
+                                 cards=cards, ht=ht)
+            correct = stored_correct(verdict)
 
             # Store the outcome data even when the verdict is undecidable, so a
             # later re-grade doesn't have to re-read the CSV.
             with get_conn() as c:
-                c.execute(
-                    "UPDATE picks_history SET actual_h = ?, actual_a = ?, "
-                    "actual_cards = ?, actual_ht_h = ?, actual_ht_a = ?, correct = ? "
-                    "WHERE id = ?",
-                    (actual_h, actual_a, cards, ht_h, ht_a, correct, r["id"]),
-                )
-            if correct is None:
+                if correct is None:
+                    updated = c.execute(
+                        "UPDATE picks_history SET actual_h = ?, actual_a = ?, "
+                        "actual_cards = ?, actual_ht_h = ?, actual_ht_a = ? "
+                        "WHERE id = ? AND correct IS NULL RETURNING id",
+                        (actual_h, actual_a, cards, ht_h, ht_a, r["id"]),
+                    ).fetchone()
+                else:
+                    updated = c.execute(
+                        "UPDATE picks_history SET actual_h = ?, actual_a = ?, "
+                        "actual_cards = ?, actual_ht_h = ?, actual_ht_a = ?, correct = ?, "
+                        "voided = 0, void_reason = NULL "
+                        "WHERE id = ? AND correct IS NULL RETURNING id",
+                        (actual_h, actual_a, cards, ht_h, ht_a, correct, r["id"]),
+                    ).fetchone()
+            if verdict in {GradeResult.PUSH, GradeResult.UNDECIDABLE}:
                 # Undecidable (a push, or a market we still lack data for).
                 # Recorded above, but not counted as graded.
                 continue
-            league_filled += 1
-            filled += 1
+            if updated is not None:
+                league_filled += 1
+                filled += 1
         print(f"  {code}: filled {league_filled}/{len(group)}")
         if unmatched:
             stale = csv_latest.date().isoformat() if pd.notna(csv_latest) else "unknown"
@@ -897,124 +881,6 @@ def backfill_results(refresh_csv: bool = True) -> int:
 
     print(f"✓ backfilled {filled} match results")
     return filled
-
-
-def _decide_correct(
-    pick_label: str,
-    home: int,
-    away: int,
-    *,
-    cards: int | None = None,
-    ht: tuple[int, int] | None = None,
-) -> int | None:
-    """Return 1 if the pick_label hit, 0 if it missed, None if undecidable.
-
-    pick_label examples: 'H', 'D', 'A' (1X2); '1X', 'X2', '12' (DC);
-    'BTTS_Y', 'BTTS_N'; 'O2.5', 'U2.5'; 'CS_2-1'; handicaps; 'YU4.5'/'YO3.5'
-    (total bookings); 'HT_ht_home' etc. (half-time result).
-
-    Not every market is decided by the goals score. `cards` is the match total
-    of yellow cards (HY+AY) and `ht` the half-time score; pass them when known.
-    A market that needs data we don't have returns None — undecidable — not 0.
-
-    An unknown label also returns None. It used to return 0, defended as
-    "safer than falsely awarding a win", which had it backwards: cards and
-    half-time picks had no branch here, so every one of them was recorded as a
-    loss no matter the result. No scoreline could make 'YU4.5' win. A
-    fabricated loss is not safer than no verdict, it just understates the
-    record instead of overstating it.
-    """
-    total = home + away
-    lbl = pick_label.upper().strip()
-
-    # 1X2
-    if lbl == "H": return int(home > away)
-    if lbl == "D": return int(home == away)
-    if lbl == "A": return int(away > home)
-
-    # Double chance
-    if lbl == "1X": return int(home >= away)
-    if lbl == "X2": return int(away >= home)
-    if lbl == "12": return int(home != away)
-
-    # BTTS
-    if lbl in ("BTTS_Y", "BTTSY"): return int(home >= 1 and away >= 1)
-    if lbl in ("BTTS_N", "BTTSN"): return int(home == 0 or away == 0)
-
-    # Over / Under with threshold in the label, e.g. "O2.5", "U1.5"
-    if lbl.startswith("O") and any(c.isdigit() for c in lbl):
-        try:
-            threshold = float(lbl[1:])
-            return int(total > threshold)
-        except ValueError:
-            return 0
-    if lbl.startswith("U") and any(c.isdigit() for c in lbl):
-        try:
-            threshold = float(lbl[1:])
-            return int(total < threshold)
-        except ValueError:
-            return 0
-
-    # Draw No Bet — stake refunded on a draw, so a draw is neither a hit nor
-    # a miss. There was no case for this at all: DNB_H fell through to the
-    # catch-all `return 0`, so every Draw No Bet pick was graded a loss no
-    # matter the result. 6 of 6 in production, including two home wins.
-    if lbl in ("DNB_H", "DNBH"):
-        return None if home == away else int(home > away)
-    if lbl in ("DNB_A", "DNBA"):
-        return None if home == away else int(away > home)
-
-    # Asian handicap, e.g. AH_H-0.5, AH_A+1.5. Also had no case, and worse:
-    # "AH_H-0.5" contains a hyphen, so it was caught by the correct-score
-    # branch below, failed to parse, and returned 0. Half-lines cannot push;
-    # whole lines can, hence the None.
-    if lbl.startswith("AH_"):
-        try:
-            body = lbl[3:]                       # "H-0.5" / "A+1.5"
-            side, handicap = body[0], float(body[1:])
-            adj_h = home + (handicap if side == "H" else 0.0)
-            adj_a = away + (handicap if side == "A" else 0.0)
-            if adj_h == adj_a:
-                return None                      # exact push on a whole line
-            return int(adj_h > adj_a) if side == "H" else int(adj_a > adj_h)
-        except (ValueError, IndexError):
-            return 0
-
-    # Total bookings, e.g. "YO3.5" (over) / "YU4.5" (under). Scored on the
-    # match total of yellow cards, HY+AY, matching club/backtest_aux_markets.
-    if lbl.startswith(("YO", "YU")) and any(ch.isdigit() for ch in lbl):
-        if cards is None:
-            return None                      # no bookings data for this match
-        try:
-            line = float(lbl[2:])
-        except ValueError:
-            return None
-        return int(cards > line) if lbl.startswith("YO") else int(cards < line)
-
-    # Half-time result, e.g. "HT_ht_home" / "HT_ht_away" / "HT_ht_draw".
-    if lbl.startswith("HT_"):
-        if ht is None:
-            return None                      # no half-time score for this match
-        hh, ha = ht
-        key = lbl[3:].lower()
-        if key in ("HT_HOME".lower(), "ht_home", "home", "h"):
-            return int(hh > ha)
-        if key in ("ht_away", "away", "a"):
-            return int(ha > hh)
-        if key in ("ht_draw", "draw", "d"):
-            return int(hh == ha)
-        return None
-
-    # Correct score "CS_2-1" or "2-1"
-    if lbl.startswith("CS_") or "-" in lbl:
-        try:
-            digits = lbl.replace("CS_", "")
-            h, a = digits.split("-")
-            return int(int(h) == home and int(a) == away)
-        except (ValueError, KeyError):
-            return None
-
-    return None
 
 
 # ---------------------------------------------------------------------------

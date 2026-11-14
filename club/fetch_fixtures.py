@@ -69,7 +69,7 @@ FIXTURES_URL = "https://www.football-data.co.uk/fixtures.csv"
 #: the edges. The event loop below therefore dedupes on event id and filters
 #: each kickoff to [now, end] — the ranged query used to do both server-side.
 ESPN_SCOREBOARD_URL = (
-    "http://site.api.espn.com/apis/site/v2/sports/soccer/{path}/scoreboard?dates={month}"
+    "https://site.api.espn.com/apis/site/v2/sports/soccer/{path}/scoreboard?dates={month}"
 )
 ESPN_LEAGUE_PATHS = {
     # UEFA competitions. Grading reads this map too, so a European pick that

@@ -14,6 +14,7 @@
  *   4. Value-vs-risk — high odds + low confidence = statistically weakest.
  */
 import type { Pick } from "@/lib/api";
+import { marketFamily } from "../../shared/markets";
 
 export type DangerLevel = "safe" | "watch" | "danger";
 
@@ -36,20 +37,6 @@ export interface SlipAudit {
     new_total_odds: number;
     new_leg_count: number;
   } | null;
-}
-
-/** Same market family bucketing as accumulator.ts. Duplicated here to
- *  keep this module self-contained (no cyclic imports). */
-function marketFamily(m: string | undefined): string {
-  if (!m) return "1x2";
-  if (m.startsWith("Over/Under")) return "totals";
-  if (m === "Double Chance")     return "dc";
-  if (m === "1X2")               return "1x2";
-  if (m === "BTTS")              return "btts";
-  if (m === "Correct Score")     return "cs";
-  if (m === "Clean sheet")       return "cs2";
-  if (m.toLowerCase().includes("handicap")) return "handicap";
-  return m.toLowerCase();
 }
 
 /** Median of a numeric array. */

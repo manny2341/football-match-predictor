@@ -33,8 +33,3 @@ def resolve_partner_campaign(raw_code: str | None) -> PartnerCampaign | None:
     """Return a server-owned campaign definition for an exact known code."""
     code = (raw_code or "").strip().lower()
     return _CAMPAIGNS.get(code)
-
-
-def partner_campaign_codes() -> tuple[str, ...]:
-    """Expose the fixed registry for tests and internal link generation."""
-    return tuple(_CAMPAIGNS)

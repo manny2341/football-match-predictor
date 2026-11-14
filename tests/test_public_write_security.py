@@ -82,37 +82,36 @@ def test_event_records_verified_identity_under_client_namespace(api, monkeypatch
     }
 
 
-def test_signin_bootstrap_rejects_an_unverified_email_claim(api):
+def test_account_bootstrap_rejects_an_unverified_request(api):
     client, _module, _sign_in = api
-    response = client.post(
-        "/auth/on_signin",
-        json={"email": "victim@example.com"},
-    )
+    response = client.post("/auth/ensure_user", json={})
     assert response.status_code == 401
 
 
-def test_signin_bootstrap_rejects_a_different_verified_account(api):
+def test_account_bootstrap_ignores_a_client_email_claim(api):
     client, _module, sign_in = api
     sign_in("owner@example.com")
     response = client.post(
-        "/auth/on_signin",
+        "/auth/ensure_user",
         headers={"Authorization": "Bearer test-token"},
         json={"email": "victim@example.com"},
     )
-    assert response.status_code == 403
+    assert response.status_code == 200
+    assert _module.get_user_by_email("owner@example.com")["email"] == "owner@example.com"
+    assert _module.get_user_by_email("victim@example.com") is None
 
 
-def test_signin_bootstrap_creates_only_the_verified_account(api, monkeypatch):
+def test_account_bootstrap_creates_only_the_verified_account(api, monkeypatch):
     client, module, sign_in = api
     email = "new-member@example.com"
     sign_in(email)
     monkeypatch.setattr(module, "email_welcome", lambda **_kwargs: True)
 
     response = client.post(
-        "/auth/on_signin",
+        "/auth/ensure_user",
         headers={"Authorization": "Bearer test-token"},
-        json={"email": email, "name": "New Member"},
+        json={},
     )
     assert response.status_code == 200
-    assert response.json()["is_new"] is True
+    assert response.json()["created"] is True
     assert module.get_user_by_email(email)["email"] == email

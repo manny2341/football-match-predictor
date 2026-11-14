@@ -47,6 +47,14 @@ def test_free_account_is_deleted_outright(api, monkeypatch):
                          ("gone@example.com",)).fetchone()[0] == 0
 
 
+def test_tier_update_cannot_bootstrap_an_unverified_account(api):
+    from nigeria.db import get_user_by_email, update_user_tier
+
+    with pytest.raises(LookupError, match="no account exists"):
+        update_user_tier(email="missing@example.com", tier="diamond")
+    assert get_user_by_email("missing@example.com") is None
+
+
 def test_paying_account_is_anonymised_not_erased(api, monkeypatch):
     """The accounting record survives; the person does not."""
     client, m, sign_in = api
@@ -192,6 +200,70 @@ def test_account_deletion_cancels_recurring_charge_first(api, monkeypatch):
 
     assert response.status_code == 200
     assert calls == [("SUB_DELETE", email)]
+
+
+def test_successful_deletion_invalidates_cached_bearer_before_account_bootstrap(
+    tmp_path, monkeypatch,
+):
+    """A bearer revoked by identity deletion must not recreate the app row."""
+    from fastapi.testclient import TestClient
+    import api.main as m
+    import nigeria.db as db
+    import requests
+
+    email = "cache-revoked@example.com"
+    token = "cached-before-deletion"
+    revoked = {"value": False}
+
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "cache-revocation.db")
+    db.ensure_schema()
+    db.create_user(name="", email=email, whatsapp="", country="NG")
+    monkeypatch.setattr(m.limiter, "enabled", False)
+    monkeypatch.setattr(m, "SUPABASE_URL", "https://supabase.test")
+    monkeypatch.setattr(m, "SUPABASE_ANON_KEY", "anon-test-key")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "service-test-key")
+    monkeypatch.setenv("SUPABASE_URL", "https://supabase.test")
+    m._AUTH_CACHE.clear()
+
+    class AuthResponse:
+        @property
+        def status_code(self):
+            return 401 if revoked["value"] else 200
+
+        def json(self):
+            return {} if revoked["value"] else {"email": email}
+
+    class AdminResponse:
+        def __init__(self, payload):
+            self.payload = payload
+
+        def read(self):
+            return json.dumps(self.payload).encode()
+
+    def provider_user(*args, **kwargs):
+        return AuthResponse()
+
+    def provider_admin(request, timeout=15):
+        if request.get_method() == "DELETE":
+            revoked["value"] = True
+            return AdminResponse({})
+        return AdminResponse({"users": [{"id": "user-1", "email": email}]})
+
+    monkeypatch.setattr(requests, "get", provider_user)
+    monkeypatch.setattr(urllib.request, "urlopen", provider_admin)
+    headers = {"Authorization": f"Bearer {token}", "X-Forwarded-For": "197.210.20.10"}
+    client = TestClient(m.app)
+
+    deleted = client.request("DELETE", "/account", headers=headers)
+    recreated = client.post("/auth/ensure_user", json={}, headers=headers)
+
+    assert deleted.status_code == 200
+    assert revoked["value"] is True
+    assert recreated.status_code == 401
+    with get_conn() as connection:
+        assert connection.execute(
+            "SELECT count(*) FROM users WHERE email=?", (email,),
+        ).fetchone()[0] == 0
 
 
 def test_failed_subscription_cancellation_leaves_account_untouched(api, monkeypatch):

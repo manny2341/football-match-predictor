@@ -36,7 +36,14 @@ import json
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
-from nigeria.db import IS_POSTGRES, ensure_schema, get_conn, log_event
+from nigeria.db import (
+    IS_POSTGRES,
+    claim_notification_delivery,
+    ensure_schema,
+    finish_notification_delivery,
+    get_conn,
+    log_event,
+)
 from nigeria.email import (
     send_access_ended, send_renewal_heads_up, send_renewal_reminder, send_winback,
 )
@@ -231,6 +238,16 @@ def run_renewal_emails(
     counts = {"renewal_reminder_sent": 0, "access_ended_sent": 0, "winback_sent": 0,
               "renewal_heads_up_sent": 0, "failed": 0}
     for event_type, email, row in queued:
+        dedupe_key = str(row["expires"])
+        attempt_id = claim_notification_delivery(
+            email=email,
+            kind=event_type,
+            dedupe_key=dedupe_key,
+            now=now,
+        )
+        if not attempt_id:
+            continue
+        error = ""
         try:
             if event_type == "renewal_reminder_sent":
                 expires = datetime.fromisoformat(str(row["tier_expires_at"]).replace("Z", "+00:00"))
@@ -251,6 +268,16 @@ def run_renewal_emails(
         except Exception as exc:  # one bad address must not stop the batch
             print(f"[renewals] {event_type} failed: {type(exc).__name__}")
             sent = False
+            error = type(exc).__name__
+        finish_notification_delivery(
+            email=email,
+            kind=event_type,
+            dedupe_key=dedupe_key,
+            attempt_id=attempt_id,
+            sent=bool(sent),
+            error=error or "provider_rejected",
+            now=now,
+        )
         if sent:
             counts[event_type] += 1
             log_event(email=email, event_type=event_type,

@@ -29,12 +29,6 @@ const desktopContext = await browser.newContext({
   viewport: { width: 1440, height: 1000 },
   colorScheme: "dark",
 });
-await desktopContext.addInitScript(() => {
-  Object.defineProperty(navigator, "share", {
-    configurable: true,
-    value: async (payload) => sessionStorage.setItem("audit-share", JSON.stringify(payload)),
-  });
-});
 const page = await desktopContext.newPage();
 const events = await observe(page);
 await page.goto(`${baseURL}/picks`, { waitUntil: "networkidle" });
@@ -88,10 +82,6 @@ if (await reasonToggle.count()) {
   const collapsedReasons = firstCard.getByRole("button", { name: /Show \d+ more reason/ });
   check((await collapsedReasons.getAttribute("aria-expanded")) === "false", "Reason panel collapses", await collapsedReasons.getAttribute("aria-expanded"));
 }
-
-await firstCard.getByRole("button", { name: "Share prediction" }).click();
-const shared = await page.evaluate(() => sessionStorage.getItem("audit-share"));
-check(Boolean(shared && JSON.parse(shared).url), "Share sends a usable URL through the native share path", shared ? JSON.parse(shared) : null);
 
 const save = firstCard.getByRole("button", { name: "Save pick" });
 const favourite = firstCard.getByRole("button", { name: "Favourite pick" });

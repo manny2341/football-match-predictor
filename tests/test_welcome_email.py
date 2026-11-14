@@ -1,7 +1,7 @@
 """Every new account gets one welcome email, and batch mail leaves room for sign-in codes.
 
-Until 9 Nov 2026 only the /signup form and /auth/on_signin sent a welcome.
-/auth/ensure_user, which the web session hook and the mobile app call, created
+Until 9 Nov 2026 an older callback endpoint and /signup sent a welcome.
+/auth/ensure_user, which every web and mobile sign-in now calls, created
 the account silently, so anyone who signed in with a typed code (never touching
 the web callback) or from the app got no email at all. The welcome itself still
 said "you're on the waitlist", and its HTML and text halves disagreed about the
@@ -36,21 +36,18 @@ def test_ensure_user_sends_the_welcome_once(welcomes):
     assert sent == ["steady@example.com"]
 
 
-def test_on_signin_after_ensure_user_does_not_send_a_second(welcomes):
+def test_returning_ensure_user_does_not_send_a_second(welcomes):
     client, _, sign_in, sent = welcomes
     sign_in("steady@example.com")
     client.post("/auth/ensure_user", json={}, headers=H)
-    client.post("/auth/on_signin", json={"email": "steady@example.com"}, headers=H)
+    client.post("/auth/ensure_user", json={}, headers=H)
     assert sent == ["steady@example.com"]
 
 
-def test_on_signin_first_still_sends_once(welcomes):
-    client, _, sign_in, sent = welcomes
-    sign_in("manny@example.com")
-    assert client.post("/auth/on_signin", json={"email": "manny@example.com"},
-                       headers=H).json()["is_new"] is True
-    client.post("/auth/ensure_user", json={}, headers=H)
-    assert sent == ["manny@example.com"]
+def test_old_signin_bootstrap_endpoint_is_removed(welcomes):
+    client, _, _, sent = welcomes
+    assert client.post("/auth/on_signin", json={}).status_code == 404
+    assert sent == []
 
 
 def test_a_failed_send_is_not_marked_sent(api, monkeypatch):

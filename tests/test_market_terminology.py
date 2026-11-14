@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 MOBILE = ROOT / "mobile"
+SHARED = ROOT / "shared"
 
 
 def test_pick_codes_are_explained_in_bookmaker_language():
@@ -52,8 +53,11 @@ def test_ai_pick_surfaces_use_the_shared_display_mapper():
 
 
 def test_preferences_use_full_market_names_on_web_and_mobile():
+    vocabulary = (SHARED / "markets.ts").read_text(encoding="utf-8")
+    assert "Full-time result (1X2)" in vocabulary
+    assert "Both teams to score (BTTS / GG–NG)" in vocabulary
+    assert "Total goals (Over/Under)" in vocabulary
     for path in (WEB / "lib" / "preferences.ts", MOBILE / "lib" / "preferences.ts"):
         source = path.read_text(encoding="utf-8")
-        assert "Full-time result (1X2)" in source
-        assert "Both teams to score (BTTS / GG–NG)" in source
-        assert "Total goals (Over/Under)" in source
+        assert "shared/markets" in source
+        assert "MARKET_LABELS" in source

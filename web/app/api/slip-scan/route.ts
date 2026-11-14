@@ -11,10 +11,12 @@ import { anthropic } from "@ai-sdk/anthropic";
 import { z } from "zod";
 import { checkAndIncrementQuota } from "@/lib/quota";
 import { serverAccessToken } from "@/lib/supabaseServer";
+import { MultipartBodyTooLargeError, parseBoundedMultipart } from "@/lib/boundedMultipart";
 
 export const runtime = "nodejs";
 
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+const MAX_BODY_BYTES = MAX_IMAGE_BYTES + 256_000;
 const SUPPORTED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 const leagueCodes = [
@@ -42,15 +44,18 @@ const scanSchema = z.object({
 });
 
 export async function POST(req: Request) {
-  const declared = Number(req.headers.get("content-length") || 0);
-  if (declared > MAX_IMAGE_BYTES + 256_000) {
-    return Response.json({ error: "image_too_large", limit_mb: 4 }, { status: 413 });
+  const accessToken = await serverAccessToken();
+  if (!accessToken) {
+    return Response.json({ error: "login_required", message: "Sign in to scan a slip." }, { status: 401 });
   }
 
   let form: FormData;
   try {
-    form = await req.formData();
-  } catch {
+    form = await parseBoundedMultipart(req, MAX_BODY_BYTES);
+  } catch (error) {
+    if (error instanceof MultipartBodyTooLargeError) {
+      return Response.json({ error: "image_too_large", limit_mb: 4 }, { status: 413 });
+    }
     return Response.json({ error: "invalid_form" }, { status: 400 });
   }
   const image = form.get("image");
@@ -71,10 +76,6 @@ export async function POST(req: Request) {
     return Response.json({ error: "login_required", message: "Sign in to scan a slip." }, { status: 401 });
   }
 
-  const accessToken = await serverAccessToken();
-  if (!accessToken) {
-    return Response.json({ error: "login_required", message: "Sign in to scan a slip." }, { status: 401 });
-  }
   // A scan is part of Match Audit and consumes that existing allowance. This
   // avoids inventing a hidden fourth AI quota or changing any plan limits.
   const quota = await checkAndIncrementQuota(email, "audit_call", accessToken);

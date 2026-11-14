@@ -21,7 +21,7 @@ import { CinematicPageShell } from "@/components/CinematicPageShell";
  * message with a link in it.
  *
  * Feature copy comes from lib/tiers.ts, the same source the landing cards and
- * limitForTier() read. PRICES do not: they come from the API, which computes
+ * Tier allowance reads. PRICES do not: they come from the API, which computes
  * them from the live paid-subscriber count, because the founding discount
  * closes on a number this page cannot know. A hardcoded price here would keep
  * advertising ₦1,500 after checkout had started charging ₦3,000.

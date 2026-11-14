@@ -21,6 +21,7 @@ import { useSession } from "@/lib/useSession";
 import Link from "next/link";
 import { whatsappLink } from "@/lib/whatsapp";
 import { authHeader } from "@/lib/supabase";
+import { accountEntitlements } from "@/lib/entitlements";
 import { api } from "@/lib/api";
 
 export interface MatchContext {
@@ -186,11 +187,12 @@ export function CoachChat({
     authHeader().then((h) => fetch(`${API_BASE}/me?email=${encodeURIComponent(em)}`, { cache: "no-store", headers: h }))
       .then((r) => r.ok ? r.json() : null)
       .then((d) => {
-        if (d && typeof d.coach_daily_limit === "number") {
+        const entitlements = accountEntitlements(d?.entitlements);
+        if (d && entitlements) {
           setQuota({
             tier_label: d.tier_label,
-            coach_today: d.coach_today ?? 0,
-            coach_daily_limit: d.coach_daily_limit,
+            coach_today: entitlements.coach.used_today,
+            coach_daily_limit: entitlements.coach.daily_limit,
           });
         }
       })

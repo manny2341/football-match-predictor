@@ -16,6 +16,8 @@ import json
 
 import pytest
 
+from nigeria.accounts import ensure_account_from_verified_identity
+
 import nigeria.db as db
 from nigeria.pricing import FOUNDING_CAP, resolve_pricing, week_price
 
@@ -134,7 +136,7 @@ def test_week_pass_is_refused_when_no_price_applies(shop, monkeypatch):
 
 def test_week_pass_cannot_replace_running_access_on_another_plan(shop):
     client, _, calls = shop
-    db.upsert_waitlist_user(email="buyer@example.com")
+    ensure_account_from_verified_identity(email="buyer@example.com")
     future = (datetime.now(timezone.utc) + timedelta(days=20)).isoformat()
     db.update_user_tier(email="buyer@example.com", tier="gold", tier_expires_at=future)
     r = _checkout(client, tier="silver")
@@ -145,7 +147,7 @@ def test_week_pass_cannot_replace_running_access_on_another_plan(shop):
 
 def test_week_pass_on_the_same_plan_is_allowed_while_it_runs(shop):
     client, _, _ = shop
-    db.upsert_waitlist_user(email="buyer@example.com")
+    ensure_account_from_verified_identity(email="buyer@example.com")
     future = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()
     db.update_user_tier(email="buyer@example.com", tier="silver", tier_expires_at=future)
     assert _checkout(client, tier="silver").status_code == 200
@@ -188,7 +190,7 @@ def test_quote_offers_the_week_pass(shop):
 # ---- fulfilment --------------------------------------------------------------
 
 def _intent(reference, *, tier="silver", days=7, amount=500):
-    db.upsert_waitlist_user(email="buyer@example.com")
+    ensure_account_from_verified_identity(email="buyer@example.com")
     db.create_payment_intent(
         reference=reference, email="buyer@example.com", tier=tier,
         amount_minor=amount * 100, currency="NGN", recurring=False,

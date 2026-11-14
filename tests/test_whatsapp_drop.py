@@ -6,6 +6,8 @@ public, never two picks on one match, and the previous drop's results with
 the losses left in.
 """
 from datetime import datetime, timezone
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier, Lock
 from urllib.parse import unquote
 
 import pandas as pd
@@ -110,6 +112,27 @@ def test_a_cron_retry_does_not_send_twice(store):
     assert len(outbox.sent) == 1
     forced, outbox = _run(SLATE, outbox=outbox, force=True)
     assert forced["sent"] and len(outbox.sent) == 2
+
+
+def test_overlapping_cron_runs_build_one_drop(store):
+    start = Barrier(2)
+    sent = []
+    sent_lock = Lock()
+
+    def sender(**kwargs):
+        with sent_lock:
+            sent.append(kwargs["day_label"])
+        return True
+
+    def run():
+        start.wait()
+        return _run(SLATE, outbox=sender)[0]
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: run(), range(2)))
+
+    assert sent == ["Mon 2 Nov"]
+    assert sum(result["sent"] for result in results) == 1
 
 
 def test_a_failed_email_is_not_recorded_so_tomorrow_still_has_results(store):

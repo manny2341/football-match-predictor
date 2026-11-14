@@ -88,9 +88,10 @@ def test_silver_and_gold_share_one_daily_cap_across_all_leagues(api, net):
         db.update_user_tier(email=email, tier=tier)
         limit = TIERS[tier.title()]["predicts_per_day"]
         me = client.get("/me", params={"email": email}, headers=headers).json()
-        assert me["predicts_daily_limit"] == limit
-        assert me["predicts_limit_scope"] == "daily"
-        assert me["predicts_per_league_limit"] is None
+        assert me["entitlements"]["version"] == 1
+        assert me["entitlements"]["predictor"]["daily_limit"] == limit
+        assert me["entitlements"]["predictor"]["scope"] == "daily"
+        assert me["entitlements"]["predictor"]["per_league_limit"] is None
 
         for i in range(limit):
             assert db.claim_prediction_usage(
@@ -124,9 +125,9 @@ def test_diamond_predictor_is_unlimited(api, net):
     client.post("/auth/ensure_user", json={}, headers=headers)
     db.update_user_tier(email=email, tier="diamond")
     me = client.get("/me", params={"email": email}, headers=headers).json()
-    assert me["predicts_today"] is None
-    assert me["predicts_daily_limit"] is None
-    assert me["predicts_limit_scope"] == "unlimited"
+    assert me["entitlements"]["predictor"]["used_today"] is None
+    assert me["entitlements"]["predictor"]["daily_limit"] is None
+    assert me["entitlements"]["predictor"]["scope"] == "unlimited"
 
     # Seed far beyond the old 100/day cap. It must not block Diamond now.
     for i in range(125):
