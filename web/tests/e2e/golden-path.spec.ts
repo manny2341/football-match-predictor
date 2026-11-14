@@ -58,27 +58,35 @@ test.describe("Landing page", () => {
       await expect(bar).toBeHidden();
       return;
     }
+    // State, not paint: the wrapper's aria-hidden is the component's
+    // decision. Reading computed opacity after a fixed wait failed on the
+    // slower CI runner, which was still mid-way through the 300ms fade.
+    const decision = () => page.evaluate(() => {
+      const onScreen = (el: Element | null) => {
+        if (!el) return false;
+        const r = el.getBoundingClientRect();
+        return r.bottom > 0 && r.top < innerHeight;
+      };
+      const hero = document.querySelector('[aria-label="BankerAI introduction"]')!;
+      const expected = hero.getBoundingClientRect().bottom < 0
+        && !onScreen(document.querySelector('[aria-label="Match Predictor"]'))
+        && !onScreen(document.getElementById("home-final-cta"));
+      const link = document.querySelector('body > div > a[href="#match-predictor-tool"]')!;
+      return { expected, actual: link.parentElement!.getAttribute("aria-hidden") === "false" };
+    });
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     let shownSomewhere = false;
     for (let y = 0; y < height; y += 400) {
       await page.evaluate((top) => scrollTo(0, top), y);
-      await page.waitForTimeout(400);
-      const { expected, actual } = await page.evaluate(() => {
-        const onScreen = (el: Element | null) => {
-          if (!el) return false;
-          const r = el.getBoundingClientRect();
-          return r.bottom > 0 && r.top < innerHeight;
-        };
-        const hero = document.querySelector('[aria-label="BankerAI introduction"]')!;
-        const want = hero.getBoundingClientRect().bottom < 0
-          && !onScreen(document.querySelector('[aria-label="Match Predictor"]'))
-          && !onScreen(document.getElementById("home-final-cta"));
-        const link = document.querySelector('body > div > a[href="#match-predictor-tool"]')!;
-        return { expected: want, actual: getComputedStyle(link.parentElement!).opacity === "1" };
-      });
-      expect(actual, `scrollY ${y}`).toBe(expected);
-      if (actual) {
+      await expect.poll(async () => {
+        const d = await decision();
+        return d.actual === d.expected;
+      }, { message: `scrollY ${y}`, timeout: 3000 }).toBe(true);
+      if ((await decision()).actual) {
         shownSomewhere = true;
+        // Let the 300ms fade and slide finish before measuring position.
+        await expect(bar.locator("..")).toHaveCSS("opacity", "1");
+        await expect(bar.locator("..")).toHaveCSS("transform", /matrix\(1, 0, 0, 1, 0, 0\)|none/);
         const box = (await bar.boundingBox())!;
         const tabs = (await page.locator('nav[aria-label="Primary"]').boundingBox())!;
         expect(box.y + box.height).toBeLessThanOrEqual(tabs.y);   // above the tab bar
