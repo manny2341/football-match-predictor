@@ -48,27 +48,43 @@ test.describe("Landing page", () => {
   });
 
   test("phones get a pinned check-a-match bar only where no other one is in view", async ({ page }) => {
+    // Checks the rule at every scroll position rather than one assumed
+    // layout: how far the predictor sits below the hero depends on live data
+    // (a short record strip puts it on screen right after the hero, and then
+    // the bar correctly stays hidden).
     await page.goto("/");
     const bar = page.locator('body > div > a[href="#match-predictor-tool"]');
-    const shown = async () => {
-      await page.waitForTimeout(450);
-      return bar.evaluate((a) => getComputedStyle(a.parentElement as Element).opacity === "1");
-    };
     if ((page.viewportSize()?.width ?? 1280) >= 768) {
       await expect(bar).toBeHidden();
       return;
     }
-    expect(await shown()).toBe(false);                       // hero button on screen
-    await page.evaluate(() => {
-      const hero = document.querySelector('[aria-label="BankerAI introduction"]')!;
-      scrollTo(0, hero.getBoundingClientRect().bottom + scrollY + 50);
-    });
-    expect(await shown()).toBe(true);
-    const box = (await bar.boundingBox())!;
-    const tabs = (await page.locator('nav[aria-label="Primary"]').boundingBox())!;
-    expect(box.y + box.height).toBeLessThanOrEqual(tabs.y);  // above the tab bar
-    await page.evaluate(() => document.getElementById("match-predictor-tool")!.scrollIntoView());
-    expect(await shown()).toBe(false);                       // the predictor is right there
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    let shownSomewhere = false;
+    for (let y = 0; y < height; y += 400) {
+      await page.evaluate((top) => scrollTo(0, top), y);
+      await page.waitForTimeout(400);
+      const { expected, actual } = await page.evaluate(() => {
+        const onScreen = (el: Element | null) => {
+          if (!el) return false;
+          const r = el.getBoundingClientRect();
+          return r.bottom > 0 && r.top < innerHeight;
+        };
+        const hero = document.querySelector('[aria-label="BankerAI introduction"]')!;
+        const want = hero.getBoundingClientRect().bottom < 0
+          && !onScreen(document.querySelector('[aria-label="Match Predictor"]'))
+          && !onScreen(document.getElementById("home-final-cta"));
+        const link = document.querySelector('body > div > a[href="#match-predictor-tool"]')!;
+        return { expected: want, actual: getComputedStyle(link.parentElement!).opacity === "1" };
+      });
+      expect(actual, `scrollY ${y}`).toBe(expected);
+      if (actual) {
+        shownSomewhere = true;
+        const box = (await bar.boundingBox())!;
+        const tabs = (await page.locator('nav[aria-label="Primary"]').boundingBox())!;
+        expect(box.y + box.height).toBeLessThanOrEqual(tabs.y);   // above the tab bar
+      }
+    }
+    expect(shownSomewhere).toBe(true);   // the plans section always gives it room
   });
 
   test("the record shows the latest results, one per match", async ({ page }) => {
