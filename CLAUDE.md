@@ -456,7 +456,9 @@ cd web && npx next build                     # the gate
 ### Deploying
 
 - **Railway auto-deploys on push to `main`.** Watch it: `railway deployment list`.
-- **Vercel does not.** `cd web && vercel deploy --prod --yes`, every time.
+- **Vercel does not.** Run `vercel deploy --prod --yes` from the repository
+  root every time. The root deployment context is required because the web and
+  mobile clients share contracts from `shared/`.
 - A failed Railway deploy leaves the **previous** build serving, so the site looks fine while
   your change is not live. Verify the change itself against production, not just the status.
 - **Deploy the web before the API when the API adds a requirement the client must satisfy**

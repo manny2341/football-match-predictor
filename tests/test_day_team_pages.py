@@ -71,7 +71,7 @@ def test_league_chances_refuse_non_domestic_and_clamp_the_window(api, monkeypatc
 def test_pages_exist_and_are_in_the_sitemap():
     for kind in ("today", "tomorrow", "weekend"):
         page = (WEB / "app" / "predictions" / kind / "page.tsx").read_text(encoding="utf-8")
-        assert f'<DayPredictions kind="{kind}" />' in page
+        assert f'DayPredictions({{ kind: "{kind}" }})' in page
     assert TEAM.exists()
     sitemap = (WEB / "app" / "sitemap.ts").read_text(encoding="utf-8")
     for path in ("/predictions/today", "/predictions/tomorrow", "/predictions/weekend", "/predictions/team/"):

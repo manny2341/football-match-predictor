@@ -1,5 +1,6 @@
 __pycache__/
 *.pyc
+node_modules/
 .venv/
 venv/
 .DS_Store
@@ -40,6 +41,9 @@ web/android/
 
 # graphify code graph — generated, rebuildable with `graphify update .`
 graphify-out/
+
+# Local Vercel project link; deployment configuration is committed separately.
+.vercel/
 
 # Playwright run output — regenerated on every e2e run
 web/test-results/

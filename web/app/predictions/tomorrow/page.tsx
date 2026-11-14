@@ -9,6 +9,6 @@ export function generateMetadata(): Promise<Metadata> {
   return dayMetadata("tomorrow");
 }
 
-export default function Page() {
-  return <DayPredictions kind="tomorrow" />;
+export default async function Page() {
+  return DayPredictions({ kind: "tomorrow" });
 }
