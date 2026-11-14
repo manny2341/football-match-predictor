@@ -1,10 +1,20 @@
+const path = require("path");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  // The developer home directory also contains a package-lock.json. Without
-  // an explicit boundary Next treats that parent as the monorepo root and
-  // traces files outside this project into production builds.
-  outputFileTracingRoot: __dirname,
+  // Trace from the repository root, never wider and never narrower.
+  //
+  // Wider: the developer home directory also has a package-lock.json, and
+  // without an explicit boundary Next would treat it as the monorepo root.
+  //
+  // Narrower (web/ itself) broke production on 14 Nov 2026. Vercel now
+  // installs from the root npm workspace, so next lives in the root
+  // node_modules. Tracing from web/ left next/dist/compiled/source-map out of
+  // the server bundle, and every server-rendered route (/picks,
+  // /predictions/*, match pages, cron routes) crashed at launch with
+  // "Cannot find module". The web code also imports ../shared.
+  outputFileTracingRoot: path.join(__dirname, ".."),
   experimental: {
     // Reduce cold-start on Vercel
   },
