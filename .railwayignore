@@ -2,6 +2,13 @@
 web/
 mobile/
 
+# Vercel-only monorepo files. Excluding these keeps Railway's Nixpacks
+# detection on the Python API instead of treating the backend as Node.
+package.json
+package-lock.json
+vercel.json
+.vercelignore
+
 # Dev artefacts
 .next/
 node_modules/
