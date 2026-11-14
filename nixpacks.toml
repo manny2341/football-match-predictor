@@ -1,4 +1,4 @@
 providers = ["python"]
 
 [phases.install]
-cmds = ["pip install -r api/requirements.txt"]
+cmds = ["python3 -m venv --copies /opt/venv && /opt/venv/bin/pip install -r api/requirements.txt"]
