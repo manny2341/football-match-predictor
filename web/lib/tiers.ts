@@ -73,7 +73,7 @@ export const TIERS: TierConfig[] = [
     predicts_per_day: 20,
     predicts_scope: "daily",
     features: [
-      "20 picks a day on Saturdays and Sundays",
+      "Up to 20 picks a day on Saturdays and Sundays",
       "Quick Build + Build Your Own accumulators (up to 10 legs)",
       "20 Match Predictor analyses/day",
       // Combos are the markets Nigerian punters play most and are paid-only
@@ -95,7 +95,7 @@ export const TIERS: TierConfig[] = [
     predicts_per_day: 60,
     predicts_scope: "daily",
     features: [
-      "50 picks a day on Saturdays and Sundays",
+      "Up to 50 picks a day on Saturdays and Sundays",
       "AI Coach — 30 questions/day, typed or spoken",
       "60 Match Predictor analyses/day",
       "Match audit — 20/day",
@@ -121,7 +121,7 @@ export const TIERS: TierConfig[] = [
       // once per card ("Everything in Gold, plus:"), so listing it again as a
       // feature read as a duplicate. Emoji removed for the same reason the
       // nav icons were: it renders differently on every platform.
-      "80 picks a day on Saturdays and Sundays",
+      "Up to 80 picks a day on Saturdays and Sundays",
       "Diamond Accumulator Lab — compare and adjust advanced slips",
       "Unlimited Match Predictor analyses",
       "Correct-score breakdown: every score to 5–5, top 10 with fair odds, exact total goals",

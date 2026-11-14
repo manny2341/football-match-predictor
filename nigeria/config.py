@@ -105,7 +105,7 @@ TIERS = {
         "channels": ["Web dashboard"],
         "features": [
             "10 picks ranked by estimated chance daily",
-            "20 picks a day on Saturdays and Sundays",
+            "Up to 20 picks a day on Saturdays and Sundays",
             "20 Match Predictor analyses daily",
             "All markets, including combos: 1 & GG, double chance & goals, team goals",
             "Quick Build + Build Your Own accumulators (up to 10 legs)",
@@ -124,7 +124,7 @@ TIERS = {
         "channels": ["Web dashboard"],
         "features": [
             "25 picks ranked by estimated chance daily",
-            "50 picks a day on Saturdays and Sundays",
+            "Up to 50 picks a day on Saturdays and Sundays",
             "60 Match Predictor analyses daily",
             "AI Coach — 30 questions/day, typed or spoken",
             "Match audit — 20/day",
@@ -156,7 +156,7 @@ TIERS = {
         #
         "features": [
             "All Gold features",
-            "80 picks a day on Saturdays and Sundays",
+            "Up to 80 picks a day on Saturdays and Sundays",
             "Unlimited Match Predictor analyses",
             "Diamond Accumulator Lab — compare and adjust advanced slips",
             "Correct-score breakdown: every score to 5–5, top 10 with fair odds, exact total goals",

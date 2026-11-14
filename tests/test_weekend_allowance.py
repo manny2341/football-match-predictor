@@ -116,7 +116,7 @@ def test_web_cards_carry_the_same_weekend_numbers():
             assert "weekend_picks_per_day" not in block, name
             continue
         assert f"weekend_picks_per_day: {weekend}," in block, name
-        line = f"{weekend} picks a day on Saturdays and Sundays"
+        line = f"Up to {weekend} picks a day on Saturdays and Sundays"
         assert line in block, f"web {name} card does not say {line!r}"
         assert line in cfg["features"], f"config {name} card does not say {line!r}"
         assert weekend > cfg["picks_per_day"], name

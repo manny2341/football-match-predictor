@@ -3,6 +3,7 @@ import { serverAccessToken } from "@/lib/supabaseServer";
 import { serverPicksForCaller } from "@/lib/serverApi";
 import { internationalBreak } from "@/lib/internationalBreak";
 import type { Pick, PicksEnvelope } from "@/lib/api";
+import { TIERS } from "@/lib/tiers";
 
 import type { Metadata } from "next";
 
@@ -35,11 +36,22 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+/**
+ * How many picks to ask for per match day: the largest allowance any plan
+ * has (Diamond's 80 on a Saturday or Sunday). The API caps every caller at
+ * their own plan, so asking for more is safe. Asking for 30, as this did,
+ * capped a Diamond reader's first paint at 30 a day until the browser
+ * refetched and the list jumped to 80.
+ */
+const SEED_PICKS_PER_DAY = Math.max(
+  ...TIERS.map((t) => t.weekend_picks_per_day ?? Number.parseInt(t.picks_per_day, 10)),
+);
+
 export default async function PicksPage() {
   const token = await serverAccessToken();
   // The break notice reads only public, hour-cached fixture lists.
   const [env, intlBreak] = await Promise.all([
-    serverPicksForCaller<PicksEnvelope>(token, 30),
+    serverPicksForCaller<PicksEnvelope>(token, SEED_PICKS_PER_DAY),
     internationalBreak(),
   ]);
 
