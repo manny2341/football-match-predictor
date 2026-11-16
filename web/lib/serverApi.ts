@@ -107,6 +107,28 @@ export async function serverPicksForCaller<T>(
 
 const FIXTURE_TTL = 3600;
 
+/** A played match, for a fixture page that has outlived its kickoff. */
+export interface PlayedFixture {
+  league: string;
+  league_name: string;
+  date: string;
+  home: string;
+  away: string;
+  home_display: string;
+  away_display: string;
+  home_goals: number;
+  away_goals: number;
+  /** Picks BankerAI published on the match, as graded in the ledger. */
+  published_picks: { selection: string; pick_prob: number | null; result: "won" | "lost" | "void" | "pending" }[];
+}
+
+/** null = the lookup failed (not the same as "not a played match"). */
+export function serverPlayedFixture(slug: string) {
+  return get<{ found: boolean; match: PlayedFixture | null }>(
+    `/fixtures/played?slug=${encodeURIComponent(slug)}`, 900,
+  );
+}
+
 export interface ApiFixture {
   date: string | null;
   home: string;

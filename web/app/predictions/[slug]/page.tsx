@@ -4,7 +4,8 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { SITE_URL } from "@/lib/site";
 import {
   serverAllFixturesWithStatus, serverTeamForm, serverH2H, serverFixtureChances,
-  type ApiFixture, type TeamForm, type H2H, type FixtureChances,
+  serverPlayedFixture,
+  type ApiFixture, type TeamForm, type H2H, type FixtureChances, type PlayedFixture,
 } from "@/lib/serverApi";
 import {
   competitionSlug, fixturePageSlug, legacyFixtureSlug, parseFixtureSlug, slugifyTeam,
@@ -44,6 +45,10 @@ interface FixtureResolution {
   complete: boolean;
   /** Set when the slug is a fixture's pre-display-name URL. */
   movedTo?: string;
+  /** Set when the match has been played: the page stays up as a result page. */
+  played?: PlayedFixture;
+  /** Upcoming fixtures for either side of a played match. */
+  nextForTeams?: ApiFixture[];
 }
 
 async function resolveFixture(slug: string): Promise<FixtureResolution> {
@@ -61,7 +66,22 @@ async function resolveFixture(slug: string): Promise<FixtureResolution> {
     if (legacy && fixturePageSlug(legacy) !== slug) {
       return { fixture: legacy, invalidSlug: false, complete, movedTo: fixturePageSlug(legacy) };
     }
-    return { fixture: null, invalidSlug: false, complete };
+    // Played already? Until 16 Nov 2026 a fixture page 404'd the moment its
+    // match left the upcoming schedule, which threw away whatever it had
+    // earned in search: the two match pages with the most impressions were
+    // both 404s by then. A played match now keeps its URL as a result page.
+    const played = await serverPlayedFixture(slug);
+    if (played?.found && played.match) {
+      const m = played.match;
+      const teams = new Set([m.home, m.away]);
+      const nextForTeams = result.fixtures
+        .filter((f) => teams.has(f.home) || teams.has(f.away))
+        .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+        .slice(0, 4);
+      return { fixture: null, invalidSlug: false, complete, played: m, nextForTeams };
+    }
+    // A failed lookup is not "no such match": say unavailable, not 404.
+    return { fixture: null, invalidSlug: false, complete: complete && played !== null };
   }
   // Soonest meeting wins when a pairing recurs — the page is about the next
   // scheduled meeting represented by this stable pairing URL.
@@ -78,6 +98,152 @@ function pct(p: number): string {
   return `${Math.round(p * 100)}%`;
 }
 
+function shortDate(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Lagos" });
+}
+
+/** The model's most likely outcome, as a title phrase: "Arsenal 61%". */
+function lean(c: FixtureChances, home: string, away: string): string {
+  const rows: [string, number][] = [[home, c.p_home], ["Draw", c.p_draw], [away, c.p_away]];
+  const [label, p] = rows.reduce((a, b) => (b[1] > a[1] ? b : a));
+  return `${label} ${pct(p)}`;
+}
+
+function playedMetadata(m: PlayedFixture, slug: string): Metadata {
+  const home = m.home_display || m.home;
+  const away = m.away_display || m.away;
+  const score = `${m.home_goals}–${m.away_goals}`;
+  const title = `${home} vs ${away} Prediction & Result (${shortDate(m.date)}): ${score}`;
+  const picks = m.published_picks.filter((p) => p.result === "won" || p.result === "lost");
+  const description = `Full time: ${home} ${score} ${away} (${m.league_name}). `
+    + (picks.length
+      ? `BankerAI published ${picks.length === 1 ? "a pick" : `${picks.length} picks`} on this match before kickoff, graded here. `
+      : "")
+    + "Next fixtures for both teams, and a public track record that keeps the losses.";
+  return {
+    title,
+    description,
+    alternates: { canonical: `/predictions/${slug}` },
+    openGraph: { title: `${title} · BankerAI`, description, type: "article" },
+  };
+}
+
+function PlayedFixtureView({ m, slug, next }: { m: PlayedFixture; slug: string; next: ApiFixture[] }) {
+  const home = m.home_display || m.home;
+  const away = m.away_display || m.away;
+  const day = new Date(`${m.date}T12:00:00Z`).toLocaleDateString("en-NG",
+    { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const pageUrl = `${SITE_URL}/predictions/${slug}`;
+  const hubSlug = competitionSlug(m.league_name);
+  const jsonLd = [
+    {
+      "@context": "https://schema.org", "@type": "WebPage",
+      name: `${home} vs ${away}: result`, url: pageUrl, inLanguage: "en-NG",
+      description: `Full time: ${home} ${m.home_goals}–${m.away_goals} ${away}, ${m.league_name}.`,
+      isPartOf: { "@type": "WebSite", name: "BankerAI", url: SITE_URL },
+    },
+    {
+      "@context": "https://schema.org", "@type": "BreadcrumbList",
+      itemListElement: [
+        { name: "Home", item: SITE_URL },
+        { name: "Football predictions", item: `${SITE_URL}/predictions` },
+        { name: m.league_name, item: `${SITE_URL}/predictions/league/${hubSlug}` },
+        { name: `${home} vs ${away}`, item: pageUrl },
+      ].map((c, i) => ({ "@type": "ListItem", position: i + 1, ...c })),
+    },
+  ];
+  const badge: Record<string, string> = {
+    won: "bg-ds-accent/15 text-ds-accent", lost: "bg-danger/15 text-danger",
+    void: "bg-outline-strong text-ink-secondary", pending: "bg-outline-strong text-ink-secondary",
+  };
+  return (
+    <div className="max-w-3xl mx-auto px-4 py-10 space-y-8">
+      <script type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <header className="space-y-2">
+        <div className="text-caption uppercase tracking-widest font-bold text-ink-tertiary">
+          {m.league_name} · Full time
+        </div>
+        <h1 className="font-display text-h1 font-bold text-ink-primary">
+          {home} {m.home_goals}–{m.away_goals} {away}
+        </h1>
+        <p className="text-ink-secondary">{day}. This match has been played.</p>
+      </header>
+
+      <section className="card p-5 space-y-3" aria-labelledby="published-picks">
+        <h2 id="published-picks" className="font-semibold text-ink-primary">
+          BankerAI&apos;s published {m.published_picks.length === 1 ? "pick" : "picks"} on this match
+        </h2>
+        {m.published_picks.length ? (
+          <ul className="space-y-2">
+            {m.published_picks.map((p, i) => (
+              <li key={i} className="flex items-center justify-between gap-3 border-t border-outline-subtle pt-2 text-body-sm">
+                <span className="min-w-0 text-ink-primary">
+                  {p.selection}
+                  {typeof p.pick_prob === "number" && (
+                    <span className="text-ink-tertiary"> · {pct(p.pick_prob)} estimated before kickoff</span>
+                  )}
+                </span>
+                <span className={`shrink-0 rounded-full px-3 py-1 text-caption font-bold uppercase ${badge[p.result]}`}>
+                  {p.result}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-body-sm text-ink-secondary">
+            BankerAI did not publish a pick on this match. Every pick it does publish is saved
+            before kickoff and graded afterwards, win or lose.
+          </p>
+        )}
+        <Link href="/track-record" className="inline-flex min-h-11 items-center text-body-sm font-semibold text-ds-accent underline underline-offset-4">
+          See the full track record →
+        </Link>
+      </section>
+
+      {next.length > 0 && (
+        <section className="card p-5 space-y-3" aria-labelledby="next-fixtures">
+          <h2 id="next-fixtures" className="font-semibold text-ink-primary">Next for {home} and {away}</h2>
+          <ul className="space-y-1">
+            {next.map((f) => {
+              const nn = names(f);
+              return (
+                <li key={`${f.league}-${f.date}-${f.home}`}>
+                  <Link href={`/predictions/${fixturePageSlug(f)}`}
+                    className="flex min-h-11 items-center justify-between gap-3 border-t border-outline-subtle pt-2 text-body-sm text-ink-primary hover:text-ds-accent">
+                    <span className="min-w-0">{nn.home} vs {nn.away} prediction</span>
+                    <span className="shrink-0 text-ink-tertiary">{shortDate(f.date)}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      <nav className="flex flex-wrap gap-x-6 text-body-sm">
+        {[home, away].map((team) => (
+          <Link key={team} href={`/predictions/team/${slugifyTeam(team)}`}
+            className="inline-flex min-h-11 items-center text-ink-tertiary hover:text-ink-primary underline underline-offset-4">
+            {team} predictions
+          </Link>
+        ))}
+        <Link href={`/predictions/league/${hubSlug}`}
+          className="inline-flex min-h-11 items-center text-ink-tertiary hover:text-ink-primary underline underline-offset-4">
+          More {m.league_name} predictions
+        </Link>
+        <Link href="/predictions/today"
+          className="inline-flex min-h-11 items-center text-ink-tertiary hover:text-ink-primary underline underline-offset-4">
+          Today&apos;s predictions
+        </Link>
+      </nav>
+    </div>
+  );
+}
+
 function kickoff(date: string | null): string {
   if (!date) return "Date to be confirmed";
   const d = new Date(date);
@@ -92,6 +258,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const resolution = await resolveFixture(slug);
   const fx = resolution.fixture;
+  if (resolution.played) return playedMetadata(resolution.played, slug);
   if (!fx) {
     return {
       title: resolution.complete ? "Fixture not found" : "Fixture temporarily unavailable",
@@ -101,7 +268,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const n = names(fx);
   const canonical = resolution.movedTo ?? slug;
-  const title = `${n.home} vs ${n.away} Prediction`;
   const when = fx.date
     ? new Date(fx.date).toLocaleDateString("en-NG",
         { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" })
@@ -113,6 +279,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ? `BankerAI's model: ${n.home} ${pct(chances.p_home)}, draw ${pct(chances.p_draw)}, `
       + `${n.away} ${pct(chances.p_away)}. `
     : "";
+  // The date and the model's lean in the title. Matches at positions 8-14
+  // drew impressions and almost no clicks with the bare "X vs Y Prediction"
+  // (Scotland v North Macedonia: 73 impressions, 0 clicks at 11.9).
+  const title = `${n.home} vs ${n.away} Prediction${shortDate(fx.date) ? ` (${shortDate(fx.date)})` : ""}`
+    + (chances ? `: ${lean(chances, n.home, n.away)}` : "");
   const description =
     `${n.home} vs ${n.away} ${when ? `(${when}${fx.league_name ? `, ${fx.league_name}` : ""}). ` : ""}`
     + `${lead}Recent form, head-to-head record and a public track record that keeps the losses.`;
@@ -220,6 +391,9 @@ export default async function FixturePage({ params }: Props) {
   const { slug } = await params;
   const resolution = await resolveFixture(slug);
   if (resolution.movedTo) permanentRedirect(`/predictions/${resolution.movedTo}`);
+  if (resolution.played) {
+    return <PlayedFixtureView m={resolution.played} slug={slug} next={resolution.nextForTeams ?? []} />;
+  }
   const fx = resolution.fixture;
   if (!fx && (resolution.invalidSlug || resolution.complete)) notFound();
   if (!fx) {

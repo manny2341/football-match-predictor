@@ -265,6 +265,13 @@ def warm_pick_caches(reason: str, refresh_fixtures: bool = False) -> None:
 @app.on_event("startup")
 def _startup() -> None:
     ensure_schema()
+    # Played-match pages need recent international results, which take ~4s
+    # to fetch from ESPN. Fetch them now in the background, not on a page view.
+    try:
+        from nigeria.played_fixtures import warm_internationals
+        warm_internationals()
+    except Exception as exc:
+        print(f"! [startup] played-fixture warm failed: {type(exc).__name__}")
     # Say out loud whether tokens can be verified at all.
     #
     # SUPABASE_URL and SUPABASE_ANON_KEY used to have hardcoded fallbacks.
@@ -745,6 +752,28 @@ def _scheduled_fixture_rows(code: str, days: int) -> list[dict]:
     if "FTHG" in df.columns:
         df = df[df["FTHG"].isna()]
     return df.sort_values("Date").to_dict("records")
+
+
+@app.get("/fixtures/played")
+@limiter.limit("120/minute")
+def fixtures_played(request: Request, slug: str) -> dict:
+    """A recently played match, found by its /predictions/<slug> page slug.
+
+    Lets a match page stay up after kickoff as a result page instead of
+    returning 404 (see nigeria/played_fixtures.py). Public data only: the
+    final score and the picks BankerAI published on the match, as graded.
+    `found: false` is a real answer; an upstream failure is a 502.
+    """
+    s = (slug or "").strip().lower()
+    if not s or len(s) > 200 or "-vs-" not in s:
+        raise HTTPException(400, detail="invalid fixture slug")
+    from nigeria.played_fixtures import find_played
+    try:
+        match = find_played(s)
+    except Exception as e:
+        print(f"! [fixtures/played] lookup failed: {type(e).__name__}")
+        raise HTTPException(502, detail="could not read results")
+    return {"found": bool(match), "match": match}
 
 
 @app.get("/fixtures/chances")
