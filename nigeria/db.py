@@ -159,6 +159,19 @@ CREATE INDEX IF NOT EXISTS idx_picks_league ON picks_history (league);
 CREATE INDEX IF NOT EXISTS idx_picks_correct ON picks_history (correct);
 CREATE INDEX IF NOT EXISTS idx_picks_date ON picks_history (match_date);
 
+-- One row per Lagos calendar day: the published pick shown as that day's
+-- Banker of the Day, recorded when first chosen so its grade can be shown
+-- later. Joined to picks_history for the result, never a copy of it.
+CREATE TABLE IF NOT EXISTS banker_of_the_day (
+    day             TEXT PRIMARY KEY,
+    match_date      TEXT NOT NULL,
+    league          TEXT NOT NULL,
+    home            TEXT NOT NULL,
+    away            TEXT NOT NULL,
+    pick_label      TEXT NOT NULL,
+    chosen_at       TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS saved_picks (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
     email           TEXT NOT NULL,
@@ -660,6 +673,19 @@ CREATE TABLE IF NOT EXISTS picks_history (
 CREATE INDEX IF NOT EXISTS idx_picks_league ON picks_history (league);
 CREATE INDEX IF NOT EXISTS idx_picks_correct ON picks_history (correct);
 CREATE INDEX IF NOT EXISTS idx_picks_date ON picks_history (match_date);
+
+-- One row per Lagos calendar day: the published pick shown as that day's
+-- Banker of the Day, recorded when first chosen so its grade can be shown
+-- later. Joined to picks_history for the result, never a copy of it.
+CREATE TABLE IF NOT EXISTS banker_of_the_day (
+    day             TEXT PRIMARY KEY,
+    match_date      TEXT NOT NULL,
+    league          TEXT NOT NULL,
+    home            TEXT NOT NULL,
+    away            TEXT NOT NULL,
+    pick_label      TEXT NOT NULL,
+    chosen_at       TEXT NOT NULL
+);
 
 CREATE TABLE IF NOT EXISTS saved_picks (
     id              SERIAL PRIMARY KEY,

@@ -21,6 +21,7 @@ const ROUTES: { path: string; priority: number; changeFreq: MetadataRoute.Sitema
   { path: "/how-to-choose-a-prediction-site", priority: 0.6, changeFreq: "monthly" },
   { path: "/help",         priority: 0.6, changeFreq: "monthly" },
   { path: "/predictions",  priority: 0.9, changeFreq: "daily"  },
+  { path: "/banker-of-the-day",    priority: 0.9, changeFreq: "daily" },
   { path: "/predictions/today",    priority: 0.9, changeFreq: "daily" },
   { path: "/predictions/tomorrow", priority: 0.8, changeFreq: "daily" },
   { path: "/predictions/weekend",  priority: 0.8, changeFreq: "daily" },

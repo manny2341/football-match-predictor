@@ -754,6 +754,45 @@ def _scheduled_fixture_rows(code: str, days: int) -> list[dict]:
     return df.sort_values("Date").to_dict("records")
 
 
+@app.get("/banker-of-the-day")
+@limiter.limit("120/minute")
+def banker_of_the_day(request: Request) -> dict:
+    """Today's Banker of the Day and the graded history of past ones.
+
+    Chosen from the public slate (what an anonymous reader already sees), by
+    the fixed rule in nigeria/banker.py, and recorded on first request so it
+    can be graded later. Every figure comes from picks_history.
+    """
+    from club.display_names import display_name
+    from nigeria.banker import history, lagos_day, record_today
+    public_limit = TIER_PICK_LIMIT["waitlist"]
+    try:
+        slate = _one_per_fixture(_upcoming_slate_rows(minimum_n=public_limit))[:public_limit]
+        record_today(slate)
+    except Exception as e:
+        # A failed choice must not hide the recorded history.
+        print(f"! [banker] choosing today's banker failed: {type(e).__name__}")
+    rows = history()
+    today = lagos_day().isoformat()
+    def shape(r: dict) -> dict:
+        meta = LEAGUES.get(r["league"], {})
+        return {
+            "day": r["day"], "match_date": r["match_date"], "league": r["league"],
+            "league_name": meta.get("name", r["league"]), "flag": meta.get("flag", ""),
+            "home": r["home"], "away": r["away"],
+            "home_display": display_name(r["home"]), "away_display": display_name(r["away"]),
+            "selection": r.get("selection") or r.get("pick_label"), "market": r.get("market"),
+            "pick_prob": r.get("pick_prob"), "fair_odds": r.get("fair_odds"),
+            "score": (f"{int(r['actual_h'])}–{int(r['actual_a'])}"
+                      if r.get("actual_h") is not None and r.get("actual_a") is not None else None),
+            "result": r["result"],
+        }
+    shaped = [shape(r) for r in rows]
+    current = next((r for r in shaped if r["day"] == today), None)
+    return {"today": today, "banker": current,
+            "history": [r for r in shaped if r["day"] != today]}
+
+
 @app.get("/fixtures/played")
 @limiter.limit("120/minute")
 def fixtures_played(request: Request, slug: str) -> dict:

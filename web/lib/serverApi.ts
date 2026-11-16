@@ -242,3 +242,36 @@ export function serverH2H(league: string, home: string, away: string) {
     FIXTURE_TTL,
   );
 }
+
+// ---------------------------------------------------------------------------
+// Banker of the Day (/banker-of-the-day)
+// ---------------------------------------------------------------------------
+export interface BankerPick {
+  day: string;
+  match_date: string;
+  league: string;
+  league_name: string;
+  flag: string;
+  home: string;
+  away: string;
+  home_display: string;
+  away_display: string;
+  selection: string;
+  market: string | null;
+  pick_prob: number | null;
+  fair_odds: number | null;
+  score: string | null;
+  result: "won" | "lost" | "void" | "pending";
+}
+
+export interface BankerOfTheDay {
+  today: string;
+  banker: BankerPick | null;
+  history: BankerPick[];
+}
+
+/** Today's recorded banker and the graded history. null = API unreachable. */
+export function serverBankerOfTheDay() {
+  return get<BankerOfTheDay>("/banker-of-the-day", 300);
+}
+
