@@ -7,6 +7,7 @@
 - [Track Record](https://bankerai.ng/track-record): every published pick since 24 July 2026 with its confidence, the model's fair odds, the final score and won or lost. Voided fixtures are counted as neither.
 - [How it works](https://bankerai.ng/about): the model, what it covers and what it does not claim.
 - [How to tell if a football prediction site is honest](https://bankerai.ng/how-to-choose-a-prediction-site): four checks for any prediction site, and how BankerAI meets each one.
+- [Banker of the Day](https://bankerai.ng/banker-of-the-day): the highest-confidence free pick for matches kicking off that day (Lagos time), recorded when chosen and graded after the result, with every past banker's win or loss since 16 November 2026. Days with no qualifying free pick have no banker.
 - [Football predictions](https://bankerai.ng/predictions): one page per upcoming fixture with the model's home, draw and away chances, both teams' recent form and the head-to-head record.
 - [Premier League predictions](https://bankerai.ng/predictions/league/premier-league), [La Liga](https://bankerai.ng/predictions/league/la-liga), [Serie A](https://bankerai.ng/predictions/league/serie-a), [Bundesliga](https://bankerai.ng/predictions/league/bundesliga), [Ligue 1](https://bankerai.ng/predictions/league/ligue-1): competition pages.
 - [Pricing](https://bankerai.ng/pricing): a free plan with 3 published picks and 5 Match Predictor checks a day; paid plans in Naira via Paystack.
