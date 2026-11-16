@@ -1,0 +1,55 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ice:#E4DDD3;--mint:#00A19B;--deep:#006B67;--ink:#090C0C;--gold:#F0C34A;--card:#F7F3EE;--line:rgba(9,12,12,.12);--muted:rgba(9,12,12,.62);--loss:#B4483C}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1200px;height:1500px;overflow:hidden;position:relative;background:var(--ice);color:var(--ink);font-family:'Space Grotesk',sans-serif}
+.light{position:absolute;inset:0;background:radial-gradient(900px 700px at 10% 0%,rgba(255,255,255,.55),transparent 65%),linear-gradient(118deg,transparent 52%,rgba(9,12,12,.04) 52.2%,rgba(9,12,12,.04) 63%,transparent 63.2%),radial-gradient(700px 600px at 95% 100%,rgba(0,161,155,.10),transparent 70%)}
+.top{position:absolute;left:90px;right:90px;top:84px;display:flex;align-items:center;justify-content:space-between}
+.top img{height:54px}
+.chip{border:2px solid var(--ink);border-radius:999px;padding:10px 20px;font-size:20px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+.chip b{color:var(--deep)}
+h1{position:absolute;left:86px;right:86px;top:212px;font-weight:700;line-height:.95;letter-spacing:-.04em}
+h1 em{display:block;font-family:'Instrument Serif',serif;font-weight:400;font-style:italic;color:var(--deep);letter-spacing:-.015em;font-size:1.16em;line-height:.98}
+.stage{position:absolute;left:90px;right:90px;top:560px;bottom:200px;display:flex;flex-direction:column;justify-content:center}
+.foot{position:absolute;left:90px;right:90px;bottom:80px;display:flex;justify-content:space-between;align-items:flex-end;border-top:2px solid rgba(9,12,12,.12);padding-top:26px}
+.url{font-size:36px;font-weight:700;color:var(--deep)}
+.small{font-size:19px;color:var(--muted);text-align:right;line-height:1.4}
+.card{background:var(--card);border:2px solid var(--line);border-radius:28px;box-shadow:0 30px 60px -30px rgba(9,12,12,.35)}
+.lbl{font-size:18px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:10px;border-radius:999px;padding:10px 20px;font-size:21px;font-weight:700}
+.mint{background:var(--mint);color:var(--ink)}
+.outline{border:2px solid var(--ink)}
+.note{font-size:18px;color:var(--muted)}
+.phone{border-radius:56px;background:var(--ink);padding:14px;box-shadow:0 50px 80px -30px rgba(9,12,12,.45),inset 0 0 0 2px #2a3030}
+.phone .scr{border-radius:44px;overflow:hidden;height:100%;background:#f4f1ec}
+.phone img{width:100%;display:block}
+.steps{display:flex;gap:16px}
+.step{flex:1;padding:26px 24px}
+.num{font-family:'Instrument Serif',serif;font-style:italic;font-size:54px;color:var(--deep);line-height:1}
+.st{font-size:27px;font-weight:700;margin-top:10px;line-height:1.15}
+.sd{font-size:19px;color:var(--muted);margin-top:8px;line-height:1.35}
+.bar{height:12px;border-radius:6px;background:rgba(9,12,12,.08);overflow:hidden}.bar i{display:block;height:100%;background:var(--mint)}
+</style></head><body><div class="light"></div>
+<div class="top"><img src="wordmark.svg" alt="BankerAI"><span class="chip">Founder journey <b>· 04</b></span></div>
+<h1 style="font-size:140px">One match.<em>One card.</em></h1>
+<div class="stage">
+<div style="display:flex;gap:30px;align-items:center">
+ <div style="flex:1"><div class="lbl" style="margin-bottom:16px">Before</div>
+  <div style="display:grid;gap:14px"><div class="card" style="padding:20px 24px;border-radius:20px;opacity:.9">
+<div style="font-size:23px;font-weight:700">Eko FC v Kano City</div><div style="font-size:19px;color:var(--muted);margin-top:4px">Home win</div></div><div class="card" style="padding:20px 24px;border-radius:20px;opacity:.9">
+<div style="font-size:23px;font-weight:700">Eko FC v Kano City</div><div style="font-size:19px;color:var(--muted);margin-top:4px">Both teams to score</div></div><div class="card" style="padding:20px 24px;border-radius:20px;opacity:.9">
+<div style="font-size:23px;font-weight:700">Eko FC v Kano City</div><div style="font-size:19px;color:var(--muted);margin-top:4px">Over 1.5 goals</div></div></div>
+  <p class="note" style="margin-top:14px">Same fixture, three cards.</p></div>
+ <div style="flex:none"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#006B67" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></div>
+ <div style="flex:1.15"><div class="lbl" style="margin-bottom:16px;color:var(--deep)">After</div>
+  <div class="card" style="padding:26px 28px;border:4px solid var(--mint)">
+   <div style="font-size:28px;font-weight:700">Eko FC v Kano City</div><div style="font-size:19px;color:var(--muted);margin:4px 0 10px">3 predictions</div>
+   <div style="padding:16px 0;border-top:2px solid var(--line)"><div style="display:flex;justify-content:space-between;font-size:22px;font-weight:600"><span>Home win</span><span>58%</span></div>
+<div class="bar" style="margin-top:10px"><i style="width:58%"></i></div></div><div style="padding:16px 0;border-top:2px solid var(--line)"><div style="display:flex;justify-content:space-between;font-size:22px;font-weight:600"><span>Both teams to score</span><span>54%</span></div>
+<div class="bar" style="margin-top:10px"><i style="width:54%"></i></div></div><div style="padding:16px 0;border-top:2px solid var(--line)"><div style="display:flex;justify-content:space-between;font-size:22px;font-weight:600"><span>Over 1.5 goals</span><span>71%</span></div>
+<div class="bar" style="margin-top:10px"><i style="width:71%"></i></div></div></div>
+  <p class="note" style="margin-top:14px">One fixture, one card. Example fixture.</p></div>
+</div></div>
+<div class="foot"><div class="url">bankerai.ng</div><div class="small">Informational platform. Not a bookmaker. 18+.<br>Model estimates, not guarantees.</div></div>
+</body></html>
