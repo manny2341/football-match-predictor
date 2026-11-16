@@ -35,6 +35,8 @@ def _feed(monkeypatch, rows, intl=()):
     monkeypatch.setattr(pf, "_internationals", lambda: list(intl))
     monkeypatch.setattr(pf, "display_name",
                         lambda t: {"Sheffield Weds": "Sheffield Wednesday"}.get(t, t))
+    # Never reach ESPN from a test.
+    monkeypatch.setenv("BANKERAI_LIVE_RESULTS", "0")
 
 
 def test_played_domestic_match_is_found_by_its_display_slug(api, monkeypatch):
@@ -89,3 +91,20 @@ def test_endpoint(api, monkeypatch):
     assert found["found"] is True and found["match"]["home_goals"] == 2
     missing = client.get("/fixtures/played?slug=arsenal-vs-chelsea").json()
     assert missing == {"found": False, "match": None}
+
+
+def test_live_overlay_finds_a_match_the_csv_has_not_caught_up_with(api, monkeypatch):
+    # The stored CSV knows both teams but not the weekend's result.
+    _feed(monkeypatch, [("2026-11-01", "Sheffield Weds", "Blackpool", 1, 1),
+                        ("2026-10-20", "Plymouth", "Luton", 0, 2)])
+    import nigeria.h2h as h2h
+    live = pd.DataFrame([{"Date": pd.Timestamp("2026-11-14T15:00:00Z"), "HomeTeam": "Sheffield Weds",
+                          "AwayTeam": "Plymouth", "FTHG": 3, "FTAG": 0, "FTR": "H"}])
+    calls = []
+    monkeypatch.setattr(h2h, "recent_live_results", lambda code: calls.append(code) or live)
+    m = pf.find_played("sheffield-wednesday-vs-plymouth", now=NOW)
+    assert (m["date"], m["home_goals"], m["away_goals"]) == ("2026-11-14", 3, 0)
+    # A slug whose teams are not in the league never triggers a live fetch.
+    calls.clear()
+    assert pf.find_played("arsenal-vs-chelsea", now=NOW) is None
+    assert calls == []

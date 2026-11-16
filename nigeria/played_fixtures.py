@@ -93,22 +93,65 @@ def _internationals() -> list[dict]:
 
 
 # ---- lookup ----------------------------------------------------------------
+def _split(slug: str) -> tuple[str, str] | None:
+    """Same split as parseFixtureSlug in web/lib/fixtureSlug.ts: first -vs-."""
+    i = slug.find("-vs-")
+    if i <= 0 or not slug[i + 4:]:
+        return None
+    return slug[:i], slug[i + 4:]
+
+
+def _team_slugs(teams) -> set[str]:
+    out: set[str] = set()
+    for t in teams:
+        out.add(slugify_team(str(t)))
+        out.add(slugify_team(display_name(str(t))))
+    return out
+
+
 def _domestic_hits(slug: str, since: pd.Timestamp) -> list[dict]:
+    """Stored result files, plus the live ESPN overlay the form and
+    head-to-head endpoints already use (nigeria.h2h). The overlay matters:
+    football-data's current-season CSV lags, so a match played at the weekend
+    is often only in the overlay for days. It is fetched only for the league
+    whose teams match the slug, so a lookup costs at most one ESPN call."""
+    halves = _split(slug)
+    if not halves:
+        return []
     out = []
     for code, meta in LEAGUES.items():
         path = latest_csv_for_league(code)
         frame = load_results_frame(path) if path else None
         if frame is None or frame.empty:
             continue
-        recent = frame[(frame["Date"] >= since) & frame["FTHG"].notna() & frame["FTAG"].notna()]
+        teams = _team_slugs(set(frame["HomeTeam"].dropna()) | set(frame["AwayTeam"].dropna()))
+        if halves[0] not in teams or halves[1] not in teams:
+            continue
+        frames = [frame[["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG"]]]
+        try:
+            from nigeria.h2h import recent_live_results
+            live = recent_live_results(code)
+            if not live.empty:
+                live = live[["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG"]].copy()
+                live["Date"] = pd.to_datetime(live["Date"], errors="coerce", utc=True).dt.tz_localize(None)
+                frames.append(live)
+        except Exception as exc:   # stored results still answer
+            print(f"! [played_fixtures] live overlay failed for {code}: {type(exc).__name__}")
+        rows = pd.concat(frames, ignore_index=True)
+        rows["Date"] = pd.to_datetime(rows["Date"], errors="coerce")
+        recent = rows[(rows["Date"] >= since) & rows["FTHG"].notna() & rows["FTAG"].notna()]
+        seen: set = set()
         for r in recent.itertuples(index=False):
             home, away = str(r.HomeTeam), str(r.AwayTeam)
             hd, ad = display_name(home), display_name(away)
             if slug not in _slugs(home, away, hd, ad):
                 continue
+            day = pd.Timestamp(r.Date).date().isoformat()
+            if (day, home, away) in seen:
+                continue
+            seen.add((day, home, away))
             out.append({
-                "league": code, "league_name": meta.get("name", code),
-                "date": pd.Timestamp(r.Date).date().isoformat(),
+                "league": code, "league_name": meta.get("name", code), "date": day,
                 "home": home, "away": away, "home_display": hd, "away_display": ad,
                 "home_goals": int(r.FTHG), "away_goals": int(r.FTAG),
             })
