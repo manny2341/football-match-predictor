@@ -11,6 +11,7 @@ import {
   competitionSlug, fixturePageSlug, legacyFixtureSlug, parseFixtureSlug, slugifyTeam,
 } from "@/lib/fixtureSlug";
 import { decisionHref } from "@/lib/decision";
+import { buildMatchPreview } from "@/lib/matchPreview";
 
 /**
  * One page per fixture — the programmatic surface.
@@ -425,6 +426,10 @@ export default async function FixturePage({ params }: Props) {
       ? serverFixtureChances(league, fx.home, fx.away)
       : Promise.resolve(null),
   ]);
+  const preview = buildMatchPreview({
+    home: n.home, away: n.away, leagueName: fx.league_name, kickoff: fx.date,
+    chances, homeForm, awayForm, h2h,
+  });
   // Opens this exact fixture in the Predictor (the AI Picks hand-off), so a
   // reader arriving from search is one tap from the full market grid.
   const predictorHref = league
@@ -487,6 +492,17 @@ export default async function FixturePage({ params }: Props) {
 
       {chances && <ChancesCard chances={chances} home={n.home} away={n.away} />}
 
+      {/* Written from this page's own numbers (lib/matchPreview.ts): the
+          same template with the names swapped was "crawled, not indexed". */}
+      <section aria-labelledby="match-preview" className="space-y-3">
+        <h2 id="match-preview" className="font-display text-h2 font-bold text-ink-primary">
+          {n.home} vs {n.away} preview
+        </h2>
+        {preview.paragraphs.map((text, idx) => (
+          <p key={idx} className="text-body-sm leading-relaxed text-ink-secondary">{text}</p>
+        ))}
+      </section>
+
       <section className="grid gap-4 sm:grid-cols-2" aria-labelledby="recent-form-heading">
         <h2 id="recent-form-heading" className="sr-only">Recent form</h2>
         <FormCard label={`${n.home} — recent form`} form={homeForm} />
@@ -514,6 +530,18 @@ export default async function FixturePage({ params }: Props) {
           )}
         </section>
       )}
+
+      <section aria-labelledby="quick-answers" className="space-y-3">
+        <h2 id="quick-answers" className="font-display text-h2 font-bold text-ink-primary">Quick answers</h2>
+        <dl className="space-y-4">
+          {preview.faq.map((item) => (
+            <div key={item.q}>
+              <dt className="font-semibold text-ink-primary">{item.q}</dt>
+              <dd className="mt-1 text-body-sm leading-relaxed text-ink-secondary">{item.a}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
       <section className="card p-6 text-center space-y-3">
         <h2 className="font-display text-h2 font-bold text-ink-primary">
