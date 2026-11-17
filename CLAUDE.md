@@ -1,5 +1,12 @@
 # BankerAI — CLAUDE.md
 
+> **Working method — use the `fable-playbook` skill on every task.** Load it at the start of
+> any task, whatever its size, before the first edit or command
+> (`.claude/skills/fable-playbook/SKILL.md`). It covers planning before starting, breaking work
+> into checkable steps, verifying before reporting done, and the mistakes to watch for. This
+> file decides what is allowed; the playbook decides how to work inside it. Where they
+> conflict, this file wins.
+
 ## 1. Overview
 
 BankerAI is a football-prediction service for the Nigerian market. A statistical model prices

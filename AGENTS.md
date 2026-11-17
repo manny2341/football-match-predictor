@@ -1,5 +1,10 @@
 # BankerAI — agent instructions
 
+> **Working method:** before the first edit or command of any task, read and follow
+> `.claude/skills/fable-playbook/SKILL.md` (the fable-playbook): plan before starting, break
+> work into checkable steps, verify before reporting done. The rules in this file and in
+> `CLAUDE.md` win where they conflict.
+
 ## Always-on product contract
 
 BankerAI is an informational football-prediction service for the Nigerian market. It is not a
