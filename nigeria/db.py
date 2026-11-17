@@ -172,6 +172,14 @@ CREATE TABLE IF NOT EXISTS banker_of_the_day (
     chosen_at       TEXT NOT NULL
 );
 
+-- URLs already sent to IndexNow, so the daily ping sends only what changed.
+-- in_sitemap is 1 while the URL is listed in the live sitemap.
+CREATE TABLE IF NOT EXISTS indexnow_urls (
+    url             TEXT PRIMARY KEY,
+    in_sitemap      INTEGER NOT NULL DEFAULT 1,
+    last_submitted  TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS saved_picks (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
     email           TEXT NOT NULL,
@@ -685,6 +693,14 @@ CREATE TABLE IF NOT EXISTS banker_of_the_day (
     away            TEXT NOT NULL,
     pick_label      TEXT NOT NULL,
     chosen_at       TEXT NOT NULL
+);
+
+-- URLs already sent to IndexNow, so the daily ping sends only what changed.
+-- in_sitemap is 1 while the URL is listed in the live sitemap.
+CREATE TABLE IF NOT EXISTS indexnow_urls (
+    url             TEXT PRIMARY KEY,
+    in_sitemap      INTEGER NOT NULL DEFAULT 1,
+    last_submitted  TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS saved_picks (

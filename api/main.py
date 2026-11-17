@@ -5229,6 +5229,23 @@ def admin_send_weekly_reviews(
     return {"ok": True, **run_weekly_review_batch()}
 
 
+@app.post("/admin/indexnow_ping")
+@limiter.limit("5/minute")
+def admin_indexnow_ping(
+    request: Request,
+    _admin: None = Depends(require_admin_token),
+) -> dict:
+    """Daily (Vercel Cron, 04:15 UTC) IndexNow submission of what changed.
+    See nigeria/indexnow.py. A sitemap read failure is a 502, never a
+    resubmission of the whole site."""
+    from nigeria.indexnow import run
+    try:
+        return {"ok": True, **run()}
+    except Exception as e:
+        print(f"! [indexnow] run failed: {type(e).__name__}: {e}")
+        raise HTTPException(502, detail="indexnow run failed")
+
+
 @app.post("/admin/whatsapp_drop")
 @limiter.limit("5/minute")
 def admin_whatsapp_drop(

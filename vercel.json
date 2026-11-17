@@ -29,6 +29,10 @@
       "schedule": "30 3 * * *"
     },
     {
+      "path": "/api/cron/indexnow",
+      "schedule": "15 4 * * *"
+    },
+    {
       "path": "/api/cron/picks-alert",
       "schedule": "30 5 * * *"
     },
