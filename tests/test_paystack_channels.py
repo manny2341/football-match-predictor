@@ -937,6 +937,53 @@ def test_expiry_downgrades_access_but_keeps_failed_subscription_recoverable(api,
     assert user["paystack_subscription_tier"] == "gold"
 
 
+@pytest.mark.parametrize(
+    ("hours_past_end", "status", "subscription", "last_reference", "tier_after"),
+    [
+        # Renewal on its way: kept through the grace period, dropped after it.
+        (2, "active", "SUB_OK", None, "gold"),
+        (71, None, "SUB_OK", None, "gold"),
+        (73, "active", "SUB_OK", None, "free"),
+        # No grace for a failed, cancelled or absent renewal, nor crypto.
+        (2, "attention", "SUB_OK", None, "free"),
+        (2, "non-renewing", "SUB_OK", None, "free"),
+        (2, None, None, None, "free"),
+        (2, "active", "SUB_OK", "crypto:abc", "free"),
+    ],
+)
+def test_renewing_card_subscriber_keeps_the_plan_while_the_charge_is_due(
+    api, monkeypatch, hours_past_end, status, subscription, last_reference, tier_after,
+):
+    client, m, _ = api
+    from datetime import datetime, timedelta, timezone
+    from nigeria.db import get_user_by_email, update_user_tier, get_conn, IS_POSTGRES
+
+    assert m.RENEWAL_GRACE_DAYS == 3
+    ended = datetime.now(timezone.utc) - timedelta(hours=hours_past_end)
+    ensure_account_from_verified_identity(email="buyer@example.com")
+    update_user_tier(
+        email="buyer@example.com",
+        tier="gold",
+        tier_expires_at=ended.isoformat(),
+        paystack_subscription_code=subscription,
+        paystack_subscription_status=status,
+        paystack_subscription_tier="gold" if subscription else None,
+    )
+    ph = "%s" if IS_POSTGRES else "?"
+    with get_conn() as c:
+        c.execute(
+            f"UPDATE users SET paystack_subscription_status = {ph}, "
+            f"paystack_last_reference = {ph} WHERE email = {ph}",
+            (status, last_reference, "buyer@example.com"),
+        )
+    monkeypatch.setenv("ADMIN_TOKEN", "admin-test")
+
+    response = client.post("/admin/sweep_expired_subs", headers={"x-admin-token": "admin-test"})
+
+    assert response.status_code == 200
+    assert get_user_by_email("buyer@example.com")["tier"] == tier_after
+
+
 
 # --------------------------------------------------------------------------
 # A failed card renewal can be replaced by paying once (transfer / USSD)

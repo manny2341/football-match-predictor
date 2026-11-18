@@ -4668,6 +4668,11 @@ def subscribe_cancel(
 # ---------------------------------------------------------------------------
 # Admin: sweep expired subscriptions (called from Vercel Cron)
 # ---------------------------------------------------------------------------
+#: Days a renewing card subscriber keeps the plan past the end date while
+#: Paystack's charge is still to come. See admin_sweep_expired_subs.
+RENEWAL_GRACE_DAYS = 3
+
+
 @app.post("/admin/sweep_expired_subs")
 @limiter.limit("5/minute")
 def admin_sweep_expired_subs(
@@ -4675,11 +4680,20 @@ def admin_sweep_expired_subs(
     _admin: None = Depends(require_admin_token),
 ) -> dict:
     """Downgrade any user whose `tier_expires_at` has passed. Idempotent —
-    safe to run hourly. Wired into the same Vercel Cron token as /admin/refresh."""
-    from datetime import datetime, timezone
+    safe to run hourly. Wired into the same Vercel Cron token as /admin/refresh.
+
+    A card subscriber whose renewal has not failed keeps the plan for
+    RENEWAL_GRACE_DAYS past the end date: Paystack can charge the card hours
+    or days after our date (a declined first attempt it retries later), and
+    a paying customer must not drop to Free while that charge is on its way.
+    A failed renewal (`attention`), a cancelled one or a one-off payment gets
+    no grace."""
+    from datetime import datetime, timedelta, timezone
     from nigeria.db import get_conn, IS_POSTGRES
 
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(timezone.utc)
+    now_iso = now.isoformat()
+    grace_cutoff = (now - timedelta(days=RENEWAL_GRACE_DAYS)).isoformat()
     downgraded: list[str] = []
     with get_conn() as c:
         placeholder = "%s" if IS_POSTGRES else "?"
@@ -4687,8 +4701,13 @@ def admin_sweep_expired_subs(
             f"SELECT email FROM users "
             f"WHERE tier IN ('silver','gold','diamond') "
             f"AND tier_expires_at IS NOT NULL "
-            f"AND tier_expires_at < {placeholder}",
-            (now_iso,),
+            f"AND tier_expires_at < {placeholder} "
+            f"AND NOT (paystack_subscription_code IS NOT NULL "
+            f"     AND COALESCE(paystack_subscription_tier, tier) = tier "
+            f"     AND COALESCE(paystack_subscription_status, 'active') = 'active' "
+            f"     AND substr(COALESCE(paystack_last_reference, ''), 1, 7) != 'crypto:' "
+            f"     AND tier_expires_at >= {placeholder})",
+            (now_iso, grace_cutoff),
         ).fetchall()
         for r in rows:
             email = r["email"] if isinstance(r, dict) or hasattr(r, "keys") else r[0]
