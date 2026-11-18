@@ -1112,3 +1112,131 @@ def test_abandoned_one_off_checkout_never_cancels_the_subscription(api, monkeypa
     assert retire_failed_subscription_after_one_off(intent_reference=reference) is False
     assert cancelled == []
     assert m.get_user_by_email("buyer@example.com")["paystack_subscription_code"] == "SUB_FAILED"
+
+
+# --------------------------------------------------------------------------
+# Paystack's renewal charge.success carries the plan but no subscription code
+# (Oct-Nov 2026: every card renewal was refused and customers were charged
+# with no access). The stored subscription is confirmed with Paystack instead.
+# --------------------------------------------------------------------------
+def _lapsed_card_customer(status=None, sub_tier=None):
+    from nigeria.db import update_user_tier
+    ensure_account_from_verified_identity(email="buyer@example.com")
+    update_user_tier(
+        email="buyer@example.com", tier="free",
+        tier_expires_at="2026-09-19T08:13:56+00:00",
+        paystack_subscription_code="SUB_STORED",
+        paystack_subscription_status=status, paystack_subscription_tier=sub_tier,
+    )
+
+
+def _paystack_subscription(monkeypatch, *, email="buyer@example.com", plan=None, fail=False):
+    import nigeria.paystack as paystack
+    calls = []
+
+    def fetch(code):
+        calls.append(code)
+        if fail:
+            raise RuntimeError("paystack down")
+        return {"subscription_code": code, "customer": {"email": email},
+                "plan": {"plan_code": plan or TIER_PLAN_CODE["gold"]}}
+    monkeypatch.setattr(paystack, "fetch_subscription", fetch)
+    return calls
+
+
+def _renewal_without_code(reference="ref_no_code"):
+    payload = _charge(reference, plan={"plan_code": TIER_PLAN_CODE["gold"]},
+                      metadata={}, tier="gold")
+    payload["data"]["amount"] = 365_483
+    return payload
+
+
+def test_renewal_without_subscription_code_is_confirmed_with_paystack(hook, monkeypatch):
+    _, m, _ = hook
+    _lapsed_card_customer()
+    calls = _paystack_subscription(monkeypatch)
+
+    response = _webhook(hook, _renewal_without_code())
+
+    assert response.status_code == 200
+    assert response.json()["action"] == "tier_extended"
+    assert calls == ["SUB_STORED"]
+    user = m.get_user_by_email("buyer@example.com")
+    assert user["tier"] == "gold"
+    assert user["paystack_subscription_code"] == "SUB_STORED"
+    assert user["paystack_subscription_tier"] == "gold"
+
+
+@pytest.mark.parametrize("owner, plan", [
+    ("someone@else.com", None),
+    ("buyer@example.com", TIER_PLAN_CODE["silver"]),
+])
+def test_renewal_without_code_is_refused_when_paystack_disagrees(hook, monkeypatch, owner, plan):
+    _, m, _ = hook
+    _lapsed_card_customer()
+    _paystack_subscription(monkeypatch, email=owner, plan=plan)
+
+    response = _webhook(hook, _renewal_without_code())
+
+    assert response.json()["ignored"] == "renewal did not match the active subscription"
+    assert m.get_user_by_email("buyer@example.com")["tier"] == "free"
+
+
+def test_renewal_without_code_and_no_stored_subscription_is_refused(hook, monkeypatch):
+    _, m, _ = hook
+    ensure_account_from_verified_identity(email="buyer@example.com")
+    calls = _paystack_subscription(monkeypatch)
+
+    response = _webhook(hook, _renewal_without_code())
+
+    assert response.json()["ignored"] == "renewal did not match the active subscription"
+    assert calls == []
+
+
+def test_paystack_outage_during_renewal_asks_for_redelivery(hook, monkeypatch):
+    _, m, _ = hook
+    _lapsed_card_customer()
+    _paystack_subscription(monkeypatch, fail=True)
+
+    response = _webhook(hook, _renewal_without_code())
+
+    assert response.status_code == 503
+    assert m.get_user_by_email("buyer@example.com")["tier"] == "free"
+    _paystack_subscription(monkeypatch)
+    assert _webhook(hook, _renewal_without_code()).json()["action"] == "tier_extended"
+
+
+def test_admin_reconcile_applies_a_refused_renewal_once(hook, monkeypatch):
+    client, m, _ = hook
+    from datetime import datetime, timedelta, timezone
+    _lapsed_card_customer(status="cancelled")
+    _paystack_subscription(monkeypatch)
+    charge = _renewal_without_code("ref_refused")["data"]
+    monkeypatch.setattr(m, "verify_transaction", lambda ref: dict(charge, reference=ref))
+    monkeypatch.setenv("ADMIN_TOKEN", "admin-test")
+
+    def reconcile():
+        return client.post("/admin/reconcile_renewal?reference=ref_refused",
+                           headers={"x-admin-token": "admin-test"})
+
+    first = reconcile()
+    assert first.status_code == 200, first.text
+    body = first.json()
+    assert body["replayed"] is False and body["tier"] == "gold"
+    expires = datetime.fromisoformat(body["expires_at"])
+    assert expires > datetime.now(timezone.utc) + timedelta(days=31)
+    user = m.get_user_by_email("buyer@example.com")
+    assert user["tier"] == "gold"
+    assert user["paystack_subscription_status"] == "cancelled"
+
+    second = reconcile()
+    assert second.json()["replayed"] is True
+    assert m.get_user_by_email("buyer@example.com")["tier_expires_at"] == user["tier_expires_at"]
+
+
+def test_admin_reconcile_needs_the_admin_token(hook, monkeypatch):
+    client, _, _ = hook
+    monkeypatch.setenv("ADMIN_TOKEN", "admin-test")
+    response = client.post("/admin/reconcile_renewal?reference=x",
+                           headers={"x-admin-token": "wrong"})
+    assert response.status_code in (401, 403)

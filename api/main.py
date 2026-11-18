@@ -3961,6 +3961,67 @@ def subscribe_verify(
     }
 
 
+class RenewalLookupUnavailable(Exception):
+    """Paystack could not be asked about a subscription; retry later."""
+
+
+def _paystack_field(obj, key: str) -> str:
+    """Paystack sends nested objects in some payloads and bare codes in others."""
+    if isinstance(obj, dict):
+        return str(obj.get(key) or "").strip()
+    return str(obj or "").strip()
+
+
+def _check_paystack_renewal(
+    *, email: str, tier: str, plan_code: str, sub_code: str, amount_minor: int,
+) -> tuple[str | None, str, int | None]:
+    """Decide whether a charge with no checkout intent is this account's renewal.
+
+    Returns (rejection reason or None, subscription code, expected minor amount).
+
+    Paystack's charge.success for an automatic renewal usually carries the plan
+    but not the subscription code (that arrives on invoice.* events), so a
+    missing code is resolved against the subscription stored on the account:
+    Paystack must confirm that subscription belongs to this customer and is on
+    the charged plan. Accounts created before the subscription tier was stored
+    are confirmed the same way.
+    """
+    from nigeria.pricing import plan_def, settled_amount_covers
+
+    user = get_user_by_email(email)
+    stored = str((user or {}).get("paystack_subscription_code") or "").strip()
+    if not user or not stored or (sub_code and sub_code != stored):
+        return "renewal did not match the active subscription", sub_code, None
+
+    tier_known = (
+        user.get("tier") == tier
+        or (str(user.get("tier") or "") in {"free", "waitlist"}
+            and user.get("paystack_subscription_tier") == tier)
+    )
+    if not (sub_code and tier_known):
+        from nigeria.paystack import fetch_subscription
+        try:
+            subscription = fetch_subscription(stored)
+        except Exception as exc:
+            print(f"! [paystack] renewal subscription lookup failed: {type(exc).__name__}")
+            raise RenewalLookupUnavailable() from exc
+        owner = _paystack_field(subscription.get("customer"), "email").lower()
+        on_plan = _paystack_field(subscription.get("plan"), "plan_code")
+        if owner != email or not plan_code or on_plan != plan_code:
+            return "renewal did not match the active subscription", sub_code, None
+
+    plan = plan_def(tier)
+    expected_naira = (
+        plan["founding_price"]
+        if plan_code == TIER_PLAN_CODE.get(tier)
+        else plan["list_price"]
+    )
+    expected_minor = expected_naira * 100
+    if not settled_amount_covers(expected_minor=expected_minor, settled_minor=amount_minor):
+        return "renewal amount did not match the configured plan", stored, None
+    return None, stored, expected_minor
+
+
 @app.post("/subscribe/webhook")
 async def subscribe_webhook(request: Request) -> dict:
     """Receives Paystack webhook events. Signature-verified with the account
@@ -4078,30 +4139,16 @@ async def subscribe_webhook(request: Request) -> dict:
             # No checkout intent is valid only for a Paystack-generated
             # automatic renewal. Bind it to the subscription already stored
             # on this account and to the configured provider plan.
-            user = get_user_by_email(email)
-            if not user or not sub_code or user.get("paystack_subscription_code") != sub_code:
-                rejection = "renewal did not match the active subscription"
-            elif not (
-                user.get("tier") == tier
-                or (
-                    str(user.get("tier") or "") in {"free", "waitlist"}
-                    and user.get("paystack_subscription_tier") == tier
+            try:
+                rejection, sub_code, expected_minor = _check_paystack_renewal(
+                    email=email, tier=tier, plan_code=plan_code,
+                    sub_code=sub_code, amount_minor=amount_minor,
                 )
-            ):
-                rejection = "renewal tier did not match the active account tier"
-            else:
-                plan = plan_def(tier)
-                expected_naira = (
-                    plan["founding_price"]
-                    if plan_code == TIER_PLAN_CODE.get(tier)
-                    else plan["list_price"]
-                )
-                expected_minor = expected_naira * 100
-                if not settled_amount_covers(
-                    expected_minor=expected_minor,
-                    settled_minor=amount_minor,
-                ):
-                    rejection = "renewal amount did not match the configured plan"
+            except RenewalLookupUnavailable:
+                # Leave the event unfinished and answer 5xx so Paystack
+                # redelivers; a transient lookup failure must not cost a
+                # paying customer the month they were charged for.
+                raise HTTPException(503, detail="subscription lookup unavailable")
 
         if rejection:
             log_event(
@@ -5103,6 +5150,97 @@ def admin_set_tier(
         "ok": True, "email": addr, "from": previous, "to": tier,
         "expires_at": expires or "never",
     }
+
+
+@app.post("/admin/reconcile_renewal")
+@limiter.limit("10/minute")
+def admin_reconcile_renewal(
+    request: Request,
+    reference: str,
+    _admin: None = Depends(require_admin_token),
+) -> dict:
+    """Apply an automatic renewal the webhook refused, after Paystack confirms it.
+
+    For card renewals refused before the webhook could resolve a missing
+    subscription code (Oct-Nov 2026). Paystack is asked for the transaction
+    itself, and the charge must pass the same renewal checks as the webhook.
+    The payment is recorded under its own reference (idempotent: a second call
+    changes nothing). Because the customer had no access since the charge,
+    access runs 32 days from now rather than from the charge date. A
+    subscription the customer has since cancelled stays cancelled.
+    """
+    from datetime import datetime, timedelta, timezone
+    from nigeria.db import get_payment_intent, fulfill_paystack_payment, update_user_tier
+    from nigeria.pricing import plan_def, price_paid_at
+
+    ref = (reference or "").strip()
+    if not ref:
+        raise HTTPException(400, detail="reference required")
+    if get_payment_intent(ref):
+        raise HTTPException(409, detail="reference has a checkout; use /subscribe/verify")
+    try:
+        data = verify_transaction(ref)
+    except Exception as exc:
+        print(f"! [paystack] reconcile verification failed: {type(exc).__name__}")
+        raise HTTPException(502, detail="Paystack verification unavailable")
+
+    if str(data.get("status") or "").lower() != "success":
+        raise HTTPException(409, detail="transaction did not succeed")
+    if str(data.get("reference") or "") != ref:
+        raise HTTPException(409, detail="provider reference did not match")
+    currency = str(data.get("currency") or "").upper()
+    if currency != "NGN":
+        raise HTTPException(409, detail="currency did not match NGN")
+    customer = data.get("customer") or {}
+    email = str(customer.get("email") or "").strip().lower()
+    plan_code = _paystack_field(data.get("plan_object") or data.get("plan"), "plan_code")
+    tier = next(
+        (t for t in ("silver", "gold", "diamond")
+         if plan_code and plan_code in {TIER_PLAN_CODE.get(t), TIER_PLAN_CODE_LIST.get(t)}),
+        None,
+    )
+    if not email or not tier:
+        raise HTTPException(409, detail="transaction is not a plan renewal")
+    amount_minor = int(data.get("amount") or 0)
+    try:
+        rejection, sub_code, expected_minor = _check_paystack_renewal(
+            email=email, tier=tier, plan_code=plan_code, sub_code="", amount_minor=amount_minor,
+        )
+    except RenewalLookupUnavailable:
+        raise HTTPException(502, detail="Paystack subscription lookup unavailable")
+    if rejection:
+        raise HTTPException(409, detail=rejection)
+
+    before = get_user_by_email(email) or {}
+    locked = price_paid_at(tier, int(expected_minor) // 100)
+    try:
+        result = fulfill_paystack_payment(
+            reference=ref, email=email, tier=tier, amount_minor=amount_minor,
+            currency=currency, paid_at=str(data.get("paid_at") or data.get("paidAt") or ""),
+            customer_code=customer.get("customer_code"), subscription_code=sub_code,
+            intent_reference=None, locked_price_naira=locked,
+            founding=locked < plan_def(tier)["list_price"],
+        )
+    except ValueError as exc:
+        raise HTTPException(409, detail=str(exc))
+    if not result["applied"]:
+        return {"ok": True, "email": email, "tier": tier, "replayed": True,
+                "expires_at": result["expires_at"]}
+
+    restored_until = (datetime.now(timezone.utc) + timedelta(days=32)).isoformat()
+    expires = max(str(result["expires_at"]), restored_until)
+    previous_status = str(before.get("paystack_subscription_status") or "")
+    update_user_tier(
+        email=email, tier=tier, tier_expires_at=expires,
+        **({"paystack_subscription_status": previous_status}
+           if previous_status in {"cancelled", "non-renewing", "disabled"} else {}),
+    )
+    log_event(email=email, event_type="admin_renewal_reconciled",
+              event_data=json.dumps({"reference": ref, "tier": tier,
+                                     "amount": amount_minor, "expires": expires}))
+    _bust_pricing_cache()
+    return {"ok": True, "email": email, "tier": tier, "amount": amount_minor,
+            "expires_at": expires, "replayed": False}
 
 
 @app.post("/admin/grant_trial")
