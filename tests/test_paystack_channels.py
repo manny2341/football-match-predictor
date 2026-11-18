@@ -1182,15 +1182,62 @@ def test_renewal_without_code_is_refused_when_paystack_disagrees(hook, monkeypat
     assert m.get_user_by_email("buyer@example.com")["tier"] == "free"
 
 
-def test_renewal_without_code_and_no_stored_subscription_is_refused(hook, monkeypatch):
+def _customer_subscriptions(monkeypatch, items):
+    import nigeria.subscriptions as subscriptions
+    calls = []
+
+    def by_customer(customer_code, *, expected_email):
+        calls.append((customer_code, expected_email))
+        return items
+    monkeypatch.setattr(subscriptions, "customer_subscriptions_by_customer", by_customer)
+    return calls
+
+
+def test_renewal_for_account_that_lost_its_code_is_matched_by_customer(hook, monkeypatch):
     _, m, _ = hook
     ensure_account_from_verified_identity(email="buyer@example.com")
-    calls = _paystack_subscription(monkeypatch)
+    calls = _customer_subscriptions(monkeypatch, [
+        {"subscription_code": "SUB_OTHER_PLAN", "customer": {"email": "buyer@example.com"},
+         "plan": {"plan_code": TIER_PLAN_CODE["silver"]}},
+        {"subscription_code": "SUB_FOUND", "customer": {"email": "buyer@example.com"},
+         "plan": {"plan_code": TIER_PLAN_CODE["gold"]}},
+    ])
+
+    response = _webhook(hook, _renewal_without_code())
+
+    assert response.json()["action"] == "tier_extended"
+    assert calls == [("CUS_1", "buyer@example.com")]
+    user = m.get_user_by_email("buyer@example.com")
+    assert user["tier"] == "gold"
+    assert user["paystack_subscription_code"] == "SUB_FOUND"
+
+
+def test_renewal_with_no_matching_customer_subscription_is_refused(hook, monkeypatch):
+    _, m, _ = hook
+    ensure_account_from_verified_identity(email="buyer@example.com")
+    _customer_subscriptions(monkeypatch, [])
+
+    response = _webhook(hook, _renewal_without_code())
+
+    assert response.json()["ignored"] == "renewal did not match the active subscription"
+    assert m.get_user_by_email("buyer@example.com")["tier"] == "free"
+
+
+def test_lost_code_renewal_never_overwrites_a_different_paid_plan(hook, monkeypatch):
+    _, m, _ = hook
+    from nigeria.db import update_user_tier
+    ensure_account_from_verified_identity(email="buyer@example.com")
+    update_user_tier(email="buyer@example.com", tier="diamond")
+    calls = _customer_subscriptions(monkeypatch, [
+        {"subscription_code": "SUB_OLD_GOLD", "customer": {"email": "buyer@example.com"},
+         "plan": {"plan_code": TIER_PLAN_CODE["gold"]}},
+    ])
 
     response = _webhook(hook, _renewal_without_code())
 
     assert response.json()["ignored"] == "renewal did not match the active subscription"
     assert calls == []
+    assert m.get_user_by_email("buyer@example.com")["tier"] == "diamond"
 
 
 def test_paystack_outage_during_renewal_asks_for_redelivery(hook, monkeypatch):

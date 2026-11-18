@@ -3974,6 +3974,7 @@ def _paystack_field(obj, key: str) -> str:
 
 def _check_paystack_renewal(
     *, email: str, tier: str, plan_code: str, sub_code: str, amount_minor: int,
+    customer_code: str = "",
 ) -> tuple[str | None, str, int | None]:
     """Decide whether a charge with no checkout intent is this account's renewal.
 
@@ -3981,34 +3982,54 @@ def _check_paystack_renewal(
 
     Paystack's charge.success for an automatic renewal usually carries the plan
     but not the subscription code (that arrives on invoice.* events), so a
-    missing code is resolved against the subscription stored on the account:
-    Paystack must confirm that subscription belongs to this customer and is on
-    the charged plan. Accounts created before the subscription tier was stored
-    are confirmed the same way.
+    missing code is resolved with Paystack: the subscription stored on the
+    account must belong to this customer and be on the charged plan. An
+    account whose code was never stored, or was cleared when the customer
+    cancelled after being charged, is matched against the customer's own
+    Paystack subscriptions on the charged plan, and only while the account is
+    not on a different paid plan.
     """
     from nigeria.pricing import plan_def, settled_amount_covers
 
+    no_match = "renewal did not match the active subscription"
     user = get_user_by_email(email)
-    stored = str((user or {}).get("paystack_subscription_code") or "").strip()
-    if not user or not stored or (sub_code and sub_code != stored):
-        return "renewal did not match the active subscription", sub_code, None
+    if not user:
+        return no_match, sub_code, None
+    stored = str(user.get("paystack_subscription_code") or "").strip()
+    if stored and sub_code and sub_code != stored:
+        return no_match, sub_code, None
 
+    current = str(user.get("tier") or "")
     tier_known = (
-        user.get("tier") == tier
-        or (str(user.get("tier") or "") in {"free", "waitlist"}
-            and user.get("paystack_subscription_tier") == tier)
+        current == tier
+        or (current in {"free", "waitlist"} and user.get("paystack_subscription_tier") == tier)
     )
-    if not (sub_code and tier_known):
+    if stored and sub_code and tier_known:
+        resolved = stored
+    else:
         from nigeria.paystack import fetch_subscription
+        from nigeria.subscriptions import customer_subscriptions_by_customer
         try:
-            subscription = fetch_subscription(stored)
+            if stored:
+                found = [fetch_subscription(stored)]
+            elif customer_code and current in {"free", "waitlist", tier}:
+                found = customer_subscriptions_by_customer(customer_code, expected_email=email)
+            else:
+                found = []
         except Exception as exc:
             print(f"! [paystack] renewal subscription lookup failed: {type(exc).__name__}")
             raise RenewalLookupUnavailable() from exc
-        owner = _paystack_field(subscription.get("customer"), "email").lower()
-        on_plan = _paystack_field(subscription.get("plan"), "plan_code")
-        if owner != email or not plan_code or on_plan != plan_code:
-            return "renewal did not match the active subscription", sub_code, None
+        resolved = ""
+        for item in found:
+            code = _paystack_field(item.get("subscription_code"), "subscription_code") or stored
+            owner = _paystack_field(item.get("customer"), "email").lower()
+            on_plan = _paystack_field(item.get("plan"), "plan_code")
+            if (owner == email and plan_code and on_plan == plan_code
+                    and (not sub_code or code == sub_code)):
+                resolved = code
+                break
+        if not resolved:
+            return no_match, sub_code, None
 
     plan = plan_def(tier)
     expected_naira = (
@@ -4018,8 +4039,8 @@ def _check_paystack_renewal(
     )
     expected_minor = expected_naira * 100
     if not settled_amount_covers(expected_minor=expected_minor, settled_minor=amount_minor):
-        return "renewal amount did not match the configured plan", stored, None
-    return None, stored, expected_minor
+        return "renewal amount did not match the configured plan", resolved, None
+    return None, resolved, expected_minor
 
 
 @app.post("/subscribe/webhook")
@@ -4143,6 +4164,7 @@ async def subscribe_webhook(request: Request) -> dict:
                 rejection, sub_code, expected_minor = _check_paystack_renewal(
                     email=email, tier=tier, plan_code=plan_code,
                     sub_code=sub_code, amount_minor=amount_minor,
+                    customer_code=str(customer.get("customer_code") or ""),
                 )
             except RenewalLookupUnavailable:
                 # Leave the event unfinished and answer 5xx so Paystack
@@ -5205,6 +5227,7 @@ def admin_reconcile_renewal(
     try:
         rejection, sub_code, expected_minor = _check_paystack_renewal(
             email=email, tier=tier, plan_code=plan_code, sub_code="", amount_minor=amount_minor,
+            customer_code=str(customer.get("customer_code") or ""),
         )
     except RenewalLookupUnavailable:
         raise HTTPException(502, detail="Paystack subscription lookup unavailable")
