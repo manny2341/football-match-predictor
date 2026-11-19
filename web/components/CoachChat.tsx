@@ -82,6 +82,15 @@ const PROMPT_CATEGORIES: { icon: string; title: string; prompts: string[] }[] = 
       "Should I back the favourite or the draw?",
     ],
   },
+  {
+    icon: "",
+    title: "Slips & plans",
+    prompts: [
+      "Give me 10 odds for today",
+      "Plan a 2 odds rollover for 5 days",
+      "What does Over 2.5 and GG mean?",
+    ],
+  },
 ];
 
 /** Quick chips that stay visible after the first message — one-tap follow-ups. */
@@ -596,8 +605,9 @@ function EmptyState({
         <div className="text-5xl"><Bot size={16} strokeWidth={2} aria-hidden="true" /></div>
         <div className="font-display font-bold text-h2 text-ink-primary">Hey, I&apos;m The Coach</div>
         <div className="text-ink-secondary text-body-sm max-w-md mx-auto leading-relaxed">
-          Ask me about team form, head-to-head history, or which pick to trust this weekend.
-          The Coach checks available match data and should say plainly when it cannot find enough evidence.
+          Ask about team form and head-to-head, ask for a slip at the odds you want, or check a
+          match from your own ticket. The Coach works from your BankerAI picks and says plainly when
+          the evidence is thin or the chance is low.
         </div>
       </div>
 
@@ -960,6 +970,114 @@ function H2HSummary({ d }: { d: H2HPayload }) {
   );
 }
 
+const TOOL_LABELS: Record<string, string> = {
+  get_team_form: "team form",
+  get_h2h: "head-to-head",
+  get_todays_picks: "your picks",
+  build_slip: "your picks pool",
+  plan_rollover: "rollover maths",
+  predict_match: "the match model",
+};
+
+interface CoachPickRow {
+  match: string; league: string; selection: string; chance_pct: number; fair_odds: number;
+}
+interface SlipPayload {
+  found?: boolean; on_target?: boolean | null; reason?: string;
+  slip?: {
+    legs: CoachPickRow[]; total_fair_odds: number;
+    combined_chance_pct: number; independent_chance_pct: number; one_in: number;
+  } | null;
+}
+interface PicksPayload { day?: string; total_matching?: number; picks?: CoachPickRow[] }
+interface RolloverPayload {
+  todays_pick?: CoachPickRow | null; reason?: string;
+  math?: { days: number; daily_chance_pct: number; all_days_chance_pct: number; one_in: number | null; return_multiplier: number };
+  if_every_day_were_a_fair_price?: { days: number; all_days_chance_pct: number; one_in: number | null };
+}
+interface PredictPayload {
+  match?: string;
+  chances_pct?: Record<string, number | undefined>;
+  most_likely_score?: { home: number; away: number } | null;
+}
+
+function PickRows({ rows }: { rows: CoachPickRow[] }) {
+  return (
+    <ul className="text-caption text-ink-secondary space-y-1">
+      {rows.map((row, i) => (
+        <li key={i} className="flex items-baseline gap-2">
+          <span className="min-w-0 flex-1">
+            <span className="text-ink-primary">{row.match}</span> · {row.selection}
+            <span className="block text-ink-tertiary">{row.league}</span>
+          </span>
+          <span className="shrink-0 tabular-nums">{row.chance_pct}% · {row.fair_odds.toFixed(2)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function SlipSummary({ d }: { d: SlipPayload }) {
+  if (!d.slip) return <p className="text-caption text-ink-secondary">{d.reason ?? "No slip could be built."}</p>;
+  const s = d.slip;
+  return (
+    <div className="space-y-2">
+      <p className="text-body-sm text-ink-primary">
+        {s.legs.length} legs · total fair odds <b className="tabular-nums">{s.total_fair_odds.toFixed(2)}</b> ·
+        combined chance <b className="tabular-nums">{s.combined_chance_pct}%</b> (about 1 in {s.one_in})
+      </p>
+      <PickRows rows={s.legs} />
+      <p className="text-caption text-ink-tertiary">
+        Legs multiplied as if independent: {s.independent_chance_pct}%. Legs from the same league or market are discounted.
+        {d.on_target === false && d.reason ? ` ${d.reason}` : ""}
+      </p>
+    </div>
+  );
+}
+
+function PicksSummary({ d }: { d: PicksPayload }) {
+  if (!d.picks?.length) return <p className="text-caption text-ink-secondary">No picks matched for {d.day ?? "that day"}.</p>;
+  return <PickRows rows={d.picks} />;
+}
+
+function RolloverSummary({ d }: { d: RolloverPayload }) {
+  const m = d.math ?? d.if_every_day_were_a_fair_price;
+  return (
+    <div className="space-y-2">
+      {d.todays_pick ? <PickRows rows={[d.todays_pick]} /> : <p className="text-caption text-ink-secondary">{d.reason}</p>}
+      {m && (
+        <p className="text-body-sm text-ink-primary">
+          All {m.days} days landing: <b className="tabular-nums">{m.all_days_chance_pct}%</b>
+          {m.one_in ? ` (about 1 in ${m.one_in})` : ""}. One loss ends the run.
+        </p>
+      )}
+    </div>
+  );
+}
+
+const PREDICT_ROWS: [string, string][] = [
+  ["home_win", "Home win"], ["draw", "Draw"], ["away_win", "Away win"],
+  ["btts_yes", "Both teams score"], ["over_2_5", "Over 2.5 goals"], ["under_2_5", "Under 2.5 goals"],
+];
+
+function PredictSummary({ d }: { d: PredictPayload }) {
+  const c = d.chances_pct ?? {};
+  const rows = PREDICT_ROWS.filter(([key]) => typeof c[key] === "number");
+  return (
+    <div className="space-y-1.5">
+      {d.match && <p className="text-body-sm text-ink-primary">{d.match}</p>}
+      <ul className="text-caption text-ink-secondary space-y-0.5">
+        {rows.map(([key, label]) => (
+          <li key={key} className="flex justify-between gap-3"><span>{label}</span><span className="tabular-nums">{c[key]}%</span></li>
+        ))}
+      </ul>
+      {d.most_likely_score && (
+        <p className="text-caption text-ink-tertiary">Most likely score {d.most_likely_score.home}-{d.most_likely_score.away}</p>
+      )}
+    </div>
+  );
+}
+
 /** Expandable badge for a tool invocation. Expands into a readable summary of
  *  what the model actually looked up — never the raw payload. */
 function ToolCallBadge({ part }: { part: unknown }) {
@@ -968,14 +1086,14 @@ function ToolCallBadge({ part }: { part: unknown }) {
   const toolName = p.type.replace(/^tool-/, "");
   const hasData = p.output !== undefined && p.output !== null;
 
-  const friendly = toolName === "get_team_form" ? "team form"
-                 : toolName === "get_h2h" ? "head-to-head"
-                 : toolName;
+  const friendly = TOOL_LABELS[toolName] ?? toolName;
+  const output = p.output as { error?: unknown } | undefined;
 
   // Only claim "checked" for payloads we can actually render. An unknown tool
-  // shape collapses to the label alone rather than falling back to a dump.
+  // shape or an error result collapses to the label alone rather than
+  // falling back to a dump.
   const renderable =
-    hasData && (toolName === "get_team_form" || toolName === "get_h2h");
+    hasData && !output?.error && toolName in TOOL_LABELS;
 
   return (
     <div className="inline-flex flex-col max-w-full w-full">
@@ -997,9 +1115,12 @@ function ToolCallBadge({ part }: { part: unknown }) {
       </button>
       {open && renderable && (
         <div className="mt-1.5 rounded-md border border-outline-subtle bg-surface-hover p-3 max-w-full overflow-x-auto">
-          {toolName === "get_team_form"
-            ? <FormSummary d={p.output as FormPayload} />
-            : <H2HSummary d={p.output as H2HPayload} />}
+          {toolName === "get_team_form" ? <FormSummary d={p.output as FormPayload} />
+            : toolName === "get_h2h" ? <H2HSummary d={p.output as H2HPayload} />
+            : toolName === "build_slip" ? <SlipSummary d={p.output as SlipPayload} />
+            : toolName === "get_todays_picks" ? <PicksSummary d={p.output as PicksPayload} />
+            : toolName === "plan_rollover" ? <RolloverSummary d={p.output as RolloverPayload} />
+            : <PredictSummary d={p.output as PredictPayload} />}
         </div>
       )}
     </div>

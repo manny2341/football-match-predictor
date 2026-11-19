@@ -12,6 +12,15 @@
  * Tools the model can call:
  *   - get_team_form(league, team, last_n)
  *   - get_h2h(league, home, away, last_n)
+ *   - get_todays_picks(day, league, market, min_chance_pct, limit)
+ *   - build_slip(target_odds, legs, risk, day, league)
+ *   - plan_rollover(days, daily_odds)
+ *   - predict_match(league, home, away)
+ *
+ * The last four act on the reader's OWN tier-gated data: /picks, the audited
+ * /picks/pool and /predict, each called with the reader's bearer token, so
+ * the server decides what this reader may see. The Coach can only offer
+ * selections the server already served them (CLAUDE.md rule 2).
  *
  * Ground rules encoded in the system prompt: no invented stats, every claim
  * cites its data source, keep answers Naija-friendly and short.
@@ -21,6 +30,22 @@ import { anthropic } from "@ai-sdk/anthropic";
 import { z } from "zod";
 import { checkAndIncrementQuota } from "@/lib/quota";
 import { serverAccessToken } from "@/lib/supabaseServer";
+import type { Pick, PicksEnvelope } from "@/lib/api";
+import { buildAccumulatorTiers } from "@/lib/accumulator";
+import { matchesFixtureDateFilter } from "@/lib/format";
+import {
+  FAIR_ODDS_NOTE,
+  bestSingleNear,
+  chooseSlip,
+  compactPick,
+  filterPicks,
+  rolloverMath,
+  type CoachDay,
+} from "@/lib/coachTools";
+
+// The audited pool takes ~50s to build when its cache is cold (every deploy
+// resets it), so a slip request can legitimately run long.
+export const maxDuration = 120;
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app").trim().replace(/\/+$/, "");
 
@@ -54,6 +79,18 @@ RULES (non-negotiable):
 11. If the user asks you to challenge a pick, give the strongest case for it, the strongest case against it, missing evidence, and the bookmaker price at which the stated model probability would merely break even. Do not pretend the model probability guarantees the outcome.
 12. Tool results include data_through. Use it to state how current the underlying league results are. A head-to-head's latest meeting can be older than data_through simply because the clubs have not met recently; do not call the feed stale unless data_through itself is old.
 13. Choose evidence by the user's intent. A one-team question about "recent", "form", or "last matches" MUST call get_team_form for that team and MUST NOT be answered from get_h2h. Use get_h2h only when the user asks about two clubs' past meetings, says "head-to-head"/"H2H", or asks for full match-pick reasoning. If live_refresh_status is "unavailable" or "partial", say that the live update failed or only partly succeeded and identify the data_through date instead of presenting it as fully current.
+
+PICKS, SLIPS, ROLLOVERS AND MATCH CHECKS:
+14. Only recommend a selection that a tool returned in this conversation (get_todays_picks, build_slip, plan_rollover or predict_match). Never invent a pick, an odds figure or a chance. If the tools return nothing, say plainly that nothing clears that bar today; standing aside is a valid answer.
+15. "Today's picks", "safest pick", "best BTTS today" and similar: call get_todays_picks with the filters the user gave. List each pick as match, selection, estimated chance.
+16. "Give me 10 odds", "build me a slip / acca / ticket": call build_slip with target_odds set to the number (and legs or risk if the user said them). Report every leg, the total odds and combined_chance_pct as "about 1 in one_in". Say once that these are BankerAI fair odds and the bookmaker's total will differ. If on_target is false, say it is the closest available and why. A high-odds slip has a low chance; say so, never soften it.
+17. Rollover or "streak" questions: call plan_rollover. Always state all_days_chance_pct ("about 1 in one_in") and that one loss ends the run. Never call a rollover safe or sure, never promise profit, never suggest raising stakes or chasing losses after a loss.
+18. To check a match or a leg from the user's own ticket, call predict_match. It uses one of the user's Match Predictor checks for today; mention that once. To judge whether a price is good: the selection is value only if the bookmaker odds are above 1 / chance. Say "this looks poor value" or "this is a fair price" with that arithmetic, not a feeling.
+19. Corners, cards and throw-ins: BankerAI does not publish picks on these. Corners and cards are held back because they did not pass a calibration test; throw-ins have no data. Say so if asked.
+20. A user may ask you to plan their betting. You can build slips and explain the arithmetic, but you do not track their bets; point them to the Bet Tracker for that. Remind them to stake only what they can afford to lose when they ask for a plan.
+
+MARKET GLOSSARY (use for "what does X mean"):
+1X2 = home win / draw / away win at 90 minutes. Double Chance: 1X = home or draw, X2 = away or draw, 12 = either team wins. BTTS / GG = both teams score; NG = not both. Over/Under 2.5 = 3+ goals / 0-2 goals in total (Over 1.5 = 2+, Over 3.5 = 4+). Asian Handicap -0.5 = must win; +0.5 = win or draw. Draw No Bet = stake back on a draw. "1 & GG" = home win and both teams score. Fair odds = 1 / estimated chance; an odds figure above that is value, below it is not.
 
 Supported league codes (use these when calling tools):
 European top flights:
@@ -237,6 +274,36 @@ export async function POST(req: Request) {
 
   const modelMessages = await convertToModelMessages(checkedMessages.data);
 
+  // The reader's own data, fetched with their bearer token. The server
+  // derives the tier from that token, so the Coach sees exactly what the
+  // Picks and Accumulator pages would show this reader, never more.
+  const email: string = userEmail;
+  const authHeaders = { Authorization: `Bearer ${accessToken}` };
+  const onDay = (iso: string | null, day: CoachDay) => matchesFixtureDateFilter(iso, day);
+
+  async function readEnvelope(path: string, timeoutMs: number): Promise<{ picks: Pick[]; plan: string } | { error: string }> {
+    try {
+      const r = await fetch(`${API_BASE}${path}`, {
+        headers: authHeaders,
+        cache: "no-store",
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (!r.ok) return { error: `upstream_${r.status}` };
+      const raw = await r.json() as PicksEnvelope | Pick[];
+      if (Array.isArray(raw)) return { picks: raw, plan: "unknown" };
+      // A dead feed must not read as a quiet matchday (CLAUDE.md anti-patterns).
+      if (raw.unavailable) return { error: "picks_unavailable" };
+      return { picks: Array.isArray(raw.picks) ? raw.picks : [], plan: raw.tier_label || raw.tier };
+    } catch {
+      return { error: "picks_unavailable" };
+    }
+  }
+  const servedPicks = () => readEnvelope(
+    `/picks?${new URLSearchParams({ mode: "upcoming", n: "80", email })}`, 25_000);
+  const servedPool = () => readEnvelope(
+    `/picks/pool?${new URLSearchParams({ mode: "upcoming", email })}`, 75_000);
+  const dayEnum = z.enum(["today", "tomorrow", "weekend", "all"]);
+
   const result = streamText({
     // Direct Anthropic API (bypasses Vercel AI Gateway free-tier rate limits).
     // Uses ANTHROPIC_API_KEY env var — must be set on Vercel for production.
@@ -246,7 +313,7 @@ export async function POST(req: Request) {
     // Allow the model to loop: call a tool, receive the result, call another
     // if needed, then write the final text answer. Without this, streamText
     // stops after the first tool call and the user sees an empty response.
-    stopWhen: stepCountIs(5),
+    stopWhen: stepCountIs(6),
     onError: ({ error }) => {
       // Surface the actual failure in Vercel function logs so we can debug
       // gateway auth / model routing issues without opening a dashboard.
@@ -304,6 +371,168 @@ export async function POST(req: Request) {
           const r = await fetch(url, { cache: "no-store" });
           if (!r.ok) return { error: `h2h_${r.status}` };
           return await r.json();
+        },
+      }),
+      get_todays_picks: tool({
+        description:
+          "List the user's own BankerAI picks (the published, tier-gated picks the Picks page " +
+          "shows them), strongest first. Use for 'today's picks', 'safest pick', 'best BTTS " +
+          "today', 'any Premier League picks this weekend'. Returns match, market, selection, " +
+          "estimated chance and fair odds. Empty means nothing qualifies; say so.",
+        inputSchema: z.object({
+          day: dayEnum.default("today").describe(
+            "Which fixtures: 'today', 'tomorrow', 'weekend' or 'all' upcoming. Default today."),
+          league: z.string().max(40).optional().describe(
+            "League code ('E0') or part of its name ('premier'). Omit for all leagues."),
+          market: z.string().max(40).optional().describe(
+            "Part of a market or selection name: 'btts', 'over 2.5', 'double chance', '1x2'."),
+          min_chance_pct: z.number().min(0).max(100).optional().describe(
+            "Only picks at or above this estimated chance, in percent."),
+          limit: z.number().int().min(1).max(15).default(8),
+        }),
+        execute: async ({ day, league, market, min_chance_pct, limit }) => {
+          const served = await servedPicks();
+          if ("error" in served) return { error: served.error };
+          const matching = filterPicks(served.picks, { day, league, market, min_chance_pct }, onDay);
+          const upcomingElsewhere = matching.length === 0 && day !== "all"
+            ? filterPicks(served.picks, { day: "all", league, market, min_chance_pct }, onDay).length
+            : undefined;
+          return {
+            plan: served.plan,
+            day,
+            total_matching: matching.length,
+            picks: matching.slice(0, limit).map(compactPick),
+            ...(upcomingElsewhere !== undefined ? { matching_on_other_days: upcomingElsewhere } : {}),
+            note: FAIR_ODDS_NOTE,
+          };
+        },
+      }),
+      build_slip: tool({
+        description:
+          "Build an accumulator slip from the user's own audited picks pool with the same " +
+          "builder as the Accumulator page. Use for 'give me 10 odds', 'build me a 5-leg " +
+          "slip', 'safe 3-fold for today'. With target_odds it searches every leg count and " +
+          "risk tier and returns the slip near that total with the highest combined chance. " +
+          "Report combined_chance_pct, never just the odds.",
+        inputSchema: z.object({
+          target_odds: z.number().min(1.2).max(1000).optional().describe(
+            "Total odds the user asked for, e.g. 10 for 'give me 10 odds'."),
+          legs: z.number().int().min(2).max(15).optional().describe(
+            "Number of selections, only if the user said it."),
+          risk: z.enum(["safe", "balanced", "aggressive"]).optional().describe(
+            "Only if the user asked for safe / balanced / go-big legs."),
+          day: dayEnum.default("all").describe(
+            "Restrict to 'today', 'tomorrow' or 'weekend' fixtures if the user said so."),
+          league: z.string().max(40).optional(),
+        }),
+        execute: async ({ target_odds, legs, risk, day, league }) => {
+          const served = await servedPool();
+          if ("error" in served) return { error: served.error };
+          const pool = filterPicks(served.picks, { day, league }, onDay);
+          const choice = chooseSlip(
+            pool,
+            { target_odds, legs, risk },
+            (candidates, input) => buildAccumulatorTiers(candidates, input),
+          );
+          return { plan: served.plan, pool_size: pool.length, ...choice, note: FAIR_ODDS_NOTE };
+        },
+      }),
+      plan_rollover: tool({
+        description:
+          "Work out a rollover (stake rides on a new single every day). Finds the user's " +
+          "strongest pick today near the daily odds asked for, then returns the chance that " +
+          "the whole run lands. Use for any rollover, streak or 'double my money daily' question.",
+        inputSchema: z.object({
+          days: z.number().int().min(2).max(30).describe("How many days the rollover runs."),
+          daily_odds: z.number().min(1.1).max(10).default(2).describe("Odds per day, e.g. 2 for '2 odds rollover'."),
+          day: dayEnum.default("today").describe("Which fixtures to pick today's leg from."),
+        }),
+        execute: async ({ days, daily_odds, day }) => {
+          const served = await servedPicks();
+          if ("error" in served) return { error: served.error };
+          const candidates = filterPicks(served.picks, { day }, onDay);
+          const leg = bestSingleNear(candidates, daily_odds);
+          if (!leg) {
+            return {
+              plan: served.plan,
+              todays_pick: null,
+              reason: `None of your picks for ${day} sits near ${daily_odds} odds.`,
+              if_every_day_were_a_fair_price: rolloverMath(days, daily_odds, 1 / daily_odds),
+              note: FAIR_ODDS_NOTE,
+            };
+          }
+          return {
+            plan: served.plan,
+            todays_pick: compactPick(leg),
+            math: rolloverMath(days, leg.fair_odds, leg.pick_prob),
+            assumption: "Assumes every day's pick is as strong as today's. One loss ends the run.",
+            note: FAIR_ODDS_NOTE,
+          };
+        },
+      }),
+      predict_match: tool({
+        description:
+          "Run the BankerAI model on one fixture the user names (for example a leg from their " +
+          "own ticket) and return its chances for the main markets. Uses one of the user's " +
+          "Match Predictor checks for today. Team names must match the league data; if it " +
+          "fails with an unknown team, call get_team_form to find the right name and retry once.",
+        inputSchema: z.object({
+          league: z.string().min(1).max(16).describe("League code, e.g. 'E0'. Required."),
+          home: z.string().min(1).max(100),
+          away: z.string().min(1).max(100),
+        }),
+        execute: async ({ league, home, away }) => {
+          let r: Response;
+          try {
+            r = await fetch(`${API_BASE}/predict`, {
+              method: "POST",
+              headers: { ...authHeaders, "Content-Type": "application/json" },
+              body: JSON.stringify({ league, home, away, email }),
+              cache: "no-store",
+              signal: AbortSignal.timeout(30_000),
+            });
+          } catch {
+            return { error: "predict_unavailable" };
+          }
+          if (!r.ok) {
+            let detail = "";
+            try {
+              const body = await r.json() as { detail?: unknown };
+              const d = body.detail;
+              detail = typeof d === "string" ? d
+                : d && typeof d === "object" && "message" in d ? String((d as { message: unknown }).message)
+                : "";
+            } catch { /* keep the status alone */ }
+            return { error: `predict_${r.status}`, detail: detail.slice(0, 300) };
+          }
+          const p = await r.json() as {
+            home: string; away: string; league: string;
+            p_home: number; p_draw: number; p_away: number;
+            most_likely_score?: { home: number; away: number } | null;
+            markets?: Record<string, unknown>; markets_locked?: boolean;
+            model_kind?: string; model_status?: string | null; model_warning?: string | null;
+            provisional_teams?: string[]; remaining?: number | null;
+          };
+          const pct = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? Math.round(x * 100) : undefined);
+          const m = p.markets ?? {};
+          return {
+            match: `${p.home} vs ${p.away}`,
+            league: p.league,
+            chances_pct: {
+              home_win: pct(p.p_home), draw: pct(p.p_draw), away_win: pct(p.p_away),
+              home_or_draw: pct(p.p_home + p.p_draw), away_or_draw: pct(p.p_away + p.p_draw),
+              either_team_wins: pct(p.p_home + p.p_away),
+              btts_yes: pct(m.btts_yes), over_1_5: pct(m.over_1_5),
+              over_2_5: pct(m.over_2_5), under_2_5: pct(m.under_2_5), over_3_5: pct(m.over_3_5),
+            },
+            most_likely_score: p.most_likely_score ?? null,
+            ...(p.markets_locked ? { markets_locked: true } : {}),
+            ...(p.model_kind ? { model_kind: p.model_kind } : {}),
+            ...(p.model_status && p.model_status !== "ready" ? { model_status: p.model_status } : {}),
+            ...(p.model_warning ? { model_warning: p.model_warning } : {}),
+            ...(p.provisional_teams?.length ? { provisional_teams: p.provisional_teams } : {}),
+            predictor_checks_remaining_today: p.remaining ?? null,
+          };
         },
       }),
     },
