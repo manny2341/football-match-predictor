@@ -347,7 +347,8 @@ def _extract_markets(pred: dict, home: str, away: str) -> list[dict]:
     # is suppressed until we improve the underlying regressor.
     # Re-tested 19 Nov 2026 on two time-ordered holdouts (22,846 matches):
     # corner-history inputs and a negative-binomial spread still fail the bar,
-    # and an exploratory GLM is overconfident in its 60%+ Overs. See
+    # and an exploratory GLM is overconfident in its most confident Overs
+    # (O9.5 at 60-70% by 4.8 pp, O10.5 at 50-60% by 3.3 pp). See
     # reports/model-inputs-trial-2026-11-19.md before trying again.
 
     # ---- Cards Over/Under ------------------------------------------------
