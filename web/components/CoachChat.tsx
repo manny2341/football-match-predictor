@@ -341,7 +341,7 @@ export function CoachChat({
         <div className="text-5xl"><Bot size={16} strokeWidth={2} aria-hidden="true" /></div>
         <h2 className="font-display text-h2 font-bold">Log in to Ask the Coach</h2>
         <p className="text-ink-secondary text-body-sm max-w-md mx-auto leading-relaxed">
-          The Coach is an AI football pundit that reads real form and head-to-head data before answering.
+          The Coach is an AI football pundit that builds slips from your BankerAI picks and reads real form and head-to-head data before answering.
           Silver+ perk — log in first, then subscribe if you&apos;re not on a paid tier.
         </p>
         <Link

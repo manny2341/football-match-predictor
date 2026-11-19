@@ -125,14 +125,15 @@ function CoachInner() {
               Ask the Coach
             </h1>
             <p className="text-body-sm text-ink-secondary mt-1.5 leading-relaxed max-w-lg">
-              Chat with a football pundit that can read available form and head-to-head data before
-              answering. When the data is missing, it should say so plainly.
+              Ask for a slip at the odds you want, plan a rollover, check a match on your ticket, or
+              talk form and head-to-head. Every answer comes from your BankerAI picks and the model,
+              with the real chance stated, and says so plainly when the data is missing.
             </p>
           </div>
         </div>
         {/* Highlight strip */}
         <div className="relative mt-4 pt-4 border-t border-outline-subtle/60 grid grid-cols-3 gap-3">
-          <MiniStat label="Grounded" value="H2H + form" />
+          <MiniStat label="Grounded" value="Your picks + form" />
           <MiniStat label="Language" value="🇳🇬 Pidgin + EN" />
           <MiniStat label="Coverage" value={`${SUPPORTED_LEAGUES} leagues`} />
         </div>
