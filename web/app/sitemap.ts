@@ -19,6 +19,9 @@ const ROUTES: { path: string; priority: number; changeFreq: MetadataRoute.Sitema
   { path: "/pricing",      priority: 0.8, changeFreq: "monthly" },
   { path: "/about",        priority: 0.5, changeFreq: "monthly" },
   { path: "/how-to-choose-a-prediction-site", priority: 0.6, changeFreq: "monthly" },
+  // Country pages for readers outside Nigeria (lib/countryPages.ts).
+  { path: "/gh",           priority: 0.7, changeFreq: "weekly" },
+  { path: "/ke",           priority: 0.7, changeFreq: "weekly" },
   { path: "/help",         priority: 0.6, changeFreq: "monthly" },
   { path: "/predictions",  priority: 0.9, changeFreq: "daily"  },
   { path: "/banker-of-the-day",    priority: 0.9, changeFreq: "daily" },

@@ -93,6 +93,8 @@ export function Footer() {
             <FooterLink href="/leaderboard">Leaderboard</FooterLink>
             <FooterLink href="/standings">League tables</FooterLink>
             <FooterLink href="/pricing">Pricing</FooterLink>
+            <FooterLink href="/gh">BankerAI in Ghana</FooterLink>
+            <FooterLink href="/ke">BankerAI in Kenya</FooterLink>
           </FooterCol>
 
           {/* Support column */}

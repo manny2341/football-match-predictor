@@ -6,6 +6,15 @@ import { isHalloween } from "@/lib/season";
 import { predictionBoard } from "@/lib/predictionBoard";
 import { internationalBreak } from "@/lib/internationalBreak";
 import { dayCounts } from "@/lib/fixtureLists";
+import { COUNTRY_ALTERNATES } from "@/lib/countryPages";
+import type { Metadata } from "next";
+
+// The homepage is the Nigerian (and default) member of the hreflang set
+// whose other members are /gh and /ke (lib/countryPages.ts). Every member
+// must list the same alternates, or search engines ignore the set.
+export const metadata: Metadata = {
+  alternates: { canonical: "/", languages: COUNTRY_ALTERNATES },
+};
 
 /**
  * Server component: put a real prediction in the HTML.
