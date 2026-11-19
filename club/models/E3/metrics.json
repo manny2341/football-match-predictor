@@ -2,57 +2,59 @@
   "league_code": "E3",
   "league_name": "EFL League Two",
   "bookmaker_baseline": {
-    "accuracy": 0.494488188976378,
-    "log_loss": 1.0268176120641141,
-    "f1_macro": 0.36314434433556686,
-    "n": 635
+    "accuracy": 0.4896551724137931,
+    "log_loss": 1.0329102847027094,
+    "f1_macro": 0.35954192866787565,
+    "n": 725
   },
   "xgb": {
-    "accuracy": 0.49291338582677163,
-    "log_loss": 1.0468026093200846,
-    "f1_macro": 0.35679101339580704
+    "accuracy": 0.48137931034482756,
+    "log_loss": 1.0515171186535237,
+    "f1_macro": 0.35252586614211195
   },
   "lgb": {
-    "accuracy": 0.4566929133858268,
-    "log_loss": 1.0528265427429608,
-    "f1_macro": 0.3277072224543541
+    "accuracy": 0.47172413793103446,
+    "log_loss": 1.052094943294759,
+    "f1_macro": 0.35158058429723477
   },
   "blend": {
-    "accuracy": 0.49291338582677163,
-    "log_loss": 1.0469243680207019,
-    "f1_macro": 0.35679101339580704
+    "accuracy": 0.48137931034482756,
+    "log_loss": 1.0515171186535237,
+    "f1_macro": 0.35252586614211195
   },
   "poisson": {
-    "mae_home_goals": 0.9280447616351871,
-    "mae_away_goals": 0.8318288047482648
+    "mae_home_goals": 0.9337498133758019,
+    "mae_away_goals": 0.8361578515480305
   },
   "aux_poisson": {
     "poisson_ht_home": {
-      "mae": 0.6590028856682966
+      "mae": 0.6687496454140236
     },
     "poisson_ht_away": {
-      "mae": 0.6084714673166199
+      "mae": 0.6082118009493269
     },
     "poisson_corners_h": {
-      "mae": 2.2198672189487247
+      "mae": 2.252633330246498
     },
     "poisson_corners_a": {
-      "mae": 1.9805022765332319
+      "mae": 1.9896028324653363
     },
     "poisson_cards_h": {
-      "mae": 0.9781834082340631
+      "mae": 0.9920829282957933
     },
     "poisson_cards_a": {
-      "mae": 1.0584021286701593
+      "mae": 1.075240458948859
     }
   },
-  "blend_weight_xgb": 0.9500000000000001,
-  "optimal_draw_boost": 1.5,
+  "blend_weight_xgb": 1.0,
+  "optimal_draw_boost": 1.55,
   "dixon_coles_rho": -0.020000000000000018,
   "calibrated": false,
   "test_seasons": [
     "2025-2026",
     "2026-2027"
   ],
-  "test_n": 635
+  "test_n": 725,
+  "training_data_cutoff": "2026-11-14T00:00:00",
+  "training_rows": 6641
 }

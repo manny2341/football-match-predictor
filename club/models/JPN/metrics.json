@@ -2,38 +2,40 @@
   "league_code": "JPN",
   "league_name": "J1 League",
   "bookmaker_baseline": {
-    "accuracy": 0.49563318777292575,
-    "log_loss": 1.0228735173541295,
-    "f1_macro": 0.37055320203146286,
-    "n": 458
+    "accuracy": 0.4942084942084942,
+    "log_loss": 1.0193177131948445,
+    "f1_macro": 0.37025352067978545,
+    "n": 518
   },
   "xgb": {
-    "accuracy": 0.4868995633187773,
-    "log_loss": 1.0397945622629094,
-    "f1_macro": 0.36194600539602345
+    "accuracy": 0.5077220077220077,
+    "log_loss": 1.0405586533130322,
+    "f1_macro": 0.37606033344707895
   },
   "lgb": {
-    "accuracy": 0.4868995633187773,
-    "log_loss": 1.05009589933877,
-    "f1_macro": 0.3380126896979116
+    "accuracy": 0.4806949806949807,
+    "log_loss": 1.0523094357854763,
+    "f1_macro": 0.3432969034608379
   },
   "blend": {
-    "accuracy": 0.49563318777292575,
-    "log_loss": 1.0406715619969586,
-    "f1_macro": 0.36673264919865955
+    "accuracy": 0.5,
+    "log_loss": 1.0418986641050316,
+    "f1_macro": 0.36875966251395215
   },
   "poisson": {
-    "mae_home_goals": 0.9251500964164734,
-    "mae_away_goals": 0.8438021540641785
+    "mae_home_goals": 0.9460732936859131,
+    "mae_away_goals": 0.8625098466873169
   },
   "aux_poisson": {},
   "blend_weight_xgb": 0.8500000000000001,
-  "optimal_draw_boost": 2.0,
+  "optimal_draw_boost": 1.8,
   "dixon_coles_rho": 0.03999999999999998,
-  "calibrated": true,
+  "calibrated": false,
   "test_seasons": [
     "2025",
     "2026/2027"
   ],
-  "test_n": 458
+  "test_n": 518,
+  "training_data_cutoff": "2026-11-08T00:00:00",
+  "training_rows": 4638
 }

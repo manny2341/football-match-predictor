@@ -2,38 +2,40 @@
   "league_code": "BRA",
   "league_name": "Brasileir\u00e3o S\u00e9rie A",
   "bookmaker_baseline": {
-    "accuracy": 0.5129770992366413,
-    "log_loss": 0.9924139463029603,
-    "f1_macro": 0.3482245131729667,
-    "n": 655
+    "accuracy": 0.5285118219749653,
+    "log_loss": 0.980359865132414,
+    "f1_macro": 0.361776665343408,
+    "n": 719
   },
   "xgb": {
-    "accuracy": 0.5145038167938931,
-    "log_loss": 1.0012925661592613,
-    "f1_macro": 0.34849744170839897
+    "accuracy": 0.5243393602225312,
+    "log_loss": 0.9866438368734546,
+    "f1_macro": 0.35478885540375904
   },
   "lgb": {
-    "accuracy": 0.5022900763358779,
-    "log_loss": 1.0144279701942935,
-    "f1_macro": 0.37767370444622994
+    "accuracy": 0.5271210013908206,
+    "log_loss": 0.9915095745457213,
+    "f1_macro": 0.37728607578932055
   },
   "blend": {
-    "accuracy": 0.5145038167938931,
-    "log_loss": 1.0012925661592613,
-    "f1_macro": 0.34849744170839897
+    "accuracy": 0.5229485396383866,
+    "log_loss": 0.9871630431292119,
+    "f1_macro": 0.35764330907750636
   },
   "poisson": {
-    "mae_home_goals": 0.9001298566810957,
-    "mae_away_goals": 0.7799760991380414
+    "mae_home_goals": 0.8983465301310735,
+    "mae_away_goals": 0.7802911693429748
   },
   "aux_poisson": {},
-  "blend_weight_xgb": 1.0,
-  "optimal_draw_boost": 1.65,
+  "blend_weight_xgb": 0.6000000000000001,
+  "optimal_draw_boost": 1.7000000000000002,
   "dixon_coles_rho": 0.0,
   "calibrated": false,
   "test_seasons": [
     "2025",
     "2026"
   ],
-  "test_n": 655
+  "test_n": 719,
+  "training_data_cutoff": "2026-11-14T00:00:00",
+  "training_rows": 5633
 }

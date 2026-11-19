@@ -2,51 +2,53 @@
   "league_code": "EC",
   "league_name": "National League",
   "bookmaker_baseline": {
-    "accuracy": 0.5295950155763239,
-    "log_loss": 0.9921615647924973,
-    "f1_macro": 0.3844414292175486,
-    "n": 642
+    "accuracy": 0.5422343324250681,
+    "log_loss": 0.9840214355824337,
+    "f1_macro": 0.39272453501702514,
+    "n": 734
   },
   "xgb": {
-    "accuracy": 0.5305810397553516,
-    "log_loss": 1.0026668762368802,
-    "f1_macro": 0.3926950843447887
+    "accuracy": 0.5294906166219839,
+    "log_loss": 0.9985587259949319,
+    "f1_macro": 0.38721549636803876
   },
   "lgb": {
-    "accuracy": 0.5168195718654435,
-    "log_loss": 1.0092050140648945,
-    "f1_macro": 0.3785792405106052
+    "accuracy": 0.5120643431635389,
+    "log_loss": 0.997633614523588,
+    "f1_macro": 0.37924760289723797
   },
   "blend": {
-    "accuracy": 0.5259938837920489,
-    "log_loss": 1.0034684582467703,
-    "f1_macro": 0.38557097661404427
+    "accuracy": 0.5227882037533512,
+    "log_loss": 0.9970140045665055,
+    "f1_macro": 0.38082869511440937
   },
   "poisson": {
-    "mae_home_goals": 0.9888421089277355,
-    "mae_away_goals": 0.8696923009846189
+    "mae_home_goals": 0.9918314049934255,
+    "mae_away_goals": 0.8623737150318821
   },
   "aux_poisson": {
     "poisson_ht_home": {
-      "mae": 0.6592356798663417
+      "mae": 0.6785394109525885
     },
     "poisson_ht_away": {
-      "mae": 0.6410516272626521
+      "mae": 0.6325074326017267
     },
     "poisson_cards_h": {
-      "mae": 1.0378469197757383
+      "mae": 1.0330611577622053
     },
     "poisson_cards_a": {
-      "mae": 1.0575878494376436
+      "mae": 1.0680113185506723
     }
   },
-  "blend_weight_xgb": 0.75,
-  "optimal_draw_boost": 1.75,
+  "blend_weight_xgb": 0.45,
+  "optimal_draw_boost": 2.05,
   "dixon_coles_rho": 0.0,
   "calibrated": false,
   "test_seasons": [
     "2025-2026",
     "2026-2027"
   ],
-  "test_n": 654
+  "test_n": 746,
+  "training_data_cutoff": "2026-11-14T00:00:00",
+  "training_rows": 6550
 }

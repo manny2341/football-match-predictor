@@ -2,38 +2,40 @@
   "league_code": "FIN",
   "league_name": "Veikkausliiga",
   "bookmaker_baseline": {
-    "accuracy": 0.5229357798165137,
-    "log_loss": 0.9920564977212016,
-    "f1_macro": 0.3921781777732834,
-    "n": 327
+    "accuracy": 0.5211267605633803,
+    "log_loss": 0.9965186134997609,
+    "f1_macro": 0.39028679508023156,
+    "n": 355
   },
   "xgb": {
-    "accuracy": 0.5107033639143731,
-    "log_loss": 0.9954979130227986,
-    "f1_macro": 0.39912149346111603
+    "accuracy": 0.5098591549295775,
+    "log_loss": 0.9984083290333263,
+    "f1_macro": 0.39632664733036477
   },
   "lgb": {
-    "accuracy": 0.5045871559633027,
-    "log_loss": 1.003576354389004,
-    "f1_macro": 0.3973031375324369
+    "accuracy": 0.5183098591549296,
+    "log_loss": 1.0067287018204663,
+    "f1_macro": 0.43564105558108696
   },
   "blend": {
-    "accuracy": 0.5168195718654435,
-    "log_loss": 0.9979863753236163,
-    "f1_macro": 0.40241524352863167
+    "accuracy": 0.5098591549295775,
+    "log_loss": 1.0016649632633128,
+    "f1_macro": 0.4033993108903679
   },
   "poisson": {
-    "mae_home_goals": 0.9229447245597839,
-    "mae_away_goals": 0.9230121970176697
+    "mae_home_goals": 0.9562006592750549,
+    "mae_away_goals": 0.9481269717216492
   },
   "aux_poisson": {},
-  "blend_weight_xgb": 0.5,
-  "optimal_draw_boost": 1.6,
-  "dixon_coles_rho": -0.04000000000000001,
+  "blend_weight_xgb": 0.35000000000000003,
+  "optimal_draw_boost": 1.85,
+  "dixon_coles_rho": -0.05000000000000002,
   "calibrated": false,
   "test_seasons": [
     "2025",
     "2026"
   ],
-  "test_n": 327
+  "test_n": 355,
+  "training_data_cutoff": "2026-11-08T00:00:00",
+  "training_rows": 2704
 }

@@ -2,38 +2,40 @@
   "league_code": "MEX",
   "league_name": "Liga MX",
   "bookmaker_baseline": {
-    "accuracy": 0.5180722891566265,
-    "log_loss": 0.9912403325614052,
-    "f1_macro": 0.38344879256512643,
-    "n": 415
+    "accuracy": 0.5104166666666666,
+    "log_loss": 1.001155550077095,
+    "f1_macro": 0.3804485390571842,
+    "n": 480
   },
   "xgb": {
-    "accuracy": 0.5204819277108433,
-    "log_loss": 1.0091409964324822,
-    "f1_macro": 0.41456706806051785
+    "accuracy": 0.5083333333333333,
+    "log_loss": 1.0126906540991965,
+    "f1_macro": 0.396031746031746
   },
   "lgb": {
-    "accuracy": 0.5253012048192771,
-    "log_loss": 1.0061886190428682,
-    "f1_macro": 0.41786150357578933
+    "accuracy": 0.5020833333333333,
+    "log_loss": 1.021826065752436,
+    "f1_macro": 0.4134104647826362
   },
   "blend": {
-    "accuracy": 0.5204819277108433,
-    "log_loss": 1.0091409964324822,
-    "f1_macro": 0.41456706806051785
+    "accuracy": 0.5083333333333333,
+    "log_loss": 1.0126906540991965,
+    "f1_macro": 0.396031746031746
   },
   "poisson": {
-    "mae_home_goals": 0.9776095747947693,
-    "mae_away_goals": 0.8528614640235901
+    "mae_home_goals": 0.9802396297454834,
+    "mae_away_goals": 0.864342987537384
   },
   "aux_poisson": {},
   "blend_weight_xgb": 1.0,
-  "optimal_draw_boost": 1.3,
+  "optimal_draw_boost": 1.8,
   "dixon_coles_rho": -0.05000000000000002,
   "calibrated": true,
   "test_seasons": [
     "2025/2026",
     "2026/2027"
   ],
-  "test_n": 415
+  "test_n": 480,
+  "training_data_cutoff": "2026-11-14T00:00:00",
+  "training_rows": 4783
 }

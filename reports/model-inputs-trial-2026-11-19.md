@@ -250,7 +250,9 @@ No feed in use carries throw-ins. football-data.co.uk has none. Out of scope.
 
 ## Decisions for the owner
 
-1. **Drop `h2h_home_pts` from the model?** Prepared on branch `model-input-trials` as a
+1. **Approved on 19 Nov 2026 ("remove the head-to-head input from the model") and
+   retrained. Not shipped.** See *Retrain without head-to-head* below. The original
+   proposal follows. **Drop `h2h_home_pts` from the model?** Prepared on branch `model-input-trials` as a
    separate commit that only removes it from `FEATURE_COLS`. It takes effect only at the
    next retrain (the weekly *Guarded model learning* workflow, which opens a
    `model-learning/*` PR for review, or a manual run in the order in CLAUDE.md §3).
@@ -277,3 +279,77 @@ No feed in use carries throw-ins. football-data.co.uk has none. Out of scope.
   `predict._row` must compute real rest and congestion from the kickoff date instead of
   the constants at `predict.py:198`, or the live model will not receive the feature it was
   trained on.
+
+## Retrain without head-to-head (approved 19 Nov 2026, not shipped)
+
+Owner's words, relayed by the coordinating session: "remove the head-to-head input from
+the model". Retrained on branch `model-input-trials`, rebased on `origin/main` a63133b.
+Nothing was pushed or deployed. Evidence: `model-inputs-trial-2026-11-19/retrain-without-h2h/`.
+
+**What changed in code**
+
+- `club/train.py`: `h2h_home_pts` removed from `FEATURE_COLS`.
+- `club/predict.py`: the live row no longer emits the `h2h_home_pts = 1.5` constant.
+  It was the only value that fed the model input.
+- `tests/test_live_feature_row.py`: every committed artifact must be servable by the live
+  row, and none may expect `h2h_home_pts`. Against the 22 Sep champion artifacts the check
+  raises `KeyError: ['h2h_home_pts'] not in index`, so it can fail.
+
+**Deliberately left alone**
+
+- `club/build_features.py` still computes `h2h_home_pts` into `processed.parquet`. The
+  backtest-pool explanations read it there (`club/top_picks.py:276,476`).
+- The `h2h_home_pts: 1.5` values in `club/cross_league.py:453`,
+  `club/international.py:847` and `club/top_picks.py:331` feed explanation bullets, not
+  any model (see the follow-up below).
+- `epl/`, `src/` and `worldcup/` are separate models with their own pipelines.
+
+**Pipeline**
+
+- ML pins checked against `api/requirements.txt`, all equal: numpy 2.4.3, pandas 2.3.3,
+  scipy 1.17.1, scikit-learn 1.8.0, xgboost 3.2.0, joblib 1.5.3. The champion artifact
+  loads with no version warning.
+- Order per CLAUDE.md §3: `scrape_data` → `cross_league_priors` (616 teams updated) →
+  `build_features` (35 leagues) → `train --strict` (35 of 35, exit 0).
+- Data runs to 8 Nov in most leagues and to 14 Nov in some (BRA and SC3, for example).
+
+**Holdout (16,748 matches, 35 leagues, last two seasons)**
+
+| Comparison | log loss | Brier | accuracy | gate ECE (top-pick) | gate verdict |
+|---|---|---|---|---|---|
+| Same data, with vs without h2h (seed 42, harness) | 1.0190 → 1.0180 (−0.0010, CI −0.0020 to −0.0001) | −0.0007 | 49.43% → 49.52% | — (pooled-class ECE 0.0089 → 0.0089) | — |
+| Gate: control (new data, h2h kept) → candidate | 1.0190 → 1.0180 (−0.0010) | −0.0007 | +0.08 pp | 0.0075 → 0.0103 (+0.0029) | **PASS** |
+| Gate: 22 Sep champion → candidate | 1.0187 → 1.0180 (−0.0006) | −0.0004 | −0.04 pp | 0.0081 → 0.0103 (+0.0022) | **REJECT** (no material improvement) |
+| Gate: 22 Sep champion → control | 1.0187 → 1.0190 (+0.0004) | +0.0003 | −0.12 pp | 0.0081 → 0.0075 | REJECT |
+
+- The diagnostic is reproduced exactly: −0.0010 log loss, accuracy unchanged.
+- The ECE caveat: on the gate's top-label ECE, dropping h2h makes the favourite's
+  probability slightly less well calibrated (+0.003). That is within the gate's 0.010
+  tolerance but above the 0.002 allowance this trial used for its own pooled-class ECE,
+  which did not move.
+- Against the live champion, the repo's gate rejects. Retraining on the refreshed data
+  costs +0.0004 by itself (probably seed and prior noise), which eats most of the h2h
+  gain. A weekly workflow run would therefore not open a promotion PR for this candidate.
+
+**Prediction snapshot (87 upcoming fixtures, 29 leagues, live `predict_match` path)**
+
+| Diff | mean / max abs move, P(home) | favourite changed |
+|---|---|---|
+| A. champion → control (data refresh + retrain, h2h kept) | 4.9 / 27.2 pp | 21 / 87 |
+| B. control → candidate (h2h removed only) | 1.8 / 9.2 pp | 6 / 87 |
+| C. champion → candidate (what would ship) | 5.0 / 27.8 pp | 18 / 87 |
+
+Almost all of the movement a reader would see comes from refreshing team state, not from
+h2h.
+
+**Why the refresh is so large:** the live artifacts were last committed on 22 Sep 2026
+(`9062e7d`). The weekly *Guarded model learning* runs of 3, 10 and 17 Nov all rejected
+their candidates with "did not deliver a material holdout improvement". The gate scores
+stored pre-match rows, where a retrain on the same inputs cannot materially improve, so
+fresh Elo and form never get promoted. Live picks are being priced from team ratings and
+form as of 22 Sep. This is a separate decision for the owner; it is not fixed here.
+
+**Follow-up:** with the constant at 1.5, the explanation rule in
+`club/top_picks.py:208-209` ("H2H record split evenly (1.5 pts/gm …)") can fire for any
+live draw pick, whatever the clubs' real record. That would be a false statement to
+readers. It needs checking against what the live surfaces actually render.

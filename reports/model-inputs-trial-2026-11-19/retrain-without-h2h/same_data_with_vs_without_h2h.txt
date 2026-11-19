@@ -1,0 +1,7 @@
+rows 16748 leagues 35 (2025-01-23..2026-11-16)
+log loss  with 1.0190  without 1.0180  delta -0.0010 CI [-0.0020, -0.0001]
+brier     with 0.6102  without 0.6095  delta -0.0007
+accuracy  with 0.4943  without 0.4952
+ece       with 0.0089  without 0.0089
+o25 ll    with 0.6838  without 0.6842
+leagues improved 19/35

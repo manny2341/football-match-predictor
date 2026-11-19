@@ -2,38 +2,40 @@
   "league_code": "NOR",
   "league_name": "Eliteserien",
   "bookmaker_baseline": {
-    "accuracy": 0.5847665847665847,
-    "log_loss": 0.9176332567655995,
-    "f1_macro": 0.4144930362569678,
-    "n": 407
+    "accuracy": 0.5749440715883669,
+    "log_loss": 0.9215186327235798,
+    "f1_macro": 0.4069785186581567,
+    "n": 447
   },
   "xgb": {
-    "accuracy": 0.5577395577395577,
-    "log_loss": 0.9371341547100963,
-    "f1_macro": 0.4020672162333545
+    "accuracy": 0.5682326621923938,
+    "log_loss": 0.9445829027682213,
+    "f1_macro": 0.41970995861542154
   },
   "lgb": {
-    "accuracy": 0.5626535626535627,
-    "log_loss": 0.9457118550517358,
-    "f1_macro": 0.4101538017434578
+    "accuracy": 0.5480984340044742,
+    "log_loss": 0.9398645976475627,
+    "f1_macro": 0.405461233729485
   },
   "blend": {
-    "accuracy": 0.5528255528255528,
-    "log_loss": 0.9398013293264319,
-    "f1_macro": 0.4052947082447436
+    "accuracy": 0.5548098434004475,
+    "log_loss": 0.9394636443248489,
+    "f1_macro": 0.41650491915779186
   },
   "poisson": {
-    "mae_home_goals": 1.0577943325042725,
-    "mae_away_goals": 0.9281464219093323
+    "mae_home_goals": 1.0776039361953735,
+    "mae_away_goals": 0.9299306869506836
   },
   "aux_poisson": {},
-  "blend_weight_xgb": 0.45,
-  "optimal_draw_boost": 2.05,
+  "blend_weight_xgb": 0.15000000000000002,
+  "optimal_draw_boost": 1.9,
   "dixon_coles_rho": -0.06,
   "calibrated": false,
   "test_seasons": [
     "2025",
     "2026"
   ],
-  "test_n": 407
+  "test_n": 447,
+  "training_data_cutoff": "2026-11-09T00:00:00",
+  "training_rows": 3567
 }

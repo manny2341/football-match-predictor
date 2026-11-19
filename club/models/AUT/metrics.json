@@ -2,38 +2,40 @@
   "league_code": "AUT",
   "league_name": "Austrian Bundesliga",
   "bookmaker_baseline": {
-    "accuracy": 0.47435897435897434,
-    "log_loss": 1.0423477806297359,
-    "f1_macro": 0.3449834899669799,
-    "n": 234
+    "accuracy": 0.4962121212121212,
+    "log_loss": 1.022098906330156,
+    "f1_macro": 0.36022855624211014,
+    "n": 264
   },
   "xgb": {
-    "accuracy": 0.4700854700854701,
-    "log_loss": 1.0673891332726766,
-    "f1_macro": 0.35668436873256154
+    "accuracy": 0.45454545454545453,
+    "log_loss": 1.0599021751301663,
+    "f1_macro": 0.35638014636400633
   },
   "lgb": {
-    "accuracy": 0.43162393162393164,
-    "log_loss": 1.0731250735167455,
-    "f1_macro": 0.32127787823990356
+    "accuracy": 0.4583333333333333,
+    "log_loss": 1.0600755659898353,
+    "f1_macro": 0.3468159043155003
   },
   "blend": {
-    "accuracy": 0.4700854700854701,
-    "log_loss": 1.0673891332726766,
-    "f1_macro": 0.35668436873256154
+    "accuracy": 0.45454545454545453,
+    "log_loss": 1.0599021751301663,
+    "f1_macro": 0.35638014636400633
   },
   "poisson": {
-    "mae_home_goals": 0.9505608677864075,
-    "mae_away_goals": 0.9151763916015625
+    "mae_home_goals": 0.9925592541694641,
+    "mae_away_goals": 0.9131802916526794
   },
   "aux_poisson": {},
   "blend_weight_xgb": 1.0,
-  "optimal_draw_boost": 2.0,
+  "optimal_draw_boost": 2.1,
   "dixon_coles_rho": -0.08000000000000002,
   "calibrated": false,
   "test_seasons": [
     "2025/2026",
     "2026/2027"
   ],
-  "test_n": 234
+  "test_n": 264,
+  "training_data_cutoff": "2026-11-08T00:00:00",
+  "training_rows": 2695
 }

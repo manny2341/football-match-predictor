@@ -1,0 +1,62 @@
+## A. champion -> control (data refresh + retrain, h2h kept)
+fixtures before 87 after 87 common 87
+p_home    mean|Δ| 0.0490  max|Δ| 0.2723
+p_draw    mean|Δ| 0.0378  max|Δ| 0.1640
+p_away    mean|Δ| 0.0478  max|Δ| 0.1677
+over_2_5  mean|Δ| 0.0446  max|Δ| 0.1736
+btts_yes  mean|Δ| 0.0340  max|Δ| 0.1362
+favourite (1X2 argmax) changed on 21/87 fixtures
+
+largest moves (pp):
+  SC0  Falkirk v St Johnstone: H 0.364->0.636  D 0.273->0.168  A 0.364->0.196  O2.5 0.457->0.425
+  SC1  Arbroath v Stenhousemuir: H 0.190->0.233  D 0.404->0.327  A 0.406->0.440  O2.5 0.315->0.489
+  F1   Nice v Paris SG: H 0.117->0.139  D 0.133->0.134  A 0.751->0.728  O2.5 0.527->0.697
+  SP2  Sabadell v Granada: H 0.324->0.315  D 0.347->0.311  A 0.328->0.374  O2.5 0.330->0.498  FAV CHANGED
+  NOR  HamKam v Fredrikstad: H 0.249->0.414  D 0.291->0.232  A 0.460->0.354  O2.5 0.537->0.573  FAV CHANGED
+  SC1  Dunfermline v Morton: H 0.545->0.489  D 0.154->0.318  A 0.301->0.194  O2.5 0.514->0.522
+  F2   Nancy v Dijon: H 0.311->0.472  D 0.332->0.267  A 0.356->0.261  O2.5 0.443->0.431  FAV CHANGED
+  P1   Arouca v Rio Ave: H 0.361->0.515  D 0.394->0.247  A 0.245->0.238  O2.5 0.423->0.488  FAV CHANGED
+  I1   Como v Cagliari: H 0.561->0.714  D 0.225->0.160  A 0.215->0.126  O2.5 0.529->0.527
+  BRA  Vasco v Internacional: H 0.250->0.390  D 0.272->0.262  A 0.477->0.349  O2.5 0.392->0.443  FAV CHANGED
+
+## B. control -> candidate (h2h removed, same data)
+fixtures before 87 after 87 common 87
+p_home    mean|Δ| 0.0183  max|Δ| 0.0920
+p_draw    mean|Δ| 0.0109  max|Δ| 0.0597
+p_away    mean|Δ| 0.0168  max|Δ| 0.0965
+over_2_5  mean|Δ| 0.0164  max|Δ| 0.0823
+btts_yes  mean|Δ| 0.0134  max|Δ| 0.0577
+favourite (1X2 argmax) changed on 6/87 fixtures
+
+largest moves (pp):
+  E2   Barnsley v Sheffield Weds: H 0.235->0.143  D 0.236->0.232  A 0.529->0.625  O2.5 0.519->0.534
+  F1   Troyes v Le Havre: H 0.234->0.235  D 0.228->0.224  A 0.539->0.541  O2.5 0.552->0.470
+  RUS  Orenburg v Baltika: H 0.146->0.215  D 0.310->0.303  A 0.544->0.482  O2.5 0.414->0.417
+  P1   Maritimo v Nacional: H 0.309->0.275  D 0.257->0.316  A 0.434->0.409  O2.5 0.478->0.480
+  MEX  Puebla v Atl. San Luis: H 0.149->0.135  D 0.338->0.325  A 0.513->0.540  O2.5 0.522->0.580
+  SC1  Dunfermline v Morton: H 0.489->0.517  D 0.318->0.295  A 0.194->0.188  O2.5 0.522->0.473
+  T1   Genclerbirligi v Gaziantep: H 0.406->0.453  D 0.278->0.250  A 0.316->0.296  O2.5 0.527->0.537
+  T1   Kocaelispor v Fenerbahce: H 0.137->0.125  D 0.172->0.138  A 0.690->0.737  O2.5 0.550->0.572
+  F2   Nancy v Dijon: H 0.472->0.441  D 0.267->0.253  A 0.261->0.306  O2.5 0.431->0.476
+  MEX  Club Tijuana v Atlante: H 0.657->0.612  D 0.174->0.197  A 0.169->0.191  O2.5 0.539->0.502
+
+## C. champion -> candidate (what would ship)
+fixtures before 87 after 87 common 87
+p_home    mean|Δ| 0.0497  max|Δ| 0.2783
+p_draw    mean|Δ| 0.0385  max|Δ| 0.1416
+p_away    mean|Δ| 0.0490  max|Δ| 0.1636
+over_2_5  mean|Δ| 0.0413  max|Δ| 0.1801
+btts_yes  mean|Δ| 0.0325  max|Δ| 0.1391
+favourite (1X2 argmax) changed on 18/87 fixtures
+
+largest moves (pp):
+  SC0  Falkirk v St Johnstone: H 0.364->0.642  D 0.273->0.158  A 0.364->0.200  O2.5 0.457->0.425
+  T1   Genclerbirligi v Gaziantep: H 0.269->0.453  D 0.348->0.250  A 0.382->0.296  O2.5 0.447->0.537  FAV CHANGED
+  F1   Nice v Paris SG: H 0.117->0.120  D 0.133->0.116  A 0.751->0.764  O2.5 0.527->0.708
+  SP2  Sabadell v Granada: H 0.324->0.349  D 0.347->0.299  A 0.328->0.352  O2.5 0.330->0.503  FAV CHANGED
+  SC1  Arbroath v Stenhousemuir: H 0.190->0.211  D 0.404->0.318  A 0.406->0.471  O2.5 0.315->0.485
+  BRA  Vasco v Internacional: H 0.250->0.399  D 0.272->0.253  A 0.477->0.347  O2.5 0.392->0.459  FAV CHANGED
+  D1   M'gladbach v Dortmund: H 0.158->0.278  D 0.132->0.157  A 0.710->0.565  O2.5 0.672->0.586
+  SC1  Dunfermline v Morton: H 0.545->0.517  D 0.154->0.295  A 0.301->0.188  O2.5 0.514->0.473
+  MEX  Puebla v Atl. San Luis: H 0.262->0.135  D 0.337->0.325  A 0.401->0.540  O2.5 0.617->0.580
+  I1   Como v Cagliari: H 0.561->0.695  D 0.225->0.163  A 0.215->0.142  O2.5 0.529->0.527
