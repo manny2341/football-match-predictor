@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { KickoffTime } from "@/components/KickoffTime";
 import { Pagination } from "@/components/ui/Pagination";
 import { Select } from "@/components/ui/Select";
 import { fixturePageSlug } from "@/lib/fixtureSlug";
@@ -82,7 +83,7 @@ export function PredictionsIndexClient({ fixtures }: { fixtures: ApiFixture[] })
                     {fixture.home_display || fixture.home} vs {fixture.away_display || fixture.away}
                   </span>
                   <span className="text-caption text-ink-tertiary tabular-nums">
-                    {formatKickoff(fixture.date)}
+                    <KickoffTime value={fixture.date} show="dayTime" fallback="Date to be confirmed" />
                     {fixture.predictable === false ? " · Preview only" : ""}
                   </span>
                 </Link>
@@ -104,15 +105,3 @@ export function PredictionsIndexClient({ fixtures }: { fixtures: ApiFixture[] })
   );
 }
 
-function formatKickoff(value: string | null): string {
-  if (!value) return "Date to be confirmed";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Date to be confirmed";
-  return date.toLocaleString("en-NG", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Africa/Lagos",
-  });
-}

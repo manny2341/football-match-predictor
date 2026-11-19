@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Globe2 } from "lucide-react";
 import type { InternationalBreak } from "@/lib/internationalBreak";
+import { KickoffTime } from "@/components/KickoffTime";
 
 /**
  * "International break: here is why there are no picks, and what is on."
@@ -53,7 +54,7 @@ export function InternationalBreakNotice({ info, className = "" }: { info: Inter
                 {g.home} vs {g.away}
               </span>
               <span className="block truncate text-ds-xs text-ds-muted">
-                {g.dayLabel} {g.time} · <span aria-hidden="true">{g.flag} </span>{g.competition}
+                <KickoffTime value={g.t} show="relDayTime" /> · <span aria-hidden="true">{g.flag} </span>{g.competition}
               </span>
             </Link>
             <Link

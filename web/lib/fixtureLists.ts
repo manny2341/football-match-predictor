@@ -39,17 +39,8 @@ export function relativeDay(t: number, now: number): string {
   return longDay(t);
 }
 
-/** "Today", "Tomorrow" or "Sat 21 Nov": short enough to sit beside a
- *  kick-off time and a competition on a phone row. */
-export function shortDay(t: number, now: number): string {
-  const rel = relativeDay(t, now);
-  if (rel === "Today" || rel === "Tomorrow") return rel;
-  const part = (o: Intl.DateTimeFormatOptions) => new Date(t).toLocaleDateString("en-GB", { ...o, timeZone: LAGOS });
-  return `${part({ weekday: "short" })} ${part({ day: "numeric" })} ${part({ month: "short" })}`;
-}
-
-const kickoffTime = (t: number) =>
-  new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: LAGOS });
+// The short day and kick-off time beside each row are written by
+// components/KickoffTime in the reader's own zone, from `t`.
 
 import { DAY_PAGES, type DayCounts, type DayKind } from "@/lib/dayPages";
 export { DAY_PAGES, type DayKind };
@@ -70,8 +61,6 @@ export interface ListedFixture {
   slug: string;
   t: number;
   dayLabel: string;
-  shortDay: string;
-  time: string;
   league?: string;
   competition: string;
   competitionSlug: string;
@@ -151,8 +140,6 @@ function listed(f: ApiFixture, t: number, now: number, index: ChanceIndex): List
     slug: fixturePageSlug(f),
     t,
     dayLabel: relativeDay(t, now),
-    shortDay: shortDay(t, now),
-    time: kickoffTime(t),
     league: f.league,
     competition: f.league_name as string,
     competitionSlug: competitionSlug(f.league_name as string),

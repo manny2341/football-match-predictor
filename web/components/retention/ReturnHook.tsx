@@ -7,6 +7,7 @@ import { track } from "@vercel/analytics";
 import { api, type Fixture } from "@/lib/api";
 import { decisionHref } from "@/lib/decision";
 import { usePreferences } from "@/lib/usePreferences";
+import { KickoffTime } from "@/components/KickoffTime";
 
 interface ReadyFixture extends Fixture {
   league: string;
@@ -17,14 +18,6 @@ function fixtureTime(value: string): number {
   return new Date(/(Z|[+-]\d{2}:?\d{2})$/.test(value) ? value : `${value}Z`).getTime();
 }
 
-function kickoffLabel(value: string): string {
-  const date = new Date(/(Z|[+-]\d{2}:?\d{2})$/.test(value) ? value : `${value}Z`);
-  if (Number.isNaN(date.getTime())) return "Upcoming";
-  return new Intl.DateTimeFormat("en-NG", {
-    weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
-    timeZone: "Africa/Lagos",
-  }).format(date);
-}
 
 export function ReturnHook({ identity }: { identity: string | null | undefined }) {
   const { preferences, ready, configured } = usePreferences(identity);
@@ -108,7 +101,7 @@ export function ReturnHook({ identity }: { identity: string | null | undefined }
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-ds-xs font-medium uppercase tracking-wide text-ds-accent"><CalendarDays size={15} aria-hidden="true" /> From your favourites</div>
           <h2 id="ready-match" className="mt-2 truncate font-display text-ds-lg font-bold text-ds-fg">{fixture.home} v {fixture.away}</h2>
-          <p className="mt-1 text-ds-sm text-ds-muted">{fixture.leagueName} · {kickoffLabel(fixture.date)} WAT</p>
+          <p className="mt-1 text-ds-sm text-ds-muted">{fixture.leagueName} · <KickoffTime value={fixture.date} show="dayTime" fallback="Upcoming" /></p>
         </div>
         <Link href={href} onClick={open} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-ds-md bg-ds-accent px-4 text-ds-sm font-semibold text-ds-accent-fg hover:brightness-110">Analyse this match <ChevronRight size={16} aria-hidden="true" /></Link>
       </div>

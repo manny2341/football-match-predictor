@@ -33,8 +33,6 @@ export interface CountryPage {
   people: string;
   /** Domestic top flight, which BankerAI does not cover yet. */
   homeLeague: string;
-  /** Hours from Lagos time (WAT, UTC+1), where every kick-off is shown. */
-  hoursFromLagos: number;
   /** Local time label for the kick-off note. */
   zoneLabel: string;
   title: string;
@@ -47,7 +45,6 @@ export const COUNTRY_PAGES: Record<CountryCode, CountryPage> = {
     name: "Ghana",
     people: "Ghanaian",
     homeLeague: "Ghana Premier League",
-    hoursFromLagos: -1,
     zoneLabel: "Ghana time (GMT)",
     title: "AI Football Predictions for Ghana",
     description:
@@ -58,7 +55,6 @@ export const COUNTRY_PAGES: Record<CountryCode, CountryPage> = {
     name: "Kenya",
     people: "Kenyan",
     homeLeague: "Kenyan Premier League",
-    hoursFromLagos: 2,
     zoneLabel: "Kenya time (EAT)",
     title: "AI Football Predictions for Kenya",
     description:
@@ -69,7 +65,6 @@ export const COUNTRY_PAGES: Record<CountryCode, CountryPage> = {
     name: "Uganda",
     people: "Ugandan",
     homeLeague: "Uganda Premier League",
-    hoursFromLagos: 2,
     zoneLabel: "Uganda time (EAT)",
     title: "AI Football Predictions for Uganda",
     description:
@@ -80,17 +75,9 @@ export const COUNTRY_PAGES: Record<CountryCode, CountryPage> = {
     name: "South Africa",
     people: "South African",
     homeLeague: "South African Premiership",
-    hoursFromLagos: 1,
     zoneLabel: "South Africa time (SAST)",
     title: "AI Football Predictions for South Africa",
     description:
       "AI football predictions for bettors in South Africa: Premier League, La Liga, Champions League and more, each published before kick-off and graded win or loss on a public record. Free daily picks; pay in USDT from South Africa.",
   },
 };
-
-/** "1 hour behind" / "2 hours ahead of" Lagos, for the kick-off time note. */
-export function lagosOffsetPhrase(hours: number): string {
-  const n = Math.abs(hours);
-  const unit = n === 1 ? "hour" : "hours";
-  return hours < 0 ? `${n} ${unit} behind` : `${n} ${unit} ahead of`;
-}

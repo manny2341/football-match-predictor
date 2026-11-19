@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ListedFixture } from "@/lib/fixtureLists";
+import { KickoffTime } from "@/components/KickoffTime";
 
 /**
  * Rows of fixtures, each linking to its match page, with the model's
@@ -67,7 +68,7 @@ export function FixtureChanceList({ fixtures, meta = "competition" }: {
                 {f.home} vs {f.away}
               </span>
               <span className="block truncate text-ds-xs text-ink-tertiary tabular-nums">
-                {meta === "day" ? `${f.shortDay} ${f.time}` : f.time} WAT
+                <KickoffTime value={f.t} show={meta === "day" ? "relDayTime" : "time"} />
                 {meta !== "time" && (
                   <> · <span aria-hidden="true">{f.flag} </span>{f.competition}</>
                 )}

@@ -11,6 +11,7 @@ import {
   competitionSlug, fixturePageSlug, legacyFixtureSlug, parseFixtureSlug, slugifyTeam,
 } from "@/lib/fixtureSlug";
 import { decisionHref } from "@/lib/decision";
+import { KickoffTime } from "@/components/KickoffTime";
 import { buildMatchPreview } from "@/lib/matchPreview";
 
 /**
@@ -245,15 +246,6 @@ function PlayedFixtureView({ m, slug, next }: { m: PlayedFixture; slug: string; 
   );
 }
 
-function kickoff(date: string | null): string {
-  if (!date) return "Date to be confirmed";
-  const d = new Date(date);
-  if (Number.isNaN(d.getTime())) return "Date to be confirmed";
-  return d.toLocaleString("en-NG", {
-    weekday: "long", day: "numeric", month: "long",
-    hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos",
-  }) + " WAT";
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -487,7 +479,9 @@ export default async function FixturePage({ params }: Props) {
         <h1 className="font-display text-h1 font-bold text-ink-primary">
           {n.home} vs {n.away} prediction
         </h1>
-        <p className="text-ink-secondary">{kickoff(fx.date)}</p>
+        <p className="text-ink-secondary">
+          <KickoffTime value={fx.date} show="long" fallback="Date to be confirmed" />
+        </p>
       </header>
 
       {chances && <ChancesCard chances={chances} home={n.home} away={n.away} />}

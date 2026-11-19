@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { serverAllFixturesWithStatus, type ApiFixture } from "@/lib/serverApi";
 import { competitionSlug, fixturePageSlug } from "@/lib/fixtureSlug";
+import { KickoffTime } from "@/components/KickoffTime";
 
 /**
  * One page per competition: /predictions/league/premier-league.
@@ -58,11 +59,6 @@ function dayLabel(date: string): string {
   });
 }
 
-function timeLabel(date: string): string {
-  return new Date(date).toLocaleTimeString("en-NG", {
-    hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos",
-  }) + " WAT";
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { competition } = await params;
@@ -151,7 +147,7 @@ export default async function CompetitionHub({ params }: Props) {
                     {f.home_display || f.home} vs {f.away_display || f.away} prediction
                   </span>
                   <span className="text-caption text-ink-tertiary tabular-nums">
-                    {timeLabel(f.date as string)}
+                    <KickoffTime value={f.date} show="time" />
                     {f.predictable === false ? " · Preview only" : ""}
                   </span>
                 </Link>

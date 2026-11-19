@@ -4,13 +4,13 @@ import { RecordStrip } from "@/components/home/RecordStrip";
 import type { PicksHistoryResponse } from "@/lib/api";
 import type { UsdtPricing } from "@/lib/pricing";
 import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
-import { lagosOffsetPhrase, type CountryPage } from "@/lib/countryPages";
+import type { CountryPage } from "@/lib/countryPages";
 
 /**
  * Landing page for bettors outside Nigeria (/gh, /ke, /ug, /za).
  *
  * Says only what is true for a reader in that country today: the product is
- * the same, kick-offs are shown in Lagos time, their own league is not
+ * the same, kick-offs are shown in their own time zone, their own league is not
  * covered, and the way to pay from abroad is USDT at the live price from the
  * API. The only performance figures are the live record strip, computed from
  * settled picks (CLAUDE.md rule 1).
@@ -20,7 +20,6 @@ export function CountryLanding({ country, history, usdt }: {
   history: PicksHistoryResponse | null;
   usdt: UsdtPricing | null;
 }) {
-  const offset = lagosOffsetPhrase(country.hoursFromLagos);
   const silverUsdt = usdt?.amounts.silver;
   const payAnswer = usdt
     ? `Plans are priced in Naira. From ${country.name}, subscribe in USDT on ${usdt.networks.join(" or ")}`
@@ -43,7 +42,7 @@ export function CountryLanding({ country, history, usdt }: {
     },
     {
       q: "What time are kick-offs shown in?",
-      a: `Lagos time (WAT). ${country.zoneLabel} is ${offset} Lagos, so adjust each kick-off by ${Math.abs(country.hoursFromLagos)} ${Math.abs(country.hoursFromLagos) === 1 ? "hour" : "hours"}.`,
+      a: `Your own. BankerAI reads your phone or computer's time zone, so in ${country.name} kick-offs show in ${country.zoneLabel}, with the zone written next to each time.`,
     },
     {
       q: "Are the picks guaranteed?",
@@ -141,7 +140,7 @@ export function CountryLanding({ country, history, usdt }: {
         <p className="flex gap-3 text-body-sm text-ink-primary leading-relaxed">
           <Clock size={18} className="mt-0.5 shrink-0 text-ds-accent" aria-hidden="true" />
           <span>
-            <b>Kick-off times are in Lagos time.</b> {country.zoneLabel} is {offset} Lagos.
+            <b>Kick-off times show in your own time zone</b>: {country.zoneLabel} on a device set to {country.name}.
           </span>
         </p>
         <p className="flex gap-3 text-body-sm text-ink-primary leading-relaxed">

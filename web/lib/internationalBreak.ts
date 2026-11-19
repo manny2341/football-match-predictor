@@ -29,8 +29,8 @@ export interface BreakGame {
   flag?: string;
   home: string;
   away: string;
-  dayLabel: string;
-  time: string;
+  /** Kick-off instant (epoch ms). KickoffTime writes it in the reader's zone. */
+  t: number;
   predictorHref: string;
 }
 
@@ -61,9 +61,6 @@ function dayLabel(t: number, now: number): string {
   });
 }
 
-const time = (t: number) =>
-  new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: LAGOS });
-
 const isNational = (f: ApiFixture) => !!f.elo_only && !UEFA_COMPETITIONS.has(f.league ?? "");
 const isLeague = (f: ApiFixture) => !f.elo_only && f.predictable !== false;
 const involvesNigeria = (f: ApiFixture) => [f.home, f.away].some((n) => /nigeria/i.test(n));
@@ -88,8 +85,7 @@ export function buildInternationalBreak(fixtures: ApiFixture[], now = Date.now()
     flag: f.flag,
     home: f.home_display || f.home,
     away: f.away_display || f.away,
-    dayLabel: dayLabel(t, now),
-    time: time(t),
+    t,
     predictorHref: decisionHref("/predict", {
       league: f.league as string, leagueName: f.league_name, date: f.date ?? undefined,
       home: f.home, away: f.away, source: "predictor",

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { BoardRow } from "@/lib/predictionBoard";
+import { KickoffTime } from "@/components/KickoffTime";
 import type { DayCounts } from "@/lib/dayPages";
 import { DayLinks } from "@/components/home/DayLinks";
 
@@ -78,10 +79,13 @@ export function PredictionBoard({ rows, dayCounts = null }: { rows: BoardRow[]; 
                     <li key={r.slug} className="border-b border-ds-border last:border-b-0">
                       <Link
                         href={`/predictions/${r.slug}`}
-                        aria-label={`${r.home} vs ${r.away}, ${r.dayLabel} ${r.time}. Model chances: ${r.home} ${pct(r.pHome)}, draw ${pct(r.pDraw)}, ${r.away} ${pct(r.pAway)}.`}
+                        aria-label={`${r.home} vs ${r.away}, ${r.dayLabel} ${r.time} WAT. Model chances: ${r.home} ${pct(r.pHome)}, draw ${pct(r.pDraw)}, ${r.away} ${pct(r.pAway)}.`}
                         className="flex min-h-[56px] items-center gap-1.5 px-2.5 py-2 transition-colors hover:bg-ds-hover"
                       >
-                        <span className="w-8 shrink-0 text-[11px] tabular-nums text-ds-subtle">{r.time}</span>
+                        {/* No zone label: the row has no room. The time is the
+                            reader's own, with +1 / -1 when that is another day
+                            than the Lagos day heading the group. */}
+                        <KickoffTime value={r.date} show="time" zoneLabel={false} className="w-10 shrink-0 whitespace-nowrap text-[11px] tabular-nums text-ds-subtle" />
                         <span className="min-w-0 flex-1 text-ds-sm leading-snug text-ds-fg">
                           <span className="block truncate">{r.home}</span>
                           <span className="block truncate">{r.away}</span>

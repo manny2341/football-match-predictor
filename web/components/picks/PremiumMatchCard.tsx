@@ -4,7 +4,8 @@ import type { PersonalizedPick } from "@/lib/personalize";
 import type { Pick } from "@/lib/api";
 import { deriveReasons } from "@/lib/reasons";
 import { confidenceBand } from "@/lib/trackRecord";
-import { formatFixtureDate, formatFixtureKickoff } from "@/lib/format";
+import { formatFixtureDate } from "@/lib/format";
+import { KickoffTime } from "@/components/KickoffTime";
 import { TeamLogo } from "@/components/TeamLogo";
 import { AIInsightPanel } from "./AIInsightPanel";
 import { ActionRow, SlipToggle } from "./ActionRow";
@@ -114,9 +115,9 @@ export function PremiumMatchCard({ fixtureId, picks, rank, compact = false }: Pr
               {fixture.home} v {fixture.away}
             </h3>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-ink-secondary sm:justify-center">
-              <time dateTime={fixture.date || undefined}>
-                Kickoff · {formatFixtureKickoff(fixture.date, fixture.kickoff_precision)}
-              </time>
+              <span>
+                Kickoff · <KickoffTime value={fixture.date} precision={fixture.kickoff_precision} show="full" fallback="time unavailable" />
+              </span>
               {picks.length > 1 && (
                 <>
                   <span aria-hidden="true">·</span>

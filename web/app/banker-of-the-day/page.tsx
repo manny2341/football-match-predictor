@@ -4,6 +4,7 @@ import { SITE_URL } from "@/lib/site";
 import { serverBankerOfTheDay, type BankerPick } from "@/lib/serverApi";
 import { fixturePageSlug } from "@/lib/fixtureSlug";
 import { decisionHref } from "@/lib/decision";
+import { KickoffTime } from "@/components/KickoffTime";
 
 /**
  * Banker of the Day.
@@ -30,8 +31,7 @@ function pct(p: number | null) {
 
 function kickoff(b: BankerPick) {
   if (b.match_date.length <= 10) return "Kickoff time to be confirmed";
-  const d = new Date(b.match_date.endsWith("Z") || b.match_date.includes("+") ? b.match_date : `${b.match_date}Z`);
-  return `Kickoff ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" })} Lagos time`;
+  return <>Kickoff <KickoffTime value={b.match_date} show="time" /></>;
 }
 
 export async function generateMetadata(): Promise<Metadata> {
