@@ -10,7 +10,7 @@ import { COUNTRY_ALTERNATES } from "@/lib/countryPages";
 import type { Metadata } from "next";
 
 // The homepage is the Nigerian (and default) member of the hreflang set
-// whose other members are /gh and /ke (lib/countryPages.ts). Every member
+// whose other members are /gh, /ke, /ug and /za (lib/countryPages.ts). Every member
 // must list the same alternates, or search engines ignore the set.
 export const metadata: Metadata = {
   alternates: { canonical: "/", languages: COUNTRY_ALTERNATES },

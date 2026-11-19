@@ -95,6 +95,8 @@ export function Footer() {
             <FooterLink href="/pricing">Pricing</FooterLink>
             <FooterLink href="/gh">BankerAI in Ghana</FooterLink>
             <FooterLink href="/ke">BankerAI in Kenya</FooterLink>
+            <FooterLink href="/ug">BankerAI in Uganda</FooterLink>
+            <FooterLink href="/za">BankerAI in South Africa</FooterLink>
           </FooterCol>
 
           {/* Support column */}

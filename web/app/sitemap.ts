@@ -22,6 +22,8 @@ const ROUTES: { path: string; priority: number; changeFreq: MetadataRoute.Sitema
   // Country pages for readers outside Nigeria (lib/countryPages.ts).
   { path: "/gh",           priority: 0.7, changeFreq: "weekly" },
   { path: "/ke",           priority: 0.7, changeFreq: "weekly" },
+  { path: "/ug",           priority: 0.7, changeFreq: "weekly" },
+  { path: "/za",           priority: 0.7, changeFreq: "weekly" },
   { path: "/help",         priority: 0.6, changeFreq: "monthly" },
   { path: "/predictions",  priority: 0.9, changeFreq: "daily"  },
   { path: "/banker-of-the-day",    priority: 0.9, changeFreq: "daily" },

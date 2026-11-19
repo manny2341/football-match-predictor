@@ -7,7 +7,7 @@ import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
 import { lagosOffsetPhrase, type CountryPage } from "@/lib/countryPages";
 
 /**
- * Landing page for bettors outside Nigeria (/gh, /ke).
+ * Landing page for bettors outside Nigeria (/gh, /ke, /ug, /za).
  *
  * Says only what is true for a reader in that country today: the product is
  * the same, kick-offs are shown in Lagos time, their own league is not
