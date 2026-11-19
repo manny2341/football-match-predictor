@@ -46,7 +46,9 @@ FEATURE_COLS = [
     "home_streak_wins", "away_streak_wins",
     "home_matches_21d", "away_matches_21d", "matches_21d_diff",
     "form_diff_pts5", "form_diff_gf5", "form_diff_ga5",
-    "h2h_home_pts",
+    # h2h_home_pts removed 2026-11-19: dropping it improved held-out log loss
+    # on two holdouts (-0.0010, -0.0012; CIs below zero), and the live path
+    # only ever fed it a 1.5 constant. reports/model-inputs-trial-2026-11-19.md
 ]
 BOOK_COLS = ["b365_p_home", "b365_p_draw", "b365_p_away"]
 
