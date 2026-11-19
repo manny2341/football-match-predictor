@@ -353,3 +353,13 @@ form as of 22 Sep. This is a separate decision for the owner; it is not fixed he
 `club/top_picks.py:208-209` ("H2H record split evenly (1.5 pts/gm …)") can fire for any
 live draw pick, whatever the clubs' real record. That would be a false statement to
 readers. It needs checking against what the live surfaces actually render.
+
+**Shipped 19 Nov 2026, overriding the gate on the owner's instruction ("ship it").**
+
+- The guarded gate rejected this candidate against the 22 Sep champion: −0.0006 log loss,
+  below the 0.001 materiality minimum.
+- The owner overrode it once because the live models were stale. They had last been
+  committed on 22 Sep (`9062e7d`), and the gate had rejected the weekly retrains of 3, 10
+  and 17 Nov, so picks were being priced from 22 Sep team ratings and form.
+- Against a control on the same data, the candidate passes the gate.
+- The gate code is unchanged; this is a one-off override, not a new rule.
