@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CinematicScrollPause } from "./CinematicScrollPause";
 
 type CinematicPageVariant =
   | "home"
@@ -43,6 +44,7 @@ export function CinematicPageShell({
         aria-hidden="true"
       />
       <div className="cinematic-page-scrim fixed inset-0 z-[2]" aria-hidden="true" />
+      <CinematicScrollPause />
 
       <div className={`relative z-10 mx-auto w-full px-3 py-6 sm:px-4 sm:py-10 ${maxWidthClassName}`}>
         <div
