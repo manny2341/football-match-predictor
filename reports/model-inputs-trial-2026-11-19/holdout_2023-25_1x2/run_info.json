@@ -1,0 +1,1307 @@
+[
+ {
+  "league": "E0",
+  "train": 3018,
+  "val": 379,
+  "test": 758,
+  "test_seasons": [
+   "2023-2024",
+   "2024-2025"
+  ],
+  "base": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.04000000000000001
+  },
+  "base_seed7": {
+   "blend_w_xgb": 0.55,
+   "temperature": 1.0,
+   "rho": -0.04000000000000001
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.9,
+   "rho": -0.04000000000000001
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 0.8500000000000001,
+   "temperature": 1.0,
+   "rho": -0.04000000000000001
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.9,
+   "rho": -0.04000000000000001
+  },
+  "cbase_alpha": 0.006,
+  "cbase_seed7_alpha": 0.004,
+  "cstyle_alpha": 0.006,
+  "cglm_alpha": 0.006
+ },
+ {
+  "league": "SP1",
+  "train": 3019,
+  "val": 380,
+  "test": 760,
+  "test_seasons": [
+   "2023-2024",
+   "2024-2025"
+  ],
+  "base": {
+   "blend_w_xgb": 0.0,
+   "temperature": 1.0,
+   "rho": -0.05000000000000002
+  },
+  "base_seed7": {
+   "blend_w_xgb": 0.0,
+   "temperature": 1.0,
+   "rho": -0.05000000000000002
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 0.0,
+   "temperature": 0.8500000000000001,
+   "rho": -0.04000000000000001
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 0.0,
+   "temperature": 1.0,
+   "rho": -0.05000000000000002
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 0.0,
+   "temperature": 0.8500000000000001,
+   "rho": -0.05000000000000002
+  },
+  "cbase_alpha": 0.018000000000000002,
+  "cbase_seed7_alpha": 0.018000000000000002,
+  "cstyle_alpha": 0.018000000000000002,
+  "cglm_alpha": 0.018000000000000002
+ },
+ {
+  "league": "D1",
+  "train": 2430,
+  "val": 306,
+  "test": 609,
+  "test_seasons": [
+   "2023-2024",
+   "2024-2025"
+  ],
+  "base": {
+   "blend_w_xgb": 0.9,
+   "temperature": 1.0,
+   "rho": -0.12000000000000001
+  },
+  "base_seed7": {
+   "blend_w_xgb": 0.9,
+   "temperature": 0.9,
+   "rho": -0.12000000000000001
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.12000000000000001
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.12000000000000001
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.8500000000000001,
+   "rho": -0.12000000000000001
+  },
+  "cbase_alpha": 0.014,
+  "cbase_seed7_alpha": 0.014,
+  "cstyle_alpha": 0.014,
+  "cglm_alpha": 0.012
+ },
+ {
+  "league": "I1",
+  "train": 3018,
+  "val": 378,
+  "test": 759,
+  "test_seasons": [
+   "2023-2024",
+   "2024-2025"
+  ],
+  "base": {
+   "blend_w_xgb": 0.75,
+   "temperature": 1.0,
+   "rho": -0.07
+  },
+  "base_seed7": {
+   "blend_w_xgb": 0.9,
+   "temperature": 1.0,
+   "rho": -0.07
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 0.8500000000000001,
+   "temperature": 1.0,
+   "rho": -0.07
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 0.8500000000000001,
+   "temperature": 1.0,
+   "rho": -0.07
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 0.9,
+   "temperature": 1.0,
+   "rho": -0.07
+  },
+  "cbase_alpha": 0.026000000000000002,
+  "cbase_seed7_alpha": 0.024,
+  "cstyle_alpha": 0.022,
+  "cglm_alpha": 0.022
+ },
+ {
+  "league": "F1",
+  "train": 2920,
+  "val": 378,
+  "test": 611,
+  "test_seasons": [
+   "2023-2024",
+   "2024-2025"
+  ],
+  "base": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.03
+  },
+  "base_seed7": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.03
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 0.9,
+   "temperature": 1.0,
+   "rho": -0.04000000000000001
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.03
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 0.8,
+   "temperature": 1.0,
+   "rho": -0.04000000000000001
+  },
+  "cbase_alpha": 0.004,
+  "cbase_seed7_alpha": 0.002,
+  "cstyle_alpha": 0.002,
+  "cglm_alpha": 0.002
+ },
+ {
+  "league": "N1",
+  "train": 2357,
+  "val": 305,
+  "test": 611,
+  "test_seasons": [
+   "2023-2024",
+   "2024-2025"
+  ],
+  "base": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.06
+  },
+  "base_seed7": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.07
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.07
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.07
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.07
+  },
+  "cbase_alpha": 0.03,
+  "cbase_seed7_alpha": 0.03,
+  "cstyle_alpha": 0.028000000000000004,
+  "cglm_alpha": 0.026000000000000002
+ },
+ {
+  "league": "P1",
+  "train": 2429,
+  "val": 305,
+  "test": 610,
+  "test_seasons": [
+   "2023-2024",
+   "2024-2025"
+  ],
+  "base": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.75,
+   "rho": -0.010000000000000009
+  },
+  "base_seed7": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.75,
+   "rho": -0.020000000000000018
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.8,
+   "rho": -0.020000000000000018
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.75,
+   "rho": -0.020000000000000018
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.75,
+   "rho": -0.020000000000000018
+  },
+  "cbase_alpha": 0.032,
+  "cbase_seed7_alpha": 0.032,
+  "cstyle_alpha": 0.03,
+  "cglm_alpha": 0.03
+ },
+ {
+  "league": "E1",
+  "train": 4385,
+  "val": 552,
+  "test": 1099,
+  "test_seasons": [
+   "2023-2024",
+   "2024-2025"
+  ],
+  "base": {
+   "blend_w_xgb": 0.9500000000000001,
+   "temperature": 1.0,
+   "rho": -0.03
+  },
+  "base_seed7": {
+   "blend_w_xgb": 0.5,
+   "temperature": 1.0,
+   "rho": -0.03
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.03
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 0.8500000000000001,
+   "temperature": 1.0,
+   "rho": -0.03
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 0.9,
+   "temperature": 1.0,
+   "rho": -0.03
+  },
+  "cbase_alpha": 0.014,
+  "cbase_seed7_alpha": 0.014,
+  "cstyle_alpha": 0.014,
+  "cglm_alpha": 0.014
+ },
+ {
+  "league": "SC0",
+  "train": 1764,
+  "val": 228,
+  "test": 456,
+  "test_seasons": [
+   "2023-2024",
+   "2024-2025"
+  ],
+  "base": {
+   "blend_w_xgb": 0.9500000000000001,
+   "temperature": 0.75,
+   "rho": -0.010000000000000009
+  },
+  "base_seed7": {
+   "blend_w_xgb": 0.9,
+   "temperature": 0.8,
+   "rho": -0.020000000000000018
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 0.9,
+   "temperature": 0.8,
+   "rho": -0.010000000000000009
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.8500000000000001,
+   "rho": -0.010000000000000009
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 0.9500000000000001,
+   "temperature": 0.8,
+   "rho": -0.020000000000000018
+  },
+  "cbase_alpha": 0.018000000000000002,
+  "cbase_seed7_alpha": 0.018000000000000002,
+  "cstyle_alpha": 0.020000000000000004,
+  "cglm_alpha": 0.016
+ },
+ {
+  "league": "B1",
+  "train": 2028,
+  "val": 306,
+  "test": 622,
+  "test_seasons": [
+   "2023-2024",
+   "2024-2025"
+  ],
+  "base": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.06
+  },
+  "base_seed7": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.06
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.06
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 0.65,
+   "temperature": 0.9,
+   "rho": -0.06
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 0.9,
+   "temperature": 1.0,
+   "rho": -0.06
+  },
+  "cbase_alpha": 0.028000000000000004,
+  "cbase_seed7_alpha": 0.026000000000000002,
+  "cstyle_alpha": 0.028000000000000004,
+  "cglm_alpha": 0.03
+ },
+ {
+  "league": "T1",
+  "train": 2612,
+  "val": 340,
+  "test": 718,
+  "test_seasons": [
+   "2023-2024",
+   "2024-2025"
+  ],
+  "base": {
+   "blend_w_xgb": 0.8500000000000001,
+   "temperature": 0.8500000000000001,
+   "rho": -0.06
+  },
+  "base_seed7": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.9,
+   "rho": -0.06
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 0.9500000000000001,
+   "temperature": 1.0,
+   "rho": -0.06
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.8,
+   "rho": -0.07
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 0.9,
+   "temperature": 0.8,
+   "rho": -0.06
+  },
+  "cbase_alpha": 0.022,
+  "cbase_seed7_alpha": 0.020000000000000004,
+  "cstyle_alpha": 0.022,
+  "cglm_alpha": 0.018000000000000002
+ },
+ {
+  "league": "MLS",
+  "train": 3726,
+  "val": 488,
+  "test": 1042,
+  "test_seasons": [
+   "2023",
+   "2024"
+  ],
+  "base": {
+   "blend_w_xgb": 0.6000000000000001,
+   "temperature": 1.0,
+   "rho": -0.020000000000000018
+  },
+  "base_seed7": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.03
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.020000000000000018
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.03
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.020000000000000018
+  }
+ },
+ {
+  "league": "BRA",
+  "train": 3774,
+  "val": 380,
+  "test": 760,
+  "test_seasons": [
+   "2023",
+   "2024"
+  ],
+  "base": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": 0.0
+  },
+  "base_seed7": {
+   "blend_w_xgb": 0.7000000000000001,
+   "temperature": 1.0,
+   "rho": 0.0
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 0.75,
+   "temperature": 1.0,
+   "rho": 0.0
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 0.9500000000000001,
+   "temperature": 1.15,
+   "rho": 0.0
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": 0.0
+  }
+ },
+ {
+  "league": "MEX",
+  "train": 3281,
+  "val": 342,
+  "test": 680,
+  "test_seasons": [
+   "2023/2024",
+   "2024/2025"
+  ],
+  "base": {
+   "blend_w_xgb": 0.8,
+   "temperature": 1.0,
+   "rho": -0.04000000000000001
+  },
+  "base_seed7": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.04000000000000001
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 0.75,
+   "temperature": 1.0,
+   "rho": -0.04000000000000001
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 0.5,
+   "temperature": 1.0,
+   "rho": -0.04000000000000001
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 0.5,
+   "temperature": 1.0,
+   "rho": -0.04000000000000001
+  }
+ },
+ {
+  "league": "ARG",
+  "train": 3699,
+  "val": 579,
+  "test": 1160,
+  "test_seasons": [
+   "2023",
+   "2024"
+  ],
+  "base": {
+   "blend_w_xgb": 0.8500000000000001,
+   "temperature": 1.0,
+   "rho": -0.07
+  },
+  "base_seed7": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.07
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 0.9500000000000001,
+   "temperature": 1.0,
+   "rho": -0.07
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.07
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.07
+  }
+ },
+ {
+  "league": "JPN",
+  "train": 3128,
+  "val": 307,
+  "test": 685,
+  "test_seasons": [
+   "2023",
+   "2024"
+  ],
+  "base": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.35,
+   "rho": 0.05
+  },
+  "base_seed7": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.25,
+   "rho": 0.05
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.3,
+   "rho": 0.05
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.3,
+   "rho": 0.05
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.25,
+   "rho": 0.05
+  }
+ },
+ {
+  "league": "SWE",
+  "train": 2398,
+  "val": 240,
+  "test": 480,
+  "test_seasons": [
+   "2023",
+   "2024"
+  ],
+  "base": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.8500000000000001,
+   "rho": -0.09000000000000001
+  },
+  "base_seed7": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.09000000000000001
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 0.7000000000000001,
+   "temperature": 1.0,
+   "rho": -0.09000000000000001
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.09000000000000001
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 0.9500000000000001,
+   "temperature": 1.0,
+   "rho": -0.09000000000000001
+  }
+ },
+ {
+  "league": "NOR",
+  "train": 2399,
+  "val": 240,
+  "test": 481,
+  "test_seasons": [
+   "2023",
+   "2024"
+  ],
+  "base": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.08000000000000002
+  },
+  "base_seed7": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.08000000000000002
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.08000000000000002
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 0.9500000000000001,
+   "temperature": 1.0,
+   "rho": -0.08000000000000002
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.09000000000000001
+  }
+ },
+ {
+  "league": "FIN",
+  "train": 1845,
+  "val": 170,
+  "test": 334,
+  "test_seasons": [
+   "2023",
+   "2024"
+  ],
+  "base": {
+   "blend_w_xgb": 0.6000000000000001,
+   "temperature": 0.9,
+   "rho": -0.04000000000000001
+  },
+  "base_seed7": {
+   "blend_w_xgb": 0.75,
+   "temperature": 1.0,
+   "rho": -0.05000000000000002
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.9,
+   "rho": -0.04000000000000001
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 0.1,
+   "temperature": 1.0,
+   "rho": -0.04000000000000001
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.05000000000000002
+  }
+ },
+ {
+  "league": "POL",
+  "train": 2836,
+  "val": 305,
+  "test": 608,
+  "test_seasons": [
+   "2023/2024",
+   "2024/2025"
+  ],
+  "base": {
+   "blend_w_xgb": 0.2,
+   "temperature": 1.0,
+   "rho": -0.08000000000000002
+  },
+  "base_seed7": {
+   "blend_w_xgb": 0.65,
+   "temperature": 0.8500000000000001,
+   "rho": -0.09000000000000001
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 0.0,
+   "temperature": 0.9,
+   "rho": -0.08000000000000002
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 0.0,
+   "temperature": 0.8500000000000001,
+   "rho": -0.08000000000000002
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 0.0,
+   "temperature": 1.0,
+   "rho": -0.08000000000000002
+  }
+ },
+ {
+  "league": "SWZ",
+  "train": 1797,
+  "val": 180,
+  "test": 457,
+  "test_seasons": [
+   "2023/2024",
+   "2024/2025"
+  ],
+  "base": {
+   "blend_w_xgb": 0.2,
+   "temperature": 1.25,
+   "rho": -0.06
+  },
+  "base_seed7": {
+   "blend_w_xgb": 0.5,
+   "temperature": 1.0,
+   "rho": -0.06
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.3,
+   "rho": -0.06
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 0.9500000000000001,
+   "temperature": 1.3,
+   "rho": -0.06
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 0.4,
+   "temperature": 1.2000000000000002,
+   "rho": -0.06
+  }
+ },
+ {
+  "league": "AUT",
+  "train": 1852,
+  "val": 194,
+  "test": 385,
+  "test_seasons": [
+   "2023/2024",
+   "2024/2025"
+  ],
+  "base": {
+   "blend_w_xgb": 0.7000000000000001,
+   "temperature": 1.0,
+   "rho": -0.07
+  },
+  "base_seed7": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.08000000000000002
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 0.55,
+   "temperature": 1.0,
+   "rho": -0.07
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 0.45,
+   "temperature": 1.0,
+   "rho": -0.07
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 0.9500000000000001,
+   "temperature": 1.0,
+   "rho": -0.07
+  }
+ },
+ {
+  "league": "DNK",
+  "train": 2169,
+  "val": 193,
+  "test": 384,
+  "test_seasons": [
+   "2023/2024",
+   "2024/2025"
+  ],
+  "base": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.05000000000000002
+  },
+  "base_seed7": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.06
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.15,
+   "rho": -0.05000000000000002
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.15,
+   "rho": -0.05000000000000002
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 0.75,
+   "temperature": 1.15,
+   "rho": -0.05000000000000002
+  }
+ },
+ {
+  "league": "RUS",
+  "train": 2408,
+  "val": 241,
+  "test": 481,
+  "test_seasons": [
+   "2023/2024",
+   "2024/2025"
+  ],
+  "base": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.8500000000000001,
+   "rho": -0.010000000000000009
+  },
+  "base_seed7": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.9,
+   "rho": -0.010000000000000009
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.8,
+   "rho": -0.010000000000000009
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.9,
+   "rho": -0.010000000000000009
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.9,
+   "rho": -0.010000000000000009
+  }
+ },
+ {
+  "league": "ROU",
+  "train": 2877,
+  "val": 320,
+  "test": 634,
+  "test_seasons": [
+   "2023/2024",
+   "2024/2025"
+  ],
+  "base": {
+   "blend_w_xgb": 0.65,
+   "temperature": 0.8500000000000001,
+   "rho": -0.05000000000000002
+  },
+  "base_seed7": {
+   "blend_w_xgb": 0.0,
+   "temperature": 0.9,
+   "rho": -0.05000000000000002
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 0.4,
+   "temperature": 0.8,
+   "rho": -0.05000000000000002
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 0.55,
+   "temperature": 1.0,
+   "rho": -0.05000000000000002
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.8500000000000001,
+   "rho": -0.05000000000000002
+  }
+ },
+ {
+  "league": "E2",
+  "train": 4224,
+  "val": 549,
+  "test": 1096,
+  "test_seasons": [
+   "2023-2024",
+   "2024-2025"
+  ],
+  "base": {
+   "blend_w_xgb": 0.9,
+   "temperature": 1.0,
+   "rho": -0.03
+  },
+  "base_seed7": {
+   "blend_w_xgb": 0.55,
+   "temperature": 1.0,
+   "rho": -0.03
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 0.65,
+   "temperature": 1.0,
+   "rho": -0.03
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 0.8500000000000001,
+   "temperature": 1.0,
+   "rho": -0.03
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.03
+  },
+  "cbase_alpha": 0.006,
+  "cbase_seed7_alpha": 0.006,
+  "cstyle_alpha": 0.004,
+  "cglm_alpha": 0.004
+ },
+ {
+  "league": "E3",
+  "train": 4265,
+  "val": 550,
+  "test": 1101,
+  "test_seasons": [
+   "2023-2024",
+   "2024-2025"
+  ],
+  "base": {
+   "blend_w_xgb": 0.9,
+   "temperature": 1.0,
+   "rho": -0.020000000000000018
+  },
+  "base_seed7": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.020000000000000018
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.020000000000000018
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.020000000000000018
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.020000000000000018
+  },
+  "cbase_alpha": 0.016,
+  "cbase_seed7_alpha": 0.016,
+  "cstyle_alpha": 0.016,
+  "cglm_alpha": 0.014
+ },
+ {
+  "league": "EC",
+  "train": 4155,
+  "val": 549,
+  "test": 1100,
+  "test_seasons": [
+   "2023-2024",
+   "2024-2025"
+  ],
+  "base": {
+   "blend_w_xgb": 0.8,
+   "temperature": 1.0,
+   "rho": 0.009999999999999981
+  },
+  "base_seed7": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": 0.009999999999999981
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": 0.009999999999999981
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": 0.009999999999999981
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 0.8,
+   "temperature": 1.0,
+   "rho": 0.009999999999999981
+  }
+ },
+ {
+  "league": "D2",
+  "train": 2421,
+  "val": 306,
+  "test": 608,
+  "test_seasons": [
+   "2023-2024",
+   "2024-2025"
+  ],
+  "base": {
+   "blend_w_xgb": 0.2,
+   "temperature": 0.8,
+   "rho": -0.11000000000000001
+  },
+  "base_seed7": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.8500000000000001,
+   "rho": -0.11000000000000001
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 0.6000000000000001,
+   "temperature": 0.7,
+   "rho": -0.11000000000000001
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 0.7000000000000001,
+   "temperature": 0.7,
+   "rho": -0.11000000000000001
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 0.6000000000000001,
+   "temperature": 0.7,
+   "rho": -0.11000000000000001
+  },
+  "cbase_alpha": 0.01,
+  "cbase_seed7_alpha": 0.008,
+  "cstyle_alpha": 0.01,
+  "cglm_alpha": 0.008
+ },
+ {
+  "league": "SP2",
+  "train": 3655,
+  "val": 460,
+  "test": 922,
+  "test_seasons": [
+   "2023-2024",
+   "2024-2025"
+  ],
+  "base": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.8500000000000001,
+   "rho": -0.08000000000000002
+  },
+  "base_seed7": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.07
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.8,
+   "rho": -0.08000000000000002
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.08000000000000002
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.8,
+   "rho": -0.08000000000000002
+  },
+  "cbase_alpha": 0.024,
+  "cbase_seed7_alpha": 0.024,
+  "cstyle_alpha": 0.026000000000000002,
+  "cglm_alpha": 0.026000000000000002
+ },
+ {
+  "league": "I2",
+  "train": 3294,
+  "val": 378,
+  "test": 753,
+  "test_seasons": [
+   "2023-2024",
+   "2024-2025"
+  ],
+  "base": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.14
+  },
+  "base_seed7": {
+   "blend_w_xgb": 0.9500000000000001,
+   "temperature": 1.0,
+   "rho": -0.14
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 0.8500000000000001,
+   "temperature": 1.0,
+   "rho": -0.14
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 0.8,
+   "temperature": 1.0,
+   "rho": -0.14
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.15000000000000002
+  },
+  "cbase_alpha": 0.006,
+  "cbase_seed7_alpha": 0.006,
+  "cstyle_alpha": 0.006,
+  "cglm_alpha": 0.006
+ },
+ {
+  "league": "F2",
+  "train": 2912,
+  "val": 377,
+  "test": 683,
+  "test_seasons": [
+   "2023-2024",
+   "2024-2025"
+  ],
+  "base": {
+   "blend_w_xgb": 0.75,
+   "temperature": 0.8,
+   "rho": -0.07
+  },
+  "base_seed7": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.8,
+   "rho": -0.07
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 0.75,
+   "temperature": 0.8,
+   "rho": -0.07
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 0.9,
+   "temperature": 0.8,
+   "rho": -0.07
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.75,
+   "rho": -0.07
+  },
+  "cbase_alpha": 0.01,
+  "cbase_seed7_alpha": 0.01,
+  "cstyle_alpha": 0.008,
+  "cglm_alpha": 0.008
+ },
+ {
+  "league": "SC1",
+  "train": 1334,
+  "val": 178,
+  "test": 359,
+  "test_seasons": [
+   "2023-2024",
+   "2024-2025"
+  ],
+  "base": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.010000000000000009
+  },
+  "base_seed7": {
+   "blend_w_xgb": 0.6000000000000001,
+   "temperature": 1.0,
+   "rho": -0.010000000000000009
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 0.75,
+   "temperature": 1.0,
+   "rho": -0.010000000000000009
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.010000000000000009
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": -0.010000000000000009
+  },
+  "cbase_alpha": 0.020000000000000004,
+  "cbase_seed7_alpha": 0.018000000000000002,
+  "cstyle_alpha": 0.020000000000000004,
+  "cglm_alpha": 0.024
+ },
+ {
+  "league": "SC2",
+  "train": 1310,
+  "val": 178,
+  "test": 356,
+  "test_seasons": [
+   "2023-2024",
+   "2024-2025"
+  ],
+  "base": {
+   "blend_w_xgb": 0.55,
+   "temperature": 1.0,
+   "rho": 0.05
+  },
+  "base_seed7": {
+   "blend_w_xgb": 0.4,
+   "temperature": 0.9,
+   "rho": 0.05
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 0.65,
+   "temperature": 1.0,
+   "rho": 0.05
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": 0.05
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 1.0,
+   "temperature": 0.8500000000000001,
+   "rho": 0.05
+  },
+  "cbase_alpha": 0.006,
+  "cbase_seed7_alpha": 0.008,
+  "cstyle_alpha": 0.008,
+  "cglm_alpha": 0.004
+ },
+ {
+  "league": "SC3",
+  "train": 1313,
+  "val": 178,
+  "test": 359,
+  "test_seasons": [
+   "2023-2024",
+   "2024-2025"
+  ],
+  "base": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": 0.03999999999999998
+  },
+  "base_seed7": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": 0.03999999999999998
+  },
+  "c1_congestion14": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": 0.03
+  },
+  "abl_no_rest": {
+   "blend_w_xgb": 1.0,
+   "temperature": 1.0,
+   "rho": 0.03
+  },
+  "abl_no_h2h": {
+   "blend_w_xgb": 0.9,
+   "temperature": 1.0,
+   "rho": 0.03
+  },
+  "cbase_alpha": 0.044000000000000004,
+  "cbase_seed7_alpha": 0.044000000000000004,
+  "cstyle_alpha": 0.044000000000000004,
+  "cglm_alpha": 0.046
+ }
+]

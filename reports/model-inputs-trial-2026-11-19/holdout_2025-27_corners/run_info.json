@@ -1,0 +1,286 @@
+[
+ {
+  "league": "E0",
+  "train": 3776,
+  "val": 379,
+  "test": 479,
+  "test_seasons": [
+   "2025-2026",
+   "2026-2027"
+  ],
+  "cbase_alpha": 0.020000000000000004,
+  "cbase_seed7_alpha": 0.018000000000000002,
+  "cstyle_alpha": 0.018000000000000002,
+  "cglm_alpha": 0.016
+ },
+ {
+  "league": "SP1",
+  "train": 3779,
+  "val": 380,
+  "test": 497,
+  "test_seasons": [
+   "2025-2026",
+   "2026-2027"
+  ],
+  "cbase_alpha": 0.012,
+  "cbase_seed7_alpha": 0.012,
+  "cstyle_alpha": 0.012,
+  "cglm_alpha": 0.012
+ },
+ {
+  "league": "D1",
+  "train": 3041,
+  "val": 304,
+  "test": 386,
+  "test_seasons": [
+   "2025-2026",
+   "2026-2027"
+  ],
+  "cbase_alpha": 0.004,
+  "cbase_seed7_alpha": 0.006,
+  "cstyle_alpha": 0.006,
+  "cglm_alpha": 0.012
+ },
+ {
+  "league": "I1",
+  "train": 3776,
+  "val": 379,
+  "test": 489,
+  "test_seasons": [
+   "2025-2026",
+   "2026-2027"
+  ],
+  "cbase_alpha": 0.034,
+  "cbase_seed7_alpha": 0.036000000000000004,
+  "cstyle_alpha": 0.036000000000000004,
+  "cglm_alpha": 0.036000000000000004
+ },
+ {
+  "league": "F1",
+  "train": 3603,
+  "val": 306,
+  "test": 394,
+  "test_seasons": [
+   "2025-2026",
+   "2026-2027"
+  ],
+  "cbase_alpha": 0.020000000000000004,
+  "cbase_seed7_alpha": 0.022,
+  "cstyle_alpha": 0.022,
+  "cglm_alpha": 0.018000000000000002
+ },
+ {
+  "league": "N1",
+  "train": 2967,
+  "val": 306,
+  "test": 413,
+  "test_seasons": [
+   "2025-2026",
+   "2026-2027"
+  ],
+  "cbase_alpha": 0.01,
+  "cbase_seed7_alpha": 0.008,
+  "cstyle_alpha": 0.008,
+  "cglm_alpha": 0.008
+ },
+ {
+  "league": "P1",
+  "train": 3039,
+  "val": 305,
+  "test": 402,
+  "test_seasons": [
+   "2025-2026",
+   "2026-2027"
+  ],
+  "cbase_alpha": 0.026000000000000002,
+  "cbase_seed7_alpha": 0.026000000000000002,
+  "cstyle_alpha": 0.022,
+  "cglm_alpha": 0.020000000000000004
+ },
+ {
+  "league": "E1",
+  "train": 5486,
+  "val": 550,
+  "test": 729,
+  "test_seasons": [
+   "2025-2026",
+   "2026-2027"
+  ],
+  "cbase_alpha": 0.01,
+  "cbase_seed7_alpha": 0.01,
+  "cstyle_alpha": 0.01,
+  "cglm_alpha": 0.006
+ },
+ {
+  "league": "SC0",
+  "train": 2220,
+  "val": 228,
+  "test": 302,
+  "test_seasons": [
+   "2025-2026",
+   "2026-2027"
+  ],
+  "cbase_alpha": 0.014,
+  "cbase_seed7_alpha": 0.012,
+  "cstyle_alpha": 0.014,
+  "cglm_alpha": 0.01
+ },
+ {
+  "league": "B1",
+  "train": 2645,
+  "val": 311,
+  "test": 407,
+  "test_seasons": [
+   "2025-2026",
+   "2026-2027"
+  ],
+  "cbase_alpha": 0.016,
+  "cbase_seed7_alpha": 0.016,
+  "cstyle_alpha": 0.016,
+  "cglm_alpha": 0.016
+ },
+ {
+  "league": "T1",
+  "train": 3330,
+  "val": 340,
+  "test": 402,
+  "test_seasons": [
+   "2025-2026",
+   "2026-2027"
+  ],
+  "cbase_alpha": 0.014,
+  "cbase_seed7_alpha": 0.016,
+  "cstyle_alpha": 0.014,
+  "cglm_alpha": 0.01
+ },
+ {
+  "league": "E2",
+  "train": 5322,
+  "val": 547,
+  "test": 712,
+  "test_seasons": [
+   "2025-2026",
+   "2026-2027"
+  ],
+  "cbase_alpha": 0.026000000000000002,
+  "cbase_seed7_alpha": 0.028000000000000004,
+  "cstyle_alpha": 0.026000000000000002,
+  "cglm_alpha": 0.024
+ },
+ {
+  "league": "E3",
+  "train": 5366,
+  "val": 550,
+  "test": 725,
+  "test_seasons": [
+   "2025-2026",
+   "2026-2027"
+  ],
+  "cbase_alpha": 0.018000000000000002,
+  "cbase_seed7_alpha": 0.018000000000000002,
+  "cstyle_alpha": 0.018000000000000002,
+  "cglm_alpha": 0.016
+ },
+ {
+  "league": "EC",
+  "error": "ValueError('Found array with 0 sample(s) (shape=(0, 3)) while a minimum of 1 is required by PoissonRegressor.')"
+ },
+ {
+  "league": "D2",
+  "train": 3031,
+  "val": 304,
+  "test": 403,
+  "test_seasons": [
+   "2025-2026",
+   "2026-2027"
+  ],
+  "cbase_alpha": 0.002,
+  "cbase_seed7_alpha": 0.002,
+  "cstyle_alpha": 0.002,
+  "cglm_alpha": 0.004
+ },
+ {
+  "league": "SP2",
+  "train": 4575,
+  "val": 462,
+  "test": 610,
+  "test_seasons": [
+   "2025-2026",
+   "2026-2027"
+  ],
+  "cbase_alpha": 1e-06,
+  "cbase_seed7_alpha": 1e-06,
+  "cstyle_alpha": 1e-06,
+  "cglm_alpha": 1e-06
+ },
+ {
+  "league": "I2",
+  "train": 4048,
+  "val": 377,
+  "test": 489,
+  "test_seasons": [
+   "2025-2026",
+   "2026-2027"
+  ],
+  "cbase_alpha": 0.03,
+  "cbase_seed7_alpha": 0.03,
+  "cstyle_alpha": 0.03,
+  "cglm_alpha": 0.028000000000000004
+ },
+ {
+  "league": "F2",
+  "train": 3667,
+  "val": 305,
+  "test": 410,
+  "test_seasons": [
+   "2025-2026",
+   "2026-2027"
+  ],
+  "cbase_alpha": 0.036000000000000004,
+  "cbase_seed7_alpha": 0.038000000000000006,
+  "cstyle_alpha": 0.036000000000000004,
+  "cglm_alpha": 0.036000000000000004
+ },
+ {
+  "league": "SC1",
+  "train": 1691,
+  "val": 180,
+  "test": 251,
+  "test_seasons": [
+   "2025-2026",
+   "2026-2027"
+  ],
+  "cbase_alpha": 0.058,
+  "cbase_seed7_alpha": 0.056,
+  "cstyle_alpha": 0.054000000000000006,
+  "cglm_alpha": 0.056
+ },
+ {
+  "league": "SC2",
+  "train": 1665,
+  "val": 179,
+  "test": 252,
+  "test_seasons": [
+   "2025-2026",
+   "2026-2027"
+  ],
+  "cbase_alpha": 0.046,
+  "cbase_seed7_alpha": 0.046,
+  "cstyle_alpha": 0.044000000000000004,
+  "cglm_alpha": 0.044000000000000004
+ },
+ {
+  "league": "SC3",
+  "train": 1670,
+  "val": 180,
+  "test": 249,
+  "test_seasons": [
+   "2025-2026",
+   "2026-2027"
+  ],
+  "cbase_alpha": 0.008,
+  "cbase_seed7_alpha": 0.01,
+  "cstyle_alpha": 0.01,
+  "cglm_alpha": 0.008
+ }
+]
