@@ -210,7 +210,6 @@ def _row(home: str, away: str, league: str,
         "form_diff_pts5": h["pts5"] - w["pts5"],
         "form_diff_gf5": h["gf5"] - w["gf5"],
         "form_diff_ga5": h["ga5"] - w["ga5"],
-        "h2h_home_pts": 1.5,
     }
     X = pd.DataFrame([r])[a["feature_cols"]]
     # Ride along on the frame so _assemble_prediction can label the result
