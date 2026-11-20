@@ -26,6 +26,7 @@ import json
 import json as _json
 import hashlib
 import hmac
+import ipaddress
 import os
 import secrets
 import sys
@@ -102,10 +103,25 @@ from nigeria.pick_identity import (
 )
 from nigeria.accounts import ensure_account_from_verified_identity
 
+# The interactive docs and the OpenAPI schema listed every route, the admin
+# and webhook ones included, to anyone (OWASP FastAPI cheat sheet, "hardening
+# documentation in production"; audit 20 Nov 2026). Nothing reads them: the
+# web and mobile clients are hand-typed. They stay on locally and in tests,
+# and API_DOCS=1 brings them back on a deployment that needs them.
+def _serve_api_docs() -> bool:
+    return (not os.getenv("RAILWAY_ENVIRONMENT")
+            or os.getenv("API_DOCS", "").strip() == "1")
+
+
+_SERVE_API_DOCS = _serve_api_docs()
+
 app = FastAPI(
     title=f"{BRAND_NAME} API",
     version="0.1.0",
     description="Backend for BankerAI web + mobile clients.",
+    docs_url="/docs" if _SERVE_API_DOCS else None,
+    redoc_url="/redoc" if _SERVE_API_DOCS else None,
+    openapi_url="/openapi.json" if _SERVE_API_DOCS else None,
 )
 
 # ---------------------------------------------------------------------------
@@ -120,41 +136,98 @@ from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 
 
-def _client_ip(request: Request) -> str:
-    """Extract the real client IP. Railway proxies requests so `remote_addr`
-    is always a `100.64.0.x` internal address (carrier NAT). Real user IP
-    lives in X-Forwarded-For — take the LEFTMOST address (client), not the
-    rightmost (proxy chain)."""
+def _forwarded_client_ip(request: Request) -> str | None:
+    """The client address as the edge proxy saw it, or None.
+
+    Railway proxies every request, so `remote_addr` is a `100.64.0.x`
+    internal address and the client lives in X-Forwarded-For. Reading the
+    LEFTMOST entry trusted whatever the client typed: it was safe only
+    because Railway currently overwrites the header (checked live on 20 Nov
+    2026, a forged value was ignored). A proxy that appends instead would
+    have let anyone pick their own rate-limit and allowance bucket.
+
+    So read from the right and take the first public address. Entries added
+    by a proxy sit on the right; a forged one sits on the left. Private,
+    loopback and carrier-NAT (100.64/10) hops are infrastructure, not
+    clients, and are skipped. (OWASP FastAPI cheat sheet, "limit proxy
+    forwarding".)
+    """
     xff = request.headers.get("x-forwarded-for") or ""
-    if xff:
-        return xff.split(",")[0].strip()
-    return get_remote_address(request)
+    for raw in reversed([p.strip() for p in xff.split(",") if p.strip()]):
+        try:
+            if ipaddress.ip_address(raw).is_global:
+                return raw
+        except ValueError:
+            continue
+    return None
+
+
+def _client_ip(request: Request) -> str:
+    """Rate-limit key: the client address, falling back to the socket peer."""
+    return _forwarded_client_ip(request) or get_remote_address(request)
 
 
 limiter = Limiter(key_func=_client_ip, default_limits=["300/minute"])
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
-# CORS — Starlette doesn't do wildcards in `allow_origins`, only exact-match
-# strings. Use `allow_origin_regex` to cover Vercel preview deploys tied to
-# our project only, plus explicit list for local dev + production domains.
-# Note: `allow_credentials=True` + wildcard origin is a spec violation, so
-# we keep origins explicit + regex scoped to our project's preview URLs.
-ALLOWED_ORIGINS = os.environ.get(
-    "ALLOWED_ORIGINS",
-    "http://localhost:3000,http://localhost:19006,https://bankerai-app.vercel.app,https://bankerai.ng",
-).split(",")
+# CORS — exact origins only (OWASP CORS and FastAPI cheat sheets; audit
+# 20 Nov 2026).
+#
+# The old regex `bankerai(-[a-z0-9]+)?(-manny2341s-projects)?\.vercel\.app`
+# also matched `bankerai-<anything>.vercel.app`, a name anyone can register
+# on Vercel, and answered it with Allow-Credentials: true. Production deploys
+# from the CLI, preview URLs are not used, so there is no regex at all now:
+# the list below plus Railway's ALLOWED_ORIGINS variable is the whole set.
+#
+# Credentials are off: the web client authenticates with a Bearer header and
+# never sends cookies here (no fetch uses credentials: "include"), so
+# allowing them only widened what a trusted-looking origin could do. Methods
+# and headers are the ones the clients actually send.
+ALLOWED_ORIGINS = [
+    o.strip() for o in os.environ.get(
+        "ALLOWED_ORIGINS",
+        "http://localhost:3000,http://localhost:19006,https://bankerai.ng,https://www.bankerai.ng",
+    ).split(",") if o.strip()
+]
+# The project's own fixed Vercel aliases, which only this Vercel team can hold.
+for _alias in ("https://bankerai-iota.vercel.app", "https://bankerai-manny2341s-projects.vercel.app"):
+    if _alias not in ALLOWED_ORIGINS:
+        ALLOWED_ORIGINS.append(_alias)
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
-    # Only Vercel preview URLs owned by the bankerai project — not any random
-    # *.vercel.app site (which was a real attack surface previously).
-    allow_origin_regex=r"https://bankerai(-[a-z0-9]+)?(-manny2341s-projects)?\.vercel\.app",
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
 )
+
+
+# Security headers on every API response (OWASP HTTP Headers and HSTS cheat
+# sheets). The website already sent these from next.config.js; the API sent
+# none. It serves JSON only, so the CSP forbids everything and framing is
+# denied outright.
+_SECURITY_HEADERS = {
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+}
+
+
+@app.middleware("http")
+async def _add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    is_html = response.headers.get("content-type", "").startswith("text/html")
+    for name, value in _SECURITY_HEADERS.items():
+        # The API returns no HTML today; the local Swagger page is the one
+        # exception and needs its scripts, so the CSP stays off HTML.
+        if name == "Content-Security-Policy" and is_html:
+            continue
+        response.headers.setdefault(name, value)
+    return response
 
 
 #: Guards against two warms running at once (startup racing a refresh).
@@ -1196,8 +1269,7 @@ def _anon_key(request: Request) -> str:
     over a small address space. Stored under an `ip:` prefix so an anonymous
     counter can never collide with a real account's email.
     """
-    fwd = request.headers.get("x-forwarded-for") or ""
-    ip = fwd.split(",")[0].strip() or request.headers.get("x-real-ip") or "unknown"
+    ip = _forwarded_client_ip(request) or request.headers.get("x-real-ip") or "unknown"
     salt = os.getenv("GUIDE_IP_SALT") or os.getenv("CRON_SECRET")
     if not salt:
         # A hard-coded production salt turns the digest into a reversible
