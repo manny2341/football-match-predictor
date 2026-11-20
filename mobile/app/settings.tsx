@@ -107,7 +107,7 @@ export default function Settings() {
       {/* Leagues */}
       <View style={s.card}>
         <Text style={s.h2}>Favourite leagues</Text>
-        <Text style={s.subtle}>Empty = all 12 leagues.</Text>
+        <Text style={s.subtle}>Empty = every league BankerAI covers.</Text>
         <View style={s.pillRow}>
           {leagues.map((l) => {
             const on = prefs.favourite_leagues.includes(l.code);

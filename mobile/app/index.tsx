@@ -1,44 +1,66 @@
 import { Link } from "expo-router";
 import { ScrollView, StyleSheet, Text, View, Pressable } from "react-native";
 import { useEffect, useState } from "react";
+import { api } from "@/lib/api";
 
-const LAUNCH = new Date("2026-08-15T12:30:00Z").getTime();
+/**
+ * Home screen.
+ *
+ * The copy here used to be the pre-launch version: a countdown to 15 Aug
+ * 2026 frozen at "0 days to kickoff", a "Join the waitlist" button, "12
+ * leagues", and a "60% Backtest" figure that did not come from settled
+ * picks (CLAUDE.md rule 1). The only performance numbers now shown are the
+ * live all-time record from /picks/history, the same figures the Track
+ * record screen uses, and they are left out when the API cannot be reached
+ * rather than replaced with a stand-in.
+ */
+type Record = { graded: number; hits: number };
 
 export default function Home() {
-  const [days, setDays] = useState(Math.max(0, Math.floor((LAUNCH - Date.now()) / 86_400_000)));
+  const [record, setRecord] = useState<Record | null>(null);
+
   useEffect(() => {
-    const id = setInterval(
-      () => setDays(Math.max(0, Math.floor((LAUNCH - Date.now()) / 86_400_000))),
-      3600 * 1000,
-    );
-    return () => clearInterval(id);
+    let live = true;
+    api.picksHistory({ n: 1, gradedOnly: true })
+      .then((h) => {
+        if (live && h.all_time && h.all_time.graded > 0) {
+          setRecord({ graded: h.all_time.graded, hits: h.all_time.hits });
+        }
+      })
+      .catch(() => { /* no record shown beats a made-up one */ });
+    return () => { live = false; };
   }, []);
 
   return (
     <ScrollView contentContainerStyle={s.container}>
       <View style={s.pill}>
-        <Text style={s.pillText}>🇳🇬 LAUNCHING IN NIGERIA · {days} DAYS TO KICKOFF</Text>
+        <Text style={s.pillText}>🇳🇬 BUILT IN LAGOS · EVERY PICK ON THE RECORD</Text>
       </View>
       <Text style={s.h1}>See the game{"\n"}before it plays</Text>
       <Text style={s.tag}>
-        AI football tips across 12 top leagues. Each pick backed by 4 plain-English reasons.
+        AI football predictions with the chance of each one, published before kick-off and
+        graded after. The losses stay on the record next to the wins.
       </Text>
 
       <View style={s.statRow}>
-        <Stat num="12"   label="Leagues" />
-        <Stat num="60%" label="Backtest" />
-        <Stat num="₦0"   label="To join" />
+        {record && (
+          <>
+            <Stat num={record.graded.toLocaleString("en-NG")} label="Picks graded" />
+            <Stat num={`${Math.round((record.hits / record.graded) * 100)}%`} label="Correct, all time" />
+          </>
+        )}
+        <Stat num="₦0" label="To start" />
       </View>
 
-      <Link href="/signup" asChild>
+      <Link href="/login" asChild>
         <Pressable style={s.cta}>
-          <Text style={s.ctaText}>🚀 Join the waitlist</Text>
+          <Text style={s.ctaText}>Start free</Text>
         </Pressable>
       </Link>
 
-      <Text style={s.section}>Try the prototype</Text>
+      <Text style={s.section}>Explore</Text>
 
-      <NavCard title="🔥 My Picks" description="Personalized weekend picks — no two users see the same feed" href="/picks" />
+      <NavCard title="🔥 My Picks" description="Today's picks, filtered to your leagues and risk level" href="/picks" />
       <NavCard title="🎫 Accumulator" description="Build 2-10 leg accas at your target odds — WhatsApp ready" href="/accumulator" />
       <NavCard title="📊 My Bets" description="Log your real bets, track ROI, Kelly-recommend stakes" href="/tracker" />
       <NavCard title="🏥 EPL Injuries" description="Live suspensions + injuries from the FPL API" href="/injuries" />
