@@ -16,30 +16,27 @@ def _req(xff: str | None):
 
 
 @pytest.mark.parametrize("xff, expected", [
-    # Railway today: one value, the real client.
+    # Railway rewrites the header as "client, edge-proxy": the client is first.
     ("102.89.33.10", "102.89.33.10"),
-    # A forged entry on the left, the proxy's on the right: the forged one is ignored.
-    ("1.2.3.4, 102.89.33.10", "102.89.33.10"),
-    # Infrastructure hops (carrier NAT, private, loopback) are skipped.
-    ("102.89.33.10, 100.64.0.2", "102.89.33.10"),
-    ("102.89.33.10, 10.0.0.5, 127.0.0.1", "102.89.33.10"),
+    ("102.89.33.10, 35.212.1.9", "102.89.33.10"),
+    ("102.89.33.10, 35.212.77.4, 100.64.0.2", "102.89.33.10"),
     # Garbage is skipped rather than used as a key.
     ("not-an-ip, 102.89.33.10", "102.89.33.10"),
-    ("2c0f:f5c0:440::1", "2c0f:f5c0:440::1"),
-    # Nothing public: no forwarded client.
-    ("10.0.0.5", None),
+    ("2c0f:f5c0:440::1, 35.212.1.9", "2c0f:f5c0:440::1"),
     ("", None),
     (None, None),
 ])
-def test_forwarded_client_ip_reads_the_proxy_end(xff, expected):
+def test_forwarded_client_ip_is_the_client_railway_wrote_first(xff, expected):
     import api.main as m
     assert m._forwarded_client_ip(_req(xff)) == expected
 
 
-def test_rate_limit_key_ignores_a_forged_first_entry():
+def test_rate_limit_key_does_not_follow_the_rotating_edge_address():
+    # The regression in 1153706: the right-hand entry is Railway's edge, which
+    # changes between requests, so one visitor got a new bucket each time.
     import api.main as m
-    a = m._client_ip(_req("1.1.1.1, 102.89.33.10"))
-    b = m._client_ip(_req("9.9.9.9, 102.89.33.10"))
+    a = m._client_ip(_req("102.89.33.10, 35.212.1.9"))
+    b = m._client_ip(_req("102.89.33.10, 35.212.77.4"))
     assert a == b == "102.89.33.10"
 
 

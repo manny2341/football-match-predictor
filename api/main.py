@@ -140,23 +140,30 @@ def _forwarded_client_ip(request: Request) -> str | None:
     """The client address as the edge proxy saw it, or None.
 
     Railway proxies every request, so `remote_addr` is a `100.64.0.x`
-    internal address and the client lives in X-Forwarded-For. Reading the
-    LEFTMOST entry trusted whatever the client typed: it was safe only
-    because Railway currently overwrites the header (checked live on 20 Nov
-    2026, a forged value was ignored). A proxy that appends instead would
-    have let anyone pick their own rate-limit and allowance bucket.
+    internal address and the client lives in X-Forwarded-For.
 
-    So read from the right and take the first public address. Entries added
-    by a proxy sit on the right; a forged one sits on the left. Private,
-    loopback and carrier-NAT (100.64/10) hops are infrastructure, not
-    clients, and are skipped. (OWASP FastAPI cheat sheet, "limit proxy
-    forwarding".)
+    Railway REWRITES that header rather than appending to what the client
+    sent, as "client, edge-proxy". So the LEFTMOST entry is the client and a
+    forged header never survives: checked live on 20 Nov 2026, a request
+    carrying `X-Forwarded-For: 203.0.113.77` was counted against the
+    sender's real address.
+
+    Do not read from the right. 1153706 did, following the generic "take the
+    proxy's end" advice, and the right-hand entry here is Railway's edge
+    server, which changes between requests: the same machine asking for the
+    same match got two different allowance counters within seconds, so every
+    anonymous allowance and rate limit was keyed on a rotating edge address.
+    Reverted the same day.
+
+    Entries that are not IP addresses are skipped rather than used as keys.
+    If this service ever moves behind a proxy that appends instead of
+    rewriting, this must change with it.
     """
     xff = request.headers.get("x-forwarded-for") or ""
-    for raw in reversed([p.strip() for p in xff.split(",") if p.strip()]):
+    for raw in [p.strip() for p in xff.split(",") if p.strip()]:
         try:
-            if ipaddress.ip_address(raw).is_global:
-                return raw
+            ipaddress.ip_address(raw)
+            return raw
         except ValueError:
             continue
     return None
