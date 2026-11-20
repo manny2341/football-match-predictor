@@ -23,7 +23,6 @@ export default function RootLayout() {
           <Stack.Screen name="picks" options={{ title: "Top Picks" }} />
           <Stack.Screen name="predict" options={{ title: "Predict a match" }} />
           <Stack.Screen name="leaderboard" options={{ title: "Leaderboard" }} />
-          <Stack.Screen name="signup" options={{ title: "Join waitlist" }} />
           <Stack.Screen name="settings" options={{ title: "Preferences" }} />
           <Stack.Screen name="login"    options={{ title: "Sign in" }} />
           <Stack.Screen name="track-record" options={{ title: "Track record" }} />

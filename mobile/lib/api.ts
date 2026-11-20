@@ -256,24 +256,4 @@ export const api = {
                 },
 
   leaderboard: () => apiOrFallback<Leaderboard>("/leaderboard", leaderboard as Leaderboard),
-
-  signup:      async (payload: any) => {
-                 const ctrl = new AbortController();
-                 const timeout = setTimeout(() => ctrl.abort(), 20_000);
-                 try {
-                   const r = await fetch(`${API_BASE}/signup`, {
-                     method: "POST",
-                     headers: { "Content-Type": "application/json" },
-                     body: JSON.stringify(payload),
-                     signal: ctrl.signal,
-                   });
-                   if (!r.ok) throw new Error(`Registration was not accepted (${r.status}).`);
-                   return await r.json();
-                 } catch (error) {
-                   if (error instanceof Error && error.message.startsWith("Registration was")) throw error;
-                   throw new Error("Registration could not be saved. Check your connection and try again.");
-                 } finally {
-                   clearTimeout(timeout);
-                 }
-               },
 };
