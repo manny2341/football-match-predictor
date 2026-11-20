@@ -58,6 +58,11 @@ test.describe("Landing page", () => {
       await expect(bar).toBeHidden();
       return;
     }
+    // The bar is portalled to <body> only after hydration (StickyCheckBar
+    // renders null until mounted). On the slower CI runner the first
+    // decision() ran before that and threw on a null link, every retry, from
+    // 19 Nov 2026; locally hydration had always won the race.
+    await bar.waitFor({ state: "attached" });
     // State, not paint: the wrapper's aria-hidden is the component's
     // decision. Reading computed opacity after a fixed wait failed on the
     // slower CI runner, which was still mid-way through the 300ms fade.
@@ -893,7 +898,9 @@ test.describe("Decision tools", () => {
   test("coach and privacy disclose saved account data", async ({ page }) => {
     await page.goto("/coach");
     await expect(page.getByRole("heading", { name: "Ask the Coach", exact: true })).toBeVisible();
-    await expect(page.getByText(/Chat with a football pundit that can read available form/i)).toBeVisible();
+    // Intro copy rewritten in 038fa83 when the Coach gained slips, rollovers
+    // and match checks.
+    await expect(page.getByText(/Ask for a slip at the odds you want/i)).toBeVisible();
     await page.goto("/privacy");
     await expect(page.getByText(/If you save Coach conversations/i)).toBeVisible();
     await expect(page.getByText(/If you use the signed-in Bet Tracker/i)).toBeVisible();
