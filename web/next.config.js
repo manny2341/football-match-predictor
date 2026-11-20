@@ -1,4 +1,5 @@
 const path = require("path");
+const { buildContentSecurityPolicy, reportingEndpoints } = require("./csp.config");
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -29,6 +30,10 @@ const nextConfig = {
           { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(self), browsing-topics=()" },
           { key: "Strict-Transport-Security", value: "max-age=31536000" },
           { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
+          // Report-only until the reports show nothing legitimate is
+          // blocked; then rename to Content-Security-Policy (csp.config.js).
+          { key: "Content-Security-Policy-Report-Only", value: buildContentSecurityPolicy() },
+          { key: "Reporting-Endpoints", value: reportingEndpoints() },
         ],
       },
     ];
