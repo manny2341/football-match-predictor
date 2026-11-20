@@ -55,12 +55,10 @@ jobs:
         working-directory: web
         run: npm audit --omit=dev --audit-level=high
 
-      # Report only. On 20 Nov 2026 the mobile lockfile carried 25 advisories
-      # (1 critical, 7 high), almost all in Expo's CLI and Metro tooling, and
-      # the fix is an Expo SDK / expo-router major upgrade. Blocking on it would
-      # stop every web and API change until that upgrade lands. Make this step
-      # blocking once it has.
-      - name: Audit mobile dependencies (report only)
+      # Blocking since the Expo SDK 58 upgrade (branch expo-sdk-58, 20 Nov
+      # 2026) cleared every high and critical advisory. Three moderate ones
+      # remain, all one minimatch issue inside @expo/fingerprint with no fix
+      # published, below this step's high threshold.
+      - name: Audit mobile dependencies (production, high and above)
         working-directory: mobile
-        continue-on-error: true
         run: npm audit --omit=dev --audit-level=high
