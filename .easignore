@@ -4,6 +4,9 @@
 /*
 !/mobile
 !/.easignore
+# The app imports ../../shared/* (shared with the web app); without it every
+# EAS build failed to bundle (mobile/metro.config.js).
+!/shared
 
 # Same as mobile/.gitignore (this file replaces .gitignore rules for EAS).
 mobile/node_modules

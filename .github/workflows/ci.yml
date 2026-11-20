@@ -179,3 +179,13 @@ jobs:
       - name: Type-check mobile application
         working-directory: mobile
         run: npx tsc --noEmit
+
+      # tsc and the unit tests passed for six days (14-20 Nov 2026) while Metro
+      # could not resolve ../../shared and every app build failed. Bundling is
+      # the only check that resolves imports the way the app does.
+      - name: Bundle the Android app
+        working-directory: mobile
+        env:
+          CI: "1"
+          EXPO_NO_TELEMETRY: "1"
+        run: npx expo export --platform android --output-dir dist
