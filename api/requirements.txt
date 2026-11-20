@@ -5,7 +5,7 @@ psycopg[binary]>=3.2.0
 requests>=2.31
 slowapi>=0.1.9
 pyarrow>=14.0
-cryptography==46.0.7
+cryptography==50.0.2
 
 # ---- Model runtime: PINNED, not floored -------------------------------------
 # This file is what Railway installs (railway.json: pip install -r
