@@ -193,26 +193,37 @@ export default function AccumulatorPage() {
     const eligible = filteredPool.filter(
       (p) => p.pick_prob >= cfg.floor && p.fair_odds >= cfg.minOdds && p.fair_odds <= cfg.maxOdds,
     );
-    // Best price per match, longest first: the most any k legs could reach.
-    // Assuming every leg at the single longest price overstated it; on
-    // 21 Nov that suggested 5 legs for 10x when 5 real legs made 8.47x.
-    const bestPerMatch = new Map<string, number>();
-    for (const p of eligible) {
-      const key = p.fixture_id;
-      bestPerMatch.set(key, Math.max(bestPerMatch.get(key) ?? 0, p.fair_odds));
+    const longestLeg = eligible.length ? Math.max(...eligible.map((p) => p.fair_odds)) : null;
+
+    // Suggest only a combination the builder actually reaches. An estimate
+    // from prices alone ignores the one-per-match, market and league limits:
+    // on 21 Nov it said "Try 5 legs" for 10x and five real legs made 8.47x.
+    // So build each offered size, this tier first, then the other tiers.
+    const tierOrder: RiskTolerance[] = [activeTab, ...RISK_TIERS.map((t) => t.key).filter((k) => k !== activeTab)];
+    const sizes = [...LEG_OPTIONS].sort((a, b) => Math.abs(a - numLegs) - Math.abs(b - numLegs));
+    const built = new Map<number, AccumulatorTiers>();
+    let suggestion: { legs: number; tier: RiskTolerance } | null = null;
+    outer: for (const tier of tierOrder) {
+      for (const n of sizes) {
+        if (tier === activeTab && n === numLegs) continue;
+        let result = built.get(n);
+        if (!result) {
+          result = buildAccumulatorTiers(
+            filteredPool,
+            { num_legs: n, target_odds: customOdds, risk: prefs.risk_tolerance },
+            prefs,
+            lockedPicks,
+          );
+          built.set(n, result);
+        }
+        if (result[tier].some((slip) => targetMissRatio(slip.total_odds, customOdds) <= TARGET_TOLERANCE)) {
+          suggestion = { legs: n, tier };
+          break outer;
+        }
+      }
     }
-    const prices = [...bestPerMatch.values()].sort((a, b) => b - a);
-    const longestLeg = prices[0] ?? null;
-    let product = 1;
-    let needed: number | null = null;
-    for (let k = 0; k < prices.length; k++) {
-      product *= prices[k];
-      if (product >= customOdds / TARGET_TOLERANCE) { needed = k + 1; break; }
-    }
-    // Round up to a slip size the page offers.
-    const offered = needed ? LEG_OPTIONS.find((n) => n >= needed!) ?? null : null;
-    return { closest, longestLeg, legsNeeded: offered && offered > numLegs ? offered : null };
-  }, [customOdds, activeTab, activeSlips, filteredPool, numLegs]);
+    return { closest, longestLeg, suggestion };
+  }, [customOdds, activeTab, activeSlips, filteredPool, numLegs, prefs, lockedPicks]);
   const totalSlips = tiers.aggressive.length + tiers.balanced.length + tiers.safe.length;
 
   useEffect(() => {
@@ -832,10 +843,16 @@ export default function AccumulatorPage() {
               {targetNotice.longestLeg ? (
                 <> The longest price this tier allows from today&apos;s picks is {targetNotice.longestLeg.toFixed(2)}.</>
               ) : null}
-              {targetNotice.legsNeeded && targetNotice.legsNeeded !== numLegs ? (
-                <> Try <b>{targetNotice.legsNeeded} legs</b>, another risk level, or a {targetNotice.closest < (customOdds ?? 0) ? "lower" : "higher"} target.</>
+              {targetNotice.suggestion ? (
+                <>
+                  {" "}<b>{targetNotice.suggestion.legs} legs</b>
+                  {targetNotice.suggestion.tier !== activeTab ? (
+                    <> in <b>{RISK_TIERS.find((t) => t.key === targetNotice.suggestion!.tier)?.label ?? targetNotice.suggestion.tier}</b></>
+                  ) : null}{" "}
+                  can reach it from today&apos;s picks.
+                </>
               ) : (
-                <> Try another risk level or a {targetNotice.closest < (customOdds ?? 0) ? "lower" : "higher"} target.</>
+                <> No leg count or risk level reaches {customOdds}× from today&apos;s picks. Try a {targetNotice.closest < (customOdds ?? 0) ? "lower" : "higher"} target.</>
               )}
             </p>
           </div>
