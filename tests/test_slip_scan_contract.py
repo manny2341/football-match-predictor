@@ -20,3 +20,7 @@ def test_scan_ui_requires_confirmation_before_calculation():
     result = page.index("Price-implied chance")
     assert confirm < result
     assert "not BankerAI&apos;s model estimate" in page
+    # The model check runs only on legs the member has confirmed.
+    assert confirm < page.index("Check with BankerAI&apos;s model") if "Check with BankerAI&apos;s model" in page \
+        else confirm < page.index("Check with BankerAI's model")
+    assert "Not BankerAI picks and not part" in (ROOT / "api/main.py").read_text()

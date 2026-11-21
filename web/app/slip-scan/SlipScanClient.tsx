@@ -287,7 +287,7 @@ export default function SlipScanClient() {
                     <Metric label="Price-implied chance" value={impliedChance ? `${(impliedChance * 100).toFixed(impliedChance < 0.1 ? 1 : 0)}%` : "—"} />
                   </div>
                   <p className="mt-3 text-caption leading-relaxed text-ink-tertiary">
-                    This chance is 1 ÷ combined bookmaker odds and includes the bookmaker&apos;s margin. It is the price&apos;s view, not BankerAI&apos;s.
+                    This chance is 1 ÷ combined bookmaker odds and includes the bookmaker&apos;s margin. It is not BankerAI&apos;s model estimate, a promise, or a Track Record prediction.
                   </p>
                   {!check && (
                     <>
