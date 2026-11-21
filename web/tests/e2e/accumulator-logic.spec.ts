@@ -6,6 +6,8 @@ import {
   formatManualAccumulatorForShare,
   lockedPickFitsTier,
   summarizeManualAccumulator,
+  targetMissRatio,
+  TARGET_TOLERANCE,
 } from "../../lib/accumulator";
 
 function pick(overrides: Partial<Pick> = {}): Pick {
@@ -131,5 +133,40 @@ test.describe("Manual accumulator logic", () => {
     expect(text).toContain("Combined model fair odds: 3.00 (not a bookmaker price)");
     expect(text).toContain("Confirm every selection and the live price");
     expect(text).not.toMatch(/stake|payout|return|₦/i);
+  });
+
+  test("target odds steer the slip toward the target instead of being ignored", () => {
+    // 21 Nov 2026: "Aiming for 10.0x" over 3 legs showed 3.3x slips, because
+    // legs were still taken shortest-price first and the target only
+    // narrowed the band.
+    const leagues = ["E0", "SP1", "D1", "I1", "F1", "N1", "P1", "SC0", "B1", "T1", "E1", "E2"];
+    const pool = leagues.map((league, i) => pick({
+      fixture_id: `fx-${league}`, league, home: `Home ${i}`, away: `Away ${i}`,
+      pick_prob: 0.75 - i * 0.015, fair_odds: Math.round((1.5 + i * 0.13) * 100) / 100,
+    }));
+    const plain = buildAccumulatorTiers(pool, { num_legs: 3, risk: "balanced" });
+    const aimed = buildAccumulatorTiers(pool, { num_legs: 3, target_odds: 10, risk: "balanced" });
+    expect(plain.balanced.length).toBeGreaterThan(0);
+    expect(aimed.balanced.length).toBeGreaterThan(0);
+    expect(plain.balanced[0].total_odds).toBeLessThan(5);
+    for (const slip of aimed.balanced) {
+      expect(targetMissRatio(slip.total_odds, 10), String(slip.total_odds)).toBeLessThanOrEqual(TARGET_TOLERANCE);
+      expect(new Set(slip.legs.map(accumulatorFixtureKey)).size).toBe(3);
+      for (const leg of slip.legs) expect(leg.pick_prob).toBeGreaterThanOrEqual(0.55);
+    }
+  });
+
+  test("an unreachable target is reported as missed, not passed off as met", () => {
+    // Longest price 1.95: three legs top out near 7.4x.
+    const leagues = ["E0", "SP1", "D1", "I1", "F1", "N1", "P1", "SC0"];
+    const pool = leagues.map((league, i) => pick({
+      fixture_id: `fx-${league}`, league, home: `Home ${i}`, away: `Away ${i}`,
+      pick_prob: 0.68 - i * 0.02, fair_odds: Math.round((1.45 + i * 0.07) * 100) / 100,
+    }));
+    const tiers = buildAccumulatorTiers(pool, { num_legs: 3, target_odds: 10, risk: "balanced" });
+    expect(tiers.balanced.length).toBeGreaterThan(0);
+    const closest = Math.max(...tiers.balanced.map((s) => s.total_odds));
+    expect(closest).toBeLessThan(10);
+    expect(targetMissRatio(closest, 10)).toBeGreaterThan(TARGET_TOLERANCE);
   });
 });

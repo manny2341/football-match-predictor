@@ -9,8 +9,8 @@ import { formatFixtureDate, matchesFixtureDateFilter } from "@/lib/format";
 import { FixtureDateFilter, useFixtureDateFilter } from "@/components/FixtureDateFilter";
 import {
   accumulatorPickKey, buildAccumulatorTiers, formatDiamondLabSlipForShare, formatSlipForShare,
-  selectBankers, compareLegCounts, lockedPickFitsTier,
-  BANKER_THRESHOLD, RISK_TIERS, TIER_CONFIG,
+  selectBankers, compareLegCounts, lockedPickFitsTier, targetMissRatio,
+  BANKER_THRESHOLD, RISK_TIERS, TIER_CONFIG, TARGET_TOLERANCE,
   type AccumulatorSlip, type AccumulatorTiers,
 } from "@/lib/accumulator";
 import type { RiskTolerance } from "@/lib/preferences";
@@ -178,6 +178,25 @@ export default function AccumulatorPage() {
   }, [filteredPool, numLegs, customOdds, prefs, lockedPicks]);
 
   const activeSlips = activeTab === "lab" || activeTab === "manual" ? [] : tiers[activeTab];
+
+  // A target the slips do not meet has to be said out loud. The page used to
+  // show "Aiming for 10.0x" above 3.3x slips with no word that the target had
+  // been dropped, so the reader took them for 10x slips.
+  const targetNotice = useMemo(() => {
+    if (!customOdds || activeTab === "lab" || activeTab === "manual" || activeSlips.length === 0) return null;
+    const closest = activeSlips.reduce(
+      (best, s) => (targetMissRatio(s.total_odds, customOdds) < targetMissRatio(best, customOdds) ? s.total_odds : best),
+      activeSlips[0].total_odds,
+    );
+    if (targetMissRatio(closest, customOdds) <= TARGET_TOLERANCE) return null;
+    const cfg = TIER_CONFIG[activeTab];
+    const eligible = filteredPool.filter(
+      (p) => p.pick_prob >= cfg.floor && p.fair_odds >= cfg.minOdds && p.fair_odds <= cfg.maxOdds,
+    );
+    const longestLeg = eligible.length ? Math.max(...eligible.map((p) => p.fair_odds)) : null;
+    const needed = longestLeg && longestLeg > 1 ? Math.ceil(Math.log(customOdds) / Math.log(longestLeg)) : null;
+    return { closest, longestLeg, legsNeeded: needed && needed <= 10 ? needed : null };
+  }, [customOdds, activeTab, activeSlips, filteredPool]);
   const totalSlips = tiers.aggressive.length + tiers.balanced.length + tiers.safe.length;
 
   useEffect(() => {
@@ -500,7 +519,7 @@ export default function AccumulatorPage() {
             hint={customOdds ? `Aiming for ${customOdds.toFixed(1)}x` : "Optional"}
           />
           <p className="text-caption text-ink-tertiary">
-            Leave blank for our 3 default risk tiers. Enter a target to back-solve one slip.
+            Leave blank for our 3 default risk tiers. Enter a target and each tier aims its slips at that total.
           </p>
           <div className="flex gap-2 items-center flex-wrap">
             <div className="relative flex-1 min-w-[160px] max-w-[220px]">
@@ -783,6 +802,24 @@ export default function AccumulatorPage() {
                   None of today&apos;s published picks fall inside this tier&apos;s odds range.
                   Try another risk level, or fewer legs.
                 </>
+              )}
+            </p>
+          </div>
+        )}
+        {targetNotice && (
+          <div className="card p-5 border border-amber-500/30 space-y-1" role="status">
+            <p className="font-display font-bold text-ink-primary">
+              No {numLegs}-leg slip in this tier reaches {customOdds}× today
+            </p>
+            <p className="text-body-sm text-ink-secondary leading-relaxed">
+              The closest is <b className="text-ink-primary">{targetNotice.closest.toFixed(2)}×</b>.
+              {targetNotice.longestLeg ? (
+                <> The longest price this tier allows from today&apos;s picks is {targetNotice.longestLeg.toFixed(2)}.</>
+              ) : null}
+              {targetNotice.legsNeeded && targetNotice.legsNeeded !== numLegs ? (
+                <> Try <b>{targetNotice.legsNeeded} legs</b>, another risk level, or a {targetNotice.closest < (customOdds ?? 0) ? "lower" : "higher"} target.</>
+              ) : (
+                <> Try another risk level or a {targetNotice.closest < (customOdds ?? 0) ? "lower" : "higher"} target.</>
               )}
             </p>
           </div>

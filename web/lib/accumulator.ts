@@ -271,6 +271,72 @@ function pickLegs(
   return legs;
 }
 
+/** Choose legs so the slip's total odds land as close as possible to
+ *  `targetTotal`, inside the tier's odds band and chance floor.
+ *
+ *  pickLegs() ranks by probability, so it always takes the shortest prices
+ *  the band allows. A target used to do nothing but narrow that band, so
+ *  "aim for 10x" over 3 legs still collected 1.5s and produced a 3.3x slip
+ *  under a heading that read "Aiming for 10.0x". Here each remaining leg aims
+ *  at the per-leg price that would still reach the target, given what the
+ *  legs so far multiply to; the closest price wins and probability breaks
+ *  ties. Same diversity rules as pickLegs(). */
+function pickLegsTowardTarget(
+  pool: Pick[],
+  numLegs: number,
+  floor: number,
+  minOdds: number,
+  maxOdds: number,
+  targetTotal: number,
+  anchors: Pick[] = [],
+  prefs?: UserPreferences,
+): Pick[] {
+  const legs: Pick[] = [];
+  const usedMatch = new Set<string>();
+  const marketCount: Record<string, number> = {};
+  const leagueCount: Record<string, number> = {};
+  const take = (p: Pick) => {
+    legs.push(p);
+    usedMatch.add(accumulatorFixtureKey(p));
+    const fam = marketFamily(p.market);
+    marketCount[fam] = (marketCount[fam] || 0) + 1;
+    leagueCount[p.league] = (leagueCount[p.league] || 0) + 1;
+  };
+  for (const anchor of anchors) {
+    if (legs.length >= numLegs || usedMatch.has(accumulatorFixtureKey(anchor))) continue;
+    take(anchor);
+  }
+
+  while (legs.length < numLegs) {
+    const product = legs.reduce((acc, l) => acc * l.fair_odds, 1);
+    const desired = Math.pow(targetTotal / product, 1 / (numLegs - legs.length));
+    let best: Pick | null = null;
+    let bestScore = Infinity;
+    for (const p of pool) {
+      if (legs.includes(p)) continue;
+      if (p.pick_prob < floor || p.fair_odds < minOdds || p.fair_odds > maxOdds) continue;
+      if (usedMatch.has(accumulatorFixtureKey(p))) continue;
+      if ((marketCount[marketFamily(p.market)] || 0) >= MAX_PER_MARKET) continue;
+      if ((leagueCount[p.league] || 0) >= MAX_PER_LEAGUE) continue;
+      // Distance in log-odds, so 1.5 vs 2.0 and 3.0 vs 4.0 count the same.
+      // A small preference term breaks near-ties toward the likelier leg.
+      const score = Math.abs(Math.log(p.fair_odds / desired)) - 0.05 * accumulatorPreferenceScore(p, prefs);
+      if (score < bestScore) { bestScore = score; best = p; }
+    }
+    if (!best) break;
+    take(best);
+  }
+  return legs;
+}
+
+/** How close a slip came to a target, as a ratio (1 = exactly on it). */
+export function targetMissRatio(totalOdds: number, targetTotal: number): number {
+  return totalOdds >= targetTotal ? totalOdds / targetTotal : targetTotal / totalOdds;
+}
+
+/** A slip within 15% of the target counts as on target. */
+export const TARGET_TOLERANCE = 1.15;
+
 /** Build one candidate slip using a tier's per-leg odds band + prob floor.
  *  If `anchor` is provided it becomes the first leg (used by v3 anchor rotation). */
 function buildOne(
@@ -282,17 +348,11 @@ function buildOne(
   anchors: Pick[] = [],
   prefs?: UserPreferences,
 ): AccumulatorSlip | null {
-  // Start with the tier's odds band. If custom target odds are set, tighten
-  // toward that total's geometric mean but stay within tier bounds.
-  let minOdds = cfg.minOdds;
-  let maxOdds = cfg.maxOdds;
-  if (targetTotal) {
-    const geomMean = Math.pow(targetTotal, 1 / numLegs);
-    minOdds = Math.max(cfg.minOdds, geomMean * 0.70);
-    maxOdds = Math.min(cfg.maxOdds, geomMean * 1.50);
-  }
-
-  let legs = pickLegs(pool, numLegs, cfg.floor, minOdds, maxOdds, anchors, prefs);
+  // With a target, steer each leg toward it inside the tier's band. Without
+  // one, take the likeliest legs the band allows.
+  let legs = targetTotal
+    ? pickLegsTowardTarget(pool, numLegs, cfg.floor, cfg.minOdds, cfg.maxOdds, targetTotal, anchors, prefs)
+    : pickLegs(pool, numLegs, cfg.floor, cfg.minOdds, cfg.maxOdds, anchors, prefs);
 
   // Graceful fallback: if tier band is too tight to fill (small pool),
   // relax odds bounds a bit, still respecting the prob floor.
