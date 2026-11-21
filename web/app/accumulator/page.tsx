@@ -9,8 +9,8 @@ import { formatFixtureDate, matchesFixtureDateFilter } from "@/lib/format";
 import { FixtureDateFilter, useFixtureDateFilter } from "@/components/FixtureDateFilter";
 import {
   accumulatorPickKey, buildAccumulatorTiers, formatDiamondLabSlipForShare, formatSlipForShare,
-  selectBankers, compareLegCounts,
-  BANKER_THRESHOLD, RISK_TIERS,
+  selectBankers, compareLegCounts, lockedPickFitsTier,
+  BANKER_THRESHOLD, RISK_TIERS, TIER_CONFIG,
   type AccumulatorSlip, type AccumulatorTiers,
 } from "@/lib/accumulator";
 import type { RiskTolerance } from "@/lib/preferences";
@@ -548,7 +548,21 @@ export default function AccumulatorPage() {
             <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" /> Couldn't build a {numLegs}-leg slip
           </div>
           <div className="text-ink-secondary text-body-sm leading-relaxed">
-            {distinctFixtures < numLegs && filteredPool.length >= numLegs ? (
+            {/* A locked selection is part of every slip, so when it fits no
+                tier the honest reason is the lock, not the reader's leagues
+                or the odds bands (21 Nov 2026: a locked 1.09 banker emptied
+                all three tiers under a message blaming favourite leagues). */}
+            {lockedPicks.length > 0 ? (
+              <>
+                Every slip has to include your locked selection
+                {lockedPicks.length === 1 ? "" : "s"}{" "}
+                <b className="text-ink-primary">
+                  {lockedPicks.map((p) => `${p.home} v ${p.away} · ${displayPickTerms(p).selection}`).join(", ")}
+                </b>
+                , and no risk tier can build a {numLegs}-leg slip around {lockedPicks.length === 1 ? "it" : "them"} from
+                today&apos;s pool. Unlock {lockedPicks.length === 1 ? "it" : "them"} to see the standard slips.
+              </>
+            ) : distinctFixtures < numLegs && filteredPool.length >= numLegs ? (
               <>
                 Your pool has <b className="text-ink-primary">{filteredPool.length} picks</b>, but they
                 cover only <b className="text-ink-primary">{distinctFixtures} match{distinctFixtures === 1 ? "" : "es"}</b>
@@ -582,6 +596,15 @@ export default function AccumulatorPage() {
             )}
           </div>
           <div className="flex flex-wrap gap-2 pt-1">
+            {lockedPicks.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setLockedPicks([])}
+                className="min-h-11 text-caption bg-gradient-brand text-white font-semibold px-3 rounded-md shadow-glow-brand hover:brightness-110"
+              >
+                Unlock {lockedPicks.length === 1 ? "the locked pick" : "all locked picks"}
+              </button>
+            )}
             {/* The date window is the most common reason the builder comes up
                 empty, and it persists between visits — a "Today" picked last
                 week still applies on a day with no fixtures. The copy above
@@ -745,8 +768,22 @@ export default function AccumulatorPage() {
               No {activeTab === "aggressive" ? "Go Big" : activeTab === "balanced" ? "Balanced" : "Safe"} slip today
             </p>
             <p className="text-body-sm text-ink-secondary leading-relaxed max-w-md mx-auto">
-              None of today&apos;s published picks fall inside this tier&apos;s odds range.
-              Try another risk level, or fewer legs.
+              {lockedPicks.some((p) => !lockedPickFitsTier(p, activeTab)) ? (
+                <>
+                  Your locked pick is below this tier&apos;s minimum chance of{" "}
+                  {Math.round(TIER_CONFIG[activeTab].floor * 100)}%. Try a riskier tier, or unlock it.
+                </>
+              ) : lockedPicks.length > 0 ? (
+                <>
+                  No {numLegs}-leg slip in this tier&apos;s odds range can be built around your locked
+                  pick today. Try another risk level, fewer legs, or unlock it.
+                </>
+              ) : (
+                <>
+                  None of today&apos;s published picks fall inside this tier&apos;s odds range.
+                  Try another risk level, or fewer legs.
+                </>
+              )}
             </p>
           </div>
         )}

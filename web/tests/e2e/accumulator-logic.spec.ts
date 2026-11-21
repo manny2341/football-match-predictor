@@ -4,6 +4,7 @@ import {
   accumulatorFixtureKey,
   buildAccumulatorTiers,
   formatManualAccumulatorForShare,
+  lockedPickFitsTier,
   summarizeManualAccumulator,
 } from "../../lib/accumulator";
 
@@ -74,6 +75,37 @@ test.describe("Manual accumulator logic", () => {
     const rematch = pick({ fixture_id: "fixture-rematch", date: "2027-05-19T20:00:00Z" });
     expect(accumulatorFixtureKey(first)).not.toBe(accumulatorFixtureKey(rematch));
     expect(summarizeManualAccumulator([first, rematch])).not.toBeNull();
+  });
+
+  test("a locked short-odds banker no longer empties every tier", () => {
+    // 21 Nov 2026: locking the day's top banker (92% at 1.09, below Safe's
+    // 1.10 minimum odds) returned zero slips for all three tiers.
+    const banker = pick({ fixture_id: "fx-banker", pick_prob: 0.92, fair_odds: 1.09, home: "Galatasaray", away: "Samsunspor" });
+    const pool = [
+      banker,
+      ...[0, 1, 2, 3].map((i) => pick({ fixture_id: `fx-safe-${i}`, pick_prob: 0.8 - i * 0.01, fair_odds: 1.25 + i * 0.01 })),
+      ...[0, 1, 2, 3].map((i) => pick({ fixture_id: `fx-bal-${i}`, pick_prob: 0.6 - i * 0.01, fair_odds: 1.66 + i * 0.03 })),
+      ...[0, 1, 2, 3].map((i) => pick({ fixture_id: `fx-big-${i}`, pick_prob: 0.5 - i * 0.01, fair_odds: 2.0 + i * 0.05 })),
+    ];
+    const tiers = buildAccumulatorTiers(pool, { num_legs: 3, risk: "balanced" }, undefined, [banker]);
+    for (const tier of ["safe", "balanced", "aggressive"] as const) {
+      expect(tiers[tier].length, tier).toBeGreaterThan(0);
+      for (const slip of tiers[tier]) expect(slip.legs).toContain(banker);
+    }
+    // The other legs still follow each tier's odds band.
+    for (const slip of tiers.aggressive) {
+      for (const leg of slip.legs.filter((l) => l !== banker)) expect(leg.fair_odds).toBeGreaterThanOrEqual(1.85 * 0.9);
+    }
+  });
+
+  test("a locked pick below a tier's chance floor still keeps that tier honest", () => {
+    const risky = pick({ fixture_id: "fx-risky", pick_prob: 0.5, fair_odds: 2.0 });
+    expect(lockedPickFitsTier(risky, "safe")).toBe(false);
+    expect(lockedPickFitsTier(risky, "balanced")).toBe(false);
+    expect(lockedPickFitsTier(risky, "aggressive")).toBe(true);
+    const pool = [risky, ...[0, 1, 2].map((i) => pick({ fixture_id: `fx-s-${i}`, pick_prob: 0.8, fair_odds: 1.25 }))];
+    const tiers = buildAccumulatorTiers(pool, { num_legs: 2, risk: "safe" }, undefined, [risky]);
+    expect(tiers.safe).toEqual([]);
   });
 
   test("automatic builds can use separate rematches between the same teams", () => {

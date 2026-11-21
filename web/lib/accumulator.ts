@@ -324,6 +324,23 @@ function buildOne(
   };
 }
 
+/**
+ * Can a pick the reader locked into the slip go in this tier?
+ *
+ * Only the tier's chance floor applies to a locked pick, not its odds band.
+ * The floor is what makes "Safe" true: no leg below 70%. The band's minimum
+ * odds (Safe starts at 1.10) exists to stop the builder filling slips with
+ * near-certain legs that add nothing, which is a choice for picks the builder
+ * selects, not a reason to refuse one the reader chose. Applying the whole
+ * band to locked picks meant that on 21 Nov 2026, locking the day's top banker
+ * (Galatasaray DNB, 92% at 1.09) emptied all three tiers, and the page blamed
+ * the reader's favourite leagues. Every non-locked leg still keeps the band.
+ */
+export function lockedPickFitsTier(pick: Pick, tier: RiskTolerance): boolean {
+  if (pick.pick_prob == null || pick.fair_odds == null || pick.fair_odds < 1.05) return false;
+  return pick.pick_prob >= TIER_CONFIG[tier].floor;
+}
+
 /** Build up to 5 distinct slips for a single tier by anchor-rotation:
  *  iterate through the tier's qualifying picks (sorted by prob), force each
  *  as leg 1 in turn, then greedy-fill the rest. Duplicate slips are dropped. */
@@ -345,9 +362,9 @@ function buildManyForTier(
 
   // Rotate through the top qualifying picks as anchors.
   // A handoff from AI Picks or Match Predictor can lock one audited pool row
-  // into the build. It must still qualify for this tier; forcing a high-risk
-  // selection into a "Safe" slip would make the label false.
-  if (lockedPicks.some((pick) => !qualifying.includes(pick))) return [];
+  // into the build. It must still meet this tier's chance floor; forcing a
+  // high-risk selection into a "Safe" slip would make the label false.
+  if (lockedPicks.some((pick) => !lockedPickFitsTier(pick, tierKey))) return [];
   if (lockedPicks.length > numLegs) return [];
   const anchorCandidates = qualifying
     .filter((pick) => !lockedPicks.includes(pick))
