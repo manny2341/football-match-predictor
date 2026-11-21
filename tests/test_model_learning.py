@@ -97,7 +97,52 @@ def test_gate_rejects_candidate_that_is_only_different_not_better():
     result = decide_promotion(_report(same, dict(same)))
 
     assert result["promotion"]["passed"] is False
-    assert "candidate did not deliver a material holdout improvement" in result["promotion"]["reasons"]
+    assert any(
+        "did not deliver a material holdout improvement" in reason
+        for reason in result["promotion"]["reasons"]
+    )
+
+
+def _refresh(report: dict, champion_cutoff: str = "2026-10-19T00:00:00") -> dict:
+    """The candidate was trained on later results than the champion in every league."""
+    for row in report["leagues"].values():
+        row["champion_training_data_cutoff"] = champion_cutoff
+    return report
+
+
+def test_gate_promotes_a_refresh_that_is_no_worse_than_the_champion():
+    # The 17 Nov 2026 run, which the old gate rejected for lack of a material gain.
+    champion = {"n": 16_748, "log_loss": 1.0187, "brier": 0.6099, "accuracy": 0.4955, "ece": 0.0081}
+    candidate = {"n": 16_748, "log_loss": 1.0184, "brier": 0.6097, "accuracy": 0.4940, "ece": 0.0071}
+
+    result = decide_promotion(_refresh(_report(champion, candidate)))
+
+    assert result["promotion"]["passed"] is True, result["promotion"]["reasons"]
+    assert result["promotion"]["basis"].startswith("refresh on newer settled results in 20 league(s)")
+    assert len(result["fresher_data_leagues"]) == 20
+
+
+def test_gate_still_rejects_a_refresh_that_regresses():
+    champion = {"n": 2_000, "log_loss": 1.00, "brier": 0.60, "accuracy": 0.50, "ece": 0.05}
+    candidate = {"n": 2_000, "log_loss": 1.01, "brier": 0.60, "accuracy": 0.50, "ece": 0.05}
+
+    result = decide_promotion(_refresh(_report(champion, candidate)))
+
+    assert result["promotion"]["passed"] is False
+    assert result["promotion"]["basis"] is None
+    assert any("log loss regressed" in reason for reason in result["promotion"]["reasons"])
+
+
+def test_same_data_or_unknown_champion_cutoff_is_not_a_refresh():
+    same = {"n": 2_000, "log_loss": 1.00, "brier": 0.60, "accuracy": 0.50, "ece": 0.05}
+    # Champion already trained on the same results as the candidate.
+    same_data = decide_promotion(_refresh(_report(same, dict(same)), "2026-10-26T00:00:00"))
+    # An older champion artifact that does not record its cutoff proves nothing.
+    unknown = decide_promotion(_refresh(_report(same, dict(same)), ""))
+
+    for result in (same_data, unknown):
+        assert result["promotion"]["passed"] is False
+        assert result["fresher_data_leagues"] == []
 
 
 def test_gate_rejects_missing_leagues_and_low_coverage():

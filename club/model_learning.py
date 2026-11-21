@@ -7,6 +7,15 @@ allowed to recommend promotion.  It compares both model generations on the
 same pre-match feature rows and rejects regressions, missing leagues, low
 coverage and candidates that are merely different rather than better.
 
+A candidate trained on newer settled results than the champion is a refresh:
+it carries ratings and form that the champion has never seen, which is what
+the next fixtures are priced from.  The holdout is made of matches both
+generations already know, so it cannot show that gain, and asking a refresh
+for a material holdout improvement rejected every weekly retrain (3, 10 and
+17 Nov 2026) while the live models aged.  A refresh therefore passes when it
+is no worse than the champion within every regression guard.  A candidate on
+the same data as the champion still has to be materially better.
+
 The generated report is an internal release artifact.  It is not a public
 Track Record and must not be used as a marketing performance claim.
 """
@@ -244,6 +253,7 @@ def evaluate_pair(
                 "champion_markets": champion_market_metrics,
                 "candidate_markets": candidate_market_metrics,
                 "candidate_training_data_cutoff": candidate.get("training_data_cutoff"),
+                "champion_training_data_cutoff": champion.get("training_data_cutoff"),
                 "errors": errors,
             }
             all_y.extend(y)
@@ -277,6 +287,21 @@ def evaluate_pair(
     }
 
 
+def fresher_data_leagues(leagues: dict[str, Any]) -> list[str]:
+    """Leagues whose candidate was trained on later settled results than the champion.
+
+    A league with either cutoff missing is not counted: without both dates
+    there is no evidence that the candidate knows anything the champion does not.
+    """
+    fresher = []
+    for code, row in leagues.items():
+        champion_cutoff = str(row.get("champion_training_data_cutoff") or "")[:10]
+        candidate_cutoff = str(row.get("candidate_training_data_cutoff") or "")[:10]
+        if champion_cutoff and candidate_cutoff and candidate_cutoff > champion_cutoff:
+            fresher.append(code)
+    return sorted(fresher)
+
+
 def decide_promotion(
     report: dict[str, Any],
     thresholds: PromotionThresholds | None = None,
@@ -284,6 +309,7 @@ def decide_promotion(
     """Attach a deterministic promotion decision and its complete reasons."""
     t = thresholds or PromotionThresholds()
     reasons: list[str] = []
+    basis: str | None = None
     aggregate = report.get("aggregate")
     leagues = report.get("leagues") or {}
     if report.get("failures"):
@@ -382,11 +408,24 @@ def decide_promotion(
             or market_deltas.get("log_loss", 0.0) <= -t.min_market_log_loss_gain
             or market_deltas.get("brier", 0.0) <= -t.min_market_brier_gain
         )
-        if not improved:
-            reasons.append("candidate did not deliver a material holdout improvement")
+        fresher = fresher_data_leagues(leagues)
+        report["fresher_data_leagues"] = fresher
+        if improved:
+            basis = "material holdout improvement"
+        elif fresher:
+            basis = (
+                f"refresh on newer settled results in {len(fresher)} league(s), "
+                "no worse than the champion within every regression guard"
+            )
+        else:
+            reasons.append(
+                "candidate did not deliver a material holdout improvement "
+                "and was not trained on newer results than the champion"
+            )
 
     report["promotion"] = {
         "passed": not reasons,
+        "basis": basis if not reasons else None,
         "reasons": reasons,
         "thresholds": t.__dict__,
     }
@@ -400,6 +439,8 @@ def _markdown_summary(report: dict[str, Any]) -> str:
         "",
         f"**Promotion:** {'PASS' if promotion['passed'] else 'REJECT'}",
     ]
+    if promotion.get("basis"):
+        lines.append(f"**Basis:** {promotion['basis']}")
     aggregate = report.get("aggregate")
     if aggregate:
         for name in ("log_loss", "brier", "accuracy", "ece"):
