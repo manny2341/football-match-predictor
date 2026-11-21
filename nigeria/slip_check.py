@@ -107,6 +107,25 @@ def _over_under(text: str) -> tuple[str, str] | None:
     return side, m.group(2)
 
 
+def _ou_pick(selection: str, market: str) -> tuple[str, str] | None:
+    """Over/under side and line for a leg.
+
+    Bookmakers often put the line in the market ("Over/Under 2.5") and only
+    the side in the selection ("Over"). Reading the joined text instead found
+    "under 2.5" inside "over or under 2.5" and priced an Over pick as Under:
+    caught live on 21 Nov 2026 on a scanned Feyenoord v Excelsior leg. The side
+    must come from the selection; only the line may come from the market.
+    """
+    ou = _over_under(selection)
+    if ou:
+        return ou
+    side = re.search(r"\b(over|under)\b", selection)
+    line = re.search(r"(\d+\.\d+)", market) or re.search(r"\b(\d+)\b", market)
+    if side and line:
+        return side.group(1), line.group(1)
+    return None
+
+
 def _btts(text: str, market: str) -> str | None:
     t = text.strip()
     if t in {"gg", "g g", "both teams to score", "btts yes", "both to score", "goal goal"}:
@@ -171,18 +190,18 @@ def parse_selection(market: str, selection: str,
         return ParsedSelection(None, "Only the half-time result is modelled for the first half.")
 
     if "corner" in both:
-        ou = _over_under(s) or _over_under(both)
+        ou = _ou_pick(s, m)
         if ou and ou[1] in CORNER_LINES:
             return ParsedSelection(f"corners_{ou[0]}_{CORNER_LINES[ou[1]]}")
         return ParsedSelection(None, "Only total corners over/under 8.5, 9.5 and 10.5 are modelled.")
     if "card" in both or "booking" in both:
-        ou = _over_under(s) or _over_under(both)
+        ou = _ou_pick(s, m)
         if ou and ou[1] in CARD_LINES:
             return ParsedSelection(f"cards_{ou[0]}_{CARD_LINES[ou[1]]}")
         return ParsedSelection(None, "Only total cards over/under 3.5 and 4.5 are modelled.")
 
     team_side = re.search(r"\b(home|away)\b", m)
-    ou = _over_under(s) or _over_under(both)
+    ou = _ou_pick(s, m)
     if team_side and ou and re.search(r"goal|total|over|under", m):
         side = team_side.group(1)
         if ou[1] in TEAM_GOAL_LINES:

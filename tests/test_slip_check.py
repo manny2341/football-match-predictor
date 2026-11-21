@@ -35,6 +35,11 @@ HOME, AWAY = ["Arsenal"], ["Chelsea"]
     ("Total Corners", "Over 9.5", "corners_over_9_5"),
     ("Total Bookings", "Under 4.5", "cards_under_4_5"),
     ("Arsenal Total Goals", "Over 1.5", "home_over_1_5"),
+    # Line in the market, side in the selection (live bug, 21 Nov 2026).
+    ("Over/Under 2.5", "Over", "over_2_5"),
+    ("Over/Under 2.5", "Under", "under_2_5"),
+    ("Total Corners Over/Under 9.5", "Over", "corners_over_9_5"),
+    ("Arsenal Over/Under 1.5", "Under", "home_under_1_5"),
 ])
 def test_bookmaker_wording_maps_to_the_model_market(market, selection, key):
     assert sc.parse_selection(market, selection, HOME, AWAY).key == key
