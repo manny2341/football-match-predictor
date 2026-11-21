@@ -193,10 +193,26 @@ export default function AccumulatorPage() {
     const eligible = filteredPool.filter(
       (p) => p.pick_prob >= cfg.floor && p.fair_odds >= cfg.minOdds && p.fair_odds <= cfg.maxOdds,
     );
-    const longestLeg = eligible.length ? Math.max(...eligible.map((p) => p.fair_odds)) : null;
-    const needed = longestLeg && longestLeg > 1 ? Math.ceil(Math.log(customOdds) / Math.log(longestLeg)) : null;
-    return { closest, longestLeg, legsNeeded: needed && needed <= 10 ? needed : null };
-  }, [customOdds, activeTab, activeSlips, filteredPool]);
+    // Best price per match, longest first: the most any k legs could reach.
+    // Assuming every leg at the single longest price overstated it; on
+    // 21 Nov that suggested 5 legs for 10x when 5 real legs made 8.47x.
+    const bestPerMatch = new Map<string, number>();
+    for (const p of eligible) {
+      const key = p.fixture_id;
+      bestPerMatch.set(key, Math.max(bestPerMatch.get(key) ?? 0, p.fair_odds));
+    }
+    const prices = [...bestPerMatch.values()].sort((a, b) => b - a);
+    const longestLeg = prices[0] ?? null;
+    let product = 1;
+    let needed: number | null = null;
+    for (let k = 0; k < prices.length; k++) {
+      product *= prices[k];
+      if (product >= customOdds / TARGET_TOLERANCE) { needed = k + 1; break; }
+    }
+    // Round up to a slip size the page offers.
+    const offered = needed ? LEG_OPTIONS.find((n) => n >= needed!) ?? null : null;
+    return { closest, longestLeg, legsNeeded: offered && offered > numLegs ? offered : null };
+  }, [customOdds, activeTab, activeSlips, filteredPool, numLegs]);
   const totalSlips = tiers.aggressive.length + tiers.balanced.length + tiers.safe.length;
 
   useEffect(() => {
