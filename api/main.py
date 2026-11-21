@@ -1591,6 +1591,132 @@ def predict(request: Request, req: PredictRequest,
 
 
 # ---------------------------------------------------------------------------
+# Slip check — a member's own bookmaker slip, leg by leg, against the model
+# ---------------------------------------------------------------------------
+class SlipCheckLeg(BaseModel):
+    league_code: str | None = Field(default=None, max_length=16)
+    home: str = Field(..., min_length=1, max_length=120)
+    away: str = Field(..., min_length=1, max_length=120)
+    market: str = Field(default="", max_length=120)
+    selection: str = Field(..., min_length=1, max_length=180)
+    odds: float | None = Field(default=None, ge=1.01, le=10_000)
+
+
+class SlipCheckRequest(BaseModel):
+    legs: list[SlipCheckLeg] = Field(..., min_length=1, max_length=30)
+    email: EmailStr | None = None
+
+
+@app.post("/slip/check")
+@limiter.limit("20/minute")
+def slip_check(request: Request, req: SlipCheckRequest,
+               authorization: str | None = Header(default=None)) -> dict:
+    """The model's chance for each leg of a slip the member reviewed.
+
+    The legs are the member's personal data. Nothing here writes to
+    picks_history or the Track Record: these are model estimates for a slip
+    someone else priced, not picks BankerAI published.
+
+    Each distinct match costs one Match Predictor analysis, from the same
+    daily allowance as /predict, so a 20-leg slip cannot be a way round it.
+    A match already analysed today costs nothing again.
+    """
+    from club.cross_league import predict_cross_league
+    from nigeria import slip_check as sc
+
+    email, verified = caller_identity(authorization, req.email)
+    if not verified or not email:
+        raise HTTPException(401, detail={"error": "login_required",
+                                         "message": "Sign in to check a slip."})
+    user = get_user_by_email(email)
+    tier = str((user or {}).get("tier") or "waitlist").lower()
+    if tier not in PAID_TIERS:
+        raise HTTPException(402, detail={
+            "error": "tier_required", "tier": tier,
+            "message": "Model checks on your own slips come with Silver, Gold and Diamond.",
+        })
+
+    grandfathered = _future_iso((user or {}).get("predict_limit_exempt_until"))
+    daily_limit = None if grandfathered else _predict_limit(tier)
+    per_league = _predict_scope(tier) == "per_league"
+
+    predictions: dict[str, dict | None] = {}   # fixture_key -> prediction
+    blocked: dict[str, str] = {}               # fixture_key -> reason
+    legs_out: list[dict] = []
+    for index, leg in enumerate(req.legs):
+        out: dict = {
+            "index": index, "home": leg.home, "away": leg.away,
+            "market": leg.market, "selection": leg.selection,
+            "book_odds": leg.odds,
+            "book_implied": (1 / leg.odds) if leg.odds else None,
+            "model_prob": None, "model_fair_odds": None, "edge": None,
+        }
+        match = sc.find_fixture(leg.league_code, leg.home, leg.away)
+        if not match.fixture:
+            legs_out.append({**out, "status": match.status, "message": match.message})
+            continue
+        fx = match.fixture
+        out.update({"league": fx.league, "fixture_home": fx.home, "fixture_away": fx.away,
+                    "kickoff": fx.kickoff, "fixture_key": f"{fx.league}|{fx.home}|{fx.away}"})
+        parsed = sc.parse_selection(leg.market, leg.selection,
+                                    [leg.home, fx.home, *fx.names_home],
+                                    [leg.away, fx.away, *fx.names_away])
+        if not parsed.key:
+            legs_out.append({**out, "status": "market_not_modelled", "message": parsed.reason})
+            continue
+        out["model_market"] = parsed.key
+        out["model_selection"] = sc.selection_label(parsed.key, fx.home, fx.away)
+
+        key = out["fixture_key"]
+        if key not in predictions and key not in blocked:
+            try:
+                prediction = (predict_cross_league(fx.home, fx.away) if fx.elo_only
+                              else predict_match(fx.home, fx.away, league=fx.league))
+            except Exception as exc:
+                print(f"! [slip-check] model failed for {key}: {type(exc).__name__}")
+                prediction = None
+            if prediction is None:
+                blocked[key] = "model_unavailable"
+            else:
+                # Claimed only after the model answered, as /predict does.
+                claimed = claim_prediction_usage(
+                    identity=email,
+                    fixture_key=_fixture_usage_key(fx.league, fx.home, fx.away),
+                    daily_limit=daily_limit if daily_limit is not None else 2_147_483_647,
+                    scope_key=fx.league if per_league else None,
+                )
+                if not claimed["ok"]:
+                    blocked[key] = "allowance_reached"
+                else:
+                    predictions[key] = prediction
+                    if not claimed["already_counted"]:
+                        log_event(email=email, event_type="predict_call", event_data=json.dumps(
+                            {"league": fx.league, "home": fx.home, "away": fx.away,
+                             "source": "slip_check"}))
+        if key in blocked:
+            reason = blocked[key]
+            legs_out.append({**out, "status": reason, "message": (
+                "Today's Match Predictor allowance is used up. It resets at 00:00 UTC."
+                if reason == "allowance_reached" else
+                "The model couldn't price this match right now.")})
+            continue
+
+        prob = sc.model_probability(predictions[key], parsed.key, fx.elo_only)
+        if prob is None:
+            legs_out.append({**out, "status": "market_not_modelled", "message": (
+                "European ties are priced on results only, not goals markets."
+                if fx.elo_only else "The model doesn't price this market for this competition.")})
+            continue
+        legs_out.append({**out, "status": "priced", "model_prob": prob,
+                         "model_fair_odds": round(1 / prob, 2),
+                         "edge": (prob - 1 / leg.odds) if leg.odds else None})
+
+    return {"legs": legs_out, "summary": sc.summarise(legs_out), "tier": tier,
+            "note": ("Model estimates for your own slip. Not BankerAI picks and not part "
+                     "of the Track Record.")}
+
+
+# ---------------------------------------------------------------------------
 # Top picks — tier-gated
 # ---------------------------------------------------------------------------
 # Derived from nigeria/config.py's TIERS, which /tiers already serves, rather

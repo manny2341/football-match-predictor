@@ -1152,6 +1152,22 @@ export const api = {
                  return await r.json() as TrackerSnapshot;
                },
 
+  /** The model's chance for each leg of a slip the member reviewed. One
+   *  Match Predictor analysis per distinct match; nothing is published. */
+  checkSlip: async (legs: SlipCheckLegInput[]): Promise<SlipCheckResult> => {
+                 const r = await fetch(`${API_BASE}/slip/check`, {
+                   method: "POST",
+                   headers: { "Content-Type": "application/json", ...(await authHeader()) },
+                   body: JSON.stringify({ legs }),
+                   signal: AbortSignal.timeout(45_000),
+                 });
+                 const body = await r.json().catch(() => ({}));
+                 if (!r.ok) {
+                   throw new Error(String(body.detail?.message || body.detail || `Could not check this slip (${r.status}).`));
+                 }
+                 return body as SlipCheckResult;
+               },
+
   saveTrackedBet: async (bet: Bet): Promise<Bet> => {
                  const r = await fetch(`${API_BASE}/tracker/bets`, {
                    method: "POST",
@@ -1403,3 +1419,55 @@ export const api = {
                  } catch { return { ok: false }; }
                },
 };
+
+
+export interface SlipCheckLegInput {
+  league_code: string | null;
+  home: string;
+  away: string;
+  market: string;
+  selection: string;
+  odds: number | null;
+}
+
+export type SlipCheckStatus =
+  | "priced" | "market_not_modelled" | "fixture_not_found" | "teams_reversed"
+  | "ambiguous_team" | "competition_not_covered" | "allowance_reached" | "model_unavailable";
+
+export interface SlipCheckLeg {
+  index: number;
+  status: SlipCheckStatus;
+  message?: string | null;
+  home: string;
+  away: string;
+  market: string;
+  selection: string;
+  league?: string;
+  fixture_home?: string;
+  fixture_away?: string;
+  kickoff?: string;
+  model_selection?: string;
+  book_odds: number | null;
+  book_implied: number | null;
+  model_prob: number | null;
+  model_fair_odds: number | null;
+  edge: number | null;
+}
+
+export interface SlipCheckResult {
+  legs: SlipCheckLeg[];
+  summary: {
+    legs: number;
+    priced_legs: number;
+    all_priced: boolean;
+    model_chance: number | null;
+    model_chance_priced_legs: number | null;
+    book_total_odds: number | null;
+    book_implied_chance: number | null;
+    model_fair_total_odds: number | null;
+    weakest_leg: number | null;
+    chance_without_weakest: number | null;
+    same_match_legs: boolean;
+  };
+  note: string;
+}

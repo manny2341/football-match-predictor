@@ -4,7 +4,7 @@ import SlipScanClient from "./SlipScanClient";
 
 export const metadata: Metadata = {
   title: "Scan a Bet Slip",
-  description: "Upload a supported football bet-slip screenshot, check the extracted legs and see its price-implied combined chance.",
+  description: "Upload a supported football bet-slip screenshot, check the extracted legs and see BankerAI's model chance for each one next to the bookmaker's price.",
   alternates: { canonical: "/slip-scan" },
 };
 

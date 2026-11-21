@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { Camera, Check, ImagePlus, LoaderCircle, Pencil, RotateCcw, ScanLine, ShieldCheck, Trash2, TriangleAlert, X } from "lucide-react";
+import { Camera, Check, Gauge, ImagePlus, LoaderCircle, Pencil, RotateCcw, ScanLine, ShieldCheck, Trash2, TriangleAlert, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Input } from "@/components/ui";
 import { useSession } from "@/lib/useSession";
 import { decisionHref } from "@/lib/decision";
+import { api, type SlipCheckLeg, type SlipCheckResult } from "@/lib/api";
 
 interface ScannedLeg {
   league_name: string | null;
@@ -37,6 +38,9 @@ export default function SlipScanClient() {
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState("");
   const [previewUrl, setPreviewUrl] = useState("");
+  const [check, setCheck] = useState<SlipCheckResult | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [checkError, setCheckError] = useState("");
 
   const validOdds = result?.legs.filter((leg) => leg.odds != null && leg.odds > 1) ?? [];
   const totalOdds = useMemo(() => validOdds.reduce((total, leg) => total * (leg.odds ?? 1), 1), [validOdds]);
@@ -52,7 +56,27 @@ export default function SlipScanClient() {
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
+  function clearCheck() {
+    setCheck(null); setCheckError("");
+  }
+
+  async function runCheck() {
+    if (!result) return;
+    setChecking(true); setCheckError(""); setCheck(null);
+    try {
+      setCheck(await api.checkSlip(result.legs.map((leg) => ({
+        league_code: leg.league_code, home: leg.home, away: leg.away,
+        market: leg.market, selection: leg.selection, odds: leg.odds,
+      }))));
+    } catch (reason) {
+      setCheckError(reason instanceof Error ? reason.message : "This slip could not be checked.");
+    } finally {
+      setChecking(false);
+    }
+  }
+
   function chooseFile(next: File | null) {
+    clearCheck();
     setResult(null); setConfirmed(false); setError("");
     if (!next) { setFile(null); return; }
     if (!["image/jpeg", "image/png", "image/webp"].includes(next.type.toLowerCase())) {
@@ -69,6 +93,7 @@ export default function SlipScanClient() {
   }
 
   function resetScan() {
+    clearCheck();
     setFile(null); setResult(null); setConfirmed(false); setError("");
     if (inputRef.current) inputRef.current.value = "";
   }
@@ -92,7 +117,7 @@ export default function SlipScanClient() {
   }
 
   function updateLeg(index: number, key: keyof ScannedLeg, value: string | number | null) {
-    setConfirmed(false);
+    setConfirmed(false); clearCheck();
     setResult((current) => current ? {
       ...current,
       legs: current.legs.map((leg, legIndex) => legIndex === index ? { ...leg, [key]: value } : leg),
@@ -100,7 +125,7 @@ export default function SlipScanClient() {
   }
 
   function removeLeg(index: number) {
-    setConfirmed(false);
+    setConfirmed(false); clearCheck();
     setResult((current) => current ? { ...current, legs: current.legs.filter((_, legIndex) => legIndex !== index) } : current);
   }
 
@@ -115,7 +140,7 @@ export default function SlipScanClient() {
               <span className="rounded-full border border-ds-accent/30 bg-ds-accent/10 px-2.5 py-1 text-caption font-bold text-ds-accent">BETA</span>
             </div>
             <p className="mt-2 max-w-2xl text-body-sm leading-relaxed text-ink-secondary">
-              Upload a clear screenshot from Bet9ja, BetKing, SportyBet, 1xBet or another bookmaker. Review every extracted leg before BankerAI shows a price-implied combined chance.
+              Upload a clear screenshot from Bet9ja, BetKing, SportyBet, 1xBet or another bookmaker. Review every extracted leg, then see BankerAI&apos;s model chance for each one next to the bookmaker&apos;s price.
             </p>
           </div>
         </div>
@@ -262,15 +287,103 @@ export default function SlipScanClient() {
                     <Metric label="Price-implied chance" value={impliedChance ? `${(impliedChance * 100).toFixed(impliedChance < 0.1 ? 1 : 0)}%` : "—"} />
                   </div>
                   <p className="mt-3 text-caption leading-relaxed text-ink-tertiary">
-                    This chance is 1 ÷ combined bookmaker odds and may include the bookmaker&apos;s margin. It is not BankerAI&apos;s model estimate, a promise, or a Track Record prediction. Use “Check in Predictor” for supported model probabilities.
+                    This chance is 1 ÷ combined bookmaker odds and includes the bookmaker&apos;s margin. It is the price&apos;s view, not BankerAI&apos;s.
                   </p>
+                  {!check && (
+                    <>
+                      <Button className="mt-4 w-full" icon={checking ? LoaderCircle : Gauge} disabled={checking} onClick={runCheck}>
+                        {checking ? "Checking each leg…" : "Check with BankerAI's model"}
+                      </Button>
+                      <p className="mt-2 text-caption text-ink-tertiary">Each different match uses one Match Predictor analysis from today&apos;s allowance. A match you already analysed today is free.</p>
+                    </>
+                  )}
+                  {checkError && <p role="alert" className="mt-3 rounded-xl border border-danger/30 bg-danger/10 p-3 text-body-sm text-danger">{checkError}</p>}
                 </div>
               )}
             </div>
           )}
+
+          {check && <ModelCheck check={check} />}
         </section>
       )}
     </div>
+  );
+}
+
+function pct(p: number | null | undefined): string {
+  if (p == null) return "—";
+  return `${(p * 100).toFixed(p < 0.1 ? 1 : 0)}%`;
+}
+
+/** How the price compares with the model, without telling anyone to bet.
+ *  Three points either way is inside the model's own error. */
+function priceVerdict(leg: SlipCheckLeg): { text: string; tone: string } | null {
+  if (leg.edge == null) return null;
+  if (leg.edge > 0.03) return { text: "Model gives it more chance than the price", tone: "text-ds-accent border-ds-accent/30 bg-ds-accent/10" };
+  if (leg.edge < -0.03) return { text: "Model gives it less chance than the price", tone: "text-ds-warn border-ds-warn/35 bg-ds-warn/10" };
+  return { text: "Price close to the model", tone: "text-ink-secondary border-outline-subtle bg-surface-hover" };
+}
+
+function ModelCheck({ check }: { check: SlipCheckResult }) {
+  const { summary } = check;
+  const weakest = summary.weakest_leg != null ? check.legs[summary.weakest_leg] : null;
+  return (
+    <section aria-labelledby="model-check-title" aria-live="polite" className="space-y-3 rounded-2xl border border-ds-accent/25 bg-surface-raised/80 p-5">
+      <h2 id="model-check-title" className="text-h2 font-bold text-ink-primary">BankerAI model check</h2>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Metric
+          label={summary.all_priced ? "Model chance every leg lands" : `Model chance for ${summary.priced_legs} priced ${summary.priced_legs === 1 ? "leg" : "legs"}`}
+          value={pct(summary.all_priced ? summary.model_chance : summary.model_chance_priced_legs)}
+        />
+        <Metric label="Bookmaker price says" value={pct(summary.book_implied_chance)} />
+        <Metric label="Model fair odds / yours" value={summary.model_fair_total_odds && summary.book_total_odds ? `${summary.model_fair_total_odds.toFixed(2)} / ${summary.book_total_odds.toFixed(2)}` : "—"} />
+      </div>
+      {!summary.all_priced && (
+        <p className="text-caption leading-relaxed text-ink-secondary">
+          The model priced {summary.priced_legs} of {summary.legs} legs. The others can still lose the slip, so there is no all-legs chance.
+        </p>
+      )}
+      {summary.same_match_legs && (
+        <p role="note" className="flex gap-2 rounded-xl border border-ds-warn/30 bg-ds-warn/10 p-3 text-caption text-ink-secondary">
+          <TriangleAlert size={15} className="shrink-0 text-ds-warn" aria-hidden="true" />Two legs are on the same match. They rise and fall together, so the combined chance above overstates how independent they are.
+        </p>
+      )}
+      {weakest && summary.chance_without_weakest != null && (
+        <p className="text-body-sm text-ink-secondary">
+          Weakest leg: <b className="text-ink-primary">{weakest.model_selection}</b> at {pct(weakest.model_prob)}. Without it the model chance is <b className="text-ink-primary">{pct(summary.chance_without_weakest)}</b>.
+        </p>
+      )}
+      <ol className="space-y-2">
+        {check.legs.map((leg) => {
+          const verdict = priceVerdict(leg);
+          return (
+            <li key={leg.index} className="rounded-xl border border-outline-subtle bg-surface-hover/60 p-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-body-sm font-semibold text-ink-primary">
+                  {leg.index + 1}. {leg.fixture_home ?? leg.home} v {leg.fixture_away ?? leg.away}
+                </p>
+                {leg.status === "priced" && <span className="text-caption tabular-nums text-ink-tertiary">model fair odds {leg.model_fair_odds?.toFixed(2)} · yours {leg.book_odds?.toFixed(2) ?? "—"}</span>}
+              </div>
+              <p className="text-caption text-ink-secondary">{leg.model_selection ?? `${leg.market} · ${leg.selection}`}</p>
+              {leg.status === "priced" ? (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <span className="rounded-lg bg-ds-accent/10 px-2 py-1 text-caption font-bold tabular-nums text-ds-accent">Model {pct(leg.model_prob)}</span>
+                  <span className="rounded-lg bg-surface-raised px-2 py-1 text-caption tabular-nums text-ink-secondary">Price says {pct(leg.book_implied)}</span>
+                  {verdict && <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${verdict.tone}`}>{verdict.text}</span>}
+                </div>
+              ) : (
+                <p className="mt-2 flex gap-2 text-caption text-ink-tertiary">
+                  <TriangleAlert size={14} className="mt-0.5 shrink-0 text-ds-warn" aria-hidden="true" />{leg.message ?? "Not priced."}
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <p className="text-caption leading-relaxed text-ink-tertiary">
+        {check.note} The model&apos;s chances are estimates and are wrong some of the time; the record of how often is on the Track Record page. Only stake what you can afford to lose · 18+.
+      </p>
+    </section>
   );
 }
 
