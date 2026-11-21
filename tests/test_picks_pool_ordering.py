@@ -414,3 +414,30 @@ def test_the_pool_uses_the_lagos_date(monkeypatch):
     monkeypatch.setattr(m, "datetime", _Late)
     assert m._lagos_today() == datetime.date(2026, 11, 14)
     assert m._pool_allowance("diamond") == 80
+
+
+def test_pool_picks_carry_the_identity_the_accumulator_keys_on(pool):
+    """The accumulator allows one leg per fixture_id and swaps legs by
+    selection_id. The pool shipped neither, every pick keyed to `undefined`,
+    and the builder read a whole day's pool as one match — no 2+ leg slip
+    could be built for anyone from 14 to 21 Nov 2026."""
+    from nigeria.pick_identity import public_fixture_id, public_selection_id
+    client, m, _, install = pool
+    win = _pick(+2, "Alpha", "Beta", label="H")
+    goals = _pick(+2, "Alpha", "Beta", label="O2.5", market="Over/Under 2.5",
+                  date=win["date"])   # one kickoff, two markets
+    install([win, goals, _pick(+4, "Gamma", "Delta")])
+    picks = client.get("/picks/pool?mode=upcoming").json()["picks"]
+    assert len(picks) == 3
+    assert all(p.get("fixture_id") and p.get("selection_id") for p in picks)
+    by = {(p["home"], p["pick_label"]): p for p in picks}
+    # Two selections on one match share a fixture, but not a selection.
+    assert by[("Alpha", "H")]["fixture_id"] == by[("Alpha", "O2.5")]["fixture_id"]
+    assert by[("Alpha", "H")]["fixture_id"] != by[("Gamma", "H")]["fixture_id"]
+    assert len({p["selection_id"] for p in picks}) == 3
+    # Same derivation as /picks, so a pick handed between pages keeps its id.
+    expected = public_fixture_id(league="E0", match_date=win["date"],
+                                 home="Alpha", away="Beta")
+    assert by[("Alpha", "H")]["fixture_id"] == expected
+    assert by[("Alpha", "H")]["selection_id"] == public_selection_id(
+        fixture_id=expected, market="1X2", pick_label="H")

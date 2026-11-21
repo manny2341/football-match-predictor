@@ -2476,6 +2476,26 @@ def picks_pool(
     if len(rows) > limit:
         rows = rows[:limit]
     _record_pool_served(rows)
+
+    # The accumulator keys one-leg-per-match on fixture_id and swaps legs by
+    # selection_id. /picks carried both, this endpoint did not, so every pool
+    # pick keyed to `undefined`, the builder read 80 picks as one match, and no
+    # slip of two or more legs could be built for anyone. Same derivation as
+    # /picks so a pick handed from one page to the other keeps its identity.
+    def _pool_identity(p: dict) -> dict:
+        fixture_id = public_fixture_id(
+            league=p["league"], match_date=p.get("date"),
+            home=p["home"], away=p["away"],
+        )
+        return {
+            "fixture_id": fixture_id,
+            "selection_id": public_selection_id(
+                fixture_id=fixture_id,
+                market=p.get("market", "1X2"),
+                pick_label=p["pick_label"],
+            ),
+        }
+
     return {
         "tier":       tier,
         "tier_label": TIER_LABEL.get(tier, tier.title()),
@@ -2484,6 +2504,7 @@ def picks_pool(
         "returned":   len(rows),
         "picks": [
             {
+                **_pool_identity(p),
                 "league": p["league"], "league_name": p["league_name"], "flag": p["flag"],
                 "date": p["date"].isoformat() if p.get("date") is not None and pd.notna(p["date"]) else None,
                 "home": p["home"], "away": p["away"],
