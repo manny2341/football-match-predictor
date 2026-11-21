@@ -141,7 +141,6 @@ def _reason_bullets(pred: dict, home: str, away: str, pick_label: str) -> list[s
     away_streak = m.get("away_streak_unbeaten", 0.0)
     home_wins_streak = m.get("home_streak_wins", 0.0)
     away_wins_streak = m.get("away_streak_wins", 0.0)
-    h2h = m.get("h2h_home_pts", 1.5)
     att_diff = m.get("att_diff", 0.0)
     def_diff = m.get("def_diff", 0.0)  # higher = home concedes more
 
@@ -151,11 +150,15 @@ def _reason_bullets(pred: dict, home: str, away: str, pick_label: str) -> list[s
     candidates: list[tuple[float, str]] = []
 
     # Elo gap
+    # A draw's "level" bullets fire only when the gap really is small. They
+    # used to sit inside the "gap is big" branch, so they claimed parity
+    # exactly when the sides were apart.
     e_sig = sig(elo_diff)
-    if abs(elo_diff) >= 30:
-        if pick_label == "D":
-            candidates.append((abs(-e_sig), "Elo ratings within ±30 — the model sees a level contest"))
-        elif e_sig >= 150:
+    if pick_label == "D":
+        if abs(elo_diff) < 30:
+            candidates.append((50.0, "Elo ratings within ±30 — the model sees a level contest"))
+    elif abs(elo_diff) >= 30:
+        if e_sig >= 150:
             candidates.append((e_sig, f"Big Elo edge (+{abs(elo_diff):.0f}) — {pick_team} clearly the stronger side"))
         elif e_sig >= 60:
             candidates.append((e_sig, f"Elo edge (+{abs(elo_diff):.0f}) favours {pick_team}"))
@@ -164,10 +167,11 @@ def _reason_bullets(pred: dict, home: str, away: str, pick_label: str) -> list[s
 
     # Form (points/game gap in last 5)
     fp_sig = sig(form_pts_diff)
-    if abs(form_pts_diff) >= 0.4:
-        if pick_label == "D":
-            candidates.append((0.5, "Form near-identical over the last 5 matches"))
-        elif fp_sig >= 0.8:
+    if pick_label == "D":
+        if abs(form_pts_diff) < 0.4:
+            candidates.append((25.0, "Form near-identical over the last 5 matches"))
+    elif abs(form_pts_diff) >= 0.4:
+        if fp_sig >= 0.8:
             candidates.append((fp_sig * 100, f"{pick_team} averaging {abs(form_pts_diff):.1f} more pts/game than {opp} lately"))
         elif fp_sig >= 0.4:
             candidates.append((fp_sig * 80, f"Recent form nudges {pick_team} ahead by {abs(form_pts_diff):.1f} pts/gm"))
@@ -200,13 +204,11 @@ def _reason_bullets(pred: dict, home: str, away: str, pick_label: str) -> list[s
         elif def_diff > 0.15:
             candidates.append((60.0, f"{away}'s defence rating clearly above {home}'s"))
 
-    # H2H history
-    if pick_label == "H" and h2h > 2.0:
-        candidates.append((h2h * 20, f"{home} took {h2h:.1f} pts/gm from the last 5 H2H"))
-    elif pick_label == "A" and h2h < 1.0:
-        candidates.append(((2 - h2h) * 20, f"{away} strong recent H2H ({h2h:.1f} pts/gm to {home})"))
-    elif pick_label == "D" and 1.2 <= h2h <= 1.8:
-        candidates.append((30.0, f"H2H record split evenly ({h2h:.1f} pts/gm to {home})"))
+    # No head-to-head bullet. The model stopped using head-to-head on
+    # 2026-11-19, and for upcoming fixtures the value here was a neutral 1.5
+    # placeholder, never a real record: every draw pick could read "H2H record
+    # split evenly (1.5 pts/gm)" with no meetings looked at. A reason must
+    # describe something the model actually priced.
 
     # Expected goals — supporting bullet
     total_xg = lam_h + lam_a
@@ -273,7 +275,6 @@ def _pool_backtest(n_per_league: int = 12, max_age_days: int = 30) -> pd.DataFra
                 "away_streak_unbeaten": r.away_streak_unbeaten,
                 "home_streak_wins": r.home_streak_wins,
                 "away_streak_wins": r.away_streak_wins,
-                "h2h_home_pts": r.h2h_home_pts,
             })
     return pd.DataFrame(rows)
 
@@ -310,7 +311,7 @@ def _current_season_teams(code: str, top_n: int | None = None) -> list[str]:
 def _feature_row_from_artifacts(code: str, home: str, away: str) -> dict:
     """
     Reconstruct the same feature values predict_match uses internally, so the
-    reasoning generator has real Elo / att-def / form / H2H numbers to talk
+    reasoning generator has real Elo / att-def / form numbers to talk
     about even for synthetic fixtures.
     """
     a = load_artifacts(code)
@@ -328,7 +329,6 @@ def _feature_row_from_artifacts(code: str, home: str, away: str) -> dict:
         "away_streak_unbeaten": w.get("streak_unbeaten", 0),
         "home_streak_wins": h.get("streak_wins", 0),
         "away_streak_wins": w.get("streak_wins", 0),
-        "h2h_home_pts": 1.5,   # neutral prior for unseen fixture
     }
 
 
@@ -473,7 +473,7 @@ def _rank_top_picks_uncached(mode: str = "backtest",
             k: getattr(row, k, 0.0) for k in [
                 "elo_diff", "att_diff", "def_diff", "form_diff_pts5",
                 "home_streak_unbeaten", "away_streak_unbeaten",
-                "home_streak_wins", "away_streak_wins", "h2h_home_pts",
+                "home_streak_wins", "away_streak_wins",
             ]
         }
         reasons = _reason_bullets(pred, row.home, row.away, pick_label)
@@ -661,7 +661,7 @@ def rank_diverse_pool(mode: str = "upcoming",
             k: getattr(row, k, 0.0) for k in (
                 "elo_diff", "att_diff", "def_diff", "form_diff_pts5",
                 "home_streak_unbeaten", "away_streak_unbeaten",
-                "home_streak_wins", "away_streak_wins", "h2h_home_pts",
+                "home_streak_wins", "away_streak_wins",
             )
         }
 
