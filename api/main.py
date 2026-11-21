@@ -2514,12 +2514,12 @@ def _lagos_today() -> _date:
 
 
 def _pool_allowance(tier: str) -> int:
-    """The accumulator pool's cap: the weekend allowance on a Saturday or
-    Sunday in Lagos, the weekday one otherwise. Free and anonymous keep 3.
+    """Today's pool allowance: the weekend number on a Saturday or Sunday in
+    Lagos, the weekday one otherwise. Free and anonymous keep 3.
 
-    The pool is one list for the builder, not a per-day slate, so it takes
-    the allowance of the day the member is building on rather than capping
-    each match day the way /picks does.
+    Free and anonymous pools are capped once at this number. Paid pools are
+    capped per match day (_cap_per_match_day), like /picks; for them this
+    value is reported as tier_limit and sizes the favourite-team share.
     """
     return _day_allowance(tier, _lagos_today().isoformat())
 
@@ -2538,9 +2538,9 @@ def picks_pool(
     endpoint sorts by confidence, so its top-25 is banker-only — a "Go big"
     7-leg build has nothing to draw from. This endpoint mixes both flavours.
 
-    Tier-capped, same table as /picks: free and waitlist get 3, Silver 10,
-    Gold 25 and Diamond 40, doubled to 20 / 50 / 80 on Saturdays and Sundays
-    (Lagos time; see _pool_allowance). This is the raw ingredient for the accumulator, so
+    Tier-capped, same table as /picks: free and waitlist get 3 in total;
+    Silver 10, Gold 25 and Diamond 40 per match day, doubled to 20 / 50 / 80
+    on Saturdays and Sundays (see _cap_per_match_day). This is the raw ingredient for the accumulator, so
     the cap has to match — a free user seeing 3 predictions on /picks and 40
     here is the same product leaking through a second door.
     """
@@ -2599,7 +2599,17 @@ def picks_pool(
     # say how much is being withheld, and a number that counts picks the
     # caller could never have used would overstate it.
     pool_total = len(rows)
-    if len(rows) > limit:
+    # Paid plans: the allowance is per match day, as on /picks. One cap over
+    # the whole pool let Saturday's picks take every slot: on 21 Nov 2026 a
+    # Diamond member's 80 were 77 Saturday, 2 Sunday and 1 in January, while
+    # 146 qualified, so "Tomorrow" and "Weekend" slips had nothing from
+    # Sunday to build with. Free and anonymous keep one cap of 3.
+    per_day = mode == "upcoming" and tier in PAID_TIERS
+    if per_day:
+        rows = _cap_per_match_day(
+            rows, tier, TIER_WEEKEND_PICK_LIMIT.get(tier, limit),
+        )[:PICKS_RESPONSE_CEILING]
+    elif len(rows) > limit:
         rows = rows[:limit]
     _record_pool_served(rows)
 
@@ -2626,6 +2636,8 @@ def picks_pool(
         "tier":       tier,
         "tier_label": TIER_LABEL.get(tier, tier.title()),
         "tier_limit": limit,
+        "tier_limit_weekend": TIER_WEEKEND_PICK_LIMIT.get(tier, limit),
+        "limit_scope": "per_day" if per_day else "total",
         "pool_total": pool_total,
         "returned":   len(rows),
         "picks": [

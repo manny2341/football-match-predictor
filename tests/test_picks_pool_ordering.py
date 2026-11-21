@@ -382,10 +382,10 @@ def test_the_allowance_matches_what_the_api_enforces():
     (datetime.date(2026, 11, 15), {"free": 3, "silver": 20, "gold": 50, "diamond": 80}),  # Sunday
 ])
 def test_the_pool_doubles_on_saturdays_and_sundays(pool, monkeypatch, today, expected):
-    """The accumulator pool follows AI Picks: the weekend allowance on a
-    Saturday or Sunday in Lagos, the weekday one otherwise, free unchanged."""
+    """The accumulator pool follows AI Picks: tier_limit is today's allowance
+    in Lagos, the weekend number on a Saturday or Sunday, free unchanged."""
     client, m, sign_in, install = pool
-    install([_pick(2 + i * 0.1, f"Home {i}", f"Away {i}", league=f"L{i % 30}")
+    install([_pick(2 + i * 0.01, f"Home {i}", f"Away {i}", league=f"L{i % 30}")
              for i in range(150)])
     monkeypatch.setattr(m, "_lagos_today", lambda: today)
     from nigeria.db import update_user_tier
@@ -399,7 +399,54 @@ def test_the_pool_doubles_on_saturdays_and_sundays(pool, monkeypatch, today, exp
         r = client.get("/picks/pool?mode=upcoming", headers=h).json()
         assert r["tier"] == tier
         assert r["tier_limit"] == cap, tier
-        assert r["returned"] == cap, tier
+
+
+def _next(weekday: int, hour: int = 15) -> datetime.datetime:
+    """The next given weekday (Mon=0) at least two days away, at `hour` UTC."""
+    now = datetime.datetime.now(UTC)
+    day = now.date() + datetime.timedelta(days=2)
+    while day.weekday() != weekday:
+        day += datetime.timedelta(days=1)
+    return datetime.datetime(day.year, day.month, day.day, hour, tzinfo=UTC)
+
+
+def test_each_match_day_gets_its_own_allowance(pool, monkeypatch):
+    """21 Nov 2026: a Diamond member's pool was 77 Saturday picks, 2 Sunday
+    and 1 in January out of 146 that qualified, because one cap of 80 covered
+    every date and the ranker put Saturday first. Each day now has its own
+    cap, as on /picks, so Sunday slips can be built on a Saturday."""
+    import pandas as pd
+    client, m, sign_in, install = pool
+    friday, saturday, sunday = _next(4), _next(5), _next(6)
+    if saturday < friday:
+        friday -= datetime.timedelta(days=7)
+    if sunday < saturday:
+        sunday += datetime.timedelta(days=7)
+    rows = []
+    for label, when in (("sat", saturday), ("sun", sunday), ("fri", friday)):
+        for i in range(100):
+            row = _pick(0, f"{label} Home {i}", f"{label} Away {i}", league=f"L{i % 30}")
+            row["date"] = pd.Timestamp(when + datetime.timedelta(minutes=i))
+            rows.append(row)
+    install(rows)   # Saturday ranked first, as on the day it went wrong
+    from nigeria.db import update_user_tier
+    for tier, weekday_cap, weekend_cap in (("diamond", 40, 80), ("silver", 10, 20)):
+        email = f"days-{tier}@example.com"
+        sign_in(email)
+        h = {"Authorization": "Bearer t", "X-Forwarded-For": f"197.210.8.{len(tier)}"}
+        client.post("/auth/ensure_user", json={}, headers=h)
+        update_user_tier(email=email, tier=tier)
+        r = client.get("/picks/pool?mode=upcoming", headers=h).json()
+        assert r["limit_scope"] == "per_day"
+        per_day = {}
+        for p in r["picks"]:
+            per_day[p["home"][:3]] = per_day.get(p["home"][:3], 0) + 1
+        assert per_day == {"sat": weekend_cap, "sun": weekend_cap, "fri": weekday_cap}, tier
+
+    # Free keeps one cap of 3 over everything.
+    sign_in(None)
+    r = client.get("/picks/pool?mode=upcoming").json()
+    assert r["limit_scope"] == "total" and r["returned"] == 3
 
 
 def test_the_pool_uses_the_lagos_date(monkeypatch):
