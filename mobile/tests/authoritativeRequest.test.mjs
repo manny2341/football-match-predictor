@@ -121,3 +121,19 @@ test("accountable-data failures have a plain retryable user message", async () =
     "Verified picks are temporarily unavailable. Try again shortly.",
   );
 });
+
+test("the accumulator pool is read from /picks/pool and fails loudly", async () => {
+  const { fetchAccumulatorPool, AuthoritativeApiError } = await import("../lib/authoritativeRequest.ts");
+  let requestedUrl = "";
+  const pick = { fixture_id: "fx_1", selection_id: "sel_1", date: "2026-11-21T20:00:00+00:00" };
+  const live = async (input) => {
+    requestedUrl = String(input);
+    return new Response(JSON.stringify({ tier: "diamond", picks: [pick] }), { status: 200 });
+  };
+  assert.deepEqual(await fetchAccumulatorPool("https://bankerai.example", undefined, live), [pick]);
+  assert.equal(requestedUrl, "https://bankerai.example/picks/pool?mode=upcoming");
+
+  const down = async () => new Response("{}", { status: 503 });
+  await assert.rejects(fetchAccumulatorPool("https://bankerai.example", undefined, down),
+    (e) => e instanceof AuthoritativeApiError && e.status === 503);
+});

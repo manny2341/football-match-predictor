@@ -67,6 +67,22 @@ export async function fetchAccountablePicks<T>(
   return (envelope as { picks: T[] }).picks;
 }
 
+/** The accumulator's source: the same pool the website builds from. Unlike
+ *  /picks it carries real kickoff times and drops fixtures that have started,
+ *  so a slip is built only from matches that can still be backed. */
+export async function fetchAccumulatorPool<T>(
+  baseUrl: string,
+  init?: RequestInit,
+  fetchImpl: typeof fetch = fetch,
+): Promise<T[]> {
+  const path = "/picks/pool?mode=upcoming";
+  const envelope = await fetchAuthoritativeJson<unknown>(baseUrl, path, init, fetchImpl);
+  if (!envelope || typeof envelope !== "object" || !Array.isArray((envelope as { picks?: unknown }).picks)) {
+    throw new AuthoritativeApiError(path, 200);
+  }
+  return (envelope as { picks: T[] }).picks;
+}
+
 export interface PublishedHistoryEnvelope<T> {
   picks: T[];
   all_time: { graded: number; hits: number; first_graded: string | null } | null;

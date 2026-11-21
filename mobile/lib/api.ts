@@ -14,6 +14,7 @@ import { authHeader } from "@/lib/supabase";
 import {
   AuthoritativeApiError,
   fetchAccountablePicks,
+  fetchAccumulatorPool,
   fetchPublishedHistory,
   type PublishedHistoryEnvelope,
 } from "@/lib/authoritativeRequest";
@@ -231,6 +232,16 @@ export const api = {
                    league: payload.league,
                    is_sample: true,
                  };
+               },
+
+  picksPool:   async () => {
+                 if (!(await isApiUp())) {
+                   throw new AuthoritativeApiError("/picks/pool", null);
+                 }
+                 return fetchAccumulatorPool<Pick>(
+                   API_BASE,
+                   { headers: { "Content-Type": "application/json", ...(await authHeader()) } },
+                 );
                },
 
   picks:       async (params: { n?: number } = {}) => {

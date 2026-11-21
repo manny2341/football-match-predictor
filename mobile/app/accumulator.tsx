@@ -11,24 +11,39 @@ import {
 import { displayPickTerms } from "@/lib/marketTerms";
 import { authoritativeErrorMessage } from "@/lib/authoritativeRequest";
 import { AccountableDataNotice } from "@/components/AccountableDataNotice";
+import {
+  fixtureDateFilterLabel, formatKickoff, hasKickedOff, matchesFixtureDateFilter,
+  type FixtureDateFilter,
+} from "../../shared/fixtureDates";
 
 const LEG_OPTIONS = [2, 3, 5, 7, 10];
 const STAKE_OPTIONS = [500, 1000, 2000, 5000, 10000];
+const DATE_OPTIONS: { key: FixtureDateFilter; name: string }[] = [
+  { key: "today", name: "Today" },
+  { key: "tomorrow", name: "Tomorrow" },
+  { key: "weekend", name: "Weekend" },
+  { key: "all", name: "All" },
+];
 
 export default function Accumulator() {
   const [pool, setPool] = useState<Pick[]>([]);
-  const [numLegs, setNumLegs] = useState(5);
+  // 3, as on the website: five legs from one day's window rarely fills.
+  const [numLegs, setNumLegs] = useState(3);
   const [stake, setStake] = useState(1000);
   const [customOdds, setCustomOdds] = useState("");
   const [loading, setLoading] = useState(true);
   const [prefs, setPrefs] = useState<UserPreferences>(DEFAULT_PREFS);
   const [error, setError] = useState<string | null>(null);
+  // The builder used to draw from every upcoming pick, so one slip could mix
+  // tonight's games with fixtures weeks away. A slip is placed now; it is
+  // built from the window the reader is betting in.
+  const [dateFilter, setDateFilter] = useState<FixtureDateFilter>("today");
 
   const loadPool = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      setPool(await api.picks({ n: 60 }));
+      setPool(await api.picksPool());
     } catch (loadError) {
       setPool([]);
       setError(authoritativeErrorMessage(loadError));
@@ -42,15 +57,31 @@ export default function Accumulator() {
     void loadPool();
   }, [loadPool]);
 
+  // Started matches can't be backed, so they never reach the builder.
+  const livePool = useMemo(() => pool.filter((p) => !hasKickedOff(p.date)), [pool]);
+  const dateCounts = useMemo(() => {
+    const counts = {} as Record<FixtureDateFilter, number>;
+    for (const { key } of DATE_OPTIONS) {
+      counts[key] = new Set(
+        livePool.filter((p) => matchesFixtureDateFilter(p.date, key)).map((p) => p.fixture_id),
+      ).size;
+    }
+    return counts;
+  }, [livePool]);
+  const windowPool = useMemo(
+    () => livePool.filter((p) => matchesFixtureDateFilter(p.date, dateFilter)),
+    [livePool, dateFilter],
+  );
+
   const slips: AccumulatorSlip[] = useMemo(() => {
-    if (pool.length === 0) return [];
+    if (windowPool.length === 0) return [];
     const target = parseFloat(customOdds) || undefined;
     return buildAccumulators(
-      pool,
+      windowPool,
       { num_legs: numLegs, target_odds: target, risk: prefs.risk_tolerance },
       prefs,
     );
-  }, [pool, numLegs, customOdds, prefs]);
+  }, [windowPool, numLegs, customOdds, prefs]);
 
   async function share(slip: AccumulatorSlip) {
     try {
@@ -69,6 +100,23 @@ export default function Accumulator() {
         Tell us number of legs + target odds. We build 3 slips optimised for
         different risk/reward.
       </Text>
+
+      {/* Date window */}
+      <Text style={s.label}>When are you betting?</Text>
+      <View style={s.pillRow}>
+        {DATE_OPTIONS.map(({ key, name }) => (
+          <Pressable key={key} onPress={() => setDateFilter(key)}
+            accessibilityRole="button" accessibilityState={{ selected: dateFilter === key }}
+            style={[s.pill, dateFilter === key && s.pillActive]}>
+            <Text style={dateFilter === key ? s.pillTextActive : s.pillText}>
+              {name}{key !== "all" ? ` · ${fixtureDateFilterLabel(key)}` : ""}
+            </Text>
+            <Text style={dateFilter === key ? s.pillCountActive : s.pillCount}>
+              {dateCounts[key]} {dateCounts[key] === 1 ? "match" : "matches"}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
 
       {/* Legs */}
       <Text style={s.label}>Number of legs</Text>
@@ -112,12 +160,19 @@ export default function Accumulator() {
 
       {error && <AccountableDataNotice message={error} onRetry={loadPool} />}
 
-      {!error && pool.length === 0 && (
+      {!error && livePool.length === 0 && (
         <Text style={s.empty}>No picks available yet.</Text>
       )}
-      {!error && pool.length > 0 && slips.length === 0 && (
+      {!error && livePool.length > 0 && windowPool.length === 0 && (
         <Text style={s.empty}>
-          Can't build a {numLegs}-leg with those constraints. Try fewer legs.
+          No upcoming matches in this window. Try Tomorrow, Weekend or All.
+        </Text>
+      )}
+      {!error && windowPool.length > 0 && slips.length === 0 && (
+        <Text style={s.empty}>
+          Can't build a {numLegs}-leg slip from {dateCounts[dateFilter]}{" "}
+          {dateCounts[dateFilter] === 1 ? "match" : "matches"} in this window.
+          Try fewer legs or a wider window.
         </Text>
       )}
 
@@ -164,6 +219,7 @@ export default function Accumulator() {
               <Text style={s.legIdx}>{li + 1}.</Text>
               <View style={{ flex: 1 }}>
                 <Text style={s.legMatch}>{leg.flag} {leg.home} vs {leg.away}</Text>
+                <Text style={s.legKickoff}>{formatKickoff(leg.date)}</Text>
                 <Text style={s.legSelection}>
                   {displayPickTerms(leg).selection}
                 </Text>
@@ -207,6 +263,8 @@ const s = StyleSheet.create({
   pillActive: { backgroundColor: "#008751", borderColor: "#008751" },
   pillText: { color: "#8b949e", fontSize: 13 },
   pillTextActive: { color: "#fff", fontSize: 13, fontWeight: "600" },
+  pillCount: { color: "#6e7681", fontSize: 11, marginTop: 1 },
+  pillCountActive: { color: "#d1fae5", fontSize: 11, marginTop: 1 },
   input: {
     backgroundColor: "#0d1117", borderColor: "#30363d", borderWidth: 1,
     borderRadius: 8, padding: 12, color: "#fff", fontSize: 14,
@@ -239,6 +297,7 @@ const s = StyleSheet.create({
   },
   legIdx: { color: "#8b949e", width: 18, fontSize: 12 },
   legMatch: { color: "#8b949e", fontSize: 12 },
+  legKickoff: { color: "#6e7681", fontSize: 11, marginTop: 1 },
   legSelection: { color: "#fff", fontWeight: "600", marginTop: 2 },
   legMarketChip: {
     marginTop: 4, alignSelf: "flex-start",
