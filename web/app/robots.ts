@@ -14,6 +14,11 @@ export default function robots(): MetadataRoute.Robots {
           "/tracker",         // personal state
           "/ds",              // internal design-system preview
           "/subscribe/",      // checkout, callback and payment state
+          // In-app hand-offs (decisionHref: /predict?ctx=1&league=…&home=…).
+          // Every match page links one, and Google crawled 553 of them as
+          // duplicates of the gated Predictor (Search Console, 16 Nov 2026),
+          // spending crawl on tools instead of the match pages.
+          "/*ctx=1",
         ],
       },
     ],

@@ -11,6 +11,8 @@ import { Predictor } from "@/components/predict/Predictor";
 export const metadata = {
   title: "Match predictor",
   description: "Pick a scheduled fixture and compare the estimated chances for each result.",
+  // Hand-off links add ?ctx=1&league=…&home=…&away=…; every variant is this page.
+  alternates: { canonical: "/predict" },
 };
 
 export default function PredictPage() {
