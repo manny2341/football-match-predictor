@@ -129,6 +129,37 @@ export function serverPlayedFixture(slug: string) {
   );
 }
 
+/** A national team's recent internationals, for its team page between
+ *  international windows. `ready: false` = the results feed has not loaded
+ *  since the API restarted, which is not the same as "no such team". */
+export interface NationalTeamResults {
+  ready: boolean;
+  name: string | null;
+  matches: {
+    league: string;
+    league_name: string;
+    date: string;
+    home_display: string;
+    away_display: string;
+    home_goals: number;
+    away_goals: number;
+    /** The match's own /predictions/<slug> result page. */
+    slug: string;
+  }[];
+}
+
+/** null = the lookup failed. */
+export function serverNationalTeamResults(slug: string) {
+  return get<NationalTeamResults>(
+    `/teams/national/results?slug=${encodeURIComponent(slug)}`, 900,
+  );
+}
+
+/** National teams with an international in the results window. */
+export function serverNationalTeams() {
+  return get<{ ready: boolean; teams: { slug: string; name: string }[] }>("/teams/national", 3600);
+}
+
 export interface ApiFixture {
   date: string | null;
   home: string;

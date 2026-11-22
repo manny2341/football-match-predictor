@@ -108,3 +108,60 @@ def test_live_overlay_finds_a_match_the_csv_has_not_caught_up_with(api, monkeypa
     calls.clear()
     assert pf.find_played("arsenal-vs-chelsea", now=NOW) is None
     assert calls == []
+
+
+# ---- national-team pages ----------------------------------------------------
+def _intl_match(comp, day, home, away, hg, ag):
+    return {"comp": comp, "date": datetime.fromisoformat(f"{day}T19:45:00+00:00"),
+            "home": home, "away": away, "home_goals": hg, "away_goals": ag}
+
+
+def _intl_feed(monkeypatch, rows, ready=True):
+    from club import international
+    comps = {c: {"name": n} for c, n in (("NATIONS", "UEFA Nations League"),
+                                         ("AFCONQ", "AFCON Qualifying"),
+                                         ("FRIENDLY", "International Friendly"))}
+    monkeypatch.setattr(international, "INTL_COMPS", comps)
+    monkeypatch.setattr(pf, "_international_snapshot", lambda: (ready, list(rows)))
+
+
+def test_a_national_team_page_lists_its_recent_results_newest_first(monkeypatch):
+    _intl_feed(monkeypatch, [
+        _intl_match("NATIONS", "2026-11-15", "Belgium", "Italy", 1, 2),
+        _intl_match("NATIONS", "2026-10-10", "Italy", "France", 0, 0),
+        _intl_match("AFCONQ", "2026-11-14", "Malawi", "Egypt", 0, 3),
+        _intl_match("NATIONS", "2026-05-01", "Italy", "Spain", 1, 1),   # outside 120 days
+    ])
+    out = pf.national_team_results("italy", now=NOW)
+    assert out["ready"] is True and out["name"] == "Italy"
+    assert [m["date"] for m in out["matches"]] == ["2026-11-15", "2026-10-10"]
+    first = out["matches"][0]
+    assert first["slug"] == "belgium-vs-italy"          # the match's own result page
+    assert (first["home_goals"], first["away_goals"], first["league_name"]) == (1, 2, "UEFA Nations League")
+    assert pf.national_team_results("arsenal", now=NOW)["name"] is None
+
+
+def test_a_cold_results_cache_is_not_reported_as_no_team(monkeypatch):
+    _intl_feed(monkeypatch, [], ready=False)
+    out = pf.national_team_results("france", now=NOW)
+    assert out == {"ready": False, "name": None, "matches": []}
+
+
+def test_national_teams_lists_everyone_active_in_the_window(monkeypatch):
+    _intl_feed(monkeypatch, [
+        _intl_match("AFCONQ", "2026-11-14", "Malawi", "Egypt", 0, 3),
+        _intl_match("NATIONS", "2026-11-15", "Belgium", "Italy", 1, 2),
+        _intl_match("NATIONS", "2026-03-01", "Latvia", "Estonia", 1, 1),  # outside the window
+    ])
+    out = pf.national_teams(now=NOW)
+    assert [t["slug"] for t in out["teams"]] == ["belgium", "egypt", "italy", "malawi"]
+
+
+def test_national_team_endpoints(api, monkeypatch):
+    client, _, _ = api
+    _intl_feed(monkeypatch, [_intl_match("NATIONS", "2026-11-15", "Belgium", "Italy", 1, 2)])
+    monkeypatch.setattr(pf, "WINDOW_DAYS", 100_000)
+    r = client.get("/teams/national/results", params={"slug": "italy"})
+    assert r.status_code == 200 and r.json()["name"] == "Italy"
+    assert client.get("/teams/national/results", params={"slug": "../etc"}).status_code == 400
+    assert [t["slug"] for t in client.get("/teams/national").json()["teams"]] == ["belgium", "italy"]

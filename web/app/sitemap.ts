@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL as BASE } from "@/lib/site";
-import { serverAllFixtures } from "@/lib/serverApi";
+import { serverAllFixtures, serverNationalTeams } from "@/lib/serverApi";
 import { competitionSlug, fixturePageSlug, slugifyTeam } from "@/lib/fixtureSlug";
 
 /**
@@ -94,6 +94,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // One page per team with an upcoming fixture, for "arsenal prediction"
   // searches that name no opponent. Searched names, as the pages use.
+  // National teams also keep their page between international windows on
+  // their recent results, so every one that has played in the results window
+  // is listed too ("france prediction" was 404 outside a break until 22 Nov).
   let teams: MetadataRoute.Sitemap = [];
   try {
     const slugs = new Set<string>();
@@ -102,6 +105,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         const slug = slugifyTeam(name);
         if (slug) slugs.add(slug);
       }
+    }
+    for (const t of (await serverNationalTeams())?.teams ?? []) {
+      if (t.slug) slugs.add(t.slug);
     }
     teams = [...slugs].sort().map((slug) => ({
       url: `${BASE}/predictions/team/${slug}`,

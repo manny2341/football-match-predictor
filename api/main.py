@@ -28,6 +28,7 @@ import hashlib
 import hmac
 import ipaddress
 import os
+import re
 import secrets
 import sys
 import time
@@ -893,6 +894,40 @@ def fixtures_played(request: Request, slug: str) -> dict:
         print(f"! [fixtures/played] lookup failed: {type(e).__name__}")
         raise HTTPException(502, detail="could not read results")
     return {"found": bool(match), "match": match}
+
+
+@app.get("/teams/national/results")
+@limiter.limit("120/minute")
+def national_team_results(request: Request, slug: str) -> dict:
+    """A national team's recent internationals, by its /predictions/team/<slug>.
+
+    Lets a national team's page stand between international windows, when it
+    has no upcoming fixture (see nigeria/played_fixtures.py). Public data
+    only: dates, competitions and final scores. ``ready: false`` means the
+    results feed has not loaded since the last restart, not "no team".
+    """
+    s = (slug or "").strip().lower()
+    if not s or len(s) > 80 or not re.fullmatch(r"[a-z0-9-]+", s):
+        raise HTTPException(400, detail="invalid team slug")
+    from nigeria.played_fixtures import national_team_results as lookup
+    try:
+        return lookup(s)
+    except Exception as e:
+        print(f"! [teams/national/results] lookup failed: {type(e).__name__}")
+        raise HTTPException(502, detail="could not read results")
+
+
+@app.get("/teams/national")
+@limiter.limit("60/minute")
+def national_teams_list(request: Request) -> dict:
+    """National teams with an international in the results window: the
+    sitemap lists their pages between windows."""
+    from nigeria.played_fixtures import national_teams
+    try:
+        return national_teams()
+    except Exception as e:
+        print(f"! [teams/national] lookup failed: {type(e).__name__}")
+        raise HTTPException(502, detail="could not read results")
 
 
 @app.get("/fixtures/chances")

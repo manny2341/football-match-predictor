@@ -86,10 +86,16 @@ def warm_internationals() -> None:
                      name="played-intl-refresh").start()
 
 
-def _internationals() -> list[dict]:
+def _international_snapshot() -> tuple[bool, list[dict]]:
+    """(loaded, rows). Not loaded is not the same as "no internationals":
+    straight after a restart the background fetch has not finished yet."""
     warm_internationals()
     with _intl_lock:
-        return list(_intl_cache[1]) if _intl_cache else []
+        return (_intl_cache is not None, list(_intl_cache[1]) if _intl_cache else [])
+
+
+def _internationals() -> list[dict]:
+    return _international_snapshot()[1]
 
 
 # ---- lookup ----------------------------------------------------------------
@@ -212,3 +218,72 @@ def find_played(slug: str, *, now: datetime | None = None) -> dict | None:
     match = hits[0]
     match["published_picks"] = published_picks_for(match)
     return match
+
+
+# ---- national-team pages ---------------------------------------------------
+# /predictions/team/<country> was built only from the upcoming schedule, so a
+# national team had a page during an international break and a 404 the rest of
+# the year. On 22 Nov 2026 Search Console listed /predictions/team/turkey,
+# /latvia, /benin and others as 404s while "france prediction", "congo
+# prediction" and "zambia prediction" were bringing clicks. These two lookups
+# let a national team's page stand between windows on its recent results.
+
+#: Results listed on a national team's page.
+TEAM_RESULTS_LIMIT = 10
+
+
+def _intl_row(m: dict) -> dict:
+    from club.international import INTL_COMPS
+    hd = m.get("home_display") or m["home"]
+    ad = m.get("away_display") or m["away"]
+    return {
+        "league": m["comp"], "league_name": INTL_COMPS[m["comp"]]["name"],
+        "date": m["date"].astimezone(timezone.utc).date().isoformat(),
+        "home_display": hd, "away_display": ad,
+        "home_goals": int(m["home_goals"]), "away_goals": int(m["away_goals"]),
+        "slug": fixture_slug(hd, ad),
+    }
+
+
+def national_team_results(team_slug: str, *, now: datetime | None = None,
+                          limit: int = TEAM_RESULTS_LIMIT) -> dict:
+    """A national team's internationals in the window, newest first.
+
+    ``ready`` is False until the background fetch has loaded once, so a page
+    can say "temporarily unavailable" rather than 404 a real team after a
+    restart. ``name`` is None when the slug is not a national team that has
+    played in the window.
+    """
+    current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    since = current - timedelta(days=WINDOW_DAYS)
+    ready, rows = _international_snapshot()
+    name = None
+    matches = []
+    for m in sorted(rows, key=lambda r: r["date"], reverse=True):
+        if m["date"] < since or m["date"] > current:
+            continue
+        row = _intl_row(m)
+        for side in ("home_display", "away_display"):
+            if slugify_team(row[side]) == team_slug:
+                name = name or row[side]
+                matches.append(row)
+                break
+    return {"ready": ready, "name": name, "matches": matches[:limit]}
+
+
+def national_teams(*, now: datetime | None = None) -> dict:
+    """Every national team with an international in the window: the sitemap's
+    team list between windows. Slug and searched name, sorted by slug."""
+    current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    since = current - timedelta(days=WINDOW_DAYS)
+    ready, rows = _international_snapshot()
+    teams: dict[str, str] = {}
+    for m in rows:
+        if m["date"] < since or m["date"] > current:
+            continue
+        for name in (m.get("home_display") or m["home"], m.get("away_display") or m["away"]):
+            slug = slugify_team(name)
+            if slug:
+                teams.setdefault(slug, name)
+    return {"ready": ready,
+            "teams": [{"slug": s, "name": teams[s]} for s in sorted(teams)]}
