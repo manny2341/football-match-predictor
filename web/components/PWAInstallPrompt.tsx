@@ -29,8 +29,10 @@ export function PWAInstallPrompt() {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    // Dismissed recently? Skip.
-    const until = Number(localStorage.getItem(DISMISS_KEY) || 0);
+    // Dismissed recently? Skip. Storage can throw (private mode, blocked
+    // site data); then the prompt just shows, and dismissing still closes it.
+    let until = 0;
+    try { until = Number(localStorage.getItem(DISMISS_KEY) || 0); } catch { /* show */ }
     if (Date.now() < until) return;
 
     // Already installed as PWA? Skip.
@@ -73,9 +75,12 @@ export function PWAInstallPrompt() {
   }
 
   function dismiss() {
-    localStorage.setItem(DISMISS_KEY, String(Date.now() + 7 * 24 * 3600 * 1000));
+    // Close first: if remembering the choice fails, the banner must still go.
     setVisible(false);
     setIosHint(false);
+    try {
+      localStorage.setItem(DISMISS_KEY, String(Date.now() + 7 * 24 * 3600 * 1000));
+    } catch { /* closes for this visit; may show again next time */ }
   }
 
   if (installed) return null;
@@ -103,24 +108,29 @@ export function PWAInstallPrompt() {
           <div className="flex flex-wrap gap-2 mt-3">
             {visible ? (
               <button
+                type="button"
                 onClick={install}
-                className="bg-gradient-brand text-white font-semibold px-4 py-2 rounded-lg shadow-glow-brand hover:brightness-110 transition-all text-body-sm"
+                className="inline-flex min-h-11 items-center gap-2 bg-gradient-brand text-white font-semibold px-4 py-2 rounded-lg shadow-glow-brand hover:brightness-110 transition-all text-body-sm"
               >
                 <Smartphone size={16} strokeWidth={2} aria-hidden="true" /> Install
               </button>
             ) : null}
+            {/* A real 44px target: as bare underlined text it was ~20px tall,
+                and a tap on an iPhone missed it (owner, 23 Nov 2026). */}
             <button
+              type="button"
               onClick={dismiss}
-              className="text-ink-tertiary hover:text-ink-primary text-body-sm underline underline-offset-4"
+              className="-ml-3 inline-flex min-h-11 items-center rounded-lg px-3 text-ink-tertiary hover:text-ink-primary active:bg-ds-hover text-body-sm underline underline-offset-4"
             >
               Not now
             </button>
           </div>
         </div>
         <button
+          type="button"
           onClick={dismiss}
           aria-label="Dismiss"
-          className="text-ink-tertiary hover:text-ink-primary text-xl leading-none -mt-1"
+          className="-mr-2 -mt-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink-tertiary hover:text-ink-primary active:bg-ds-hover"
         >
           <X size={16} strokeWidth={2} aria-hidden="true" />
         </button>
