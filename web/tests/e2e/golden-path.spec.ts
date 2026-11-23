@@ -818,8 +818,10 @@ test.describe("Extended cinematic page themes", () => {
         })),
       ]);
 
+      // Still on phones, animated on wider screens (globals.css, 23 Nov 2026).
+      const phone = (page.viewportSize()?.width ?? 1280) < 768;
       expect(pictureStyle.backgroundImage).toContain(route.asset);
-      expect(pictureStyle.animationName).toBe("cinematic-page-camera");
+      expect(pictureStyle.animationName).toBe(phone ? "none" : "cinematic-page-camera");
       expect(pictureStyle.position).toBe("fixed");
       expect(panelStyle.backgroundImage).toContain("linear-gradient");
       expect(panelStyle.backdropFilter).not.toBe("none");
