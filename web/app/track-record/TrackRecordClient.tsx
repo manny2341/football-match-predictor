@@ -543,7 +543,7 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
             <summary className="cursor-pointer hover:text-ds-fg">
               How to verify (click)
             </summary>
-            <pre className="mt-3 p-3 bg-bg-dark rounded overflow-auto text-[11px] leading-relaxed">
+            <pre className="mt-3 p-3 bg-bg-dark rounded overflow-auto text-[11px] leading-relaxed max-md:whitespace-pre-wrap max-md:break-all">
 {`# 1. Grab the same slate this page hashed, straight from the model
 curl "https://bankerai.ng/api/commitment" \\
   | python3 -c "import sys,json; json.dump(json.load(sys.stdin)['picks'], open('picks.json','w'))"
@@ -601,8 +601,75 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
           </p>
         )}
 
+        {/* Phones get one card per pick instead of the table. The table is
+            669px wide, so on a phone it sat in a sideways-scrolling box over
+            2,000px tall: most of the screen, and any slightly diagonal swipe
+            on it moved the table sideways instead of scrolling the page
+            (owner, 23 Nov 2026: "a bug while scrolling on mobile"). */}
+        <ul className="card divide-y divide-outline-subtle md:hidden" aria-label="Every pick in the current filter">
+          {displayed
+            .slice((page - 1) * ROWS_PER_PAGE, page * ROWS_PER_PAGE)
+            .map((p, i) => {
+              const band = confidenceBand(p.pick_prob);
+              const d = describePick(p.selection || "", p.home, p.away);
+              return (
+                <li key={`m-${p.date}-${p.home}-${i}`} className="flex items-start gap-3 p-3">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="text-caption text-ink-tertiary tabular-nums">
+                      {p.date ? new Date(p.date).toISOString().slice(0, 10) : "—"}
+                      {p.actual_score && (
+                        <span className="font-mono"> · FT {p.actual_score.home}–{p.actual_score.away}</span>
+                      )}
+                    </div>
+                    <div className="text-body-sm text-ink-primary">{p.flag} {p.home} vs {p.away}</div>
+                    <div className="text-body-sm">
+                      <span className="font-semibold text-ink-primary">{d.selection}</span>
+                      {d.market && <span className="text-caption text-ink-tertiary"> · {d.market}</span>}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-caption font-semibold border ${band.fg} ${band.bg} ${band.border}`}>
+                        <span className="tabular-nums">{Math.round(p.pick_prob * 100)}%</span>
+                        <span className="opacity-75">·</span>
+                        <span>{band.label}</span>
+                      </span>
+                      <span className="text-caption tabular-nums text-ink-secondary">
+                        Fair odds {p.fair_odds}{p.book_odds == null && <span className="ml-0.5 text-ds-subtle" aria-label="model estimate, not a bookmaker price">*</span>}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="shrink-0 pt-0.5">
+                    {p.correct === true ? (
+                      <span className="inline-flex items-center gap-1 text-caption font-semibold text-ds-win">
+                        <CheckCircle2 size={18} strokeWidth={2.5} aria-hidden="true" />Won
+                      </span>
+                    ) : p.correct === false ? (
+                      <span className="inline-flex items-center gap-1 text-caption font-semibold text-ds-loss">
+                        <XCircle size={18} strokeWidth={2.5} aria-hidden="true" />Lost
+                      </span>
+                    ) : (
+                      <span className="text-caption text-ds-subtle">Not graded</span>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          {displayed.length === 0 && (
+            <li className="p-6 text-center text-ink-tertiary">
+              {totalGraded === 0
+                ? <>
+                    No predictions have been graded yet. Results will appear
+                    automatically as match data becomes available.
+                    {pendingCount > 0 && <> {pendingCount} {pendingCount === 1 ? "prediction is" : "predictions are"} already stored and waiting.</>}
+                  </>
+                : leagueFilter !== "all" && !leagueOptions.find((l) => l.code === leagueFilter)?.hasScored
+                  ? <>No graded picks yet for this league — its results haven&apos;t been published yet. Nothing has been removed.</>
+                  : <>No picks match this filter. Try widening the range above.</>}
+            </li>
+          )}
+        </ul>
+
         <div
-          className="card overflow-x-auto"
+          className="card overflow-x-auto max-md:hidden"
           // A horizontally scrolling region must be reachable by keyboard, or
           // its off-screen columns are unreachable without a mouse.
           tabIndex={0}

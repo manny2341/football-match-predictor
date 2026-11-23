@@ -901,6 +901,24 @@ test.describe("Track Record", () => {
     await expect(page.getByText(/ROI and profit are therefore not published here/i)).toBeVisible();
     await expect(page.getByText(/SHA-256/i)).toBeVisible();
   });
+
+  test("phones scroll the page, not a sideways table", async ({ page }) => {
+    // The picks table sat in a sideways-scrolling box over 2,000px tall on a
+    // phone, so diagonal swipes moved the table instead of the page.
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/track-record");
+    const list = page.getByRole("list", { name: "Every pick in the current filter" });
+    await expect(list.getByRole("listitem").first()).toBeVisible();
+    await expect(page.getByRole("region", { name: "Every pick in the current filter" })).toBeHidden();
+    const sideways = await page.evaluate(() => [...document.querySelectorAll("body *")]
+      .filter((e) => {
+        const cs = getComputedStyle(e);
+        const r = e.getBoundingClientRect();
+        return r.height > 0 && /(auto|scroll)/.test(cs.overflowX) && e.scrollWidth > e.clientWidth + 2;
+      })
+      .map((e) => `${e.tagName}.${e.className}`));
+    expect(sideways).toEqual([]);
+  });
 });
 
 test.describe("Decision tools", () => {
