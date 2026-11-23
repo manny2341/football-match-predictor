@@ -40,6 +40,14 @@ test.describe("Landing page", () => {
     expect(predictorBox!.y).toBeGreaterThanOrEqual(heroBox!.y + heroBox!.height);
   });
 
+  test("header ships Start free in the first HTML, not a loading box", async ({ request }) => {
+    // The account slot was an empty pulsing box until the session loaded, so
+    // the button popped in after hydration on every first visit.
+    const html = await (await request.get("/track-record")).text();
+    expect(html).toContain(">Start free<");
+    expect(html).not.toMatch(/w-11 h-11 rounded-lg bg-ds-raised animate-pulse/);
+  });
+
   test("start-free CTA opens login", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("link", { name: "Start free", exact: true }).click();
@@ -168,18 +176,23 @@ test.describe("Predict", () => {
       })),
       heading.boundingBox(),
     ]);
+    // Phones hold the scene still (globals.css, 23 Nov 2026): the moving
+    // scene under glass made pages paint, blank and repaint on load.
+    const phone = (page.viewportSize()?.width ?? 1280) < 768;
     expect(style.backgroundImage).toContain("bankerai-predict-stadium.webp");
-    expect(style.animationName).toBe("predict-page-camera");
+    expect(style.animationName).toBe(phone ? "none" : "predict-page-camera");
     expect(style.position).toBe("fixed");
     expect(pictureBox).not.toBeNull();
     expect(pictureBox!.height).toBeGreaterThanOrEqual(await page.evaluate(() => innerHeight));
     expect(panelStyle.backgroundImage).toContain("linear-gradient");
     expect(panelStyle.backdropFilter).not.toBe("none");
-    expect(panelStyle.glowAnimation).toBe("predict-panel-glow");
+    expect(panelStyle.glowAnimation).toBe(phone ? "none" : "predict-panel-glow");
     expect(fixtureCardStyle.backgroundImage).toContain("linear-gradient");
-    expect(fixtureCardStyle.backdropFilter).not.toBe("none");
+    // One blur, on the panel. A second per card re-sampled the scene on
+    // every frame.
+    expect(fixtureCardStyle.backdropFilter).toBe("none");
 
-    const transforms = await picture.evaluate((node) => {
+    const transforms = phone ? { start: "a", middle: "b" } : await picture.evaluate((node) => {
       const animation = node.getAnimations()[0];
       if (!animation) return null;
       animation.pause();
@@ -589,8 +602,9 @@ test.describe("Picks", () => {
       })),
     ]);
 
+    const phone = (page.viewportSize()?.width ?? 1280) < 768;
     expect(pictureStyle.backgroundImage).toContain("bankerai-picks-stadium.webp");
-    expect(pictureStyle.animationName).toBe("cinematic-page-camera");
+    expect(pictureStyle.animationName).toBe(phone ? "none" : "cinematic-page-camera");
     expect(pictureStyle.position).toBe("fixed");
     expect(panelStyle.backgroundImage).toContain("linear-gradient");
     expect(panelStyle.backdropFilter).not.toBe("none");
@@ -754,8 +768,9 @@ test.describe("Accumulator", () => {
       })),
     ]);
 
+    const phone = (page.viewportSize()?.width ?? 1280) < 768;
     expect(pictureStyle.backgroundImage).toContain("bankerai-accumulator-stadium.webp");
-    expect(pictureStyle.animationName).toBe("cinematic-page-camera");
+    expect(pictureStyle.animationName).toBe(phone ? "none" : "cinematic-page-camera");
     expect(pictureStyle.position).toBe("fixed");
     expect(panelStyle.backgroundImage).toContain("linear-gradient");
     expect(panelStyle.backdropFilter).not.toBe("none");
@@ -900,6 +915,20 @@ test.describe("Track Record", () => {
     await expect(page.getByRole("heading", { name: /Rolling hit rate/i })).toBeVisible();
     await expect(page.getByText(/ROI and profit are therefore not published here/i)).toBeVisible();
     await expect(page.getByText(/SHA-256/i)).toBeVisible();
+  });
+
+  test("phones: still scene and no per-card blur under the glass panel", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/track-record");
+    await expect(page.locator(".cinematic-page-panel .card").first()).toBeVisible();
+    const s = await page.evaluate(() => ({
+      picture: getComputedStyle(document.querySelector(".cinematic-page-picture")!).animationName,
+      atmosphere: getComputedStyle(document.querySelector(".cinematic-page-atmosphere")!).animationName,
+      cardsWithBlur: [...document.querySelectorAll(".cinematic-page-panel .card")]
+        .filter((c) => !["none", ""].includes(getComputedStyle(c).backdropFilter)).length,
+    }));
+    expect(s).toEqual({ picture: "none", atmosphere: "none", cardsWithBlur: 0 });
   });
 
   test("phones scroll the page, not a sideways table", async ({ page }) => {

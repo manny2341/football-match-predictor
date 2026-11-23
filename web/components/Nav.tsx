@@ -15,7 +15,7 @@ import { DESKTOP_PRIMARY as PRIMARY_LINKS, DESKTOP_MORE as MORE_LINKS } from "@/
 
 export function Nav() {
   const path = usePathname();
-  const { user, loading } = useSession();
+  const { user } = useSession();
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
   const initial = (user?.email || "?").slice(0, 1).toUpperCase();
@@ -195,9 +195,13 @@ export function Nav() {
               account avatar. Log in was already hidden correctly; only the
               CTA leaked, which is why it survived the earlier pass over the
               landing page hero. */}
-          {loading ? (
-            <span className="w-11 h-11 rounded-lg bg-ds-raised animate-pulse" aria-hidden />
-          ) : user ? (
+          {/* No placeholder while the session loads. A pulsing empty box sat
+              here on every first paint and "Start free" popped in after
+              hydration, one of the jumps behind "the website loads glitchy"
+              (owner, 23 Nov 2026). Most visitors are signed out, so their
+              header is right from the first frame; a member sees it become
+              their avatar once the session is read. */}
+          {user ? (
             <Link
               href="/account"
               aria-label="Account"

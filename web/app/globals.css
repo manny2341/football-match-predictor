@@ -497,8 +497,8 @@ main:has(.predict-page-scene) + footer {
       rgb(var(--surface-raised-rgb) / 0.64),
       rgb(var(--surface-raised-rgb) / 0.78));
   border-color: rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(12px) saturate(1.1);
-  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+  /* No backdrop-filter: .predict-page-panel already blurs the scene (see
+     .cinematic-page-panel .card). */
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
@@ -825,8 +825,10 @@ main:has(.predict-page-scene) + footer {
       rgb(var(--surface-raised-rgb) / 0.58),
       rgb(var(--surface-raised-rgb) / 0.74));
   border-color: rgba(255, 255, 255, 0.17);
-  backdrop-filter: blur(12px) saturate(1.1);
-  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+  /* No backdrop-filter: the panel behind these already blurs the scene.
+     A second blur per card re-sampled the animated background on every
+     frame; on a throttled phone Track Record painted, went blank and
+     repainted in pieces for ~8s. Same fix as .picks-workspace (19 Nov). */
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
     0 10px 30px rgba(0, 0, 0, 0.18);
@@ -1336,3 +1338,27 @@ main:has(.cinematic-page-scene) + footer {
   pointer-events: none;
 }
 
+/* Phones: the scenes stand still. Every page in this style animated its
+   photo and light layers forever, under glass panels that blur whatever
+   moves behind them, so a phone recomputed those blurs on every frame. On
+   a throttled mid-range phone the page painted at 0.9s, went blank and
+   repainted in pieces; with the scene held still it painted once and
+   stayed (owner, 23 Nov 2026: "the website loads looks glitchy"). The
+   pictures and lighting are unchanged, only the movement is off.
+   Desktop keeps the motion. Same selectors as the reduced-motion blocks. */
+@media (max-width: 767px) {
+  .landing-hero-image,
+  .landing-hero-atmosphere,
+  .home-feature-image,
+  .home-feature-atmosphere,
+  .predict-page-picture,
+  .predict-page-atmosphere,
+  .predict-page-panel::before,
+  .cinematic-page-picture,
+  .cinematic-page-atmosphere,
+  .cinematic-page-panel::before {
+    animation: none;
+    transform: none;
+    will-change: auto;
+  }
+}
