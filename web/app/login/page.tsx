@@ -102,6 +102,7 @@ export default function LoginPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("tab") === "password") setTab("password");
+    if (params.get("mode") === "forgot") setMode("forgot");
     const notice = NOTICES[params.get("notice") ?? ""];
     if (notice) {
       if (notice.tone === "error") setError(notice.text);

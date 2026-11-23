@@ -25,6 +25,12 @@ export async function GET(request: Request) {
     if (passwordFlow && searchParams.get("error_code")) {
       return NextResponse.redirect(`${origin}/login?tab=password&notice=link_expired`);
     }
+    // The app's sign-up link uses the implicit flow: the session rides in
+    // the URL fragment, which never reaches the server. Supabase has already
+    // confirmed the address by now, so say that.
+    if (flow === "signup") {
+      return NextResponse.redirect(`${origin}/login?tab=password&notice=confirmed`);
+    }
     return NextResponse.redirect(`${origin}/login?error=missing_code`);
   }
 
