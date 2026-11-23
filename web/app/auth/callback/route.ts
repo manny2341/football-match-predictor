@@ -5,16 +5,26 @@ import { normalizePartnerCode } from "@/lib/partnerAttribution";
 import { safeInternalPath } from "@/lib/internalRedirect";
 
 /**
- * Supabase auth callback — reached when a user clicks a magic-link email
- * (as opposed to the numeric OTP flow, which stays in-app). We swap the
+ * Supabase auth callback — reached when a user clicks an emailed link: a
+ * magic link, a confirm-signup link or a reset-password link (as opposed to
+ * the numeric OTP flow, which stays in-app). We swap the
  * one-time code for a session, set the cookies, and bounce them to /account.
  */
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
   const next = safeInternalPath(searchParams.get("next"), origin);
+  // Set by the password tab on /login: "signup" for the confirm-email link,
+  // "recovery" for the reset-password link. Absent for the magic link.
+  const flow = searchParams.get("flow");
+  const passwordFlow = flow === "signup" || flow === "recovery";
 
+  // Supabase sends an expired or reused link here with ?error_code= and no
+  // code. Say that, on the tab the reader came from.
   if (!code) {
+    if (passwordFlow && searchParams.get("error_code")) {
+      return NextResponse.redirect(`${origin}/login?tab=password&notice=link_expired`);
+    }
     return NextResponse.redirect(`${origin}/login?error=missing_code`);
   }
 
@@ -41,6 +51,17 @@ export async function GET(request: Request) {
 
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) {
+    // PKCE: the code can only be exchanged in the browser that asked for the
+    // email. Opened anywhere else (a mail app's own browser, another phone),
+    // the exchange fails. A signup link has already confirmed the address at
+    // Supabase by then, so the reader can simply log in; a reset link has to
+    // be requested again from this browser.
+    if (flow === "signup") {
+      return NextResponse.redirect(`${origin}/login?tab=password&notice=confirmed`);
+    }
+    if (flow === "recovery") {
+      return NextResponse.redirect(`${origin}/login?tab=password&notice=reset_failed`);
+    }
     return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent(error.message)}`);
   }
 

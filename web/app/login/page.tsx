@@ -1,6 +1,6 @@
 "use client";
 
-import { Mail } from "lucide-react";
+import { Eye, EyeOff, Mail } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -8,6 +8,7 @@ import { getSupabase } from "@/lib/supabase";
 import { useSession } from "@/lib/useSession";
 import { consumeReferralWelcome, getReferredBy } from "@/lib/referrals";
 import { CinematicPageShell } from "@/components/CinematicPageShell";
+import { SegmentedControl } from "@/components/ui";
 import { safeInternalPath } from "@/lib/internalRedirect";
 
 /**
@@ -34,15 +35,54 @@ function nextPathFromUrl(): string {
   return safeInternalPath(requested, window.location.origin);
 }
 
+/** Where an emailed link (confirm signup, reset password) lands. */
+function callbackUrl(flow: "signup" | "recovery", next: string): string {
+  const u = new URL("/auth/callback", window.location.origin);
+  u.searchParams.set("flow", flow);
+  u.searchParams.set("next", next);
+  return u.toString();
+}
+
+type Tab = "link" | "password";
+type PasswordMode = "login" | "signup" | "forgot";
+
+const TABS = [
+  { value: "link" as const, label: "Magic link" },
+  { value: "password" as const, label: "Email & password" },
+];
+
+/** Supabase's own minimum is 6; 8 is the floor we ask for. */
+const MIN_PASSWORD = 8;
+
+/** Messages the auth callback sends back here in ?notice=. */
+const NOTICES: Record<string, { tone: "info" | "error"; text: string }> = {
+  confirmed: {
+    tone: "info",
+    text: "Your email is confirmed. Log in with your email and password.",
+  },
+  reset_failed: {
+    tone: "error",
+    text: "That reset link has to be opened in the same browser you asked for it from. Request a new one below and open it here.",
+  },
+  link_expired: {
+    tone: "error",
+    text: "That email link has expired or was already used. Request a new one.",
+  },
+};
+
 export default function LoginPage() {
   const router = useRouter();
 
   const { user, loading: sessionLoading } = useSession();
   const postLoginPath = useRef<string | null>(null);
 
+  const [tab, setTab] = useState<Tab>("link");
   const [step, setStep] = useState<"email" | "code">("email");
+  const [mode, setMode] = useState<PasswordMode>("login");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -57,10 +97,41 @@ export default function LoginPage() {
     }
   }, [sessionLoading, user, router]);
 
-  async function requestCode() {
-    setBusy(true);
+  // ?tab=password and ?notice= come back from /auth/callback. Read after
+  // mount so the prerendered HTML (magic-link tab) and hydration agree.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("tab") === "password") setTab("password");
+    const notice = NOTICES[params.get("notice") ?? ""];
+    if (notice) {
+      if (notice.tone === "error") setError(notice.text);
+      else setInfo(notice.text);
+      if (params.get("notice") === "reset_failed") setMode("forgot");
+    }
+  }, []);
+
+  function clearMessages() {
     setError(null);
     setInfo(null);
+  }
+
+  function switchTab(next: Tab) {
+    setTab(next);
+    setStep("email");
+    setCode("");
+    setPassword("");
+    clearMessages();
+  }
+
+  function switchMode(next: PasswordMode) {
+    setMode(next);
+    setPassword("");
+    clearMessages();
+  }
+
+  async function requestCode() {
+    setBusy(true);
+    clearMessages();
     try {
       const normalizedEmail = email.trim().toLowerCase();
       const supabase = getSupabase();
@@ -116,6 +187,64 @@ export default function LoginPage() {
     }
   }
 
+  async function submitPassword(e: FormEvent) {
+    e.preventDefault();
+    const normalizedEmail = email.trim().toLowerCase();
+    if (mode === "signup" && password.length < MIN_PASSWORD) {
+      setError(`Use at least ${MIN_PASSWORD} characters for your password.`);
+      return;
+    }
+    setBusy(true);
+    clearMessages();
+    try {
+      const supabase = getSupabase();
+      if (mode === "login") {
+        const { error } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
+        if (error) throw error;
+        setInfo("Signed in — redirecting…");
+      } else if (mode === "signup") {
+        const referredBy = getReferredBy();
+        const { data, error } = await supabase.auth.signUp({
+          email: normalizedEmail,
+          password,
+          options: {
+            data: referredBy ? { referred_by: referredBy } : undefined,
+            emailRedirectTo: callbackUrl("signup", nextPathFromUrl()),
+          },
+        });
+        if (error) throw error;
+        // Supabase answers an address that already has an account with a
+        // user that has no identities, and sends nothing. Say so, or the
+        // reader waits for an email that never comes.
+        if (data.user && (data.user.identities?.length ?? 0) === 0) {
+          setMode("login");
+          setPassword("");
+          setError(
+            "There is already an account for this email. Log in with your password, or if you have only used the magic link, tap \"Forgot password?\" to set one.",
+          );
+          return;
+        }
+        setPassword("");
+        setInfo(
+          `Almost done: we sent a confirmation link to ${normalizedEmail}. Open it to finish creating your account. Can't find it? Check spam.`,
+        );
+      } else {
+        const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
+          redirectTo: callbackUrl("recovery", "/reset-password"),
+        });
+        if (error) throw error;
+        setInfo(
+          `If ${normalizedEmail} has an account, we sent it a link to set a new password. Open it in this browser.`,
+        );
+      }
+      setEmail(normalizedEmail);
+    } catch (e) {
+      setError(friendlyPasswordError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!sessionLoading && user) {
     return (
       <CinematicPageShell variant="conversion" maxWidthClassName="max-w-lg">
@@ -124,46 +253,61 @@ export default function LoginPage() {
     );
   }
 
+  const inputClass =
+    "min-h-[44px] w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-3 text-body text-ink-primary placeholder-ink-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent/60 focus:border-ng-green transition-colors";
+  const primaryButton =
+    "min-h-[44px] w-full bg-gradient-brand text-white font-semibold py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all disabled:opacity-50";
+  const linkButton =
+    "inline-flex min-h-11 items-center text-ds-accent hover:text-ink-primary text-body-sm underline underline-offset-4 disabled:opacity-50";
+  const fieldLabel = "text-caption text-ink-secondary uppercase tracking-widest font-semibold mb-2 block";
+
+  const heading =
+    tab === "link"
+      ? step === "email" ? "Log in or sign up" : "Enter your code"
+      : mode === "login" ? "Log in" : mode === "signup" ? "Create your account" : "Reset your password";
+
+  const intro =
+    tab === "link"
+      ? step === "email"
+        ? "We'll email you a 6-digit code. No password to remember. Works in the app or the browser — same code, same email."
+        : `Check ${email} for a 6-digit code. Type it below to sign in.`
+      : mode === "login"
+        ? "Log in with your email and password."
+        : mode === "signup"
+          ? "Choose a password. We'll email you a link to confirm the address before your first log in."
+          : "Enter your email and we'll send you a link to set a new password. Signed up with the magic link? Use this to add a password.";
+
   return (
     <CinematicPageShell variant="conversion" maxWidthClassName="max-w-lg">
       <div className="card p-8 space-y-6">
+        <SegmentedControl options={TABS} value={tab} onChange={switchTab} label="How to sign in" />
+
         <div>
-          <h1 className="font-display text-h1 font-bold text-ink-primary">
-            {step === "email" ? "Log in or sign up" : "Enter your code"}
-          </h1>
-          <p className="text-ink-secondary text-body-sm mt-2 leading-relaxed">
-            {step === "email"
-              ? "We'll email you a 6-digit code. No password to remember. Works in the app or the browser — same code, same email."
-              : `Check ${email} for a 6-digit code. Type it below to sign in.`}
-          </p>
+          <h1 className="font-display text-h1 font-bold text-ink-primary">{heading}</h1>
+          <p className="text-ink-secondary text-body-sm mt-2 leading-relaxed">{intro}</p>
         </div>
 
-        {step === "email" ? (
+        {tab === "link" && step === "email" && (
           <form onSubmit={sendCode} className="space-y-3">
             <label className="block">
-              <span className="text-caption text-ink-secondary uppercase tracking-widest font-semibold mb-2 block">
-                Email
-              </span>
+              <span className={fieldLabel}>Email</span>
               <input
                 type="email"
                 required
                 placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                autoFocus
                 autoComplete="email"
-                className="min-h-[44px] w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-3 text-body text-ink-primary placeholder-ink-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent/60 focus:border-ng-green transition-colors"
+                className={inputClass}
               />
             </label>
-            <button
-              type="submit"
-              disabled={busy || !email.trim()}
-              className="min-h-[44px] w-full bg-gradient-brand text-white font-semibold py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all disabled:opacity-50"
-            >
+            <button type="submit" disabled={busy || !email.trim()} className={primaryButton}>
               {busy ? "Sending…" : "Email me a 6-digit code"}
             </button>
           </form>
-        ) : (
+        )}
+
+        {tab === "link" && step === "code" && (
           <form onSubmit={verifyCode} className="space-y-3">
             <div className="bg-surface-base border border-outline-subtle rounded-lg p-4 space-y-2">
               <Mail className="text-ds-accent" size={36} strokeWidth={1.75} aria-hidden="true" />
@@ -174,9 +318,7 @@ export default function LoginPage() {
               <div className="text-ink-tertiary text-caption">Can&apos;t find it? Check spam. Code expires in 10 minutes.</div>
             </div>
             <label className="block">
-              <span className="text-caption text-ink-secondary uppercase tracking-widest font-semibold mb-2 block">
-                6-digit code
-              </span>
+              <span className={fieldLabel}>6-digit code</span>
               <input
                 type="text"
                 inputMode="numeric"
@@ -191,11 +333,7 @@ export default function LoginPage() {
                 className="min-h-[52px] w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-3 text-h2 font-display font-bold text-ink-primary placeholder-ink-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent/60 focus:border-ng-green transition-colors text-center tracking-[0.5em] tabular-nums"
               />
             </label>
-            <button
-              type="submit"
-              disabled={busy || code.length !== 6}
-              className="min-h-[44px] w-full bg-gradient-brand text-white font-semibold py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all disabled:opacity-50"
-            >
+            <button type="submit" disabled={busy || code.length !== 6} className={primaryButton}>
               {busy ? "Verifying…" : "Verify & sign in"}
             </button>
             <button
@@ -211,14 +349,91 @@ export default function LoginPage() {
               onClick={() => {
                 setStep("email");
                 setCode("");
-                setError(null);
-                setInfo(null);
+                clearMessages();
               }}
               disabled={busy}
               className="min-h-[44px] w-full text-ink-tertiary hover:text-ink-primary text-body-sm underline underline-offset-4"
             >
               ← Use a different email
             </button>
+          </form>
+        )}
+
+        {tab === "password" && (
+          <form onSubmit={submitPassword} className="space-y-3">
+            <label className="block">
+              <span className={fieldLabel}>Email</span>
+              <input
+                type="email"
+                required
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete={mode === "signup" ? "email" : "username"}
+                className={inputClass}
+              />
+            </label>
+
+            {mode !== "forgot" && (
+              <div>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="password" className={fieldLabel}>Password</label>
+                  {mode === "login" && (
+                    <button type="button" onClick={() => switchMode("forgot")} className={`${linkButton} -mt-2 mb-0`}>
+                      Forgot password?
+                    </button>
+                  )}
+                </div>
+                <div className="relative">
+                  <input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    minLength={mode === "signup" ? MIN_PASSWORD : undefined}
+                    placeholder={mode === "signup" ? `At least ${MIN_PASSWORD} characters` : "Your password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                    className={`${inputClass} pr-12`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPassword}
+                    className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-r-lg text-ink-tertiary hover:text-ink-primary active:bg-ds-hover"
+                  >
+                    {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={busy || !email.trim() || (mode !== "forgot" && !password)}
+              className={primaryButton}
+            >
+              {busy
+                ? "Please wait…"
+                : mode === "login" ? "Log in" : mode === "signup" ? "Create account" : "Email me a reset link"}
+            </button>
+
+            <div className="text-center text-body-sm text-ink-secondary">
+              {mode === "login" && (
+                <>New to BankerAI?{" "}
+                  <button type="button" onClick={() => switchMode("signup")} className={linkButton}>Create an account</button>
+                </>
+              )}
+              {mode === "signup" && (
+                <>Already have an account?{" "}
+                  <button type="button" onClick={() => switchMode("login")} className={linkButton}>Log in</button>
+                </>
+              )}
+              {mode === "forgot" && (
+                <button type="button" onClick={() => switchMode("login")} className={linkButton}>← Back to log in</button>
+              )}
+            </div>
           </form>
         )}
 
@@ -247,6 +462,33 @@ export default function LoginPage() {
   );
 }
 
+/**
+ * Password-flow errors first, then the shared normaliser. Supabase's "Invalid
+ * login credentials" is also what an account created with the magic link gets,
+ * because it has no password yet: say that, or the reader assumes a typo.
+ */
+function friendlyPasswordError(e: unknown): string {
+  const raw = (e instanceof Error ? e.message : typeof e === "string" ? e : "").toLowerCase();
+  if (raw.includes("invalid login credentials")) {
+    return "Wrong email or password. If you have always signed in with the magic link, you don't have a password yet: tap \"Forgot password?\" to set one, or use the Magic link tab.";
+  }
+  if (raw.includes("email not confirmed")) {
+    return "This email isn't confirmed yet. Open the confirmation link we sent when you created the account, or sign in with the Magic link tab instead.";
+  }
+  if (raw.includes("password") && (raw.includes("weak") || raw.includes("at least") || raw.includes("short"))) {
+    return `That password is too weak. Use at least ${MIN_PASSWORD} characters, mixing letters and numbers.`;
+  }
+  if (raw.includes("pwned") || raw.includes("leaked") || raw.includes("breach")) {
+    return "That password has appeared in a known data leak. Choose a different one.";
+  }
+  if (raw.includes("signups not allowed") || raw.includes("signup is disabled")) {
+    return "New accounts can't be created with a password right now. Use the Magic link tab.";
+  }
+  const shared = friendlyAuthError(e);
+  return shared.startsWith("Couldn't send the sign-in code")
+    ? "Something went wrong — please try again, or use the Magic link tab."
+    : shared;
+}
 /**
  * Turn any thrown auth error into a human-readable string. Supabase
  * sometimes throws AuthError objects whose `.message` is empty or

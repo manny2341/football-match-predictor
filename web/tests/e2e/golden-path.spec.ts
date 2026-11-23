@@ -47,6 +47,26 @@ test.describe("Landing page", () => {
     await expect(page.getByRole("heading", { name: /Log in or sign up/i })).toBeVisible();
   });
 
+  test("login separates the magic link from email and password", async ({ page }) => {
+    await page.goto("/login");
+    const tabs = page.getByRole("radiogroup", { name: "How to sign in" });
+    await expect(tabs.getByRole("radio", { name: "Magic link" })).toBeChecked();
+    await expect(page.getByRole("button", { name: "Email me a 6-digit code" })).toBeVisible();
+    await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
+
+    await tabs.getByText("Email & password").click();
+    await expect(page.getByRole("heading", { name: "Log in", exact: true })).toBeVisible();
+    await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute("autocomplete", "current-password");
+
+    await page.getByRole("button", { name: "Create an account" }).click();
+    await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+    await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute("autocomplete", "new-password");
+
+    await page.getByRole("button", { name: "Log in", exact: true }).click();
+    await page.getByRole("button", { name: "Forgot password?" }).click();
+    await expect(page.getByRole("button", { name: "Email me a reset link" })).toBeVisible();
+  });
+
   test("phones get a pinned check-a-match bar only where no other one is in view", async ({ page }) => {
     // Checks the rule at every scroll position rather than one assumed
     // layout: how far the predictor sits below the hero depends on live data
