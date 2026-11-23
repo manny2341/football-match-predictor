@@ -241,7 +241,10 @@ export default function AccountPage() {
   async function signOut() {
     setSigningOut(true);
     try {
-      await getSupabase().auth.signOut();
+      // This device only. signOut() defaults to scope "global", which
+      // revoked the account's sessions on every device: signing out in one
+      // browser logged the owner out on their phone (23 Nov 2026).
+      await getSupabase().auth.signOut({ scope: "local" });
       router.replace("/");
     } finally {
       setSigningOut(false);
@@ -336,12 +339,21 @@ export default function AccountPage() {
           we&apos;ll email you a 6-digit code.
         </p>
         <div className="flex items-center justify-center gap-2 flex-wrap">
-          <Link
-            href="/login?next=/account"
+          {/* A button, not a link to /login. The browser still holds the
+              rejected session, so /login saw a signed-in user and sent the
+              reader straight back here: tapping "Sign in" looked like it did
+              nothing (owner, 23 Nov 2026). Drop the stale session on this
+              device first, then go to the login page. */}
+          <button
+            type="button"
+            onClick={async () => {
+              try { await getSupabase().auth.signOut({ scope: "local" }); } catch { /* already gone */ }
+              router.push("/login?next=/account");
+            }}
             className="motion-press min-h-11 inline-flex items-center bg-ds-accent text-ds-accent-fg font-semibold px-5 py-3 rounded-xl hover:brightness-[1.08] transition-all"
           >
             Sign in
-          </Link>
+          </button>
           <button
             onClick={retryMe}
             className="motion-press min-h-11 border border-outline-strong text-ink-primary font-semibold px-5 py-3 rounded-xl hover:bg-surface-hover transition-all"

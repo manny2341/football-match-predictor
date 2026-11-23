@@ -46,7 +46,9 @@ export function MobileTabBar() {
   const sheet = useSheet(moreOpen, () => setMoreOpen(false));
 
   async function signOut() {
-    await getSupabase().auth.signOut();
+    // This device only; the default "global" scope signed the account out
+    // on every device (see app/account/page.tsx).
+    await getSupabase().auth.signOut({ scope: "local" });
     sheet.leave();
     setMoreOpen(false);
     router.replace("/");
