@@ -18,7 +18,14 @@
       ]
     }
   ],
-  "redirects": [],
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "www.bankerai.ng" }],
+      "destination": "https://bankerai.ng/$1",
+      "permanent": true
+    }
+  ],
   "crons": [
     {
       "path": "/api/cron/refresh",
