@@ -5,6 +5,7 @@ import { serverBankerOfTheDay, type BankerPick } from "@/lib/serverApi";
 import { fixturePageSlug } from "@/lib/fixtureSlug";
 import { decisionHref } from "@/lib/decision";
 import { KickoffTime } from "@/components/KickoffTime";
+import { PickReading } from "@/components/picks/PickReading";
 
 /**
  * Banker of the Day.
@@ -133,11 +134,10 @@ export default async function BankerOfTheDayPage() {
             <div><dt className="text-caption text-ink-tertiary">Fair odds</dt><dd className="text-h3 font-bold text-ink-primary tabular-nums">{b.fair_odds?.toFixed(2) ?? "—"}</dd></div>
             <div className="col-span-2 sm:col-span-1"><dt className="text-caption text-ink-tertiary">When</dt><dd className="text-body-sm font-semibold text-ink-primary">{kickoff(b)}</dd></div>
           </dl>
-          <p className="text-body-sm text-ink-secondary">
-            {pct(b.pick_prob)} is not a sure thing: a pick at that chance is expected to lose about{" "}
-            {typeof b.pick_prob === "number" ? Math.max(1, Math.round((1 - b.pick_prob) * 10)) : "some"} times in 10.
-            Fair odds are the model&apos;s price, not a bookmaker&apos;s.
-          </p>
+          {/* Same reading as every other pick card (components/picks/PickReading). */}
+          {typeof b.pick_prob === "number" && (
+            <PickReading probability={b.pick_prob} fairOdds={b.fair_odds} className="text-body-sm" />
+          )}
           <div className="flex flex-wrap gap-3">
             <Link
               href={decisionHref("/predict", { league: b.league, leagueName: b.league_name, date: b.match_date, home: b.home, away: b.away, source: "predictor" })}

@@ -14,6 +14,8 @@ import { TrackRecordCharts } from "@/components/TrackRecordCharts";
 import { describePick } from "@/lib/pickLabel";
 import { Pagination, Select } from "@/components/ui";
 import { HitRateChart } from "@/components/charts/MonthlyCharts";
+import { CalibrationChart } from "@/components/charts/CalibrationChart";
+import { computeCalibration } from "@/lib/calibration";
 
 type DateRangeKey = "all" | "7" | "30" | "90" | "365";
 /** Rows per page. 25 fits a laptop screen without scrolling the header away. */
@@ -133,6 +135,7 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
   const last90 = useMemo(() => computeMetrics(filterByWindow(scoredPicks, 90)), [scoredPicks]);
   const series = useMemo(() => computeSeries(filteredScoped), [filteredScoped]);
   const monthly = useMemo(() => computeMonthlySeries(filteredScoped), [filteredScoped]);
+  const calibration = useMemo(() => computeCalibration(filteredScoped), [filteredScoped]);
 
   // League options for the filter — combine the full model registry with any
   // codes that appear in scored picks (defensive: covers UCLQ/UELQ or similar
@@ -482,6 +485,20 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
       <section>
         <h2 className="text-xl font-semibold mb-3">Historical performance</h2>
         <TrackRecordCharts points={series} />
+      </section>
+
+      {/* Stated chance against what happened. The plainest proof of what a
+          percentage on this site means, and whether ours hold up. Follows
+          the filters above like every figure below the headline. */}
+      <section aria-labelledby="calibration-heading">
+        <h2 id="calibration-heading" className="text-xl font-semibold mb-1">Did our percentages hold up?</h2>
+        <p className="text-caption text-ink-tertiary mb-4 leading-relaxed">
+          Settled picks grouped by the chance the model gave them. If the percentages are honest,
+          picks rated 70–80% should win about 70–80% of the time. Won or lost picks only; void and
+          pending picks are left out.
+          {sampleIsPartial && <> Computed from the {scoredPicks.length.toLocaleString()} most recent settled picks.</>}
+        </p>
+        <div className="card p-5"><CalibrationChart bands={calibration} /></div>
       </section>
 
       {/* Monthly hit rate from the published settled ledger. */}

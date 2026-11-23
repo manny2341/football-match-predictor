@@ -10,6 +10,7 @@ import { TeamLogo } from "@/components/TeamLogo";
 import { AIInsightPanel } from "./AIInsightPanel";
 import { ActionRow, SlipToggle } from "./ActionRow";
 import { DecisionPanel } from "@/components/DecisionPanel";
+import { PickReading } from "@/components/picks/PickReading";
 import { decisionFromPick, decisionHref } from "@/lib/decision";
 import { displayPickTerms } from "@/lib/pickLabel";
 import { auditGroupedPredictions } from "@/lib/groupPicks";
@@ -231,6 +232,7 @@ function CompactPredictionRow({ pick }: { pick: PersonalizedPick }) {
               <span className={`ml-2 rounded border px-1 py-0.5 font-bold ${statusView.className}`}>{statusView.label}</span>
             )}
           </p>
+          <PickReading probability={pick.pick_prob} fairOdds={pick.fair_odds} compact className="mt-0.5" />
         </div>
         <SlipToggle pick={pick} compact />
       </div>
@@ -290,6 +292,8 @@ function PredictionRow({ pick, number, showAnalyse = true }: { pick: Personalize
           {statusView.label}
         </span>
       </div>
+
+      <PickReading probability={pick.pick_prob} fairOdds={pick.fair_odds} />
 
       <PredictionExtras pick={pick} showAnalyse={showAnalyse} />
     </section>

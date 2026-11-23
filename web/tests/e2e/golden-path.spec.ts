@@ -1065,3 +1065,29 @@ test.describe("Team pages", () => {
     expect(title).toMatch(/^.+ Prediction: (vs|at) .+ \(\d{1,2} [A-Z][a-z]{2,3}\)/);
   });
 });
+
+test.describe("Reading the numbers", () => {
+  test("track record: percentages-held-up chart covers exactly the settled record", async ({ page }) => {
+    await page.goto("/track-record");
+    const chart = page.getByRole("list", { name: "Model's stated chance against how often those picks won" });
+    await expect(chart.getByRole("listitem").first()).toBeVisible({ timeout: 20_000 });
+    const counts = await chart.getByRole("listitem").evaluateAll((items) =>
+      items.map((li) => Number((li.getAttribute("aria-label") ?? "").match(/of ([\d,]+)\./)?.[1]?.replace(/,/g, "") ?? NaN)));
+    const settled = await page.locator("section[aria-labelledby=aggregate-heading]").evaluate((s) => {
+      const m = (s.textContent ?? "").replace(/\s+/g, " ").match(/Settled\s*([\d,]+)/);
+      return m ? Number(m[1].replace(/,/g, "")) : NaN;
+    });
+    // Unfiltered, so the bands must add up to the headline's won-or-lost count.
+    expect(counts.every(Number.isFinite)).toBe(true);
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(settled);
+  });
+
+  test("picks and banker of the day explain the chance and the fair price in plain words", async ({ page }) => {
+    await page.goto("/banker-of-the-day");
+    const banker = page.getByText(/about \d+ in 10 picks like this win and \d+ lose/);
+    if (await banker.count()) await expect(banker.first()).toContainText(/odds above \d+\.\d\d/);
+    await page.goto("/picks");
+    const reading = page.getByText(/in 10 (picks )?like this win/).first();
+    await expect(reading).toBeVisible({ timeout: 20_000 });
+  });
+});

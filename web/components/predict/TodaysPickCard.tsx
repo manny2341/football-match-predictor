@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { Pick } from "@/lib/api";
 import { displayPickTerms } from "@/lib/pickLabel";
+import { PickReading } from "@/components/picks/PickReading";
 
 /**
  * The compact "Today's pick" card.
@@ -136,6 +137,8 @@ export function TodaysPickCard({ pick }: { pick: Pick | undefined }) {
             </span>
           )}
         </div>
+
+        <PickReading probability={p.pick_prob} fairOdds={p.fair_odds} className="mt-3" />
 
         {/* Bottom CTA */}
         <Link
