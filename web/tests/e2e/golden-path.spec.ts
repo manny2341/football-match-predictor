@@ -1029,3 +1029,22 @@ test.describe("PWA metadata", () => {
     expect(robots.ok()).toBeTruthy();
   });
 });
+
+test.describe("Team pages", () => {
+  test("title names the next game, not 'Next Match and Form'", async ({ page }) => {
+    // Team searches ranked 5-11 on page 1 and drew 1 click from ~350
+    // impressions (Search Console, 8-21 Nov 2026) while the title never said
+    // which match it was about.
+    await page.goto("/predictions/tomorrow");
+    const hrefs = await page.locator('a[href^="/predictions/"]').evaluateAll((as) =>
+      as.map((a) => a.getAttribute("href") ?? "").filter((h) => /^\/predictions\/[a-z0-9-]+-vs-[a-z0-9-]+$/.test(h)));
+    test.skip(hrefs.length === 0, "no fixtures listed for tomorrow");
+    await page.goto(hrefs[0]);
+    const teamLink = page.locator('a[href^="/predictions/team/"]').first();
+    test.skip(await teamLink.count() === 0, "match page has no team link");
+    await page.goto((await teamLink.getAttribute("href"))!);
+    const title = await page.title();
+    expect(title).not.toContain("Next Match and Form");
+    expect(title).toMatch(/^.+ Prediction: (vs|at) .+ \(\d{1,2} [A-Z][a-z]{2,3}\)/);
+  });
+});

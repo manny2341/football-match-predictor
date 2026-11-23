@@ -5,7 +5,7 @@ import { SITE_URL } from "@/lib/site";
 import {
   serverNationalTeamResults, serverTeamForm, type NationalTeamResults, type TeamForm,
 } from "@/lib/serverApi";
-import { DAY_PAGES, teamFixtures, type FixtureList, type ListedFixture } from "@/lib/fixtureLists";
+import { DAY_PAGES, longDay, teamFixtures, type FixtureList, type ListedFixture } from "@/lib/fixtureLists";
 import { FixtureChanceList } from "@/components/predictions/FixtureChanceList";
 import { slugifyTeam } from "@/lib/fixtureSlug";
 
@@ -91,6 +91,13 @@ function RecentResults({ name, slug, matches }: { name: string; slug: string; ma
   );
 }
 
+/** The model's most likely outcome, as the match page states it: "Viking 61%", "Draw 34%". */
+function leanPhrase(c: { home: number; draw: number; away: number }, home: string, away: string): string {
+  const rows: [string, number][] = [[home, c.home], ["Draw", c.draw], [away, c.away]];
+  const [label, p] = rows.reduce((a, b) => (b[1] > a[1] ? b : a));
+  return `${label} ${pct(p)}`;
+}
+
 function opponent(f: ListedFixture, slug: string) {
   return f.homeSlug === slug ? { name: f.away, venue: "home" } : { name: f.home, venue: "away" };
 }
@@ -119,13 +126,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   }
   const opp = opponent(next, team);
-  const mine = next.chances ? (next.homeSlug === team ? next.chances.home : next.chances.away) : null;
-  const title = `${name} Prediction: Next Match and Form`;
+  // Name the game in the title. "Next Match and Form" ranked 5-11 for team
+  // searches ("aston villa prediction", "denmark prediction", ...) and drew
+  // 1 click from ~350 impressions in 8-21 Nov 2026 (Search Console): the
+  // result never said which match it was about. Match pages, whose titles
+  // carry the fixture, date and lean, drew clicks at similar positions.
+  // "vs"/"at" plus the team's name first keeps this distinct from the match
+  // page's own "Home vs Away Prediction" title, so the two do not compete.
+  const when = new Date(next.t).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Lagos" });
+  const leanText = next.chances ? leanPhrase(next.chances, next.home, next.away) : null;
+  const title = `${name} Prediction: ${opp.venue === "home" ? "vs" : "at"} ${opp.name} (${when})`
+    + (leanText ? `, ${leanText}` : "");
+  const matchup = `${next.home} vs ${next.away}`;
   const description =
-    `${name}'s next match: ${opp.venue === "home" ? `${name} vs ${opp.name}` : `${opp.name} vs ${name}`} `
-    + `(${next.dayLabel === "Today" || next.dayLabel === "Tomorrow" ? next.dayLabel.toLowerCase() : next.dayLabel}, ${next.competition}). `
-    + (mine !== null ? `The model gives ${name} a ${pct(mine)} chance of winning. ` : "")
-    + `${list.fixtures.length} upcoming fixture${list.fixtures.length === 1 ? "" : "s"}, recent form and a public track record that keeps the losses.`;
+    // An absolute date: Google keeps a snippet for days, so "tomorrow" goes
+    // stale in the results page.
+    `${matchup}, ${longDay(next.t)} (${next.competition}). `
+    + (next.chances
+      ? `The model's chances: ${next.home} ${pct(next.chances.home)}, draw ${pct(next.chances.draw)}, ${next.away} ${pct(next.chances.away)}. `
+      : "")
+    + `${name}'s recent form, ${list.fixtures.length} upcoming fixture${list.fixtures.length === 1 ? "" : "s"} `
+    + `and a public track record that keeps the losses.`;
   return {
     title,
     description,
