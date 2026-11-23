@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import type { BoardRow } from "@/lib/predictionBoard";
 import { KickoffTime } from "@/components/KickoffTime";
 import type { DayCounts } from "@/lib/dayPages";
@@ -71,6 +72,9 @@ export function PredictionBoard({ rows, dayCounts = null }: { rows: BoardRow[]; 
                   <span className="w-[42px] text-center">Draw</span>
                   <span className="w-[42px] text-center">Away</span>
                 </span>
+                {/* Matches the rows' chevron (gap 6 - 2 + 16 = 20px) so the
+                    labels stay over their columns. */}
+                <span className="w-3 shrink-0" aria-hidden="true" />
               </Link>
               <ul>
                 {league.rows.map((r) => {
@@ -80,7 +84,7 @@ export function PredictionBoard({ rows, dayCounts = null }: { rows: BoardRow[]; 
                       <Link
                         href={`/predictions/${r.slug}`}
                         aria-label={`${r.home} vs ${r.away}, ${r.dayLabel} ${r.time} WAT. Model chances: ${r.home} ${pct(r.pHome)}, draw ${pct(r.pDraw)}, ${r.away} ${pct(r.pAway)}.`}
-                        className="flex min-h-[56px] items-center gap-1.5 px-2.5 py-2 transition-colors hover:bg-ds-hover"
+                        className="flex min-h-[56px] items-center gap-1.5 px-2.5 py-2 transition-colors hover:bg-ds-hover active:bg-ds-hover"
                       >
                         {/* No zone label: the row has no room. The time is the
                             reader's own, with +1 / -1 when that is another day
@@ -95,6 +99,8 @@ export function PredictionBoard({ rows, dayCounts = null }: { rows: BoardRow[]; 
                           <Chance p={r.pDraw} top={r.pDraw === top} />
                           <Chance p={r.pAway} top={r.pAway === top} />
                         </span>
+                        {/* Tap cue: phones have no hover to show the row opens. */}
+                        <ChevronRight size={16} aria-hidden="true" className="-ml-0.5 shrink-0 text-ds-subtle" />
                       </Link>
                     </li>
                   );

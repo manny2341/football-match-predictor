@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import type { ListedFixture } from "@/lib/fixtureLists";
 import { KickoffTime } from "@/components/KickoffTime";
 
@@ -61,7 +62,10 @@ export function FixtureChanceList({ fixtures, meta = "competition" }: {
         <li key={`${f.slug}-${f.t}`}>
           <Link
             href={`/predictions/${f.slug}`}
-            className="flex min-h-14 items-center gap-3 px-3 py-2 hover:bg-ds-hover transition-colors"
+            // Phones have no hover, so the row needs its own tap cues: the
+            // chevron says "opens", the pressed state answers the tap. The
+            // boxed 1/X/2 cells otherwise read as coupon buttons (owner, 23 Nov).
+            className="flex min-h-14 items-center gap-3 px-3 py-2 transition-colors hover:bg-ds-hover active:bg-ds-hover"
           >
             <span className="min-w-0 flex-1">
               <span className="block break-words text-ds-sm font-semibold leading-snug text-ink-primary">
@@ -75,6 +79,7 @@ export function FixtureChanceList({ fixtures, meta = "competition" }: {
               </span>
             </span>
             <Chances f={f} />
+            <ChevronRight size={16} aria-hidden="true" className="-ml-1 shrink-0 text-ink-tertiary" />
           </Link>
         </li>
       ))}

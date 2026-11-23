@@ -91,6 +91,9 @@ export async function DayPredictions({ kind }: { kind: DayKind }) {
           <Link href="/track-record" className="underline underline-offset-4">track record</Link>,
           losses included.
         </p>
+        <p className="text-ds-sm font-semibold text-ds-accent md:hidden">
+          Tap any match for form, head-to-head and every market ›
+        </p>
         <nav aria-label="Other days" className="flex flex-wrap gap-2">
           {DAY_PAGES.map((p) => (
             <Link
