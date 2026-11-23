@@ -178,6 +178,12 @@ export function FeedbackModal() {
     }
   }
 
+  // Match lists run every row to the right edge, where the button sits: on a
+  // phone it covered the row's "›" and its away chance whenever it came back
+  // on a scroll up (owner, 23 Nov 2026). On those pages phones reach WhatsApp
+  // from More (support block) and Help instead; desktop keeps the button.
+  const overMatchList = path === "/" || (path ?? "").startsWith("/predictions");
+
   return (
     <>
       {/* Floating WhatsApp FAB — compact icon pill, steps aside on phones while scrolling down */}
@@ -186,7 +192,7 @@ export function FeedbackModal() {
           href={whatsappLink(WA_TEMPLATES.general)}
           target="_blank"
           rel="noopener noreferrer"
-          className={`motion-press fixed z-30 right-4 bottom-[86px] md:bottom-6 flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 bg-ds-accent text-ds-accent-fg text-caption font-bold px-3 py-2 rounded-full shadow-lg hover:brightness-110 transition-all animate-slide-up group ${tucked ? TUCKED_CLASSES : ""}`}
+          className={`motion-press fixed z-30 right-4 bottom-[86px] md:bottom-6 flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 bg-ds-accent text-ds-accent-fg text-caption font-bold px-3 py-2 rounded-full shadow-lg hover:brightness-110 transition-all animate-slide-up group ${tucked ? TUCKED_CLASSES : ""} ${overMatchList ? "max-md:hidden" : ""}`}
           aria-label="WhatsApp support"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
