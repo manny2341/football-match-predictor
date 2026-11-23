@@ -251,22 +251,22 @@ export function confidenceBand(pickProb: number): {
   const pct = pickProb * 100;
   if (pct >= 95) return {
     key: "very-high", label: "Very high",
-    fg: "text-emerald-300", bg: "bg-emerald-500/20", border: "border-emerald-400/50",
+    fg: "text-conf-very-high", bg: "bg-emerald-500/20", border: "border-emerald-400/50",
     ring: "#10b981",
   };
   if (pct >= 80) return {
     key: "high", label: "High",
-    fg: "text-ng-green-light", bg: "bg-ng-green/20", border: "border-ng-green/50",
+    fg: "text-conf-high", bg: "bg-ng-green/20", border: "border-ng-green/50",
     ring: "#22c55e",
   };
   if (pct >= 65) return {
     key: "strong", label: "Strong",
-    fg: "text-lime-300", bg: "bg-lime-500/15", border: "border-lime-400/40",
+    fg: "text-conf-strong", bg: "bg-lime-500/15", border: "border-lime-400/40",
     ring: "#a3e635",
   };
   if (pct >= 50) return {
     key: "moderate", label: "Moderate",
-    fg: "text-gold", bg: "bg-gold/15", border: "border-gold/40",
+    fg: "text-conf-moderate", bg: "bg-gold/15", border: "border-gold/40",
     ring: "#facc15",
   };
   return {

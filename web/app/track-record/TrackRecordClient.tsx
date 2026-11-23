@@ -221,6 +221,13 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
   // get one. Only the first is a promise we can keep.
   const unresolvableCount = grading?.unresolvable ?? 0;
   const awaitingCount = Math.max(0, pendingCount - unresolvableCount);
+  // Everything finished that is neither a win nor a loss: voided picks plus
+  // the pending ones that can never be scored. The banner and the Settled
+  // card both quote this one number, so Published = settled + awaiting +
+  // not counted on every surface of the page. They used to quote different
+  // halves of it (118 in the banner, 354 on the card) beside an "awaiting"
+  // figure that still included the 118.
+  const notCountedCount = excludedCount + unresolvableCount;
 
   const displayed = filteredScoped
     .filter((p) => filter === "all"
@@ -276,11 +283,11 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
                     for official match results.{" "}
                   </>
                 )}
-                {unresolvableCount > 0 && (
+                {notCountedCount > 0 && (
                   <>
-                    {unresolvableCount} {unresolvableCount === 1 ? "is" : "are"} settled as a
-                    push or cannot be scored, so {unresolvableCount === 1 ? "it is" : "they are"}{" "}
-                    excluded from the record rather than counted either way.{" "}
+                    {notCountedCount.toLocaleString()} {notCountedCount === 1 ? "is" : "are"} void, a
+                    push or cannot be scored, so {notCountedCount === 1 ? "it is" : "they are"}{" "}
+                    left out of the record rather than counted either way.{" "}
                   </>
                 )}
                 Results are graded automatically when our football results data
@@ -325,15 +332,15 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
         <StatRow cols={3}>
           <StatCell>
             <Stat label="Published" value={totalPublished} size="lg"
-                  hint={totalPending > 0 ? `${totalPending.toLocaleString()} awaiting result` : "all finished"} />
+                  hint={awaitingCount > 0 ? `${awaitingCount.toLocaleString()} awaiting result` : "all finished"} />
           </StatCell>
           <StatCell>
             {/* Won or lost only, so it is the same count the win rate divides
                 by. Voided and unscorable picks finish without a result and
                 are named in the hint rather than folded into the number. */}
             <Stat label="Settled" value={settledCount} size="lg"
-                  hint={excludedCount > 0
-                    ? `won or lost · ${excludedCount.toLocaleString()} void, not counted`
+                  hint={notCountedCount > 0
+                    ? `won or lost · ${notCountedCount.toLocaleString()} void or unscorable, not counted`
                     : "won or lost"} />
           </StatCell>
           <StatCell>
@@ -594,7 +601,7 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
         {newestGradedDate && (
           <p className="mb-3 text-caption text-ink-tertiary leading-relaxed">
             Graded up to <b className="text-ink-secondary">{newestGradedDate}</b>.
-            {totalPending > 0 && <> {totalPending} newer pick{totalPending === 1 ? "" : "s"} {totalPending === 1 ? "is" : "are"} still awaiting results.</>}
+            {awaitingCount > 0 && <> {awaitingCount} newer pick{awaitingCount === 1 ? "" : "s"} {awaitingCount === 1 ? "is" : "are"} still awaiting results.</>}
             {" "}Outcomes come from our results data feed, which publishes a
             few days after kickoff — nothing is held back, and nothing is graded
             by hand.

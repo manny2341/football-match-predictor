@@ -72,4 +72,11 @@ def test_settled_box_counts_what_the_win_rate_divides_by():
     assert "const settledCount = overall ? overall.graded" in src
     headline = src[src.index('id="aggregate-heading"'):src.index("Past performance does not predict")]
     assert 'label="Settled" value={settledCount}' in headline
-    assert "void, not counted" in headline
+    assert "void or unscorable, not counted" in headline
+    # 23 Nov 2026: the banner said 118 were left out and the card said 354,
+    # beside an "awaiting" figure that still included the 118. Both now quote
+    # one number, and "awaiting" excludes the picks that can never be scored.
+    assert "notCountedCount = excludedCount + unresolvableCount" in src
+    assert "${notCountedCount.toLocaleString()} void or unscorable" in headline
+    assert "{notCountedCount.toLocaleString()} {notCountedCount === 1" in src
+    assert "awaitingCount > 0 ? `${awaitingCount.toLocaleString()} awaiting result`" in headline

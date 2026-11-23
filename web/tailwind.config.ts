@@ -88,6 +88,13 @@ const config: Config = {
           500: "#EE5A60",
         },
         gold: "#F0C34A",
+        // Confidence badge text, theme-aware (see globals.css --conf-*).
+        conf: {
+          "very-high": "rgb(var(--conf-very-high-rgb) / <alpha-value>)",
+          high:        "rgb(var(--conf-high-rgb) / <alpha-value>)",
+          strong:      "rgb(var(--conf-strong-rgb) / <alpha-value>)",
+          moderate:    "rgb(var(--conf-moderate-rgb) / <alpha-value>)",
+        },
       },
       fontFamily: {
         display: ["var(--font-display)", "Space Grotesk", "system-ui", "sans-serif"],
