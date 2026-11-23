@@ -10,7 +10,14 @@ export const metadata: Metadata = {
 
 export default function StandingsPage() {
   return (
-    <CinematicPageShell variant="performance" maxWidthClassName="max-w-6xl">
+    <CinematicPageShell
+      variant="performance"
+      maxWidthClassName="max-w-6xl"
+      // clip, not hidden: overflow-hidden makes the panel a scroll
+      // container, so the phone table's column labels could not stay pinned
+      // under the site header while scrolling. clip trims the same corners.
+      contentClassName="!overflow-clip"
+    >
       <StandingsClient />
     </CinematicPageShell>
   );

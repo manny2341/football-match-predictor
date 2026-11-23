@@ -1091,3 +1091,30 @@ test.describe("Reading the numbers", () => {
     await expect(reading).toBeVisible({ timeout: 20_000 });
   });
 });
+
+test.describe("League tables on a phone", () => {
+  test("points in view, no sideways table, labels pinned while scrolling", async ({ page }) => {
+    // The full table is 760px wide; on a 375px phone it hid Pts behind an
+    // unmarked sideways scroll and its labels scrolled away (owner, 23 Nov).
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/standings");
+    const pts = page.locator("table th", { hasText: /^Pts$/ }).filter({ visible: true }).first();
+    await expect(pts).toBeVisible({ timeout: 20_000 });
+    const box = await pts.boundingBox();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(375);
+
+    const sideways = await page.evaluate(() => [...document.querySelectorAll("body *")]
+      .filter((e) => {
+        const r = e.getBoundingClientRect();
+        return r.height > 0 && /(auto|scroll)/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 2;
+      }).length);
+    expect(sideways).toBe(0);
+
+    // Scroll to the middle of the table; the labels stay under the header.
+    const lastRow = page.locator("table").filter({ visible: true }).first().locator("tbody tr").last();
+    await lastRow.scrollIntoViewIfNeeded();
+    const pinned = await pts.boundingBox();
+    expect(pinned!.y).toBeGreaterThanOrEqual(60);
+    expect(pinned!.y).toBeLessThanOrEqual(80);
+  });
+});

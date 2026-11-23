@@ -94,7 +94,60 @@ export default function StandingsClient() {
             <span className="rounded-full border border-outline-subtle bg-surface-raised px-3 py-1 text-caption font-semibold text-ink-secondary">{data.table.length} teams</span>
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-outline-subtle bg-surface-raised/70 backdrop-blur-sm">
+          {/* Phones: the columns a table is read by, at full width, with the
+              labels pinned under the site header. The full table below is
+              760px wide; in a 283px phone box it showed Pos, Team, P, W and
+              half of D, hid Pts behind an unmarked sideways scroll, and its
+              1,100px-tall scroller caught vertical swipes (owner, 23 Nov 2026). */}
+          <div className="rounded-2xl border border-outline-subtle bg-surface-raised/70 md:hidden">
+            <table className="w-full table-fixed text-body-sm" aria-describedby="standings-note">
+              <thead className="text-[11px] font-semibold uppercase tracking-wide text-ink-tertiary">
+                <tr>
+                  {[
+                    { label: "#", title: "Position", cls: "w-8 rounded-tl-2xl text-right" },
+                    { label: "Team", title: "Team", cls: "text-left" },
+                    { label: "P", title: "Played", cls: "w-8 text-right" },
+                    { label: "GD", title: "Goal difference", cls: "w-10 text-right" },
+                    { label: "Pts", title: "Points", cls: "w-10 text-right" },
+                    { label: "Form", title: "Last five results", cls: "w-[76px] rounded-tr-2xl text-left" },
+                  ].map((c) => (
+                    <th key={c.label} scope="col" title={c.title}
+                      className={`sticky top-[69px] z-10 border-b border-outline-subtle bg-surface-hover px-1.5 py-2 ${c.cls}`}>
+                      {c.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {data.table.map((row, index) => (
+                  <tr key={row.team} className={index < data.table.length - 1 ? "border-b border-outline-subtle/60" : ""}>
+                    <td className="px-1.5 py-2 text-right font-bold tabular-nums text-ink-tertiary">{row.position}</td>
+                    <th scope="row" className="truncate px-1.5 py-2 text-left font-semibold text-ink-primary">{row.team}</th>
+                    <td className="px-1.5 py-2 text-right tabular-nums text-ink-secondary">{row.played}</td>
+                    <td className="px-1.5 py-2 text-right tabular-nums text-ink-secondary">{row.goal_difference > 0 ? "+" : ""}{row.goal_difference}</td>
+                    <td className="px-1.5 py-2 text-right font-extrabold tabular-nums text-ds-accent">{row.points}</td>
+                    <td className="px-1.5 py-2">
+                      <span className="flex gap-[3px]" aria-label={`Last five: ${row.form.join(", ")}`}>
+                        {row.form.map((result, resultIndex) => (
+                          <span key={`${result}-${resultIndex}`} aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${
+                            result === "W" ? "bg-ds-accent" : result === "D" ? "bg-ds-warn" : "bg-danger"
+                          }`} />
+                        ))}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-outline-subtle px-3 py-2 text-caption text-ink-tertiary">
+              <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-ds-accent" aria-hidden="true" />Won</span>
+              <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-ds-warn" aria-hidden="true" />Drew</span>
+              <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-danger" aria-hidden="true" />Lost</span>
+              <span>· Form reads oldest to newest</span>
+            </p>
+          </div>
+
+          <div className="overflow-x-auto rounded-2xl border border-outline-subtle bg-surface-raised/70 backdrop-blur-sm max-md:hidden">
             <table className="w-full min-w-[720px] text-body-sm" aria-describedby="standings-note">
               <thead className="border-b border-outline-subtle bg-surface-hover text-caption uppercase tracking-widest text-ink-tertiary">
                 <tr>
