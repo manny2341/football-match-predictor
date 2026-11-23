@@ -89,7 +89,7 @@ test.describe("Landing page", () => {
 
     await page.getByRole("button", { name: "Log in", exact: true }).click();
     await page.getByRole("button", { name: "Forgot password?" }).click();
-    await expect(page.getByRole("button", { name: "Email me a reset link" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Email me a reset code" })).toBeVisible();
   });
 
   test("phones get a pinned check-a-match bar only where no other one is in view", async ({ page }) => {

@@ -62,7 +62,7 @@ const NOTICES: Record<string, { tone: "info" | "error"; text: string }> = {
   },
   reset_failed: {
     tone: "error",
-    text: "That reset link has to be opened in the same browser you asked for it from. Request a new one below and open it here.",
+    text: "That reset link only works in the browser you asked for it from. Request a new code below and type it in here instead.",
   },
   link_expired: {
     tone: "error",
@@ -98,6 +98,9 @@ export function AuthPanel({ entry = "login" }: { entry?: "login" | "signup" }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  // Forgot password: set once the reset email is sent, so the code box shows.
+  const [recoverySent, setRecoverySent] = useState(false);
+  const [recoveryCode, setRecoveryCode] = useState("");
 
   // Already logged in? Bounce to /account (or a validated internal next
   // path). Navigation during render triggers React warnings and can loop when
@@ -151,7 +154,44 @@ export function AuthPanel({ entry = "login" }: { entry?: "login" | "signup" }) {
     showTop();
     setMode(next);
     setPassword("");
+    setRecoverySent(false);
+    setRecoveryCode("");
     clearMessages();
+  }
+
+  /**
+   * The reset email's 6-digit code. The link in the same email only works in
+   * the browser that asked for it (PKCE), and a phone usually opens mail
+   * links in the mail app's own browser, where it fails. A typed code
+   * works whichever app showed the email. Owner, 23 Nov 2026.
+   */
+  async function verifyRecoveryCode(e: FormEvent) {
+    e.preventDefault();
+    const token = recoveryCode.trim();
+    if (!/^\d{6}$/.test(token)) {
+      setError("Enter the 6-digit code from the email.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    // The signed-in redirect above fires as soon as the session lands; send
+    // it to the new-password form, not /account.
+    postLoginPath.current = "/reset-password";
+    try {
+      const { error } = await getSupabase().auth.verifyOtp({
+        email: email.trim().toLowerCase(),
+        token,
+        type: "recovery",
+      });
+      if (error) throw error;
+      setInfo("Code accepted. Taking you to set a new password…");
+      router.replace("/reset-password");
+    } catch (err) {
+      postLoginPath.current = null;
+      setError(friendlyAuthError(err));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function requestCode() {
@@ -258,8 +298,10 @@ export function AuthPanel({ entry = "login" }: { entry?: "login" | "signup" }) {
           redirectTo: callbackUrl("recovery", "/reset-password"),
         });
         if (error) throw error;
+        setRecoverySent(true);
         setInfo(
-          `If ${normalizedEmail} has an account, we sent it a link to set a new password. Open it in this browser.`,
+          `If ${normalizedEmail} has an account, we've emailed it a 6-digit code. Enter it below. `
+          + `(The link in the same email also works if you open it in this browser.)`,
         );
       }
       setEmail(normalizedEmail);
@@ -304,7 +346,7 @@ export function AuthPanel({ entry = "login" }: { entry?: "login" | "signup" }) {
         ? "Log in with your email and password."
         : mode === "signup"
           ? "Choose a password. We'll email you a link to confirm the address before your first log in."
-          : "Enter your email and we'll send you a link to set a new password. Signed up with the magic link? Use this to add a password.";
+          : "Enter your email and we'll send you a 6-digit code to set a new password. Signed up with the magic link? Use this to add a password.";
 
   return (
     <CinematicPageShell variant="conversion" maxWidthClassName="max-w-lg">
@@ -447,7 +489,8 @@ export function AuthPanel({ entry = "login" }: { entry?: "login" | "signup" }) {
             >
               {busy
                 ? "Please wait…"
-                : mode === "login" ? "Log in" : mode === "signup" ? "Create account" : "Email me a reset link"}
+                : mode === "login" ? "Log in" : mode === "signup" ? "Create account"
+                  : recoverySent ? "Send a new code" : "Email me a reset code"}
             </button>
 
             <div className="text-center text-body-sm text-ink-secondary">
@@ -465,6 +508,30 @@ export function AuthPanel({ entry = "login" }: { entry?: "login" | "signup" }) {
                 <button type="button" onClick={() => switchMode("login")} className={linkButton}>← Back to log in</button>
               )}
             </div>
+          </form>
+        )}
+
+        {tab === "password" && mode === "forgot" && recoverySent && (
+          <form onSubmit={verifyRecoveryCode} className="space-y-3">
+            <label className="block">
+              <span className={fieldLabel}>6-digit code from the email</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete="one-time-code"
+                required
+                placeholder="123456"
+                value={recoveryCode}
+                // No maxLength: it truncates a paste such as "123 456" first.
+                onChange={(e) => setRecoveryCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                autoFocus
+                className="min-h-[52px] w-full bg-surface-base border border-outline-subtle rounded-lg px-3 py-3 text-h2 font-display font-bold text-ink-primary placeholder-ink-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent/60 focus:border-ng-green transition-colors text-center tracking-[0.5em] tabular-nums"
+              />
+            </label>
+            <button type="submit" disabled={busy || recoveryCode.length !== 6} className={primaryButton}>
+              {busy ? "Checking…" : "Continue"}
+            </button>
           </form>
         )}
 
