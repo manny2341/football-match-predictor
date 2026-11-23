@@ -115,7 +115,16 @@ export default function LoginPage() {
     setInfo(null);
   }
 
+  // A phone keyboard scrolls the form up; switching screens with it open
+  // left the new heading above the top of the screen. Bring it back.
+  function showTop() {
+    if (window.scrollY <= 0) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+  }
+
   function switchTab(next: Tab) {
+    showTop();
     setTab(next);
     setStep("email");
     setCode("");
@@ -124,6 +133,7 @@ export default function LoginPage() {
   }
 
   function switchMode(next: PasswordMode) {
+    showTop();
     setMode(next);
     setPassword("");
     clearMessages();
