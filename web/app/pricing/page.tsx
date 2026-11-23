@@ -208,7 +208,7 @@ export default async function PricingPage() {
                 </span>
               ) : (
                 <Link
-                  href={t.key === "free" ? "/login" : `/subscribe/${t.key}`}
+                  href={t.key === "free" ? "/signup" : `/subscribe/${t.key}`}
                   className={[
                     "motion-press mt-5 flex items-center justify-center gap-2",
                     "min-h-[44px] rounded-ds-md px-4 text-ds-sm font-semibold transition-colors",

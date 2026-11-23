@@ -107,7 +107,7 @@ export function CountryLanding({ country, history, usdt }: {
             See today&apos;s picks
           </Link>
           <Link
-            href="/login"
+            href="/signup"
             className="inline-flex min-h-11 items-center rounded-lg border border-outline-strong px-4 py-2 text-body-sm font-semibold text-ink-primary hover:bg-surface-hover"
           >
             Start free

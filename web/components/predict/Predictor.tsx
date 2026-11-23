@@ -695,7 +695,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           </p>
           <div className="flex flex-wrap gap-2 justify-center pt-1">
             <Link
-              href={`/login?next=${encodeURIComponent(invitedWelcome ? "/predict?welcome=match-predictor" : "/predict")}`}
+              href={`/signup?next=${encodeURIComponent(invitedWelcome ? "/predict?welcome=match-predictor" : "/predict")}`}
               onClick={() => track("account_prompt_clicked", { reason: "anon_limit_reached" })}
               className="motion-press inline-flex items-center gap-2 min-h-[48px] px-5 rounded-ds-md bg-ds-accent text-ds-accent-fg text-ds-sm font-semibold hover:brightness-[1.08] transition-[filter]"
             >

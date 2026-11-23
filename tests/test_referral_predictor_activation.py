@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REFERRALS = (ROOT / "web/lib/referrals.ts").read_text(encoding="utf-8")
 PREDICTOR = (ROOT / "web/components/predict/Predictor.tsx").read_text(encoding="utf-8")
-LOGIN = (ROOT / "web/app/login/page.tsx").read_text(encoding="utf-8")
+LOGIN = (ROOT / "web/components/auth/AuthPanel.tsx").read_text(encoding="utf-8")
 
 
 def test_referral_links_land_on_match_predictor():

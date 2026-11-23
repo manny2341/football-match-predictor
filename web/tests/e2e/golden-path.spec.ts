@@ -48,11 +48,28 @@ test.describe("Landing page", () => {
     expect(html).not.toMatch(/w-11 h-11 rounded-lg bg-ds-raised animate-pulse/);
   });
 
-  test("start-free CTA opens login", async ({ page }) => {
+  test("start-free CTA opens the create-account page", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("link", { name: "Start free", exact: true }).click();
-    await expect(page).toHaveURL(/\/login/);
-    await expect(page.getByRole("heading", { name: /Log in or sign up/i })).toBeVisible();
+    await expect(page).toHaveURL(/\/signup/);
+    await expect(page.getByRole("heading", { name: "Create your free account" })).toBeVisible();
+  });
+
+  test("signup is one create-account form, with the code option and a way to log in", async ({ page }) => {
+    // "Start free" opened /login's two sign-in tabs; a first-time visitor had
+    // to work out that signing in also created the account (owner, 23 Nov).
+    await page.goto("/signup?next=/predict");
+    await expect(page.getByRole("heading", { name: "Create your free account" })).toBeVisible();
+    await expect(page.getByRole("radiogroup", { name: "How to sign in" })).toHaveCount(0);
+    await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute("autocomplete", "new-password");
+    await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Log in" }).last()).toHaveAttribute("href", "/login?next=%2Fpredict");
+
+    await page.getByRole("button", { name: "Email me a code instead" }).click();
+    await expect(page.getByRole("heading", { name: "Create your free account" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Email me a 6-digit code" })).toBeVisible();
+    await page.getByRole("button", { name: "Use a password instead" }).click();
+    await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
   });
 
   test("login separates the magic link from email and password", async ({ page }) => {

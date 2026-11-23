@@ -222,18 +222,19 @@ export function Nav() {
               >
                 Log in
               </Link>
-              {/* Points at /login, not the #signup lead form. The hero CTA
-                  already did, so the two disagreed; and post-launch the way in
-                  is a magic link, not a form that collects a phone number and
-                  puts you in a queue that no longer exists. */}
+              {/* /signup: one create-account form. It pointed at /login, which
+                  opens on two sign-in tabs, so a first-time visitor had to
+                  work out that signing in also created the account (owner,
+                  23 Nov 2026). /signup links to /login for members. */}
               <Link
-                href="/login"
+                href="/signup"
                 /* Visible at every width, and below lg it is the ONLY action —
                    which is what fixes the 768px overflow that moving this to lg
                    was meant to fix. Two buttons did not fit; one always does,
                    and this is the right one to keep. Both point at /login,
-                   which is titled "Log in or sign up", so a returning user
-                   tapping "Start free" still lands where they need to. */
+                   which is titled "Log in or sign up"; /signup carries a "Log in"
+                   link, so a returning user tapping "Start free" is one tap
+                   from where they need to be. */
                 className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap bg-ds-accent text-ds-accent-fg px-4 py-2 rounded-lg text-body-sm font-semibold shadow-ds-glow hover:brightness-[1.08] transition-[filter] duration-ds"
               >
                 Start free
