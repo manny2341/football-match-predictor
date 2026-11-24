@@ -19,7 +19,7 @@ Counts are from production on 24 Nov 2026 (read-only, totals only).
 |---|---|---|---|
 | Email address | `users.email`, Supabase `auth.users` | Account, sign-in, receipts | every account (332 rows) |
 | Password | Supabase only, one-way hash | Optional sign-in method | readers who chose one |
-| Name, WhatsApp number, state | `users.name`, `users.whatsapp`, `users.state` | **Legacy waitlist form (Jul–Aug 2026).** No current screen collects them. | 12 names, 2 WhatsApp numbers, 2 states |
+| Name, WhatsApp number, state | `users.name`, `users.whatsapp`, `users.state` | **Legacy waitlist form (Jul–Aug 2026).** No screen collects them, and the endpoint was retired on 24 Nov 2026. | 12 names, 2 WhatsApp numbers, 2 states |
 | Country | `users.country` | Defaults to "NG" for every row; not asked | all rows |
 | Plan, renewal, payment references | `users.tier`, `users.paystack_*`, `payment_transactions`, `payment_intents`, `crypto_payments`, `founding_price_locks` | Deliver the paid plan; accounting | paying readers |
 | Card / bank details | **Never held.** Paystack only. | — | — |
@@ -71,7 +71,7 @@ table (Checklist D-4).
 
 | Trigger | What happens | Evidence |
 |---|---|---|
-| Reader deletes the account (Settings page or `DELETE /account`) | Recurring charge cancelled first. Saved picks, slips, tracker, Coach conversations, usage counters and email delivery records **deleted**. Analytics, feedback, referrals and partner rows **kept with the email replaced** by `deleted:<hash>`. Payment rows kept with the same replacement for accounting. Supabase identity deleted last. | `delete_user_account()` in `nigeria/db.py`; `api/main.py` `/account` |
+| Reader deletes the account (Settings page or `DELETE /account`) | Recurring charge cancelled first. Saved picks, slips, tracker, Coach conversations, usage counters and email delivery records **deleted**. Analytics, feedback, referrals and partner rows **kept with the email replaced** by `deleted:<keyed hash>`. Payment rows kept with the same replacement for accounting. Supabase identity deleted last. | `delete_user_account()` in `nigeria/db.py`; `api/main.py` `/account` |
 | Reader deletes one tracker bet, saved pick or Coach conversation | That row is deleted | `DELETE /tracker/bets/{id}`, `/saved-picks/{id}`, `/coach/conversations/{id}` |
 | Slip image / voice note | Not stored after the request | `web/app/api/slip-scan`, `transcribe` |
 | Checkout idempotency keys | Expire automatically | `nigeria/db.py` |
@@ -87,11 +87,10 @@ table (Checklist D-4).
    - `feedback`: delete after 24 months
    - legacy `name` / `whatsapp` / `state`: clear now; no screen collects them
    - payment records: 7 years from the transaction, then delete (as the policy already says)
-2. **The deletion tombstone is pseudonymous, not anonymous.** `deleted:` + the first 16 hex characters
-   of an **unsalted** SHA-256 of the email. Anyone who already knows an address can recompute it and
-   find that person's leftover analytics and payment rows. Under the NDPA, GDPR and POPIA,
-   pseudonymised data is still personal data. Fix: a server-side secret salt (HMAC) so the tombstone
-   cannot be recomputed from outside (Checklist D-3).
+2. ~~**The deletion tombstone was pseudonymous.**~~ Fixed 24 Nov 2026: it was an **unsalted** SHA-256 of
+   the email, which anyone who knew the address could recompute. It is now an HMAC keyed with a
+   server secret, so only BankerAI can link it (Checklist D-3). No account had been deleted before
+   the change, so there were no old tombstones to convert.
 3. **The privacy policy said "there is no password"** until 24 Nov 2026 (fixed in `e21a9f0`). It still
    does not mention the legacy name/WhatsApp fields; clearing them (gap 1) removes the need.
 
@@ -102,7 +101,7 @@ of consent by emailing the support address with the subject "Data protection req
 
 | Request | How it is done today |
 |---|---|
-| Deletion | Self-serve in website Settings (complete), or by email. **The Android app has no delete option or link**, which Google Play requires for apps that create accounts (Checklist D-7). |
+| Deletion | Self-serve in website Settings and, since 24 Nov 2026, in the Android app's Settings (both complete), or by email. |
 | Withdraw email consent | Self-serve on the Notifications page |
 | Access / portability | **Manual:** owner runs read-only SQL for that email. No export button yet (Checklist D-5). |
 | Correction | Email change is not self-serve; owner edits |

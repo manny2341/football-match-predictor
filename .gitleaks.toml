@@ -1,0 +1,16 @@
+# gitleaks configuration for the Secret scan workflow.
+# Default rules, minus data files that are never secrets: league CSVs and
+# feature tables are large numeric files, and lockfiles carry integrity hashes.
+title = "BankerAI gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Data and lock files"
+paths = [
+  '''(^|/)club/data/''',
+  '''(^|/)data/''',
+  '''\.csv$''',
+  '''(^|/)package-lock\.json$''',
+]

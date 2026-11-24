@@ -56,13 +56,13 @@ Likelihood (L) and impact (I) are rated High / Medium / Low.
 | T7 | Provider dashboards | Phish or reuse the owner's password | M | H | — | **Confirm 2FA everywhere** (A-1) |
 | T8 | Sign-in | Password stuffing / weak passwords | M | M | Supabase rate limits; 8-character minimum in our forms | **Supabase leaked-password protection is OFF** (advisor, 24 Nov) and the server minimum may be 6 (A-2) |
 | T9 | Web pages | Cross-site scripting steals a session cookie | L | H | React escaping; no user text rendered as HTML | CSP still report-only with `'unsafe-inline'` (S-3); session cookies readable by scripts |
-| T10 | `POST /signup` (legacy) | Create rows for any email without proof; trigger welcome emails to strangers; store an unverified name/WhatsApp; consume invite codes | M | M | 10/hour per client IP | **No screen uses it since Aug 2026. Retire it, or require a verified token** (S-10) |
+| T10 | `POST /signup` (legacy) | Create rows for any email without proof; trigger welcome emails to strangers; store an unverified name/WhatsApp; consume invite codes | M | M | **Retired 24 Nov 2026: returns 410 and reads nothing** (S-10) | — |
 | T11 | AI routes | Spend our AI budget; prompt injection | M | M | Sign-in + tier quota before the call; body/size caps; Guide answer filter | Prompt injection can only affect the asker's own answer: the Coach's six tools (`get_todays_picks`, `predict_match`, `get_team_form`, `build_slip`, `plan_rollover`, …) read or calculate, none write. Set spend alerts at each AI provider (S-11) |
 | T12 | Slip upload | Malicious file | L | L | 4 MB bounded read; type allow-list; not stored or served back | Type is the declared one, not sniffed (S-7) |
 | T13 | Everything | Denial of service | M | M | Rate limits; Vercel/Railway edge | Rate-limit memory resets on deploy (S-8). **Each API deploy stalls `/picks/pool` for several minutes** while the start-up refresh runs (seen 24 Nov 06:57–07:03 UTC) (S-12) |
 | T14 | CORS | A look-alike Vercel site calls the API with a reader's credentials | L | M | Exact origin list, credentials off; `bankerai-evil.vercel.app` refused (tested 24 Nov) | — |
 | T15 | Dependencies | A vulnerable library | M | M | `pip-audit` + `npm audit` block CI; Dependabot | Mobile has 3 moderate advisories (Expo fingerprint) |
-| T16 | Source code / git | Leaked key in a commit | L | H | `.gitignore`; history scan 24 Nov: 0 matches | No automatic scanner on push (S-5) |
+| T16 | Source code / git | Leaked key in a commit | L | H | `.gitignore`; history scan 24 Nov: 0 matches; gitleaks on every push and PR (S-5) | — |
 | T17 | `picks_history` | Rewrite results to flatter the record | L | H | Only the server writes; no public write route; voiding instead of deleting | DB backups and restore never tested (S-13) |
 | T18 | Android app | Token theft from a rooted or stolen phone | L | M | — | Tokens in unencrypted AsyncStorage (A-6) |
 | T19 | Email | Spoofed "BankerAI" emails | M | M | SPF (Zoho + Brevo) and DKIM (Brevo, Zoho) published (checked 24 Nov) | DMARC is `p=none`: reports only, spoofed mail still delivered. Move to `quarantine` after a clean fortnight of reports (S-14) |
@@ -98,7 +98,7 @@ data was written, and fewer than 25 requests were sent. This is a smoke test of 
 
 Every commit on every branch (`git log -p --all`, 263,291 lines, excluding data CSV/JSON/lock files)
 was searched for Paystack live/test secret keys, Supabase service-role tokens, Resend and Brevo
-API keys. **0 matches.** Repeat on every push with a scanner (S-5).
+API keys. **0 matches.** Since 24 Nov, `.github/workflows/secret-scan.yml` scans new commits on every push and pull request (S-5).
 
 ## 6. Brief for a penetration test
 

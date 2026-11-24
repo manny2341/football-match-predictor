@@ -51,8 +51,9 @@ routes 5–60/minute; account deletion 5/hour). The client key is the leftmost
 | Payment callbacks are signed | Paystack webhooks are HMAC-SHA512 verified before the body is read; CryptAPI callbacks carry a per-payment nonce compared in constant time. | `api/main.py` `/subscribe/webhook`, crypto callback |
 | Logs never hold raw IPs or secrets | Rate limiting and quotas use a salted one-way hash of the IP. | `api/main.py` line ~1315, `web/app/api/guide/route.ts` |
 
+**Secret scanning:** gitleaks runs on every push and pull request (`.github/workflows/secret-scan.yml`).
+
 **Open:**
-- No automatic secret scanner runs on each push (the 24 Nov scan was manual). (Checklist S-5.)
 - Key rotation has no schedule or record. (Checklist S-6.)
 
 ## 3. Transport and browser protections

@@ -18,12 +18,12 @@ command. "Owner" lines need a dashboard or a decision only the owner can make.
 | S-2 | SQL uses parameters only | `nigeria/db.py`; review of every f-string query (column names only) | ✅ |
 | S-3 | Content Security Policy enforced | `web/csp.config.js`; live header is `content-security-policy-report-only` | ⚠️ report-only since 20 Nov; enforce after a clean week |
 | S-4 | HTTPS, HSTS, nosniff, frame-deny on web and API | `curl -sI https://bankerai.ng/` and `…railway.app/pricing` | ✅ |
-| S-5 | Secret scanning on every push | Manual history scan 24 Nov: 0 matches. No CI scanner. | ⚠️ add gitleaks to `.github/workflows/ci.yml` |
+| S-5 | Secret scanning on every push | `.github/workflows/secret-scan.yml` (gitleaks, new commits on every push and PR) + `.gitleaks.toml`; manual full-history scan 24 Nov: 0 matches | ✅ 24 Nov |
 | S-6 | Key rotation schedule and record | — | ❌ 👤 list each key, last rotated, next due |
 | S-7 | Uploaded file type checked by content, not just the declared type | `web/app/api/slip-scan/route.ts` checks declared type only | ⚠️ |
 | S-8 | Rate limits survive deploys and replicas | In-memory `slowapi` | ⚠️ acceptable on one replica; move to Redis/Postgres before scaling out |
 | S-9 | Automated test: reader A's token cannot read reader B's private rows | Not yet written | ❌ |
-| S-10 | No unauthenticated route that stores personal data or sends email to any address | `POST /signup` (legacy, unused since 17 Aug 2026) still does both | ❌ retire or require a verified token |
+| S-10 | No unauthenticated route that stores personal data or sends email to any address | `POST /signup` retired (410, writes nothing); `tests/test_public_write_security.py::test_legacy_signup_is_retired_and_writes_nothing` | ✅ 24 Nov |
 | S-11 | AI spend alerts | — | ❌ 👤 set at Anthropic and OpenAI |
 | S-12 | API stays responsive during deploys | Pool stalled ~5 min after the 24 Nov 06:57 UTC deploy | ⚠️ |
 | S-13 | Database backups exist and a restore has been tested | — | ❌ 👤 confirm Railway backups; do one test restore |
@@ -53,11 +53,11 @@ command. "Owner" lines need a dashboard or a decision only the owner can make.
 |---|---|---|---|
 | D-1 | Privacy policy matches what is collected | `/privacy` updated 24 Nov (`e21a9f0`): passwords, partner links | ⚠️ legacy name/WhatsApp fields not mentioned; clear them (D-2) |
 | D-2 | Retention schedule exists and runs | No time-based deletion of anything personal | ❌ 👤 approve the schedule in data rules §3, then build the job |
-| D-3 | Deleted accounts cannot be re-identified | Tombstone is an unsalted SHA-256 of the email | ❌ salt it (HMAC with a server secret) |
+| D-3 | Deleted accounts cannot be re-identified | `_deletion_tombstone()` in `nigeria/db.py`: HMAC keyed with `ACCOUNT_TOMBSTONE_SECRET` (falls back to `ADMIN_TOKEN`); random when no key. `tests/test_account_deletion.py`. No account had been deleted before the change, so no old tombstones exist. | ✅ 24 Nov; 👤 optionally set a dedicated `ACCOUNT_TOMBSTONE_SECRET` in Railway |
 | D-4 | Signed DPA and transfer basis for each processor | — | ❌ 👤 Supabase, Railway, Vercel, Paystack, CryptAPI, Brevo, Formspree, Anthropic, OpenAI |
 | D-5 | Readers can download their data | Manual SQL only | ⚠️ |
 | D-6 | Data-request log with response dates | — | ❌ 👤 a simple sheet |
-| D-7 | Account deletion inside the Android app | Website only; the app has no option or link | ❌ required by Google Play before a store release |
+| D-7 | Account deletion inside the Android app | Settings → "Delete my account" (type DELETE), calls `DELETE /account`, clears local data, signs out | ✅ 24 Nov (OTA); not yet run end to end on a real account |
 | D-8 | Database region known and recorded | Supabase `eu-central-1`, Vercel `fra1`; Railway unconfirmed | ⚠️ 👤 |
 | D-9 | Registration with each regulator in the markets served | NDPC (NG), DPC (GH), ODPC (KE), PDPO (UG), Information Regulator (ZA) | ❌ 👤 lawyer review per country |
 | D-10 | Breach plan with deadlines | data rules §5 (72 h strictest) | ✅ written; ❌ never rehearsed |
@@ -78,13 +78,12 @@ command. "Owner" lines need a dashboard or a decision only the owner can make.
 
 1. **A-2** turn on leaked-password protection and set the minimum to 8 (5 minutes in Supabase).
 2. **A-1** confirm 2FA on every provider account.
-3. **S-10** retire the legacy `POST /signup`.
-4. **D-7** add account deletion to the Android app (before any Play Store release).
-5. **S-13** confirm backups and do one restore.
-6. **D-9** start the Nigeria (NDPC) review; the other four countries before marketing there.
+3. **S-13** confirm backups and do one restore.
+4. **D-9** start the Nigeria (NDPC) review; the other four countries before marketing there.
 
 ## Sign-off
 
 | Date | Who | Lines re-checked | Notes |
 |---|---|---|---|
 | 24 Nov 2026 | Claude (for the owner) | all | first version; self-test and secret scan run |
+| 24 Nov 2026 | Claude (for the owner) | S-5, S-10, D-3, D-7, A-4 | scanner, /signup retired, keyed tombstone, in-app deletion, app sign-out is this-phone-only |

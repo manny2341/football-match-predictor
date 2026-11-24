@@ -35,7 +35,7 @@ downgrade, never an upgrade.
 | Web session storage | Supabase SSR cookies (`createBrowserClient`), readable by page scripts | `web/lib/supabase.ts` |
 | App session storage | `AsyncStorage` on the phone (not encrypted) | `mobile/lib/supabase.ts` |
 | API identity cache | A verified token is remembered for **5 minutes** per server process | `_AUTH_TTL_SEC = 300` in `api/main.py` |
-| Sign out | This device only (`scope: "local"`), on web and in the app, since 23 Nov | `web/app/account/page.tsx`, `web/components/MobileTabBar.tsx` |
+| Sign out | This device only (`scope: "local"`): web since 23 Nov, app since 24 Nov | `web/app/account/page.tsx`, `web/components/MobileTabBar.tsx`, `mobile/lib/session.ts` |
 | Account deletion | Cancels any recurring charge, removes app data, then deletes the Supabase identity | `DELETE /account` |
 
 **What the 5-minute cache means.** After a sign-out or a password change, a token that was already
@@ -43,7 +43,8 @@ issued can still be accepted by the API for up to 5 minutes. Tier changes are no
 is read from the database on every request; only the email is cached.
 
 **Open:**
-- No "sign out of all devices" button for readers (Checklist A-4).
+- No "sign out of all devices" button for readers (Checklist A-4). Until 24 Nov the **app's** Sign out
+  did that silently (Supabase's default "global" scope); it is now this-phone-only, like the web.
 - Session lifetime has not been chosen on purpose. It is still Supabase's default. Decide one, for
   example 30 days of inactivity, and record it here (Checklist A-3).
 - App tokens sit in unencrypted `AsyncStorage`; `expo-secure-store` would hold them in the phone's
