@@ -58,8 +58,8 @@ command. "Owner" lines need a dashboard or a decision only the owner can make.
 | D-5 | Readers can download their data | Manual SQL only | ⚠️ |
 | D-6 | Data-request log with response dates | — | ❌ 👤 a simple sheet |
 | D-7 | Account deletion inside the Android app | Settings → "Delete my account" (type DELETE), calls `DELETE /account`, clears local data, signs out | ✅ 24 Nov (OTA); not yet run end to end on a real account |
-| D-8 | Database region known and recorded | Supabase `eu-central-1`, Vercel `fra1`; Railway unconfirmed | ⚠️ 👤 |
-| D-9 | Registration with each regulator in the markets served | NDPC (NG), DPC (GH), ODPC (KE), PDPO (UG), Information Regulator (ZA) | ❌ 👤 lawyer review per country |
+| D-8 | Database region known and recorded | Supabase `eu-central-1` (Frankfurt), Vercel `fra1` (Frankfurt), **Railway API + Postgres `us-east4` (Virginia, USA)** from `railway status`, 24 Nov | ✅ 24 Nov |
+| D-9 | Registration with each regulator in the markets served | **NDPC (Nigeria): applied and paid 24 Nov 2026** on services.ndpc.gov.ng: NDPC Form 2, Data Controller, Ordinary High Level (201–999 data subjects, sector Technology), DPO = owner; fee ₦10,000 + 50% late penalty = ₦15,000 (+ ₦161.25 Remita), RRR 131543146099, Remita receipt balance ₦0.00. Portal status "Pending" NDPC verification. DPC (GH), ODPC (KE), PDPO (UG), Information Regulator (ZA): not started | ⚠️ NG awaiting verification; 👤 renew yearly and file the compliance audit return; other four countries before marketing there |
 | D-10 | Breach plan with deadlines | data rules §5 (72 h strictest) | ✅ written; ❌ never rehearsed |
 
 ## T — Testing (see [04-threat-map.md](04-threat-map.md))

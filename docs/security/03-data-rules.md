@@ -45,7 +45,7 @@ service is 18+.
 | Processor | What it receives | Where it runs | Purpose |
 |---|---|---|---|
 | Supabase (auth) | email, password hash, sign-in events | EU — `eu-central-1` (Frankfurt) | Authentication |
-| Railway (API + Postgres) | everything in §1 | **Region to confirm** in the Railway dashboard | Application and database |
+| Railway (API + Postgres) | everything in §1 | **United States — `us-east4` (Virginia)**, confirmed 24 Nov 2026 | Application and database |
 | Vercel (website) | requests, page analytics | EU — `fra1` (Frankfurt) for functions; global CDN | Hosting |
 | Paystack | email, plan, amount; card data entered on Paystack's page | Nigeria | Naira payments |
 | CryptAPI | deposit address, amount | outside Nigeria | USDT payments |
@@ -146,7 +146,7 @@ be part of the same legal review.
 ## 7. Owner actions this document depends on
 
 See [05-launch-checklist.md](05-launch-checklist.md), section D. In short:
-1. Confirm the Railway database region.
+1. ~~Confirm the Railway database region.~~ Done 24 Nov: `us-east4` (USA).
 2. Decide and approve the retention schedule in §3.
 3. Get a country review from a lawyer in each market (NDPC registration status first).
 4. Collect signed DPAs from Supabase, Railway, Vercel, Paystack, Brevo, Formspree, Anthropic and OpenAI.
