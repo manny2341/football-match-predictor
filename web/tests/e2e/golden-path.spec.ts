@@ -811,7 +811,10 @@ test.describe("Accumulator", () => {
     await page.goto("/accumulator");
     await expect(page.getByRole("heading", { name: /Sign in to build accumulators/i })).toBeVisible({ timeout: 20_000 });
     const main = page.locator("main");
-    const hasPreview = await page.getByText(/HIGHEST ESTIMATED CHANCE/i).isVisible();
+    // The preview arrives after the pool request; a day with no 75%+ pick
+    // has none, so wait for it rather than sampling before it loads.
+    const hasPreview = await page.getByText(/HIGHEST ESTIMATED CHANCE/i)
+      .waitFor({ timeout: 15_000 }).then(() => true, () => false);
     if (hasPreview) {
       await expect(main.getByText(/^Fair \d+\.\d{2}$/).first()).toBeVisible();
       await expect(page.getByRole("link", { name: /Build with Silver/ })).toHaveAttribute("href", "/signup?next=/subscribe/silver");
