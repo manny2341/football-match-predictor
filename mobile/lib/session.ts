@@ -64,6 +64,10 @@ export function useSession(): SessionState {
   return s;
 }
 
+/** Sign out of THIS phone only. The default (scope "global") revoked the
+ *  account's sessions everywhere, so signing out of the app also signed the
+ *  reader out of bankerai.ng on every browser; the web changed to "local" on
+ *  23 Nov 2026 (8522d59) and the app now matches. */
 export async function signOut(): Promise<void> {
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "local" });
 }

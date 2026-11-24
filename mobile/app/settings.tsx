@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import { api, type League } from "@/lib/api";
 import { signOut, useSession } from "@/lib/session";
@@ -16,6 +17,9 @@ export default function Settings() {
   const [teamsByLeague, setTeamsByLeague] = useState<Record<string, string[]>>({});
   const [saved, setSaved] = useState(false);
   const [teamQuery, setTeamQuery] = useState("");
+  const [confirmText, setConfirmText] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     loadPreferences().then(setPrefs);
@@ -44,6 +48,28 @@ export default function Settings() {
   function toggle<T extends string>(list: T[], val: T): T[] {
     return list.includes(val) ? list.filter((x) => x !== val) : [...list, val];
   }
+  async function deleteAccount() {
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await api.deleteAccount();
+      // The server cannot erase what only this phone holds: preferences and
+      // the signed-out tracker. Clear BankerAI's own keys, then the session.
+      try {
+        const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith("bankerai"));
+        if (keys.length) await AsyncStorage.multiRemove(keys);
+      } catch { /* the account is already gone; local leftovers are not a reason to fail */ }
+      await signOut();
+      setConfirmText("");
+      Alert.alert("Account deleted", "Your BankerAI account has been deleted.");
+      router.replace("/");
+    } catch (e) {
+      setDeleteError(e instanceof Error ? e.message : "Could not delete the account.");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   async function submit() {
     await savePreferences(prefs);
     setSaved(true);
@@ -192,6 +218,37 @@ export default function Settings() {
       <Pressable style={s.secondary} onPress={() => router.push("/picks")}>
         <Text style={s.secondaryText}>See personalized picks →</Text>
       </Pressable>
+      {account.session && (
+        <View style={s.dangerCard}>
+          <Text style={s.dangerTitle}>Delete my account</Text>
+          <Text style={s.dangerBody}>
+            This removes your account, saved picks, saved slips, tracker and preferences, and
+            strips your email from everything else we hold. Payment receipts may be kept for up
+            to seven years under our accounting schedule, no longer linked to you. Any
+            subscription is cancelled first. This cannot be undone.
+          </Text>
+          <Text style={s.dangerLabel}>Type DELETE to confirm</Text>
+          <TextInput
+            value={confirmText}
+            onChangeText={setConfirmText}
+            placeholder="DELETE"
+            placeholderTextColor="#666"
+            autoCapitalize="characters"
+            autoCorrect={false}
+            accessibilityLabel="Type DELETE to confirm account deletion"
+            style={s.input}
+          />
+          {deleteError && <Text style={s.dangerError}>{deleteError}</Text>}
+          <Pressable
+            accessibilityRole="button"
+            disabled={confirmText !== "DELETE" || deleting}
+            onPress={() => { void deleteAccount(); }}
+            style={[s.dangerBtn, (confirmText !== "DELETE" || deleting) && s.dangerBtnDisabled]}
+          >
+            <Text style={s.dangerBtnText}>{deleting ? "Deleting…" : "Delete my account"}</Text>
+          </Pressable>
+        </View>
+      )}
     </ScrollView>
   );
 }
@@ -208,6 +265,14 @@ const s = StyleSheet.create({
   accountBtn: { backgroundColor: "#00A19B", borderRadius: 10, minHeight: 44, alignItems: "center", justifyContent: "center", marginTop: 6 },
   accountBtnText: { color: "#08090C", fontSize: 15, fontWeight: "800" },
   accountBtnSecondary: { borderColor: "#30363d", borderWidth: 1, borderRadius: 10, minHeight: 44, alignItems: "center", justifyContent: "center", marginTop: 6 },
+  dangerCard: { marginTop: 24, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: "rgba(248,81,73,0.45)", backgroundColor: "rgba(248,81,73,0.06)" },
+  dangerTitle: { color: "#F5F7FA", fontSize: 17, fontWeight: "700" },
+  dangerBody: { color: "#c9d1d9", fontSize: 13, lineHeight: 19, marginTop: 6 },
+  dangerLabel: { color: "#8b949e", fontSize: 12, marginTop: 12, marginBottom: 6 },
+  dangerError: { color: "#f85149", fontSize: 13, marginTop: 8 },
+  dangerBtn: { backgroundColor: "#da3633", borderRadius: 10, minHeight: 44, alignItems: "center", justifyContent: "center", marginTop: 12 },
+  dangerBtnDisabled: { opacity: 0.4 },
+  dangerBtnText: { color: "#fff", fontSize: 15, fontWeight: "700" },
   accountBtnSecondaryText: { color: "#F5F7FA", fontSize: 15, fontWeight: "700" },
   container: { padding: 16, paddingBottom: 40 },
   title: { color: "#fff", fontSize: 22, fontWeight: "700" },

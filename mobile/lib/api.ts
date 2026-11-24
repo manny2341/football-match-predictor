@@ -267,4 +267,21 @@ export const api = {
                 },
 
   leaderboard: () => apiOrFallback<Leaderboard>("/leaderboard", leaderboard as Leaderboard),
+
+  /** Delete the signed-in account. Identity comes from the token only; the
+   *  server cancels any recurring charge first (DELETE /account). Google Play
+   *  requires this inside the app for any app that creates accounts. */
+  deleteAccount: async (): Promise<{ deleted: boolean }> => {
+                 const r = await fetch(`${API_BASE}/account`, {
+                   method: "DELETE",
+                   headers: { ...(await authHeader()) },
+                 });
+                 if (!r.ok) {
+                   const b = await r.json().catch(() => ({} as { detail?: { message?: string; error?: string } | string }));
+                   const d = b.detail;
+                   const msg = typeof d === "string" ? d : d?.message || d?.error;
+                   throw new Error(msg || `Could not delete the account (${r.status}).`);
+                 }
+                 return r.json();
+               },
 };
