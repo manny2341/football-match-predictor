@@ -18,7 +18,7 @@ command. "Owner" lines need a dashboard or a decision only the owner can make.
 | S-2 | SQL uses parameters only | `nigeria/db.py`; review of every f-string query (column names only) | ✅ |
 | S-3 | Content Security Policy enforced | `web/csp.config.js`; live header is `content-security-policy-report-only` | ⚠️ report-only since 20 Nov; enforce after a clean week |
 | S-4 | HTTPS, HSTS, nosniff, frame-deny on web and API | `curl -sI https://bankerai.ng/` and `…railway.app/pricing` | ✅ |
-| S-5 | Secret scanning on every push | `.github/workflows/secret-scan.yml` (gitleaks, new commits on every push and PR) + `.gitleaks.toml`; manual full-history scan 24 Nov: 0 matches | ✅ 24 Nov |
+| S-5 | Secret scanning on every push | `.github/workflows/secret-scan.yml` (gitleaks, new commits on every push and PR) + `.gitleaks.toml`; manual full-history scan 24 Nov: 0 matches | ⚠️ added 24 Nov but **not yet run**: GitHub Actions refused every job on 24 Nov (account billing / spending limit). 👤 fix billing, then confirm the first green run |
 | S-6 | Key rotation schedule and record | — | ❌ 👤 list each key, last rotated, next due |
 | S-7 | Uploaded file type checked by content, not just the declared type | `web/app/api/slip-scan/route.ts` checks declared type only | ⚠️ |
 | S-8 | Rate limits survive deploys and replicas | In-memory `slowapi` | ⚠️ acceptable on one replica; move to Redis/Postgres before scaling out |
