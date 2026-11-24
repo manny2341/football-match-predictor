@@ -93,6 +93,7 @@ data was written, and fewer than 25 requests were sent. This is a smoke test of 
 | Web security headers | HSTS, nosniff, DENY, referrer, permissions | present ✅; CSP report-only ⚠️ |
 | Supabase security advisor | no warnings | **leaked-password protection disabled** ⚠️ |
 | Supabase public tables (RLS exposure) | none | none (reader data lives in Railway) ✅ |
+| `POST /signup` after its retirement (07:30 UTC) | 410 | 410 ✅ |
 
 ## 5. Secret scan, 24 Nov 2026
 

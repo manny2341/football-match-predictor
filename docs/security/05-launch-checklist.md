@@ -67,10 +67,10 @@ command. "Owner" lines need a dashboard or a decision only the owner can make.
 | ID | Protection | Proof | Status |
 |---|---|---|---|
 | T-1 | Threat map written | `docs/security/04-threat-map.md` | ✅ 24 Nov 2026 |
-| T-2 | Outside-in self-test of production | threat map §4, 17 probes, all as expected except the two ⚠️ | ✅ 24 Nov 2026 |
+| T-2 | Outside-in self-test of production | threat map §4, 18 probes, all as expected except the two ⚠️ | ✅ 24 Nov 2026 |
 | T-3 | Separate test environment (API + DB + Paystack test keys) | Only production exists | ❌ 👤 needed before T-4 |
 | T-4 | Independent penetration test, findings fixed and re-tested | Brief in threat map §6 | ❌ |
-| T-5 | Security test suites green in CI | `tests/test_security_hardening.py`, `test_subscription_security.py`, `test_public_write_security.py`, `test_quota_security.py`; 833 pytest passing 24 Nov | ✅ |
+| T-5 | Security test suites green in CI | `tests/test_security_hardening.py`, `test_subscription_security.py`, `test_public_write_security.py`, `test_quota_security.py`; 835 pytest passing locally 24 Nov | ⚠️ CI paused: GitHub Actions billing (see S-5) |
 
 ---
 
@@ -78,8 +78,9 @@ command. "Owner" lines need a dashboard or a decision only the owner can make.
 
 1. **A-2** turn on leaked-password protection and set the minimum to 8 (5 minutes in Supabase).
 2. **A-1** confirm 2FA on every provider account.
-3. **S-13** confirm backups and do one restore.
-4. **D-9** start the Nigeria (NDPC) review; the other four countries before marketing there.
+3. **S-5** restore GitHub Actions billing so CI, the secret scan and the nightly e2e run again.
+4. **S-13** confirm backups and do one restore.
+5. **D-9** start the Nigeria (NDPC) review; the other four countries before marketing there.
 
 ## Sign-off
 
