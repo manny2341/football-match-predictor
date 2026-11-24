@@ -245,7 +245,7 @@ def main() -> None:
     if summary[plan[2][0]].get("status") == "ok":
         (root / plan[2][0] / "caption.txt").write_text(summary[plan[2][0]]["caption"] + "\n")
 
-    # X versions: one 4:5 card and the post text per made post (x_posts.py).
+    # X versions: a 4:5 video (video.mp4), its last frame as card.jpg, and the post text (x_posts.py).
     import x_posts
     if summary[plan[0][0]].get("status") == "ok":
         x_posts.board(root / plan[0][0] / "x", summary[plan[0][0]])
@@ -268,9 +268,10 @@ def main() -> None:
              "choose Schedule and the time below, Everyone can view, comments on,",
              "Content disclosure: Your brand. Add a trending sound if you like.",
              "",
-             "X: each made post also has an x/ folder with card.jpg and post.txt.",
-             "Post card.jpg with the text at the same times; add the poll options where post.txt",
-             "lists them (X does not allow an image and a poll in one post: post the poll as a reply).", ""]
+             "X: each made post also has an x/ folder with video.mp4, card.jpg and post.txt.",
+             "Post video.mp4 (card.jpg is its last frame, the fallback if the video won't upload)",
+             "with the text at the same times; add the poll options where post.txt lists them",
+             "(X does not allow media and a poll in one post: post the poll as a reply).", ""]
     for folder, when in plan:
         s = summary[folder]
         lines.append(f"{folder}: schedule for {when}" if s.get("status") == "ok"
