@@ -9,14 +9,19 @@ Writes into --out:
     post.json                   {"status": "ok"|"skip", "title", "description",
                                  "images": [...], "video": "...", "matches": [...]}
 
-What it picks: the next domestic-league fixtures (UEFA and internationals have
-no public chances) kicking off within 36 hours, widening to 72 hours if fewer
+What it picks: the next domestic-league and European club fixtures (UCL, UEL,
+UECL; national teams stay out while international picks are paused) kicking
+off within 36 hours, widening to 72 hours if fewer
 than three are found. Clubs with big Nigerian followings come first, then the
 bigger leagues. Fewer than three fixtures even at 72 hours = status "skip":
 better no post than a filler post.
 
-Public data only: the same Home / Draw / Away chances every match page on
-bankerai.ng shows. No published picks, no hit rate, no odds, no bookmakers.
+Domestic chances come from the public /fixtures/chances feed, the numbers
+every match page on bankerai.ng shows. European ties have no public feed, so
+they are priced here with club.cross_league.predict_cross_league, the same
+calibrated-Elo path production /predict and /picks use (on 24 Nov 2026 it
+matched that day's UCL rows in picks_history exactly). Before this, a
+Champions League Tuesday read as "a quiet midweek" and both posts skipped. No published picks, no hit rate, no odds, no bookmakers.
 
 Needs: python3, ffmpeg, node 22 with the repo's web/node_modules (Playwright).
 Owner decision 9 Nov 2026: audience is Nigeria, times in WAT, light Pidgin in
@@ -27,6 +32,7 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+import sys
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -38,6 +44,10 @@ API = "https://bankerai-production.up.railway.app"
 WAT = timezone(timedelta(hours=1))
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
+sys.path.insert(0, str(REPO))
+
+# European club competitions: in /leagues as elo_only, priced locally (above).
+UEFA_CLUB = {"UCL": "Champions League", "UEL": "Europa League", "UECL": "Conference League"}
 
 # Clubs with the biggest Nigerian followings, by the names /fixtures returns as
 # home_display / away_display. A fixture with one of these leads the post.
@@ -46,9 +56,18 @@ POPULAR = {
     "Tottenham", "Newcastle", "Aston Villa", "Real Madrid", "Barcelona",
     "Atletico Madrid", "Bayern Munich", "Borussia Dortmund", "Juventus",
     "Inter Milan", "AC Milan", "Napoli", "PSG",
+    # The same clubs as the UEFA fixture feed names them.
+    "Paris Saint-Germain", "Internazionale", "Atlético Madrid",
 }
-TOP_LEAGUES = {"E0", "SP1", "I1", "D1", "F1"}
-LEAGUE_ORDER = ["E0", "SP1", "I1", "D1", "F1", "E1", "N1", "P1", "T1", "SC0",
+# Tie-break when several fixtures each have one big club (a Champions League
+# night, all kicking off at 9pm): the most-followed in Nigeria lead. Without it
+# Atlético v Viking was picked over Club Brugge v Liverpool (25 Nov 2026 test).
+FOLLOWING = ["Manchester United", "Arsenal", "Chelsea", "Liverpool", "Manchester City",
+             "Real Madrid", "Barcelona", "Bayern Munich", "Paris Saint-Germain", "PSG",
+             "Juventus", "Tottenham", "Newcastle", "Aston Villa", "Inter Milan", "Internazionale",
+             "AC Milan", "Napoli", "Borussia Dortmund", "Atletico Madrid", "Atlético Madrid"]
+TOP_LEAGUES = {"UCL", "E0", "SP1", "I1", "D1", "F1"}
+LEAGUE_ORDER = ["UCL", "E0", "SP1", "I1", "D1", "F1", "UEL", "E1", "N1", "P1", "T1", "SC0",
                 "B1", "E2", "SP2", "I2", "D2", "F2", "MLS", "BRA"]
 
 
@@ -80,11 +99,13 @@ def all_fixtures() -> list[dict]:
     global _ALL_FIXTURES
     if _ALL_FIXTURES is None:
         leagues = [l for l in (get("/leagues") or [])
-                   if not l.get("elo_only") and l.get("has_fixtures") is not False]
+                   if (not l.get("elo_only") or l["code"] in UEFA_CLUB)
+                   and l.get("has_fixtures") is not False]
 
         def league_fixtures(l):
             d = get(f"/fixtures?league={l['code']}&days=21") or {}
-            return [dict(f, league=l["code"], league_name=l["name"]) for f in d.get("fixtures", [])]
+            name = UEFA_CLUB.get(l["code"], l["name"])
+            return [dict(f, league=l["code"], league_name=name) for f in d.get("fixtures", [])]
 
         with ThreadPoolExecutor(6) as ex:
             _ALL_FIXTURES = [f for fs in ex.map(league_fixtures, leagues) for f in fs]
@@ -109,13 +130,21 @@ def candidates(now: datetime, hours: int) -> list[dict]:
         # Two big-following clubs (Newcastle vs Arsenal) beat one (City vs Fulham).
         popular = (f["home_name"] in POPULAR) + (f["away_name"] in POPULAR)
         lo = LEAGUE_ORDER.index(f["league"]) if f["league"] in LEAGUE_ORDER else len(LEAGUE_ORDER)
-        return (-popular, lo, f["when"])
+        follow = min((FOLLOWING.index(n) for n in (f["home_name"], f["away_name"]) if n in FOLLOWING),
+                     default=len(FOLLOWING))
+        return (-popular, follow, lo, f["when"])
 
     return sorted(out, key=rank)
 
 
 def priced(fixtures: list[dict], want: int) -> list[dict]:
     def chances(f):
+        if f["league"] in UEFA_CLUB:
+            from club.cross_league import predict_cross_league
+            c = predict_cross_league(f["home"], f["away"])
+            if not c:
+                return None
+            return dict(f, p=[round(c["p_home"] * 100), round(c["p_draw"] * 100), round(c["p_away"] * 100)])
         q = urllib.parse.urlencode({"league": f["league"], "home": f["home"], "away": f["away"]})
         c = get(f"/fixtures/chances?{q}")
         if not c:
@@ -238,7 +267,8 @@ def captions(rows: list[dict], heading: str) -> tuple[str, str]:
         f"{games} don land ⚽ What the BankerAI model gives {len(rows)} of them, Nigerian time (WAT):\n\n"
         + "\n".join(lines)
         + "\n\nSwipe for the home, draw and away chances. Drop your own call in the comments 👇\n\n"
-        "Every match, free: bankerai.ng (link in bio). Model estimates, not guarantees. 18+\n\n"
+        + ("Check any match: bankerai.ng (link in bio)." if any(r["league"] in UEFA_CLUB for r in rows)
+           else "Every match, free: bankerai.ng (link in bio).") + " Model estimates, not guarantees. 18+\n\n"
         "#football #naijafootball #nigeria #footballpredictions #matchday"
     )
     return title, description
@@ -280,7 +310,7 @@ def build_board(out: Path, now: datetime, matches: int = 4) -> dict:
         "description": description,
         "images": [str(out / f"slide{i}.jpg") for i in range(count)],
         "video": str(out / "post.mp4"),
-        "matches": [{"league": r["league_name"], "home": r["home_name"], "away": r["away_name"],
+        "matches": [{"league": r["league_name"], "code": r["league"], "home": r["home_name"], "away": r["away_name"],
                      "kickoff_wat": r["when"].astimezone(WAT).isoformat(), "home_draw_away": r["p"]}
                     for r in rows],
     }

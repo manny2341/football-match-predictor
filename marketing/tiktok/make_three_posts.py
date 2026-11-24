@@ -33,7 +33,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from make_daily_post import (  # noqa: E402
-    HEAD, POPULAR, TOP_LEAGUES, WAT, build_board, candidates, get, priced, render,
+    HEAD, POPULAR, TOP_LEAGUES, UEFA_CLUB, WAT, build_board, candidates, get, priced, render,
 )
 
 EXTRA_CSS = """<style>
@@ -89,15 +89,30 @@ def build_match(out: Path, now: datetime) -> dict:
     rows = [r for r in priced([f for f in candidates(start, 30) if f["when"].astimezone(WAT).date() == today], 6)
             if r["league"] in TOP_LEAGUES or r["home_name"] in POPULAR or r["away_name"] in POPULAR]
     if not rows:
-        return skip(out, "No Premier League, La Liga, Serie A, Bundesliga, Ligue 1 or big-club "
-                         "fixture kicking off today after 3:30pm WAT.")
+        return skip(out, "No Champions League, Premier League, La Liga, Serie A, Bundesliga, Ligue 1 "
+                         "or big-club fixture kicking off today after 3:30pm WAT.")
     r = rows[0]
     out.mkdir(parents=True, exist_ok=True)
     lg, home, away = r["league"], r["home"], r["away"]
     q = lambda **k: "&".join(f"{a}={__import__('urllib.parse').parse.quote(str(b))}" for a, b in k.items())
-    fh = get(f"/team/form?{q(league=lg, team=home, last_n=5)}") or {}
-    fa = get(f"/team/form?{q(league=lg, team=away, last_n=5)}") or {}
-    h2h = get(f"/h2h?{q(league=lg, home=home, away=away)}") or {}
+    if lg in UEFA_CLUB:
+        # A European tie: each side's form is from its own league, under the
+        # name that league's data uses, and there is no shared h2h feed.
+        from club.cross_league import calibrated_team_elo, resolve_team_name
+
+        def league_form(team):
+            hit = calibrated_team_elo(team)
+            if not hit:
+                return {}
+            return get(f"/team/form?{q(league=hit[1], team=resolve_team_name(team), last_n=5)}") or {}
+        fh, fa = league_form(home), league_form(away)
+        h2h = {}
+        form_note = "last 5 league games"
+    else:
+        fh = get(f"/team/form?{q(league=lg, team=home, last_n=5)}") or {}
+        fa = get(f"/team/form?{q(league=lg, team=away, last_n=5)}") or {}
+        h2h = get(f"/h2h?{q(league=lg, home=home, away=away)}") or {}
+        form_note = "last 5"
 
     page(out, 0, f"<div class='kicker'>Match of the day · {escape(r['league_name'])}</div>"
                  f"<div class='teams'>{escape(r['home_name'])}<span class='vs'>vs</span>{escape(r['away_name'])}</div>"
@@ -152,7 +167,8 @@ def build_match(out: Path, now: datetime) -> dict:
     return {"status": "ok", "caption": caption, "match": f"{r['home_name']} vs {r['away_name']}",
             "chances": r["p"], "home": r["home_name"], "away": r["away_name"],
             "league": r["league_name"], "kickoff": when,
-            "form_home": fh.get("form_string") or "", "form_away": fa.get("form_string") or ""}
+            "form_home": fh.get("form_string") or "", "form_away": fa.get("form_string") or "",
+            "form_note": form_note, "european": lg in UEFA_CLUB}
 
 
 # --- 3. Results ---------------------------------------------------------------

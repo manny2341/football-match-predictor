@@ -107,16 +107,21 @@ def board(folder: Path, post: dict) -> None:
                   "<div class='heads'><span>Home</span><span>Draw</span><span>Away</span></div>" + body)
     lines = [f"{m['home']} {m['home_draw_away'][0]}% · Draw {m['home_draw_away'][1]}% · "
              f"{m['away']} {m['home_draw_away'][2]}%" for m in rows]
+    # European chances are not free on the site (no public feed), so a board
+    # with any European tie must not promise "every match free".
+    european = any(m.get("code") in ("UCL", "UEL", "UECL") for m in rows)
+    tail = "Check any match" if european else "Every match free"
     text = fit([f"{heading} What the model gives them 👇", ""] + lines,
-               f"Who you dey back? Every match free: {LINK} 18+")
+               f"Who you dey back? {tail}: {LINK} 18+")
     (folder / "post.txt").write_text(text + "\n")
 
 
 def match(folder: Path, m: dict) -> None:
     def form(s):
         return "<div class='form'>" + "".join(f"<div class='f {c}'>{c}</div>" for c in s[:5] if c in "WDL") + "</div>"
-    body = (f"<div class='row'><div class='names'>{escape(m['home'])}<small>last 5, latest first</small>{form(m['form_home'])}</div></div>"
-            f"<div class='row'><div class='names'>{escape(m['away'])}<small>last 5, latest first</small>{form(m['form_away'])}</div></div>"
+    note = escape(m.get("form_note") or "last 5")
+    body = (f"<div class='row'><div class='names'>{escape(m['home'])}<small>{note}, latest first</small>{form(m['form_home'])}</div></div>"
+            f"<div class='row'><div class='names'>{escape(m['away'])}<small>{note}, latest first</small>{form(m['form_away'])}</div></div>"
             "<div class='heads' style='margin-top:30px'><span>Home</span><span>Draw</span><span>Away</span></div>"
             f"<div class='row'><div class='names'>Model's chances</div>{pills(m['chances'])}</div>")
     shoot(folder, f"<div class='brand'>Banker<b>AI</b></div><h1>Match of the day.<br><em>{escape(m['home'])} vs {escape(m['away'])}</em></h1>"
@@ -124,7 +129,8 @@ def match(folder: Path, m: dict) -> None:
     p = m["chances"]
     text = fit([f"Match of the day: {m['home']} vs {m['away']}, {m['kickoff']} WAT ⚽", "",
                 f"Model: {m['home']} {p[0]}% · Draw {p[1]}% · {m['away']} {p[2]}%",
-                f"Last 5: {m['home']} {m['form_home'] or 'n/a'} · {m['away']} {m['form_away'] or 'n/a'}"],
+                f"{(m.get('form_note') or 'last 5').capitalize()}: {m['home']} {m['form_home'] or 'n/a'} · "
+                f"{m['away']} {m['form_away'] or 'n/a'}"],
                f"You agree? Vote 👇 Full analysis: {LINK} 18+")
     poll = f"Poll options: {m['home']} win / Draw / {m['away']} win (24 hours)"
     (folder / "post.txt").write_text(text + "\n\n---\n" + poll + "\n")
