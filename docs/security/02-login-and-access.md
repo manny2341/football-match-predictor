@@ -43,8 +43,8 @@ issued can still be accepted by the API for up to 5 minutes. Tier changes are no
 is read from the database on every request; only the email is cached.
 
 **Open:**
-- No "sign out of all devices" button for readers (Checklist A-4). Until 24 Nov the **app's** Sign out
-  did that silently (Supabase's default "global" scope); it is now this-phone-only, like the web.
+- ~~No "sign out of all devices" button (A-4).~~ Added 24 Nov 2026 on the Account page and in the app's
+  Settings, behind a confirmation. Plain "Sign out" stays this-device-only.
 - Session lifetime has not been chosen on purpose. It is still Supabase's default. Decide one, for
   example 30 days of inactivity, and record it here (Checklist A-3).
 - App tokens sit in unencrypted `AsyncStorage`; `expo-secure-store` would hold them in the phone's
@@ -87,7 +87,8 @@ the tier and quota (`/quota/check`) before the AI provider is called.
 - Production read-only SQL for the owner goes through `~/.claude/bin/bankerai-ro-sql` (SELECT only).
 
 **Open:**
-- Admin actions are not written to an audit log with who/when/what (Checklist A-7).
+- ~~No admin audit log (A-7).~~ Since 24 Nov 2026 every /admin/ request is recorded in `admin_audit_log`
+  (refused ones too), readable at `GET /admin/audit_log` with the admin token.
 - The admin token has no rotation record (Checklist S-6).
 - 2-factor sign-in on the Vercel, Railway, Supabase, Paystack, GitHub and domain accounts has not
   been confirmed. These accounts can change everything above (Checklist A-1).

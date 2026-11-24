@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 import json as _json
+import asyncio
 import hashlib
 import hmac
 import ipaddress
@@ -235,6 +236,93 @@ async def _add_security_headers(request: Request, call_next):
             continue
         response.headers.setdefault(name, value)
     return response
+
+
+# Admin audit log (docs/security/05-launch-checklist.md A-7, 24 Nov 2026).
+#
+# Every /admin/ request is recorded, refused ones too: one shared ADMIN_TOKEN
+# runs plan changes, trials and campaign sends, and nothing said which
+# happened when, or that someone was guessing the token. A pure ASGI wrapper,
+# not @app.middleware: it has to see the request body that the endpoint reads
+# (to name whose plan changed) without consuming it. Recording is best-effort
+# and can never fail or slow the admin request itself.
+_AUDIT_MAX_BODY = 4096
+_AUDIT_REDACT = ("token", "secret", "password", "key", "authorization")
+
+
+def _audit_detail(raw: bytes) -> tuple[str | None, str | None]:
+    """(target email, redacted JSON detail) from a request body."""
+    if not raw:
+        return None, None
+    try:
+        data = json.loads(raw[:_AUDIT_MAX_BODY])
+    except Exception:
+        return None, f"<{len(raw)} bytes, not JSON>"
+    if not isinstance(data, dict):
+        return None, None
+    clean = {}
+    for k, v in list(data.items())[:30]:
+        if any(word in str(k).lower() for word in _AUDIT_REDACT):
+            clean[k] = "<redacted>"
+        elif isinstance(v, (str, int, float, bool)) or v is None:
+            clean[k] = v if not isinstance(v, str) else v[:200]
+        else:
+            clean[k] = f"<{type(v).__name__}>"
+    email = data.get("email") if isinstance(data.get("email"), str) else None
+    return email, json.dumps(clean)[:2000]
+
+
+class _AdminAuditMiddleware:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") != "http" or not str(scope.get("path", "")).startswith("/admin/"):
+            await self.app(scope, receive, send)
+            return
+        body = bytearray()
+        status_holder: dict = {}
+
+        async def receive_wrapper():
+            message = await receive()
+            if message.get("type") == "http.request" and len(body) < _AUDIT_MAX_BODY:
+                body.extend(message.get("body", b"")[: _AUDIT_MAX_BODY - len(body)])
+            return message
+
+        async def send_wrapper(message):
+            if message.get("type") == "http.response.start":
+                status_holder["status"] = message.get("status")
+            await send(message)
+
+        try:
+            await self.app(scope, receive_wrapper, send_wrapper)
+        finally:
+            try:
+                request = Request(scope)
+                target, detail = _audit_detail(bytes(body))
+                if detail is None and request.query_params:
+                    # set_tier, grant_trial and friends take their arguments
+                    # on the query string, so that is what names the change.
+                    target, detail = _audit_detail(json.dumps(dict(request.query_params)).encode())
+                target = target or request.query_params.get("email")
+                ip = _forwarded_client_ip(request) or (scope.get("client") or ("unknown",))[0]
+                salt = os.getenv("GUIDE_IP_SALT") or os.getenv("CRON_SECRET") or "bankerai-local-only"
+                from nigeria.db import record_admin_action
+                await asyncio.to_thread(
+                    record_admin_action,
+                    method=scope.get("method", ""),
+                    path=scope.get("path", ""),
+                    status=status_holder.get("status"),
+                    target_email=target,
+                    detail=detail,
+                    client_hash=hashlib.sha256(f"{salt}:{ip}".encode()).hexdigest()[:16],
+                    user_agent=request.headers.get("user-agent"),
+                )
+            except Exception as exc:  # never let the audit break an admin call
+                print(f"admin audit write failed: {type(exc).__name__}", file=sys.stderr)
+
+
+app.add_middleware(_AdminAuditMiddleware)
 
 
 #: Guards against two warms running at once (startup racing a refresh).
@@ -2397,6 +2485,15 @@ def require_admin_token(x_admin_token: str = Header(default="")) -> None:
         raise HTTPException(500, detail="ADMIN_TOKEN not configured")
     if not hmac.compare_digest(x_admin_token, expected):
         raise HTTPException(401, detail="invalid admin token")
+
+
+@app.get("/admin/audit_log")
+@limiter.limit("30/minute")
+def admin_audit_log(request: Request, limit: int = 100,
+                    _: None = Depends(require_admin_token)) -> dict:
+    """The newest admin requests, refused ones included (checklist A-7)."""
+    from nigeria.db import admin_actions
+    return {"actions": admin_actions(limit)}
 
 
 # ---------------------------------------------------------------------------

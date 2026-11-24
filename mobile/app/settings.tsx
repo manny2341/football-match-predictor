@@ -3,7 +3,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import { api, type League } from "@/lib/api";
-import { signOut, useSession } from "@/lib/session";
+import { signOut, signOutEverywhere, useSession } from "@/lib/session";
 import {
   loadPreferences, savePreferences,
   RISK_BANDS, MARKET_LABELS, DEFAULT_PREFS,
@@ -93,6 +93,27 @@ export default function Settings() {
             {account.tier && <Text style={s.accountTier}>Plan: {account.tier[0].toUpperCase() + account.tier.slice(1)}</Text>}
             <Pressable style={s.accountBtnSecondary} onPress={() => { void signOut(); }}>
               <Text style={s.accountBtnSecondaryText}>Sign out</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              style={s.linkBtn}
+              onPress={() => Alert.alert(
+                "Sign out of all devices?",
+                "This signs you out on every phone and browser, including this one. Other devices lose access within the hour. Use it if you lost a phone or shared your password.",
+                [
+                  { text: "Cancel", style: "cancel" },
+                  {
+                    text: "Sign out everywhere",
+                    style: "destructive",
+                    onPress: () => {
+                      signOutEverywhere().catch(() =>
+                        Alert.alert("Not signed out", "Could not sign out other devices. Check your connection and try again."));
+                    },
+                  },
+                ],
+              )}
+            >
+              <Text style={s.linkBtnText}>Sign out of all devices</Text>
             </Pressable>
           </>
         ) : (
@@ -265,6 +286,8 @@ const s = StyleSheet.create({
   accountBtn: { backgroundColor: "#00A19B", borderRadius: 10, minHeight: 44, alignItems: "center", justifyContent: "center", marginTop: 6 },
   accountBtnText: { color: "#08090C", fontSize: 15, fontWeight: "800" },
   accountBtnSecondary: { borderColor: "#30363d", borderWidth: 1, borderRadius: 10, minHeight: 44, alignItems: "center", justifyContent: "center", marginTop: 6 },
+  linkBtn: { minHeight: 44, alignItems: "center", justifyContent: "center", marginTop: 2 },
+  linkBtnText: { color: "#8b949e", fontSize: 14, textDecorationLine: "underline" },
   dangerCard: { marginTop: 24, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: "rgba(248,81,73,0.45)", backgroundColor: "rgba(248,81,73,0.06)" },
   dangerTitle: { color: "#F5F7FA", fontSize: 17, fontWeight: "700" },
   dangerBody: { color: "#c9d1d9", fontSize: 13, lineHeight: 19, marginTop: 6 },

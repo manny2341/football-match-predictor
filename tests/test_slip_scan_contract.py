@@ -10,6 +10,8 @@ def test_slip_scan_is_authenticated_bounded_and_not_published():
     assert 'checkAndIncrementQuota(email, "audit_call"' in route
     assert "MAX_IMAGE_BYTES" in route
     assert "SUPPORTED_TYPES" in route
+    # The first bytes decide, not the declared type (24 Nov 2026).
+    assert "sniffImageType(bytes)" in route
     assert "image_retained: false" in route
     assert "picks_history" in route
 

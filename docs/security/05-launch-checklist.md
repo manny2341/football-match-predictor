@@ -20,9 +20,9 @@ command. "Owner" lines need a dashboard or a decision only the owner can make.
 | S-4 | HTTPS, HSTS, nosniff, frame-deny on web and API | `curl -sI https://bankerai.ng/` and `…railway.app/pricing` | ✅ |
 | S-5 | Secret scanning on every push | `.github/workflows/secret-scan.yml` (gitleaks, new commits on every push and PR) + `.gitleaks.toml`; manual full-history scan 24 Nov: 0 matches | ⚠️ added 24 Nov but **not yet run**: GitHub Actions refused every job on 24 Nov (account billing / spending limit). 👤 fix billing, then confirm the first green run |
 | S-6 | Key rotation schedule and record | — | ❌ 👤 list each key, last rotated, next due |
-| S-7 | Uploaded file type checked by content, not just the declared type | `web/app/api/slip-scan/route.ts` checks declared type only | ⚠️ |
+| S-7 | Uploaded file type checked by content, not just the declared type | `web/lib/imageSignature.ts` reads the first bytes (JPEG/PNG/WebP) before any quota is spent; `web/tests/unit/imageSignature.test.ts` | ✅ 24 Nov |
 | S-8 | Rate limits survive deploys and replicas | In-memory `slowapi` | ⚠️ acceptable on one replica; move to Redis/Postgres before scaling out |
-| S-9 | Automated test: reader A's token cannot read reader B's private rows | Not yet written | ❌ |
+| S-9 | Automated test: reader A's token cannot read reader B's private rows | `tests/test_cross_account_isolation.py`: tracker bets and bankroll, saved picks, slips, Coach conversations; by id and by spoofed email | ✅ 24 Nov |
 | S-10 | No unauthenticated route that stores personal data or sends email to any address | `POST /signup` retired (410, writes nothing); `tests/test_public_write_security.py::test_legacy_signup_is_retired_and_writes_nothing` | ✅ 24 Nov |
 | S-11 | AI spend alerts | — | ❌ 👤 set at Anthropic and OpenAI |
 | S-12 | API stays responsive during deploys | Pool stalled ~5 min after the 24 Nov 06:57 UTC deploy | ⚠️ |
@@ -40,10 +40,10 @@ command. "Owner" lines need a dashboard or a decision only the owner can make.
 | A-1 | 2FA on Vercel, Railway, Supabase, Paystack, GitHub, Expo, Brevo, Zoho and the domain registrar | — | ❌ 👤 confirm each, tick here |
 | A-2 | Password strength enforced by the server | Supabase advisor: **leaked-password protection disabled**; server minimum length unconfirmed | ❌ 👤 Supabase → Auth → Password: enable leaked-password check, minimum 8 |
 | A-3 | Session lifetime chosen on purpose | Supabase defaults in use | ❌ 👤 decide (e.g. 30 days inactivity) and record |
-| A-4 | Readers can sign out of all devices | Only "this device" exists | ❌ |
+| A-4 | Readers can sign out of all devices | "Sign out of all devices" (confirmed) on the website Account page and in the app's Settings; revokes refresh tokens (Supabase scope global) | ✅ 24 Nov |
 | A-5 | Tier and private data only from a verified token | `caller_identity`, `tests/test_security_hardening.py`; 24 Nov probes all 401 | ✅ |
 | A-6 | App tokens in the phone's secure storage | `mobile/lib/supabase.ts` uses AsyncStorage | ⚠️ move to `expo-secure-store` |
-| A-7 | Admin actions logged (who, when, what) | — | ❌ |
+| A-7 | Admin actions logged (who, when, what) | `admin_audit_log` table via `_AdminAuditMiddleware`: every /admin/ request incl. refused ones, target email, redacted detail, salted client hash; read at `GET /admin/audit_log`; `tests/test_admin_audit_log.py` | ✅ 24 Nov |
 | A-8 | Admin and cron endpoints refuse without the secret | 24 Nov probes: `set_tier` 401, `stats` 401, cron 401 | ✅ |
 | A-9 | Payment webhooks verified | `nigeria/paystack.py verify_webhook_signature`; bad signature → 401 | ✅ |
 

@@ -12,6 +12,7 @@ import { z } from "zod";
 import { checkAndIncrementQuota } from "@/lib/quota";
 import { serverAccessToken } from "@/lib/supabaseServer";
 import { MultipartBodyTooLargeError, parseBoundedMultipart } from "@/lib/boundedMultipart";
+import { sniffImageType } from "@/lib/imageSignature";
 
 export const runtime = "nodejs";
 
@@ -72,6 +73,16 @@ export async function POST(req: Request) {
       { status: 415 },
     );
   }
+  // The declared type is the browser's claim; the first bytes are the file.
+  // Checked before the quota, so a mislabelled file costs no allowance.
+  const bytes = new Uint8Array(await image.arrayBuffer());
+  const sniffed = sniffImageType(bytes);
+  if (!sniffed || sniffed !== image.type.toLowerCase()) {
+    return Response.json(
+      { error: "unsupported_image_type", message: "That file is not a JPG, PNG or WebP image. Use a screenshot." },
+      { status: 415 },
+    );
+  }
   if (!email || email.length > 254) {
     return Response.json({ error: "login_required", message: "Sign in to scan a slip." }, { status: 401 });
   }
@@ -98,7 +109,6 @@ export async function POST(req: Request) {
   }
 
   try {
-    const bytes = new Uint8Array(await image.arrayBuffer());
     const { object } = await generateObject({
       model: anthropic("claude-haiku-4-5-20251001"),
       schema: scanSchema,
@@ -114,7 +124,7 @@ The output will be reviewed by the user before any calculation.`,
         role: "user",
         content: [
           { type: "text", text: "Read this personal football bet-slip screenshot." },
-          { type: "image", image: bytes, mediaType: image.type },
+          { type: "image", image: bytes, mediaType: sniffed },
         ],
       }],
     });

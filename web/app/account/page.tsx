@@ -124,6 +124,8 @@ export default function AccountPage() {
   const router = useRouter();
   const { user, loading } = useSession();
   const [signingOut, setSigningOut] = useState(false);
+  const [confirmEverywhere, setConfirmEverywhere] = useState(false);
+  const [everywhereError, setEverywhereError] = useState<string | null>(null);
   const [myCode, setMyCode] = useState<string | null>(null);
   const [me, setMe] = useState<MeResponse | null>(null);
   const [cancelState, setCancelState] = useState<"idle" | "working" | "done">("idle");
@@ -247,6 +249,23 @@ export default function AccountPage() {
       await getSupabase().auth.signOut({ scope: "local" });
       router.replace("/");
     } finally {
+      setSigningOut(false);
+    }
+  }
+
+  // Every device: revokes the account's refresh tokens on Supabase, so other
+  // phones and browsers cannot renew their session. For a lost phone or a
+  // shared password. Deliberately a second, confirmed action: "Sign out" is
+  // this device only since 23 Nov 2026 (docs/security checklist A-4).
+  async function signOutEverywhere() {
+    setSigningOut(true);
+    setEverywhereError(null);
+    try {
+      const { error } = await getSupabase().auth.signOut({ scope: "global" });
+      if (error) throw error;
+      router.replace("/");
+    } catch {
+      setEverywhereError("Could not sign out other devices. Check your connection and try again.");
       setSigningOut(false);
     }
   }
@@ -809,6 +828,45 @@ export default function AccountPage() {
         >
           {signingOut ? "Signing out…" : "Sign out"}
         </button>
+        <div className="mt-3">
+          {!confirmEverywhere ? (
+            <button
+              type="button"
+              onClick={() => setConfirmEverywhere(true)}
+              disabled={signingOut}
+              className="min-h-11 px-3 text-body-sm text-ink-tertiary underline underline-offset-2 hover:text-ink-primary disabled:opacity-50"
+            >
+              Sign out of all devices
+            </button>
+          ) : (
+            <div role="group" aria-label="Confirm sign out of all devices" className="mx-auto max-w-md rounded-xl border border-outline-strong bg-surface-raised p-4 text-left">
+              <p className="text-body-sm text-ink-secondary leading-relaxed">
+                This signs you out on every phone and browser, including this one. Other devices
+                lose access within the hour, and you sign in again wherever you use BankerAI.
+                Use it if you lost a phone or shared your password.
+              </p>
+              {everywhereError && <p role="alert" className="mt-2 text-body-sm text-danger">{everywhereError}</p>}
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={signOutEverywhere}
+                  disabled={signingOut}
+                  className="min-h-11 rounded-lg bg-danger px-4 text-body-sm font-semibold text-white disabled:opacity-50"
+                >
+                  {signingOut ? "Signing out…" : "Sign out everywhere"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setConfirmEverywhere(false); setEverywhereError(null); }}
+                  disabled={signingOut}
+                  className="min-h-11 rounded-lg border border-outline-strong px-4 text-body-sm font-semibold text-ink-primary"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

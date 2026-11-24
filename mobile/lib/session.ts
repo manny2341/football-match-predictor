@@ -71,3 +71,10 @@ export function useSession(): SessionState {
 export async function signOut(): Promise<void> {
   await supabase.auth.signOut({ scope: "local" });
 }
+
+/** Sign out on every phone and browser: revokes the account's refresh tokens,
+ *  for a lost phone or a shared password. A separate, confirmed action. */
+export async function signOutEverywhere(): Promise<void> {
+  const { error } = await supabase.auth.signOut({ scope: "global" });
+  if (error) throw error;
+}

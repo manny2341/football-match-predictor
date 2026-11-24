@@ -422,6 +422,19 @@ CREATE TABLE IF NOT EXISTS analytics_events (
     created_at      TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_events_email ON analytics_events (user_email);
+
+CREATE TABLE IF NOT EXISTS admin_audit_log (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    at              TEXT NOT NULL,
+    method          TEXT NOT NULL,
+    path            TEXT NOT NULL,
+    status          INTEGER,
+    target_email    TEXT,
+    detail          TEXT,
+    client_hash     TEXT,
+    user_agent      TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_admin_audit_at ON admin_audit_log (at);
 CREATE INDEX IF NOT EXISTS idx_events_type ON analytics_events (event_type);
 
 CREATE TABLE IF NOT EXISTS event_quota_days (
@@ -944,6 +957,19 @@ CREATE TABLE IF NOT EXISTS analytics_events (
     created_at      TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_events_email ON analytics_events (user_email);
+
+CREATE TABLE IF NOT EXISTS admin_audit_log (
+    id              SERIAL PRIMARY KEY,
+    at              TEXT NOT NULL,
+    method          TEXT NOT NULL,
+    path            TEXT NOT NULL,
+    status          INTEGER,
+    target_email    TEXT,
+    detail          TEXT,
+    client_hash     TEXT,
+    user_agent      TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_admin_audit_at ON admin_audit_log (at);
 CREATE INDEX IF NOT EXISTS idx_events_type ON analytics_events (event_type);
 
 CREATE TABLE IF NOT EXISTS event_quota_days (
@@ -4687,3 +4713,43 @@ def delete_user_account(email: str) -> dict:
 
     out["deleted"] = True
     return out
+
+
+# ---------------------------------------------------------------------------
+# Admin audit log
+# ---------------------------------------------------------------------------
+def record_admin_action(*, method: str, path: str, status: int | None,
+                        target_email: str | None = None, detail: str | None = None,
+                        client_hash: str | None = None, user_agent: str | None = None) -> None:
+    """One row per request to an /admin/ route, refused ones included.
+
+    Every admin action runs on one shared ADMIN_TOKEN, and nothing recorded
+    which plan change, trial or campaign happened when, or that someone was
+    guessing the token (docs/security/05-launch-checklist.md A-7, 24 Nov 2026).
+    The caller is never a person's name: a salted hash of the network address
+    and the user agent are what distinguish the owner's tools from cron.
+    """
+    ensure_schema()
+    with get_conn() as c:
+        c.execute(
+            "INSERT INTO admin_audit_log "
+            "(at, method, path, status, target_email, detail, client_hash, user_agent) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (now_iso(), method[:10], path[:200], status,
+             (target_email or None) and str(target_email)[:254],
+             (detail or None) and str(detail)[:2000],
+             (client_hash or None) and str(client_hash)[:64],
+             (user_agent or None) and str(user_agent)[:200]),
+        )
+
+
+def admin_actions(limit: int = 100) -> list[dict]:
+    """Newest first."""
+    ensure_schema()
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT id, at, method, path, status, target_email, detail, client_hash, user_agent "
+            "FROM admin_audit_log ORDER BY id DESC LIMIT ?",
+            (max(1, min(int(limit), 1000)),),
+        ).fetchall()
+    return [r._d if IS_POSTGRES else dict(r) for r in rows]
