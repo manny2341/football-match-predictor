@@ -24,10 +24,18 @@ export default function PrivacyPage() {
 
       <Section id="what-we-collect" title="What we collect">
         <p>
-          <strong>To create an account:</strong> your email address. That is the
-          only field required — we send a 6-digit sign-in code to it, and there
-          is no password. If you arrived through someone&apos;s referral link, we
-          also store the referral code that sent you.
+          <strong>To create an account:</strong> your email address. You can sign
+          in with a one-time link or code sent to that email, or choose a
+          password. If you choose a password, it is held by our authentication
+          processor (Supabase) as a one-way hash; BankerAI&apos;s own servers never
+          receive or store it. If you arrived through someone&apos;s referral link,
+          we also store the referral code that sent you.
+        </p>
+        <p>
+          <strong>If you arrived through a partner link:</strong> the partner and
+          campaign code from that link, recorded once when you sign up, and
+          whether a payment on your account was later verified. Partners see
+          counts, not your email address.
         </p>
         <p>
           <strong>If you subscribe:</strong> a payment reference and customer code

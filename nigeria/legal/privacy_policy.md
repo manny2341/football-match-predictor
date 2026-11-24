@@ -2,7 +2,7 @@
 
 **Effective date:** 15 August 2026
 
-**Last updated:** 30 September 2026
+**Last updated:** 24 November 2026
 
 BankerAI is operated by **999 E.EMPIRE LIMITED (RC 7102897)**, the data
 controller for this policy ("we", "our", "us"). We comply with the Nigeria
@@ -11,9 +11,14 @@ protect your personal information.
 
 ## 1. What we collect
 
-- **To create an account:** your email address. We send a six-digit sign-in
-  code; there is no password. If you arrived through a referral link, we also
-  store the referring code.
+- **To create an account:** your email address. You can sign in with a
+  one-time link or code sent to that email, or choose a password. A password
+  is held by our authentication processor (Supabase) as a one-way hash;
+  BankerAI's own servers never receive or store it. If you arrived through a
+  referral link, we also store the referring code.
+- **If you arrived through a partner link:** the partner and campaign code,
+  recorded once at sign-up, and whether a payment on the account was later
+  verified. Partners see counts, not your email address.
 - **If you subscribe:** a payment reference and customer code from our payment
   processor so we know which plan is active and when it renews. Card details
   never reach our servers.
