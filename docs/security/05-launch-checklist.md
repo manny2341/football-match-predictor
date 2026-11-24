@@ -1,0 +1,90 @@
+# 5 — Launch checklist (proof that the protections exist)
+
+**Owner:** 999 E.EMPIRE LIMITED (BankerAI) · **Started:** 24 Nov 2026 · **Use:** before any public launch, store release, new country or paid campaign, and every 3 months.
+
+Every line is a protection, the proof that it exists, and its status on the date shown. A line is
+only ✅ when the proof can be re-run by someone else: a test, a config file, or a live check with the
+command. "Owner" lines need a dashboard or a decision only the owner can make.
+
+**Status key:** ✅ verified · ⚠️ partly done · ❌ not done · 👤 owner action needed
+
+---
+
+## S — Security (see [01-security-rules.md](01-security-rules.md))
+
+| ID | Protection | Proof | Status (24 Nov 2026) |
+|---|---|---|---|
+| S-1 | Inputs validated before use (Pydantic models, size caps, type allow-lists) | `api/main.py` models; `web/app/api/*/route.ts` caps; `tests/unit/boundedMultipart.test.ts` | ✅ |
+| S-2 | SQL uses parameters only | `nigeria/db.py`; review of every f-string query (column names only) | ✅ |
+| S-3 | Content Security Policy enforced | `web/csp.config.js`; live header is `content-security-policy-report-only` | ⚠️ report-only since 20 Nov; enforce after a clean week |
+| S-4 | HTTPS, HSTS, nosniff, frame-deny on web and API | `curl -sI https://bankerai.ng/` and `…railway.app/pricing` | ✅ |
+| S-5 | Secret scanning on every push | Manual history scan 24 Nov: 0 matches. No CI scanner. | ⚠️ add gitleaks to `.github/workflows/ci.yml` |
+| S-6 | Key rotation schedule and record | — | ❌ 👤 list each key, last rotated, next due |
+| S-7 | Uploaded file type checked by content, not just the declared type | `web/app/api/slip-scan/route.ts` checks declared type only | ⚠️ |
+| S-8 | Rate limits survive deploys and replicas | In-memory `slowapi` | ⚠️ acceptable on one replica; move to Redis/Postgres before scaling out |
+| S-9 | Automated test: reader A's token cannot read reader B's private rows | Not yet written | ❌ |
+| S-10 | No unauthenticated route that stores personal data or sends email to any address | `POST /signup` (legacy, unused since 17 Aug 2026) still does both | ❌ retire or require a verified token |
+| S-11 | AI spend alerts | — | ❌ 👤 set at Anthropic and OpenAI |
+| S-12 | API stays responsive during deploys | Pool stalled ~5 min after the 24 Nov 06:57 UTC deploy | ⚠️ |
+| S-13 | Database backups exist and a restore has been tested | — | ❌ 👤 confirm Railway backups; do one test restore |
+| S-14 | Email spoofing blocked (SPF, DKIM, DMARC enforce) | `dig TXT bankerai.ng`, `_dmarc.bankerai.ng` | ⚠️ SPF+DKIM ✅, DMARC `p=none` |
+| S-15 | Dependency audit blocks CI; Dependabot on | `.github/workflows/dependency-audit.yml`, `.github/dependabot.yml` | ✅ |
+| S-16 | API docs hidden in production | `curl …/docs` → 404 | ✅ |
+| S-17 | CORS exact origins, credentials off | `api/main.py`; evil-origin preflight refused | ✅ |
+| S-18 | `security.txt` published and in date | `https://bankerai.ng/.well-known/security.txt`, expires 2027-11-20 | ✅ renew before expiry |
+
+## A — Login and access (see [02-login-and-access.md](02-login-and-access.md))
+
+| ID | Protection | Proof | Status |
+|---|---|---|---|
+| A-1 | 2FA on Vercel, Railway, Supabase, Paystack, GitHub, Expo, Brevo, Zoho and the domain registrar | — | ❌ 👤 confirm each, tick here |
+| A-2 | Password strength enforced by the server | Supabase advisor: **leaked-password protection disabled**; server minimum length unconfirmed | ❌ 👤 Supabase → Auth → Password: enable leaked-password check, minimum 8 |
+| A-3 | Session lifetime chosen on purpose | Supabase defaults in use | ❌ 👤 decide (e.g. 30 days inactivity) and record |
+| A-4 | Readers can sign out of all devices | Only "this device" exists | ❌ |
+| A-5 | Tier and private data only from a verified token | `caller_identity`, `tests/test_security_hardening.py`; 24 Nov probes all 401 | ✅ |
+| A-6 | App tokens in the phone's secure storage | `mobile/lib/supabase.ts` uses AsyncStorage | ⚠️ move to `expo-secure-store` |
+| A-7 | Admin actions logged (who, when, what) | — | ❌ |
+| A-8 | Admin and cron endpoints refuse without the secret | 24 Nov probes: `set_tier` 401, `stats` 401, cron 401 | ✅ |
+| A-9 | Payment webhooks verified | `nigeria/paystack.py verify_webhook_signature`; bad signature → 401 | ✅ |
+
+## D — Data (see [03-data-rules.md](03-data-rules.md))
+
+| ID | Protection | Proof | Status |
+|---|---|---|---|
+| D-1 | Privacy policy matches what is collected | `/privacy` updated 24 Nov (`e21a9f0`): passwords, partner links | ⚠️ legacy name/WhatsApp fields not mentioned; clear them (D-2) |
+| D-2 | Retention schedule exists and runs | No time-based deletion of anything personal | ❌ 👤 approve the schedule in data rules §3, then build the job |
+| D-3 | Deleted accounts cannot be re-identified | Tombstone is an unsalted SHA-256 of the email | ❌ salt it (HMAC with a server secret) |
+| D-4 | Signed DPA and transfer basis for each processor | — | ❌ 👤 Supabase, Railway, Vercel, Paystack, CryptAPI, Brevo, Formspree, Anthropic, OpenAI |
+| D-5 | Readers can download their data | Manual SQL only | ⚠️ |
+| D-6 | Data-request log with response dates | — | ❌ 👤 a simple sheet |
+| D-7 | Account deletion inside the Android app | Website only; the app has no option or link | ❌ required by Google Play before a store release |
+| D-8 | Database region known and recorded | Supabase `eu-central-1`, Vercel `fra1`; Railway unconfirmed | ⚠️ 👤 |
+| D-9 | Registration with each regulator in the markets served | NDPC (NG), DPC (GH), ODPC (KE), PDPO (UG), Information Regulator (ZA) | ❌ 👤 lawyer review per country |
+| D-10 | Breach plan with deadlines | data rules §5 (72 h strictest) | ✅ written; ❌ never rehearsed |
+
+## T — Testing (see [04-threat-map.md](04-threat-map.md))
+
+| ID | Protection | Proof | Status |
+|---|---|---|---|
+| T-1 | Threat map written | `docs/security/04-threat-map.md` | ✅ 24 Nov 2026 |
+| T-2 | Outside-in self-test of production | threat map §4, 17 probes, all as expected except the two ⚠️ | ✅ 24 Nov 2026 |
+| T-3 | Separate test environment (API + DB + Paystack test keys) | Only production exists | ❌ 👤 needed before T-4 |
+| T-4 | Independent penetration test, findings fixed and re-tested | Brief in threat map §6 | ❌ |
+| T-5 | Security test suites green in CI | `tests/test_security_hardening.py`, `test_subscription_security.py`, `test_public_write_security.py`, `test_quota_security.py`; 833 pytest passing 24 Nov | ✅ |
+
+---
+
+## Before the next launch moment, at minimum
+
+1. **A-2** turn on leaked-password protection and set the minimum to 8 (5 minutes in Supabase).
+2. **A-1** confirm 2FA on every provider account.
+3. **S-10** retire the legacy `POST /signup`.
+4. **D-7** add account deletion to the Android app (before any Play Store release).
+5. **S-13** confirm backups and do one restore.
+6. **D-9** start the Nigeria (NDPC) review; the other four countries before marketing there.
+
+## Sign-off
+
+| Date | Who | Lines re-checked | Notes |
+|---|---|---|---|
+| 24 Nov 2026 | Claude (for the owner) | all | first version; self-test and secret scan run |
