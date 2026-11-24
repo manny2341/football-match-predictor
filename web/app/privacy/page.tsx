@@ -134,13 +134,37 @@ export default function PrivacyPage() {
 
       <Section id="retention" title="Retention">
         <p>
-          Account data, including saved Coach conversations and Bet Tracker
-          records, is retained while the account is active or until you delete
-          individual records or request account deletion. Signed-out tracker
-          records remain in that browser until you clear or import them.
-          De-identified payment records and receipts follow our
-          seven-year accounting retention schedule where needed for tax,
-          accounting, audit, or dispute obligations.
+          We keep personal data only as long as we need it. A scheduled job
+          applies these limits every day:
+        </p>
+        <ul>
+          <li>
+            <strong>Your account</strong>, saved picks, Bet Tracker and saved
+            Coach conversations: kept while you use BankerAI, until you delete
+            them or your account. You can delete your account at any time in
+            Settings, on the website or in the app.
+          </li>
+          <li>
+            <strong>Unused free accounts:</strong> if a free account (one that
+            has never paid) is not used for 24 months, we email a warning and
+            delete it 30 days later. Signing in once before then keeps it.
+          </li>
+          <li>
+            <strong>Activity records:</strong> after 13 months the email
+            address is removed, so the record no longer identifies you.
+          </li>
+          <li>
+            <strong>Feedback messages:</strong> deleted after 24 months.
+          </li>
+          <li>
+            <strong>Payment records and receipts:</strong> kept for seven years
+            for tax, accounting, audit and dispute obligations, de-identified if
+            you delete your account, then deleted.
+          </li>
+        </ul>
+        <p>
+          Signed-out tracker records remain in that browser until you clear or
+          import them.
         </p>
       </Section>
 

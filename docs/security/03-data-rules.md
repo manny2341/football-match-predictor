@@ -75,18 +75,16 @@ table (Checklist D-4).
 | Reader deletes one tracker bet, saved pick or Coach conversation | That row is deleted | `DELETE /tracker/bets/{id}`, `/saved-picks/{id}`, `/coach/conversations/{id}` |
 | Slip image / voice note | Not stored after the request | `web/app/api/slip-scan`, `transcribe` |
 | Checkout idempotency keys | Expire automatically | `nigeria/db.py` |
-| Account inactive for any length of time | **Nothing. Kept indefinitely.** | — |
-| Analytics events | **Kept indefinitely** | — |
+| Unpaid account unused for 24 months | Warning email, then deleted 30 days later the same way as a reader's own deletion (incl. the sign-in identity); any sign-in cancels it. Paid accounts are never auto-deleted | `nigeria/data_retention.py` (daily, since 24 Nov 2026) |
+| Analytics events | Email removed after 13 months; the row stays for totals | same |
+| Feedback | Deleted after 24 months | same |
+| Payment records | Deleted 7 years after the transaction | same |
+| Legacy name / WhatsApp / state | Cleared | same |
 
 ### Gaps
 
-1. **No time limit on inactive accounts or analytics.** Every law below expects data to be kept no
-   longer than needed. Proposed schedule (owner to approve, Checklist D-2):
-   - accounts with no sign-in for 24 months and no payment history: email a warning, then delete after 30 days
-   - `analytics_events`: strip the email after 13 months
-   - `feedback`: delete after 24 months
-   - legacy `name` / `whatsapp` / `state`: clear now; no screen collects them
-   - payment records: 7 years from the transaction, then delete (as the policy already says)
+1. ~~**No time limit on inactive accounts or analytics.**~~ Fixed 24 Nov 2026: the owner approved the
+   schedule above and `nigeria/data_retention.py` applies it daily (Checklist D-2).
 2. ~~**The deletion tombstone was pseudonymous.**~~ Fixed 24 Nov 2026: it was an **unsalted** SHA-256 of
    the email, which anyone who knew the address could recompute. It is now an HMAC keyed with a
    server secret, so only BankerAI can link it (Checklist D-3). No account had been deleted before
@@ -147,6 +145,6 @@ be part of the same legal review.
 
 See [05-launch-checklist.md](05-launch-checklist.md), section D. In short:
 1. ~~Confirm the Railway database region.~~ Done 24 Nov: `us-east4` (USA).
-2. Decide and approve the retention schedule in §3.
+2. ~~Decide and approve the retention schedule in §3.~~ Approved and built 24 Nov 2026.
 3. Get a country review from a lawyer in each market (NDPC registration status first).
 4. Collect signed DPAs from Supabase, Railway, Vercel, Paystack, Brevo, Formspree, Anthropic and OpenAI.

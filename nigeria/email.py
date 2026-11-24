@@ -527,6 +527,38 @@ def send_access_ended(*, to_email: str, tier: str, ended_on: str) -> bool:
     return _send(to_email, subject, _shell(inner), text)
 
 
+def send_inactivity_warning(*, to_email: str, delete_on: str) -> bool:
+    """Data-retention schedule: an unpaid account unused for 24 months is told,
+    30 days ahead, that it will be deleted unless the reader signs in.
+    A notice about the customer's own account, required before deletion."""
+    login_url = f"{SITE_URL}/login"
+    subject = "Your BankerAI account will be deleted unless you sign in"
+    inner = f"""
+<h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">We'll delete your unused account on {escape(delete_on)}</h1>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  You haven't used your free BankerAI account for two years. We don't keep personal data longer
+  than we need it, so we'll delete the account and the data in it on
+  <b style="color:#e8f0ee;">{escape(delete_on)}</b>.
+</p>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  Want to keep it? Just sign in once before then and nothing will be deleted.
+  If you don't need it any more, you don't have to do anything.
+</p>
+<p style="margin:20px 0 0;">
+  <a href="{login_url}" style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px;">
+    Sign in to keep my account →
+  </a>
+</p>
+"""
+    text = (
+        "You haven't used your free BankerAI account for two years. We don't keep personal data "
+        f"longer than we need it, so we'll delete the account and its data on {delete_on}.\n\n"
+        f"To keep it, sign in once before then: {login_url}\n"
+        "If you don't need it any more, you don't have to do anything.\n\n— BankerAI"
+    )
+    return _send(to_email, subject, _shell(inner), text)
+
+
 SUPPORT_WHATSAPP = os.environ.get("SUPPORT_WHATSAPP", "2348123112505").strip()
 
 WINBACK_REASONS = (

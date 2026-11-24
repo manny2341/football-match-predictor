@@ -51,8 +51,8 @@ command. "Owner" lines need a dashboard or a decision only the owner can make.
 
 | ID | Protection | Proof | Status |
 |---|---|---|---|
-| D-1 | Privacy policy matches what is collected | `/privacy` updated 24 Nov (`e21a9f0`): passwords, partner links | ⚠️ legacy name/WhatsApp fields not mentioned; clear them (D-2) |
-| D-2 | Retention schedule exists and runs | No time-based deletion of anything personal | ❌ 👤 approve the schedule in data rules §3, then build the job |
+| D-1 | Privacy policy matches what is collected | `/privacy` updated 24 Nov: passwords, partner links (`e21a9f0`) and the retention schedule; legacy name/WhatsApp fields cleared by the schedule | ✅ 24 Nov |
+| D-2 | Retention schedule exists and runs | Approved by the owner 24 Nov. `nigeria/data_retention.py`, run daily 04:45 UTC by `/api/cron/data-retention` → `POST /admin/run_data_retention` (dry run unless told otherwise); `tests/test_data_retention.py` (10 tests). First run: clears the 12 legacy contact rows; every other rule matches 0 rows until accounts age | ✅ 24 Nov |
 | D-3 | Deleted accounts cannot be re-identified | `_deletion_tombstone()` in `nigeria/db.py`: HMAC keyed with `ACCOUNT_TOMBSTONE_SECRET` (falls back to `ADMIN_TOKEN`); random when no key. `tests/test_account_deletion.py`. No account had been deleted before the change, so no old tombstones exist. | ✅ 24 Nov; 👤 optionally set a dedicated `ACCOUNT_TOMBSTONE_SECRET` in Railway |
 | D-4 | Signed DPA and transfer basis for each processor | — | ❌ 👤 Supabase, Railway, Vercel, Paystack, CryptAPI, Brevo, Formspree, Anthropic, OpenAI |
 | D-5 | Readers can download their data | Manual SQL only | ⚠️ |

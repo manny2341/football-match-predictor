@@ -81,6 +81,7 @@ CREATE TABLE IF NOT EXISTS users (
     notification_preferences_updated_at TEXT,
     last_active_at TEXT,
     last_retention_email_at TEXT,
+    retention_warning_sent_at TEXT,
     predict_limit_exempt_until TEXT,
     paystack_subscription_status TEXT,
     paystack_subscription_tier TEXT,
@@ -617,6 +618,7 @@ CREATE TABLE IF NOT EXISTS users (
     notification_preferences_updated_at TEXT,
     last_active_at TEXT,
     last_retention_email_at TEXT,
+    retention_warning_sent_at TEXT,
     predict_limit_exempt_until TEXT,
     paystack_subscription_status TEXT,
     paystack_subscription_tier TEXT,
@@ -1353,6 +1355,9 @@ def _run_migrations() -> None:
             ("notification_preferences_updated_at", "TEXT"),
             ("last_active_at", "TEXT"),
             ("last_retention_email_at", "TEXT"),
+            # Data-retention schedule: when the "inactive for 24 months"
+            # warning went out (nigeria/data_retention.py, 24 Nov 2026).
+            ("retention_warning_sent_at", "TEXT"),
             # Subscription tracking (Paystack)
             ("paystack_customer_code",     "TEXT"),
             ("paystack_subscription_code", "TEXT"),
@@ -1787,7 +1792,8 @@ def update_notification_preferences(
     with get_conn() as c:
         result = c.execute(
             f"UPDATE users SET {sets}"
-            "notification_preferences_updated_at = ?, last_active_at = ? WHERE email = ?",
+            "notification_preferences_updated_at = ?, last_active_at = ?, "
+            "retention_warning_sent_at = NULL WHERE email = ?",
             (*params, updated_at, updated_at, email.strip().lower()),
         )
     if not result.rowcount:
@@ -1883,7 +1889,9 @@ def touch_user_activity(email: str) -> None:
     ensure_schema()
     with get_conn() as c:
         c.execute(
-            "UPDATE users SET last_active_at = ? WHERE email = ?",
+            # Coming back cancels an inactivity warning (data_retention.py),
+            # so a later quiet spell earns a fresh warning, not a deletion.
+            "UPDATE users SET last_active_at = ?, retention_warning_sent_at = NULL WHERE email = ?",
             (now_iso(), email.strip().lower()),
         )
 

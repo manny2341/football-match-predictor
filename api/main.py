@@ -5241,6 +5241,42 @@ class EnsureUserRequest(BaseModel):
     partner_code: str | None = Field(default=None, max_length=64)
 
 
+def _delete_auth_identity(email: str, *, supabase_url: str, service_key: str,
+                          missing_ok: bool = False) -> None:
+    """Delete one Supabase Auth user by email with the service-role key.
+
+    Shared by a reader's own deletion (DELETE /account) and the data-retention
+    schedule, so both remove the sign-in identity the same way. missing_ok is
+    for the schedule: an account that never signed in (a legacy waitlist row)
+    has no auth user, and that is not a failure.
+    """
+    import urllib.parse
+    import urllib.request
+
+    query = urllib.parse.urlencode({"filter": email, "per_page": 1000})
+    lookup = urllib.request.Request(
+        f"{supabase_url.rstrip('/')}/auth/v1/admin/users?{query}",
+        headers={"apikey": service_key, "Authorization": f"Bearer {service_key}"},
+    )
+    payload = json.loads(urllib.request.urlopen(lookup, timeout=15).read()) or {}
+    users = payload.get("users", [])
+    uid = next(
+        (u.get("id") for u in users
+         if (u.get("email") or "").strip().lower() == email.lower()),
+        None,
+    )
+    if not uid:
+        if missing_ok:
+            return
+        raise RuntimeError("verified auth identity was not found")
+    delete_request = urllib.request.Request(
+        f"{supabase_url.rstrip('/')}/auth/v1/admin/users/{uid}",
+        method="DELETE",
+        headers={"apikey": service_key, "Authorization": f"Bearer {service_key}"},
+    )
+    urllib.request.urlopen(delete_request, timeout=15)
+
+
 @app.delete("/account")
 @limiter.limit("5/hour")
 def delete_account(request: Request,
@@ -5318,29 +5354,7 @@ def delete_account(request: Request,
     result = delete_user_account(email)
 
     try:
-        import urllib.request
-
-        query = urllib.parse.urlencode({"filter": email, "per_page": 1000})
-        lookup = urllib.request.Request(
-            f"{supabase_url.rstrip('/')}/auth/v1/admin/users?{query}",
-            headers={"apikey": service_key, "Authorization": f"Bearer {service_key}"},
-        )
-        payload = json.loads(urllib.request.urlopen(lookup, timeout=15).read()) or {}
-        users = payload.get("users", [])
-        uid = next(
-            (u.get("id") for u in users
-             if (u.get("email") or "").strip().lower() == email.lower()),
-            None,
-        )
-        if not uid:
-            raise RuntimeError("verified auth identity was not found")
-
-        delete_request = urllib.request.Request(
-            f"{supabase_url.rstrip('/')}/auth/v1/admin/users/{uid}",
-            method="DELETE",
-            headers={"apikey": service_key, "Authorization": f"Bearer {service_key}"},
-        )
-        urllib.request.urlopen(delete_request, timeout=15)
+        _delete_auth_identity(email, supabase_url=supabase_url, service_key=service_key)
     except Exception as exc:
         # Do not expose provider details or credentials. The verified session
         # remains usable, so a caller whose app row was already erased can retry.
@@ -5414,6 +5428,10 @@ def auth_ensure_user(request: Request, req: EnsureUserRequest,
             event_type="late_referral_attached",
             event_data=json.dumps({"referred_by": req.referred_by}),
         )
+    # A sign-in is activity: it cancels any inactivity warning from the
+    # data-retention schedule, including from the app, which sends no page
+    # views (nigeria/data_retention.py).
+    touch_user_activity(email)
     return {
         "ok": True,
         "created": bootstrap.created,
@@ -5712,6 +5730,50 @@ def admin_send_renewal_reminders(
     from nigeria.renewals import run_renewal_emails
     counts = run_renewal_emails()
     return {"ok": True, "reminded": counts["renewal_reminder_sent"], **counts}
+
+
+@app.post("/admin/run_data_retention")
+@limiter.limit("5/minute")
+def admin_run_data_retention(
+    request: Request,
+    dry_run: bool = True,
+    _admin: None = Depends(require_admin_token),
+) -> dict:
+    """Apply the data-retention schedule (nigeria/data_retention.py).
+
+    dry_run defaults to TRUE: a call has to say dry_run=false to change
+    anything. Returns counts only, never addresses. The daily cron sends
+    dry_run=false. Accounts are deleted through the same path as a reader's
+    own deletion, including the Supabase identity; if the service-role key is
+    missing, deletions are skipped (counted as failures) rather than leaving
+    an account half-deleted.
+    """
+    from datetime import datetime, timedelta, timezone
+    from nigeria import data_retention
+    from nigeria.db import delete_user_account
+    from nigeria.email import send_inactivity_warning
+
+    service_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+    supabase_url = os.getenv("SUPABASE_URL") or os.getenv("NEXT_PUBLIC_SUPABASE_URL")
+    delete_on = (datetime.now(timezone.utc)
+                 + timedelta(days=data_retention.WARNING_GRACE_DAYS)).strftime("%d %B %Y")
+
+    def warn(email: str) -> bool:
+        return bool(send_inactivity_warning(to_email=email, delete_on=delete_on))
+
+    def delete(email: str) -> None:
+        if not service_key or not supabase_url or not supabase_url.startswith("https://"):
+            raise RuntimeError("account deletion is not configured")
+        # Identity first here: these accounts are inactive, and an auth user
+        # left without app data is worse than the reverse for a retry.
+        _delete_auth_identity(email, supabase_url=supabase_url,
+                              service_key=service_key, missing_ok=True)
+        _invalidate_cached_identity(email)
+        result = delete_user_account(email)
+        log_event(email=result.get("tombstone") or "", event_type="account_deleted_retention",
+                  event_data=json.dumps({"reason": "inactive_24_months"}))
+
+    return {"ok": True, **data_retention.run(dry_run=dry_run, send_warning=warn, delete_account=delete)}
 
 
 @app.post("/admin/send_retention_emails")
