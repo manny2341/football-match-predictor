@@ -292,3 +292,44 @@ def test_failed_subscription_cancellation_leaves_account_untouched(api, monkeypa
                         (email,)).fetchone()
     assert row["tier"] == "silver"
     assert row["paystack_subscription_code"] == "SUB_STILL_ACTIVE"
+
+
+def test_tombstone_cannot_be_recomputed_from_the_email(api, monkeypatch):
+    """The stand-in was an unsalted SHA-256 of the address, so anyone who knew
+    an email could find that person's leftover rows (24 Nov 2026). It is now
+    keyed with a server secret, and one deletion's rows still share it."""
+    import hashlib
+    import hmac
+    client, m, sign_in = api
+    monkeypatch.setenv("ACCOUNT_TOMBSTONE_SECRET", "test-only-tombstone-key")
+    addr = "keyed@example.com"
+    h = _signed_in(client, m, sign_in, addr, "197.210.20.9")
+    _enable_auth_deletion(monkeypatch, addr)
+    client.post("/predict", json={"league": "E0", "home": "Arsenal", "away": "Chelsea"}, headers=h)
+    with get_conn() as c:
+        c.execute("INSERT INTO feedback (user_email, page, rating, comment, created_at) "
+                  "VALUES (?, '/picks', 5, 'ok', '2030-01-01T00:00:00+00:00')", (addr,))
+    client.request("DELETE", "/account", headers=h)
+
+    unsalted = "deleted:" + hashlib.sha256(addr.encode()).hexdigest()[:16]
+    keyed = "deleted:" + hmac.new(b"test-only-tombstone-key", addr.encode(), hashlib.sha256).hexdigest()[:32]
+    with get_conn() as c:
+        for table, col in (("analytics_events", "user_email"), ("feedback", "user_email")):
+            assert c.execute(f"SELECT count(*) FROM {table} WHERE {col}=?", (unsalted,)).fetchone()[0] == 0
+        tombs = {r[0] for r in c.execute(
+            "SELECT user_email FROM analytics_events WHERE user_email LIKE 'deleted:%' "
+            "UNION SELECT user_email FROM feedback WHERE user_email LIKE 'deleted:%'").fetchall()}
+    assert tombs == {keyed}
+
+
+def test_tombstone_without_a_secret_is_random():
+    from nigeria.db import _deletion_tombstone
+    import os
+    saved = {k: os.environ.pop(k, None) for k in ("ACCOUNT_TOMBSTONE_SECRET", "ADMIN_TOKEN")}
+    try:
+        a, b = _deletion_tombstone("same@example.com"), _deletion_tombstone("same@example.com")
+    finally:
+        for k, v in saved.items():
+            if v is not None:
+                os.environ[k] = v
+    assert a.startswith("deleted:") and b.startswith("deleted:") and a != b

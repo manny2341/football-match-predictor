@@ -29,6 +29,7 @@ import os
 import re
 import secrets
 import hashlib
+import hmac
 import sqlite3
 import threading
 from contextlib import contextmanager
@@ -4538,6 +4539,26 @@ if __name__ == "__main__":
     print(f"  Users total: {n_users}  (of which {from_csv} freshly imported from CSV)")
 
 
+def _deletion_tombstone(addr: str) -> str:
+    """The stand-in written over a deleted reader's email.
+
+    It was "deleted:" + the first 16 hex of an UNSALTED SHA-256 of the
+    address, so anyone who already knew an email could recompute it and find
+    that person's leftover analytics and payment rows: pseudonymous, which the
+    NDPA, GDPR and POPIA still treat as personal data
+    (docs/security/03-data-rules.md, gap 2; 24 Nov 2026).
+
+    Now an HMAC keyed with a server secret. The owner, who holds the key, can
+    still reconcile a named receipt in an audit; nobody outside can. With no
+    secret configured (local runs, tests) it is random, which is unlinkable
+    outright. One deletion computes it once, so its rows still agree.
+    """
+    key = (os.getenv("ACCOUNT_TOMBSTONE_SECRET") or os.getenv("ADMIN_TOKEN") or "").strip()
+    if not key:
+        return "deleted:" + secrets.token_hex(16)
+    return "deleted:" + hmac.new(key.encode(), addr.encode(), hashlib.sha256).hexdigest()[:32]
+
+
 def delete_user_account(email: str) -> dict:
     """Erase a user, keeping only what the law requires.
 
@@ -4547,10 +4568,10 @@ def delete_user_account(email: str) -> dict:
     customer would break the second; keeping their row would break the first.
 
     So: personal data goes, financial records stay but stop being personal.
-    Every identifier is replaced with a tombstone derived from a one-way hash
-    of the address, which means a receipt can still be reconciled during an
-    audit, and analytics still counts one person as one person, while nothing
-    left behind names anybody.
+    Every identifier is replaced with one tombstone (_deletion_tombstone: a
+    keyed hash only the server can compute), so the rows left behind still
+    count one person as one person and the owner can reconcile a receipt in
+    an audit, while nobody outside can link them back to an address.
 
     Returns a per-table summary so the caller can tell the user precisely what
     happened rather than "done".
@@ -4559,7 +4580,7 @@ def delete_user_account(email: str) -> dict:
     if not addr:
         raise ValueError("email required")
     ensure_schema()
-    tomb = "deleted:" + hashlib.sha256(addr.encode()).hexdigest()[:16]
+    tomb = _deletion_tombstone(addr)
 
     out: dict[str, str | int] = {"tombstone": tomb}
     with get_conn() as c:
