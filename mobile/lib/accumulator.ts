@@ -11,8 +11,6 @@ export interface AccumulatorSlip {
   legs: Pick[];
   total_odds: number;
   combined_prob: number;
-  ev_per_100: number;
-  ev_percent: number;
   label: string;
 }
 
@@ -68,8 +66,6 @@ function buildOne(pool: Pick[], numLegs: number, targetTotal: number, label: str
     legs,
     total_odds: Math.round(odds * 100) / 100,
     combined_prob: prob,
-    ev_per_100: Math.round((prob * (odds - 1) - (1 - prob)) * 100 * 100) / 100,
-    ev_percent: Math.round(((prob * odds - 1) * 100) * 10) / 10,
     label,
   };
 }
@@ -102,15 +98,14 @@ export function buildAccumulators(
   return out;
 }
 
-export function formatSlipForShare(slip: AccumulatorSlip, stake = 1000): string {
+export function formatSlipForShare(slip: AccumulatorSlip): string {
   const lines: string[] = [];
   lines.push(`🎯 BankerAI ${slip.legs.length}-leg accumulator (${slip.label})`);
-  lines.push(`Total odds: ${slip.total_odds}  ·  Hit chance: ${Math.round(slip.combined_prob * 100)}%`);
-  lines.push(`₦${stake} stake → ₦${(slip.total_odds * stake).toLocaleString()}`);
+  lines.push(`Hit chance: ${Math.round(slip.combined_prob * 100)}%  ·  Model fair odds: ${slip.total_odds.toFixed(2)} (not a bookmaker price)`);
   lines.push("");
   slip.legs.forEach((l, i) => {
     lines.push(`${i + 1}. ${l.flag} ${l.home} vs ${l.away}`);
-    lines.push(`   → ${displayPickTerms(l).selection} @ ${l.fair_odds} (${Math.round(l.pick_prob * 100)}%)`);
+    lines.push(`   → ${displayPickTerms(l).selection} · fair ${l.fair_odds.toFixed(2)} (${Math.round(l.pick_prob * 100)}%)`);
   });
   lines.push("");
   lines.push("Not financial advice · 18+ · Play responsibly");

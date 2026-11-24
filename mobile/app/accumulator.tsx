@@ -85,7 +85,7 @@ export default function Accumulator() {
 
   async function share(slip: AccumulatorSlip) {
     try {
-      await Share.share({ message: formatSlipForShare(slip, stake) });
+      await Share.share({ message: formatSlipForShare(slip) });
     } catch {}
   }
 
@@ -184,11 +184,11 @@ export default function Accumulator() {
                 Option {i + 1} · {slip.label}
               </Text>
               <Text style={s.slipOdds}>
-                {slip.total_odds.toFixed(2)} <Text style={s.slipOddsSub}>total odds</Text>
+                {slip.total_odds.toFixed(2)} <Text style={s.slipOddsSub}>fair odds</Text>
               </Text>
             </View>
             <View style={{ alignItems: "flex-end" }}>
-              <Text style={s.slipStakeLabel}>₦{stake.toLocaleString()} →</Text>
+              <Text style={s.slipStakeLabel}>₦{stake.toLocaleString()} at fair odds →</Text>
               <Text style={s.slipStakeValue}>
                 ₦{Math.round(slip.total_odds * stake).toLocaleString()}
               </Text>
@@ -200,17 +200,12 @@ export default function Accumulator() {
               <Text style={s.chipLabel}>Hit chance</Text>
               <Text style={s.chipValue}>{Math.round(slip.combined_prob * 100)}%</Text>
             </View>
+            {/* No EV chip: total_odds is the product of the model's own fair
+                odds, so "EV" against it is always 0 and says nothing about a
+                real price. Same fix as the web builder, 24 Nov 2026. */}
             <View style={s.chip}>
-              <Text style={s.chipLabel}>EV</Text>
-              <Text style={[s.chipValue, { color: slip.ev_percent >= 0 ? "#00b871" : "#f85149" }]}>
-                {slip.ev_percent >= 0 ? "+" : ""}{slip.ev_percent}%
-              </Text>
-            </View>
-            <View style={s.chip}>
-              <Text style={s.chipLabel}>Profit if all hit</Text>
-              <Text style={[s.chipValue, { color: "#00b871" }]}>
-                +₦{Math.round((slip.total_odds - 1) * stake).toLocaleString()}
-              </Text>
+              <Text style={s.chipLabel}>Bookmaker pays</Text>
+              <Text style={s.chipValue}>less than this</Text>
             </View>
           </View>
 
@@ -230,7 +225,7 @@ export default function Accumulator() {
                 )}
               </View>
               <View style={{ alignItems: "flex-end" }}>
-                <Text style={s.legOdds}>@ {leg.fair_odds}</Text>
+                <Text style={s.legOdds}>Fair {leg.fair_odds.toFixed(2)}</Text>
                 <Text style={s.legProb}>{Math.round(leg.pick_prob * 100)}%</Text>
               </View>
             </View>

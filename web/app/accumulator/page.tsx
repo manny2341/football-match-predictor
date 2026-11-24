@@ -29,8 +29,10 @@ import { usePricing } from "@/lib/usePricing";
 import { decisionFromPick, decisionFromSearch, decisionHref, fixtureKey, type DecisionContext } from "@/lib/decision";
 import { AskCoachButton } from "@/components/AskCoachButton";
 import { Button } from "@/components/ui/Button";
+import { ScrollChips } from "@/components/ui";
 import { displayPickTerms } from "@/lib/pickLabel";
 import { CinematicPageShell } from "@/components/CinematicPageShell";
+import { PickReading } from "@/components/picks/PickReading";
 
 const LEG_OPTIONS = [2, 3, 5, 7, 10];
 
@@ -50,7 +52,15 @@ export default function AccumulatorPage() {
   const [numLegs, setNumLegs] = useState(3);
   const [stake, setStake] = useState(1000);
   const [customOdds, setCustomOdds] = useState<number | null>(null);
+  // What the reader has typed, kept apart from the parsed target. The field
+  // was `value={customOdds}` fed by parseFloat on every keystroke, so "1."
+  // snapped back to "1" and a decimal could not be typed, and anything under
+  // 2 silently became a target the builder then could not meet.
+  const [oddsDraft, setOddsDraft] = useState("");
+  const clearTarget = () => { setCustomOdds(null); setOddsDraft(""); };
   const [loading, setLoading] = useState(true);
+  const [poolError, setPoolError] = useState(false);
+  const [poolAttempt, setPoolAttempt] = useState(0);
   const [copied, setCopied] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabKey>("balanced");
   const [incomingDecision, setIncomingDecision] = useState<DecisionContext | null>(null);
@@ -85,10 +95,13 @@ export default function AccumulatorPage() {
     if (sessionLoading || !preferenceState.ready) return;
     refreshSlips();
     api.picksPool({ mode: "upcoming", email: user?.email })
-      .then((r) => setPool(r.picks))
-      .catch(() => setPool([]))
+      .then((r) => { setPool(r.picks); setPoolError(false); })
+      // A failed request is not an empty day. It set an empty pool, and the
+      // page said "Model may not be running" either way, so a quiet morning
+      // and a dead API looked the same (CLAUDE.md: never swallow upstream).
+      .catch(() => { setPool([]); setPoolError(true); })
       .finally(() => setLoading(false));
-  }, [user?.email, sessionLoading, preferenceState.ready]);
+  }, [user?.email, sessionLoading, preferenceState.ready, poolAttempt]);
 
   // Tier comes from the shared hook, which distinguishes "still loading" and
   // "lookup failed" from "not entitled". This page ran its own /me fetch into
@@ -284,15 +297,15 @@ export default function AccumulatorPage() {
         {/* Highlight strip */}
         {/* One row per stat on phones: three ~95px columns truncated every
             value ("Safe · Bala…", "Choose ev…", "Accumulat…"). */}
-        <div className="relative mt-4 pt-4 border-t border-outline-subtle/60 grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
+        {/* Hidden on phones: the paragraph above already names all three
+            modes, and the strip pushed the first pick below the fold. */}
+        <div className="relative mt-4 pt-4 border-t border-outline-subtle/60 hidden sm:grid sm:grid-cols-3 sm:gap-3">
           <MiniStat label="Quick Build" value="Safe · Balanced · Go big" />
           <MiniStat label="Manual mode" value="Choose every leg" />
           <MiniStat label="Diamond only" value="Accumulator Lab" />
         </div>
       </header>
       )}
-
-      {isLocked && <LiveCoverageCard />}
 
       {(lockedPicks.length > 0 || handoffMessage) && (
         <section className="card p-4" aria-live="polite">
@@ -358,22 +371,27 @@ export default function AccumulatorPage() {
                 HIGHEST ESTIMATED CHANCE
               </div>
               <div className="font-display text-h2 font-semibold text-ink-primary mt-1">
-                The model's {bankers.length} highest-probability selections
+                {bankers.length === 1
+                  ? "The model's highest-probability selection"
+                  : `The model's ${bankers.length} highest-probability selections`}
               </div>
             </div>
             <div className="text-caption text-ink-tertiary">
               All at or above {Math.round(BANKER_THRESHOLD * 100)}% model probability. A pick at that level still loses roughly one time in four.
             </div>
           </div>
-          <div className="grid sm:grid-cols-2 gap-3">
+          {/* grid-cols-1 + min-w-0, not a bare `grid`: an implicit column is
+              sized to its widest content, so "FC Rapid Bucuresti" pushed both
+              cards 56px past a 375px screen and clipped the price (24 Nov 2026). */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {bankers.map((b) => (
-              <div key={`${b.league}-${b.home}-${b.away}`} className="bg-surface-base border border-outline-subtle rounded-lg p-3">
-                <div className="flex items-center gap-2 text-caption text-ink-tertiary">
-                  <span>{b.flag}</span>
-                  <span>{b.league_name}</span>
+              <div key={`${b.league}-${b.home}-${b.away}`} className="min-w-0 bg-surface-base border border-outline-subtle rounded-lg p-3">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-ink-tertiary">
+                  <span aria-hidden="true">{b.flag}</span>
+                  <span className="min-w-0">{b.league_name}</span>
                   {b.date && (
                     <>
-                      <span>·</span>
+                      <span aria-hidden="true">·</span>
                       <span className="text-ds-accent font-semibold">
                         {formatFixtureDate(b.date)}
                       </span>
@@ -385,31 +403,54 @@ export default function AccumulatorPage() {
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-2 mt-2">
-                  <TeamLogo team={b.home} size={24} />
-                  <span className="font-semibold text-body-sm text-ink-primary truncate">{b.home}</span>
-                  <span className="text-ink-tertiary text-caption">vs</span>
-                  <TeamLogo team={b.away} size={24} />
-                  <span className="font-semibold text-body-sm text-ink-primary truncate">{b.away}</span>
+                <div className="mt-2 space-y-1">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <TeamLogo team={b.home} size={24} />
+                    <span className="min-w-0 truncate font-semibold text-body-sm text-ink-primary">{b.home}</span>
+                  </div>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <TeamLogo team={b.away} size={24} />
+                    <span className="min-w-0 truncate font-semibold text-body-sm text-ink-primary">{b.away}</span>
+                  </div>
                 </div>
-                <div className="flex items-center justify-between mt-2 pt-2 border-t border-outline-subtle">
-                  <div className="text-body-sm text-ink-primary font-semibold truncate">
+                <div className="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-outline-subtle">
+                  <div className="min-w-0 text-body-sm text-ink-primary font-semibold [overflow-wrap:anywhere]">
                     {displayPickTerms(b).selection}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="text-caption bg-ng-green/15 text-ds-accent border border-ng-green/30 px-2 py-0.5 rounded-full font-bold">
                       {Math.round(b.pick_prob * 100)}%
                     </span>
+                    {/* "Fair", not "@": this is 1 / the model's chance, not a
+                        bookmaker quote, and "@ 1.18" read as one. */}
                     <span className="text-caption bg-gold/15 text-ds-warn border border-gold/30 px-2 py-0.5 rounded-full font-bold tabular-nums">
-                      @ {b.fair_odds.toFixed(2)}
+                      Fair {b.fair_odds.toFixed(2)}
                     </span>
                   </div>
                 </div>
+                <PickReading probability={b.pick_prob} fairOdds={b.fair_odds} compact className="mt-2" />
               </div>
             ))}
           </div>
+          {/* The way in sat ~2,750px down a phone, under the explainer. A
+              short one here, where the reader has just seen what the builder
+              works from; the full gate below stays. */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-outline-subtle pt-4">
+            <p className="text-body-sm text-ink-secondary">
+              Build a slip from these and the rest of today&apos;s pool.
+            </p>
+            <Link
+              href={isAnonymous ? "/signup?next=/subscribe/silver" : "/subscribe/silver"}
+              className="inline-flex min-h-11 items-center rounded-lg bg-gradient-brand px-4 text-body-sm font-semibold text-white shadow-glow-brand hover:brightness-110"
+            >
+              Build with Silver
+              {pricing.available === false ? "" : ` · ${formatMonthly(planFrom(pricing, "silver").price)}`}
+            </Link>
+          </div>
         </section>
       )}
+
+      {isLocked && <LiveCoverageCard />}
 
       {/* Risk framing renders for everyone, above the paywall.
           It was briefly inside the {!isLocked} branch, which hid the
@@ -467,8 +508,54 @@ export default function AccumulatorPage() {
       {/* Controls */}
       {!isLocked && (
       <>
+      {/* Mode first, then its settings. The five mode buttons sat BELOW the
+          legs/stake/target panel whose contents they change, and with an
+          "N options" note each they wrapped to three rows on a phone. One
+          rail from @/components/ui now leads (24 Nov 2026). Shown even when
+          a tier has nothing, so the reader can see the count and move to one
+          that does. */}
+      {!loading && pool.length > 0 && (
+        <div className="space-y-2">
+          <ScrollChips<TabKey>
+            label="Build mode"
+            ariaLabel="Accumulator build mode"
+            value={activeTab}
+            onChange={setActiveTab}
+            options={[
+              ...TIER_META.map((t) => {
+                const count = tiers[t.key].length;
+                return {
+                  value: t.key as TabKey,
+                  label: t.label,
+                  // Not `deprioritised`: that re-sorts, and the order of the
+                  // three risk levels must not change from day to day.
+                  note: count === 0 ? "none today" : `${count} option${count === 1 ? "" : "s"}`,
+                };
+              }),
+              { value: "manual" as TabKey, label: "Build your own" },
+              { value: "lab" as TabKey, label: "Accumulator Lab", note: "Diamond" },
+            ]}
+          />
+          {totalSlips > 0 && activeTab !== "lab" && activeTab !== "manual" && (
+            <p className="text-caption text-ink-tertiary">
+              {TIER_META.find((t) => t.key === activeTab)?.desc}
+            </p>
+          )}
+          {activeTab === "lab" && (
+            <p className="text-caption text-ds-warn">
+              Diamond-only comparisons · choose a strategy and leg count, then review every selection before acting.
+            </p>
+          )}
+          {activeTab === "manual" && (
+            <p className="text-caption text-ds-accent">
+              Choose one prediction per match and assemble the full slip yourself.
+            </p>
+          )}
+        </div>
+      )}
+
       {activeTab !== "lab" && (
-      <section className="rounded-3xl border border-outline-subtle bg-surface-raised/70 backdrop-blur-sm p-5 sm:p-6 shadow-xl space-y-6">
+      <section className="rounded-3xl border border-outline-subtle bg-surface-raised p-5 sm:p-6 shadow-xl space-y-6">
         <div className="space-y-3">
           <SectionHeader
             title={activeTab === "manual" ? "Your slip size" : "Number of legs"}
@@ -545,30 +632,40 @@ export default function AccumulatorPage() {
             title="Target total odds"
             hint={customOdds ? `Aiming for ${customOdds.toFixed(1)}x` : "Optional"}
           />
-          <p className="text-caption text-ink-tertiary">
-            Leave blank for our 3 default risk tiers. Enter a target and each tier aims its slips at that total.
+          <p id="target-odds-hint" className="text-caption text-ink-tertiary">
+            Leave blank for our 3 default risk tiers. Enter a target between 2 and 100 and each tier aims its slips at that total.
+            {oddsDraft && customOdds === null && (
+              <span className="mt-1 block font-semibold text-ds-warn" role="status">
+                Enter a number from 2 to 100 to set a target.
+              </span>
+            )}
           </p>
           <div className="flex gap-2 items-center flex-wrap">
             <div className="relative flex-1 min-w-[160px] max-w-[220px]">
               <input
-                type="number"
-                aria-label="Target total odds"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                aria-label="Target total odds, between 2 and 100"
+                aria-describedby="target-odds-hint"
                 placeholder="e.g. 10.0"
-                value={customOdds || ""}
-                onChange={(e) => setCustomOdds(parseFloat(e.target.value) || null)}
+                value={oddsDraft}
+                onChange={(e) => {
+                  const text = e.target.value.replace(",", ".").replace(/[^0-9.]/g, "");
+                  setOddsDraft(text);
+                  const n = parseFloat(text);
+                  setCustomOdds(Number.isFinite(n) && n >= 2 && n <= 100 ? n : null);
+                }}
                 className="w-full bg-surface-base/60 border border-outline-subtle rounded-xl pl-4 pr-14 py-3 text-body-sm text-ink-primary tabular-nums focus:border-ng-green focus:outline-none transition-colors"
-                min={2}
-                max={100}
-                step={0.5}
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-caption text-ink-tertiary pointer-events-none">
                 × odds
               </span>
             </div>
-            {customOdds && (
+            {oddsDraft && (
               <button
                 type="button"
-                onClick={() => setCustomOdds(null)}
+                onClick={clearTarget}
                 className="min-h-11 px-2 text-caption text-ink-tertiary hover:text-ink-primary underline underline-offset-2"
               >
                 Clear
@@ -583,9 +680,20 @@ export default function AccumulatorPage() {
       {loading && <AccumulatorSkeleton />}
 
       {!loading && pool.length === 0 && (
-        <div className="card p-6 border-danger/40 text-center">
-          No picks available. Model may not be running.
-        </div>
+        poolError ? (
+          <div className="card p-6 border-danger/40 text-center space-y-3" role="alert">
+            <p className="text-body-sm text-ink-primary font-semibold">Couldn&apos;t load today&apos;s picks.</p>
+            <p className="text-body-sm text-ink-secondary">Check your connection and try again.</p>
+            <Button type="button" size="sm" variant="secondary" onClick={() => { setLoading(true); setPoolAttempt((n) => n + 1); }}>
+              <RefreshCw size={16} strokeWidth={2} aria-hidden="true" /> Try again
+            </Button>
+          </div>
+        ) : (
+          <div className="card p-6 text-center space-y-1">
+            <p className="text-body-sm text-ink-primary font-semibold">No published picks for upcoming fixtures yet.</p>
+            <p className="text-body-sm text-ink-secondary">New fixtures are priced every morning. Check back after today&apos;s update.</p>
+          </div>
+        )
       )}
 
       {!loading && activeTab !== "manual" && activeTab !== "lab" && totalSlips === 0 && pool.length > 0 && (
@@ -677,7 +785,7 @@ export default function AccumulatorPage() {
             {customOdds && (
               <button
                 type="button"
-                onClick={() => setCustomOdds(null)}
+                onClick={clearTarget}
                 className="min-h-11 text-caption bg-surface-base border border-outline-strong text-ink-primary font-semibold px-3 rounded-md hover:border-ng-green"
               >
                 Clear target odds
@@ -687,87 +795,6 @@ export default function AccumulatorPage() {
         </div>
       )}
 
-      {/* Quick-build tiers + manual builder + Diamond Lab. Shown even when totalSlips === 0
-          so users can see per-tier counts and switch to a tier that actually
-          has options (e.g. Safest often fills when Go big can't). */}
-      {!loading && pool.length > 0 && (
-        <div className="flex flex-wrap gap-2 border-b border-outline-subtle pb-3">
-          {TIER_META.map((t) => {
-            const count = tiers[t.key].length;
-            const active = t.key === activeTab;
-            return (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => setActiveTab(t.key)}
-                disabled={count === 0}
-                aria-pressed={active}
-                className={`min-h-11 px-4 rounded-lg text-body-sm font-semibold transition-all ${
-                  active
-                    ? "bg-gradient-brand text-white shadow-glow-brand"
-                    : count === 0
-                      ? "bg-surface-base border border-outline-subtle text-ink-tertiary cursor-not-allowed opacity-50"
-                      : "bg-surface-base border border-outline-subtle text-ink-secondary hover:border-outline-strong hover:text-ink-primary"
-                }`}
-              >
-                {t.emoji} {t.label}
-                <span className={`ml-2 text-caption ${active ? "text-white/80" : "text-ink-tertiary"}`}>
-                  {count} option{count === 1 ? "" : "s"}
-                </span>
-              </button>
-            );
-          })}
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("manual")}
-            aria-pressed={activeTab === "manual"}
-            className={`min-h-11 px-4 rounded-lg text-body-sm font-semibold transition-all border ${
-              activeTab === "manual"
-                ? "bg-gradient-brand text-white border-ng-green shadow-glow-brand"
-                : "bg-surface-base border-ng-green/40 text-ds-accent hover:border-ng-green"
-            }`}
-          >
-            Build your own
-            <span className={`ml-2 text-caption ${activeTab === "manual" ? "text-white/80" : "text-ds-accent/70"}`}>
-              Silver+
-            </span>
-          </button>
-
-          {/* Accumulator Lab — Diamond-only */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("lab")}
-            aria-pressed={activeTab === "lab"}
-            className={`min-h-11 px-4 rounded-lg text-body-sm font-semibold transition-all border ${
-              activeTab === "lab"
-                ? "bg-gradient-premium text-surface-base border-gold shadow-glow-gold"
-                : "bg-surface-base border-gold/40 text-ds-warn hover:border-gold"
-            }`}
-          >
-            <Gem size={16} strokeWidth={2} aria-hidden="true" /> Accumulator Lab
-            <span className={`ml-2 text-caption ${activeTab === "lab" ? "text-surface-base/70" : "text-ds-warn/70"}`}>
-              Diamond only
-            </span>
-          </button>
-        </div>
-      )}
-
-      {totalSlips > 0 && activeTab !== "lab" && activeTab !== "manual" && (
-        <div className="text-caption text-ink-tertiary -mt-4">
-          {TIER_META.find((t) => t.key === activeTab)?.desc}
-        </div>
-      )}
-      {activeTab === "lab" && (
-        <div className="text-caption text-ds-warn -mt-4">
-          Diamond-only comparisons · choose a strategy and leg count, then review every selection before acting.
-        </div>
-      )}
-      {activeTab === "manual" && (
-        <div className="text-caption text-ds-accent -mt-4">
-          Choose one prediction per match and assemble the full slip yourself.
-        </div>
-      )}
 
       {activeTab === "manual" && (
         <ManualAccumulatorBuilder
@@ -886,40 +913,37 @@ export default function AccumulatorPage() {
                   </div>
                 </div>
                 <div className="rounded-xl border border-outline-subtle p-3">
+                  {/* total_odds multiplies each leg's FAIR odds (1 / the
+                      model's chance), not a bookmaker's prices. A bookmaker
+                      builds in a margin and pays less, so this is labelled as
+                      the fair-odds figure, never as "Returns" (24 Nov 2026). */}
                   <div className="text-ink-tertiary text-caption uppercase tracking-widest">
-                    Returns {slip.total_odds.toFixed(2)}× — only if it does
+                    At fair odds {slip.total_odds.toFixed(2)}× — only if it lands
                   </div>
                   <div className="text-ds-accent font-display text-h1 font-bold mt-1 tabular-nums">
                     ₦{Math.round(slip.total_odds * stake).toLocaleString()}
                   </div>
                   <div className="text-caption text-ink-tertiary mt-1">
-                    from a ₦{stake.toLocaleString()} stake
+                    from a ₦{stake.toLocaleString()} stake. Your bookmaker&apos;s odds will be
+                    lower, so it pays less.
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Chip row — hit chance now shows adjusted with a note on naive */}
-            <div className="flex flex-wrap gap-3 mb-4">
-              <Chip
-                label="Expected value"
-                value={`${slip.ev_percent >= 0 ? "+" : ""}${slip.ev_percent}%`}
-                highlight={slip.ev_percent > 0}
-                negative={slip.ev_percent < 0}
-              />
-              <Chip
-                label="Profit if all hit"
-                value={`+₦${Math.round((slip.total_odds - 1) * stake).toLocaleString()}`}
-                highlight
-              />
-              {slip.banker_legs > 0 && (
+            {/* No "Expected value" chip. It was adjusted chance × the product
+                of the model's own fair odds, so it could only ever be zero or
+                the correlation discount: never a value against a real price.
+                "Profit if all hit" repeated the fair-odds payout above. */}
+            {slip.banker_legs > 0 && (
+              <div className="flex flex-wrap gap-3 mb-4">
                 <Chip
                   label="75%+ estimated chance"
                   value={`${slip.banker_legs} of ${slip.legs.length}`}
                   highlight
                 />
-              )}
-            </div>
+              </div>
+            )}
 
             <div className="space-y-2">
               {slip.legs.map((leg, li) => {
@@ -951,7 +975,7 @@ export default function AccumulatorPage() {
                         </div>
                       </div>
                       <div className="text-right shrink-0">
-                        <div className="text-ds-warn font-bold tabular-nums">@ {leg.fair_odds.toFixed(2)}</div>
+                        <div className="text-ds-warn font-bold tabular-nums"><span className="text-caption font-semibold">Fair </span>{leg.fair_odds.toFixed(2)}</div>
                         <div className="text-ink-tertiary text-caption">{Math.round(leg.pick_prob * 100)}%</div>
                       </div>
                     </div>

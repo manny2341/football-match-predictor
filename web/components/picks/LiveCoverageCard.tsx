@@ -141,10 +141,12 @@ export function LiveCoverageCard({ compact = false }: { compact?: boolean }) {
         </div>
 
         {/* Mini-stat strip */}
-        <div className="mt-4 pt-4 border-t border-outline-subtle/60 grid grid-cols-3 gap-3">
+        {/* Two columns on phones, the date range on its own row: in a third
+            of 343px "1 Nov → 25 Dec" truncated to "1 Nov → 2…" (24 Nov 2026). */}
+        <div className="mt-4 pt-4 border-t border-outline-subtle/60 grid grid-cols-2 sm:grid-cols-3 gap-3">
           <MiniStat label="Live" value={String(data.live_count)} hint="leagues" />
           <MiniStat label="Fixtures" value={String(totalFixtures)} hint="loaded" />
-          <MiniStat label="Window" value={window ?? "—"} hint="upcoming" />
+          <MiniStat label="Window" value={window ?? "—"} hint="upcoming" className="col-span-2 sm:col-span-1" />
         </div>
 
         {/* League chips */}
@@ -156,7 +158,7 @@ export function LiveCoverageCard({ compact = false }: { compact?: boolean }) {
             {shown.map((l) => (
               <span
                 key={l.code}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-full border border-outline-subtle bg-surface-base/70 backdrop-blur-sm text-body-sm text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary transition-colors"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-full border border-outline-subtle bg-surface-base text-body-sm text-ink-secondary hover:border-ng-green/40 hover:text-ink-primary transition-colors"
               >
                 <span aria-hidden="true">{l.flag}</span>
                 <span className="font-medium">{l.name}</span>
@@ -227,9 +229,9 @@ function CoverageSkeleton() {
 
         <div className="mt-4 h-1.5 w-full rounded-full bg-outline-subtle" />
 
-        <div className="mt-4 pt-4 border-t border-outline-subtle/60 grid grid-cols-3 gap-3">
+        <div className="mt-4 pt-4 border-t border-outline-subtle/60 grid grid-cols-2 sm:grid-cols-3 gap-3">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="min-w-0 space-y-2">
+            <div key={i} className={`min-w-0 space-y-2 ${i === 2 ? "col-span-2 sm:col-span-1" : ""}`}>
               <div className="h-2.5 w-12 rounded bg-outline-subtle" />
               <div className="h-6 w-16 rounded bg-outline-subtle" />
               <div className="h-2.5 w-10 rounded bg-outline-subtle" />
@@ -259,9 +261,9 @@ function CoverageSkeleton() {
   );
 }
 
-function MiniStat({ label, value, hint }: { label: string; value: string; hint: string }) {
+function MiniStat({ label, value, hint, className = "" }: { label: string; value: string; hint: string; className?: string }) {
   return (
-    <div className="min-w-0">
+    <div className={`min-w-0 ${className}`}>
       <div className="text-[10px] text-ink-tertiary uppercase tracking-widest font-semibold">{label}</div>
       <div className="font-display text-lg font-extrabold text-ink-primary tabular-nums mt-0.5 truncate">
         {value}

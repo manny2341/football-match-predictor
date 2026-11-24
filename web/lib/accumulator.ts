@@ -37,8 +37,6 @@ export interface AccumulatorSlip {
   combined_prob: number;          // Adjusted hit chance (correlation-aware) — the one users should trust.
   combined_prob_naive: number;    // Pure independent product — for transparency comparison.
   correlation_penalty: number;    // 0..1 — how much we discounted from naive
-  ev_per_100: number;             // Expected NET return on ₦100 stake (uses adjusted prob)
-  ev_percent: number;             // Expected value as %
   label: string;                  // "Safe", "Balanced", "Aggressive"
   tier: RiskTolerance;            // which tier this slip belongs to (for grouping)
   banker_legs: number;            // count of legs with pick_prob >= 0.75
@@ -376,8 +374,6 @@ function buildOne(
     combined_prob:         adjusted,
     combined_prob_naive:   naive,
     correlation_penalty:   Math.round(penalty * 1000) / 1000,
-    ev_per_100:            Math.round((adjusted * (totalOdds - 1) - (1 - adjusted)) * 100 * 100) / 100,
-    ev_percent:            Math.round(((adjusted * totalOdds - 1) * 100) * 10) / 10,
     label:                 `${cfg.emoji} ${cfg.label}`,
     tier:                  tierKey,
     banker_legs:           bankers,
@@ -546,16 +542,16 @@ export function compareLegCounts(
 export function formatSlipForShare(slip: AccumulatorSlip): string {
   const lines: string[] = [];
   lines.push(`🎯 BankerAI ${slip.legs.length}-leg accumulator (${slip.label})`);
-  lines.push(`Total odds: ${slip.total_odds}  ·  Hit chance: ${Math.round(slip.combined_prob * 100)}%`);
+  lines.push(`Hit chance: ${Math.round(slip.combined_prob * 100)}%  ·  Model fair odds: ${slip.total_odds.toFixed(2)} (not a bookmaker price)`);
   if (slip.banker_legs > 0) lines.push(`${slip.banker_legs} leg${slip.banker_legs > 1 ? "s" : ""} at 75%+ estimated chance each`);
-  lines.push(`If ₦1,000 stake → ₦${(slip.total_odds * 1000).toLocaleString()}`);
   lines.push("");
   slip.legs.forEach((l, i) => {
     const banker = l.pick_prob >= BANKER_THRESHOLD ? "🔒 " : "";
     lines.push(`${i + 1}. ${l.flag} ${l.home} vs ${l.away}`);
-    lines.push(`   → ${banker}${shareSelection(l)}  @ ${l.fair_odds}  (${Math.round(l.pick_prob * 100)}%)`);
+    lines.push(`   → ${banker}${shareSelection(l)}  ·  fair ${l.fair_odds.toFixed(2)}  (${Math.round(l.pick_prob * 100)}%)`);
   });
   lines.push("");
+  lines.push("Confirm every live price on your betting platform.");
   lines.push("Not financial advice · 18+ · Play responsibly");
   return lines.join("\n");
 }

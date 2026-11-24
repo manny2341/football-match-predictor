@@ -803,6 +803,23 @@ test.describe("Accumulator", () => {
     await expect(page.getByRole("heading", { name: /Sign in to build accumulators/i })).toBeVisible();
     await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
   });
+
+  test("on a phone the preview fits the screen and prices read as fair odds", async ({ page }) => {
+    // The top-selection cards were 56px wider than a 375px screen and cut off
+    // "@ 1.18", which read as a bookmaker price (owner, 24 Nov 2026).
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/accumulator");
+    await expect(page.getByRole("heading", { name: /Sign in to build accumulators/i })).toBeVisible({ timeout: 20_000 });
+    const main = page.locator("main");
+    const hasPreview = await page.getByText(/HIGHEST ESTIMATED CHANCE/i).isVisible();
+    if (hasPreview) {
+      await expect(main.getByText(/^Fair \d+\.\d{2}$/).first()).toBeVisible();
+      await expect(page.getByRole("link", { name: /Build with Silver/ })).toHaveAttribute("href", "/signup?next=/subscribe/silver");
+    }
+    await expect(main).not.toContainText(/@ \d+\.\d{2}/);
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(width).toBeLessThanOrEqual(375);
+  });
 });
 
 test.describe("Extended cinematic page themes", () => {

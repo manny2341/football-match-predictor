@@ -4,6 +4,7 @@ import {
   accumulatorFixtureKey,
   buildAccumulatorTiers,
   formatManualAccumulatorForShare,
+  formatSlipForShare,
   lockedPickFitsTier,
   summarizeManualAccumulator,
   targetMissRatio,
@@ -168,5 +169,24 @@ test.describe("Manual accumulator logic", () => {
     const closest = Math.max(...tiers.balanced.map((s) => s.total_odds));
     expect(closest).toBeLessThan(10);
     expect(targetMissRatio(closest, 10)).toBeGreaterThan(TARGET_TOLERANCE);
+  });
+
+  test("shared slips label the model's fair odds, never as a bookmaker price or payout", () => {
+    // total_odds multiplies each leg's FAIR odds (1 / the model's chance). The
+    // share text said "Total odds" and "If ₦1,000 stake → ₦…", which read as a
+    // bookmaker quote and a payout (24 Nov 2026).
+    const leagues = ["E0", "SP1", "D1", "I1", "F1", "N1"];
+    const pool = leagues.map((league, i) => pick({
+      fixture_id: `fx-${league}`, league, home: `Home ${i}`, away: `Away ${i}`,
+      pick_prob: 0.74 - i * 0.02, fair_odds: Math.round((1 / (0.74 - i * 0.02)) * 100) / 100,
+    }));
+    const slip = buildAccumulatorTiers(pool, { num_legs: 3, risk: "balanced" }).balanced[0];
+    expect(slip).toBeTruthy();
+    expect(slip).not.toHaveProperty("ev_percent");
+    const text = formatSlipForShare(slip);
+    expect(text).toContain("not a bookmaker price");
+    expect(text).not.toMatch(/Total odds:/);
+    expect(text).not.toMatch(/stake →/);
+    expect(text).not.toMatch(/ @ \d/);
   });
 });

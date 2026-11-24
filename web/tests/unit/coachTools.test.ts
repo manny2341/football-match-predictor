@@ -27,7 +27,7 @@ const everyDay = () => true;
 function slip(total: number, prob: number, tier: "safe" | "balanced" | "aggressive" = "balanced") {
   return {
     legs: [pick()], total_odds: total, combined_prob: prob, combined_prob_naive: prob * 1.1,
-    correlation_penalty: 0.05, ev_per_100: 0, ev_percent: 0, label: tier, tier, banker_legs: 0,
+    correlation_penalty: 0.05, label: tier, tier, banker_legs: 0,
   };
 }
 
