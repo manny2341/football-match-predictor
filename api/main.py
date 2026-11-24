@@ -57,7 +57,7 @@ from club.multi_market_picks import rank_multi_market
 from club.international import filter_automated_picks
 from nigeria.config import BRAND_NAME, TIERS, ANONYMOUS_PREDICTS_PER_DAY
 from nigeria.db import (
-    ensure_schema, log_event, save_feedback, redeem_invite,
+    ensure_schema, log_event, save_feedback,
     all_picks,
     get_user_by_email, update_user_tier,
     record_partner_attribution,
@@ -67,7 +67,6 @@ from nigeria.db import (
     count_events_today, claim_event_quota, prediction_usage_status, claim_prediction_usage,
     payment_history_for_email,
 )
-from nigeria.signups import save_signup
 from nigeria.results import latest_result_date
 from nigeria.paystack import (
     initialize_transaction, verify_transaction, verify_webhook_signature,
@@ -2896,19 +2895,6 @@ def leaderboard() -> dict:
 # ---------------------------------------------------------------------------
 # Signup + feedback + analytics
 # ---------------------------------------------------------------------------
-class SignupRequest(BaseModel):
-    name: str = Field(..., min_length=1, max_length=100)
-    email: EmailStr
-    whatsapp: str = Field(..., min_length=5, max_length=32)
-    state: str = Field("", max_length=80)
-    favourite_team: str = Field("", max_length=100)
-    tier_interest: str = Field("", max_length=64)
-    referral_source: str = Field("", max_length=64)
-    referred_by: str | None = Field(default=None, max_length=64)
-    partner_code: str | None = Field(default=None, max_length=64)
-    invite_code: str | None = Field(default=None, max_length=64)
-
-
 # ---------------------------------------------------------------------------
 # LLM quota check — used by /api/coach, /api/audit, /api/transcribe on the
 # Vercel side to enforce per-tier daily limits without duplicating the DB
@@ -3075,28 +3061,21 @@ def send_welcome_once(*, email: str, name: str = "", referral_code: str | None =
 
 @app.post("/signup")
 @limiter.limit("10/hour")
-def signup(request: Request, req: SignupRequest) -> dict:
-    tier = "waitlist"
-    if req.invite_code:
-        invite = redeem_invite(req.invite_code)
-        if invite:
-            tier = invite["granted_tier"]
+def signup(request: Request) -> JSONResponse:
+    """Retired 24 Nov 2026. Accounts are created by Supabase sign-in, then
+    /auth/ensure_user, which works only from a verified token.
 
-    code, is_new = save_signup(
-        name=req.name, email=req.email, whatsapp=req.whatsapp,
-        country="NG", state=req.state, favourite_team=req.favourite_team,
-        tier_interest=req.tier_interest or tier,
-        referral_source=req.referral_source,
-        referred_by=req.referred_by,
+    This was the July waitlist form's endpoint. No screen has called it since
+    17 Aug 2026, yet it still took no token: anyone could store a name and a
+    WhatsApp number against any email address, send that address a welcome
+    email, and use up invite codes (docs/security/04-threat-map.md T10).
+    410 rather than 404 so an old client gets a clear answer, and nothing is
+    read from the body.
+    """
+    return JSONResponse(
+        status_code=410,
+        content={"error": "gone", "message": "Create an account at https://bankerai.ng/signup."},
     )
-    if is_new:
-        record_partner_attribution(email=str(req.email), partner_code=req.partner_code)
-    log_event(email=req.email, event_type="signup_api",
-              event_data=f'{{"tier":"{tier}"}}')
-    # Welcome email — only for genuinely new signups, don't spam re-signups.
-    if is_new:
-        send_welcome_once(email=str(req.email), name=req.name or "", referral_code=code)
-    return {"referral_code": code, "is_new": is_new, "tier": tier}
 
 
 class FeedbackRequest(BaseModel):

@@ -1,26 +1,29 @@
 """Public write endpoints must bound input and preserve analytics identity."""
 
 
-def test_signup_rejects_oversized_fields_before_writing(api, monkeypatch):
+def test_legacy_signup_is_retired_and_writes_nothing(api, monkeypatch):
+    """POST /signup took no token yet stored a name and WhatsApp number for
+    any email, sent it a welcome email and spent invite codes. It is retired:
+    410, and no signup, email or invite code is touched (24 Nov 2026)."""
     client, module, _sign_in = api
-    called = False
-
-    def fail_if_called(**_kwargs):
-        nonlocal called
-        called = True
-        return "SHOULD-NOT-EXIST", True
-
-    monkeypatch.setattr(module, "save_signup", fail_if_called)
+    touched = []
+    import nigeria.signups as signups
+    monkeypatch.setattr(signups, "save_signup", lambda **_k: touched.append("save"))
+    monkeypatch.setattr(module, "send_welcome_once", lambda **_k: touched.append("email"))
+    monkeypatch.setattr(module, "record_partner_attribution", lambda **_k: touched.append("partner"))
     response = client.post(
         "/signup",
         json={
-            "name": "n" * 101,
+            "name": "Steady Manny",
             "email": "person@example.com",
             "whatsapp": "+2348012345678",
+            "invite_code": "ANY-CODE",
         },
     )
-    assert response.status_code == 422
-    assert called is False
+    assert response.status_code == 410
+    assert response.json()["error"] == "gone"
+    assert touched == []
+    assert module.get_user_by_email("person@example.com") is None
 
 
 def test_feedback_validates_contact_rating_and_payload_size(api):

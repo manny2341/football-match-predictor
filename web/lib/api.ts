@@ -11,7 +11,6 @@
 import { authHeader } from "@/lib/supabase";
 import type { Bet } from "@/lib/tracker";
 import type { UserPreferences } from "@/lib/preferences";
-import { getPartnerCode } from "@/lib/partnerAttribution";
 import { UEFA_COMPETITIONS } from "@/lib/competitions";
 
 // .trim() is not defensive padding — NEXT_PUBLIC_API_URL currently carries a
@@ -1361,35 +1360,10 @@ export const api = {
                  }
                },
 
-  // Signup and feedback are writes, so they never have an offline fallback.
-  // A browser-only record is not a registration and is not saved feedback;
-  // claiming otherwise loses the user's data while showing a success state.
-  signup:      async (payload: {
-                 name: string; email: string; whatsapp: string;
-                 state?: string; favourite_team?: string;
-                 tier_interest?: string; referral_source?: string;
-                 referred_by?: string | null; invite_code?: string | null;
-                 partner_code?: string | null;
-               }) => {
-                 try {
-                   const r = await fetch(`${API_BASE}/signup`, {
-                     method: "POST",
-                     headers: { "Content-Type": "application/json", ...(await authHeader()) },
-                     body: JSON.stringify({
-                       ...payload,
-                       partner_code: payload.partner_code ?? getPartnerCode(),
-                     }),
-                     cache: "no-store",
-                     signal: AbortSignal.timeout(20_000),
-                   });
-                   if (!r.ok) throw new Error(`Registration was not accepted (${r.status}).`);
-                   return r.json();
-                 } catch (error) {
-                   if (error instanceof Error && error.message.startsWith("Registration was")) throw error;
-                   throw new Error("Registration could not be saved. Check your connection and try again.");
-                 }
-               },
-
+  // Feedback is a write, so it never has an offline fallback. A browser-only
+  // record is not saved feedback; claiming otherwise loses the user's message
+  // while showing a success state. (The legacy signup() call was removed on
+  // 24 Nov 2026 with the API's retired POST /signup.)
   feedback:    async (payload: { email?: string; page: string; rating?: number; comment?: string }) => {
                  try {
                    const r = await fetch(`${API_BASE}/feedback`, {
