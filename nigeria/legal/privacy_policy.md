@@ -2,7 +2,7 @@
 
 **Effective date:** 15 August 2026
 
-**Last updated:** 24 November 2026
+**Last updated:** 25 November 2026
 
 BankerAI is operated by **999 E.EMPIRE LIMITED (RC 7102897)**, the data
 controller for this policy ("we", "our", "us"). We comply with the Nigeria
@@ -14,8 +14,11 @@ protect your personal information.
 - **To create an account:** your email address. You can sign in with a
   one-time link or code sent to that email, or choose a password. A password
   is held by our authentication processor (Supabase) as a one-way hash;
-  BankerAI's own servers never receive or store it. If you arrived through a
-  referral link, we also store the referring code.
+  BankerAI's own servers never receive or store it. You can also continue
+  with Google: Google then confirms your email address and shares your name
+  and profile picture with Supabase. We use only the email to find or create
+  your account, and we never see your Google password. If you arrived through
+  a referral link, we also store the referring code.
 - **If you arrived through a partner link:** the partner and campaign code,
   recorded once at sign-up, and whether a payment on the account was later
   verified. Partners see counts, not your email address.
@@ -57,7 +60,7 @@ We share data only with essential processors:
 - **Paystack** for Naira payments;
 - **CryptAPI** for USDT payment forwarding. We never receive wallet keys;
 - **Vercel** and **Railway** for hosting and product analytics;
-- **Supabase** for passwordless authentication;
+- **Supabase** for authentication, including Continue with Google;
 - **Brevo** for transactional email;
 - **Formspree** for feedback delivery; and
 - **Anthropic** and **OpenAI** for user-requested AI features. The BankerAI

@@ -91,3 +91,14 @@ export const SEGMENT_TRACK =
 export const SEGMENT_THUMB =
   "bg-ds-accent shadow-ds-glow rounded-ds-full";
 
+
+/**
+ * Continue with Google. Google's sign-in branding guidelines fix the white
+ * surface, the #dadce0 outline and the #1f1f1f label in both themes, so these
+ * are the one place a control does not follow the BankerAI palette.
+ */
+export const GOOGLE_BUTTON =
+  "min-h-[48px] w-full inline-flex items-center justify-center gap-3 rounded-ds-md " +
+  "border border-[#dadce0] bg-white px-4 py-3 font-semibold text-[#1f1f1f] " +
+  "hover:bg-[#f8f9fa] transition-colors duration-ds " + CONTROL_FOCUS + " " +
+  "disabled:opacity-60 disabled:cursor-not-allowed";

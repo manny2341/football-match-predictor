@@ -18,4 +18,5 @@ export { SegmentedControl, type SegmentOption } from "./SegmentedControl";
 export {
   controlClass, CONTROL_LABEL, CONTROL_SELECTED, POPOVER_SURFACE,
   CONTROL_SIZE, type ControlSize, GLASS_TONES, type GlassTone, SEGMENT_TRACK, SEGMENT_THUMB,
+  GOOGLE_BUTTON,
 } from "./tokens";

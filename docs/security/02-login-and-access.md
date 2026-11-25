@@ -10,7 +10,7 @@ Who can sign in, how long they stay in, and what each person can see once they a
 
 | Who | How they prove who they are | Where it is checked |
 |---|---|---|
-| **Readers** (web and Android app) | Email, then one of: a magic link, a 6-digit email code, or a password they chose. Supabase Auth handles all three. Since 23 Nov the web and app show these as two tabs. | `web/components/auth/AuthPanel.tsx`, `mobile/app/login.tsx` |
+| **Readers** (web and Android app) | Email, then one of: a magic link, a 6-digit email code, or a password they chose. Supabase Auth handles all three. Since 23 Nov the web and app show these as two tabs. Since 25 Nov the web also offers **Continue with Google** (Supabase Google provider, client in Google Cloud project `bankerai-515814`); it returns through `/auth/callback` like the emailed link, and Supabase links it to an existing account with the same verified email. Not yet in the Android app (needs `expo-web-browser` and a new APK). Google refuses sign-in inside Instagram/Facebook/TikTok in-app browsers, so the card says so there instead of showing the button. | `web/components/auth/AuthPanel.tsx`, `mobile/app/login.tsx` |
 | **Signed-out visitors** | Nobody. They get the public pages and the free daily allowance, counted per hashed IP. | `api/main.py` quotas |
 | **The owner (admin)** | A server secret, `ADMIN_TOKEN`, sent as `X-Admin-Token`. There is no admin sign-in page and no admin role on a reader account. | `require_admin_token()` |
 | **Scheduled jobs** | `CRON_SECRET` bearer on Vercel cron routes, which then call the API with `ADMIN_TOKEN`. | `web/lib/cronProxy.ts` |

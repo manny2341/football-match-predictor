@@ -5,9 +5,9 @@ import { normalizePartnerCode } from "@/lib/partnerAttribution";
 import { safeInternalPath } from "@/lib/internalRedirect";
 
 /**
- * Supabase auth callback — reached when a user clicks an emailed link: a
- * magic link, a confirm-signup link or a reset-password link (as opposed to
- * the numeric OTP flow, which stays in-app). We swap the
+ * Supabase auth callback — reached when a user clicks an emailed link (a
+ * magic link, a confirm-signup link or a reset-password link) or comes back
+ * from Continue with Google. The numeric OTP flow stays in-app. We swap the
  * one-time code for a session, set the cookies, and bounce them to /account.
  */
 export async function GET(request: Request) {
@@ -15,9 +15,17 @@ export async function GET(request: Request) {
   const code = searchParams.get("code");
   const next = safeInternalPath(searchParams.get("next"), origin);
   // Set by the password tab on /login: "signup" for the confirm-email link,
-  // "recovery" for the reset-password link. Absent for the magic link.
+  // "recovery" for the reset-password link. "google" for Continue with
+  // Google. Absent for the magic link.
   const flow = searchParams.get("flow");
   const passwordFlow = flow === "signup" || flow === "recovery";
+
+  // Google sends the reader back with ?error=access_denied and no code when
+  // they press Cancel on its account chooser. That is a choice, not a fault:
+  // return them to the sign-in card with every other option still there.
+  if (flow === "google" && !code) {
+    return NextResponse.redirect(`${origin}/login?notice=google_cancelled`);
+  }
 
   // Supabase sends an expired or reused link here with ?error_code= and no
   // code. Say that, on the tab the reader came from.
@@ -67,6 +75,9 @@ export async function GET(request: Request) {
     }
     if (flow === "recovery") {
       return NextResponse.redirect(`${origin}/login?tab=password&notice=reset_failed`);
+    }
+    if (flow === "google") {
+      return NextResponse.redirect(`${origin}/login?notice=google_failed`);
     }
     return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent(error.message)}`);
   }

@@ -28,7 +28,10 @@ export default function PrivacyPage() {
           in with a one-time link or code sent to that email, or choose a
           password. If you choose a password, it is held by our authentication
           processor (Supabase) as a one-way hash; BankerAI&apos;s own servers never
-          receive or store it. If you arrived through someone&apos;s referral link,
+          receive or store it. You can also continue with Google: Google then
+          confirms your email address and shares your name and profile picture
+          with Supabase. We use only the email to find or create your account,
+          and we never see your Google password. If you arrived through someone&apos;s referral link,
           we also store the referral code that sent you.
         </p>
         <p>
