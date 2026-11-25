@@ -24,7 +24,7 @@ export const metadata: Metadata = {
  * Both fetches fail soft: if either returns null the client fetches exactly
  * as it did before, so a cold API costs the seed, not the page.
  */
-export const revalidate = 60;
+export const revalidate = 300;
 
 interface HistoryResp {
   picks: Pick[];
@@ -39,7 +39,9 @@ export default async function TrackRecordPage() {
   const [history, leagues] = await Promise.all([
     // The whole record, so the first paint already shows the true figures
     // rather than a 500-pick sample that the client then replaces.
-    serverPicksHistory<HistoryResp>(TRACK_RECORD_ROWS),
+    // Five minutes, matching the page (a 60s read here would pull the whole
+    // page back to 60s): grading lands in batches, and the client refetches.
+    serverPicksHistory<HistoryResp>(TRACK_RECORD_ROWS, 300),
     serverLeagues<League[]>(),
   ]);
 

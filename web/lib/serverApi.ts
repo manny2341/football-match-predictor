@@ -48,8 +48,8 @@ export function serverLeaderboard<T>(): Promise<T | null> {
   return get<T>("/leaderboard");
 }
 
-export function serverPicksHistory<T>(n = 500): Promise<T | null> {
-  return get<T>(`/picks/history?n=${n}`);
+export function serverPicksHistory<T>(n = 500, revalidate = REVALIDATE_SECONDS): Promise<T | null> {
+  return get<T>(`/picks/history?n=${n}`, revalidate);
 }
 
 export function serverLeagues<T>(): Promise<T | null> {

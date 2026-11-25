@@ -26,7 +26,17 @@ import { slugifyTeam } from "@/lib/fixtureSlug";
  * A national team now keeps its page on its recent results, each linking to
  * that match's result page, until its next fixture is scheduled.
  */
-export const dynamic = "force-dynamic";
+/** Kept for an hour once rendered, like the match pages (see that file):
+ *  8,329 renders in the week to 25 Nov for 407 human views. The fixture
+ *  data refreshes hourly; a national team's results every 15 minutes. */
+export const revalidate = 3600;
+export const dynamicParams = true;
+
+/** None at build time; each team page is rendered on its first request and
+ *  then kept. Without this, Next renders the route on every request. */
+export async function generateStaticParams() {
+  return [];
+}
 
 interface Props { params: Promise<{ team: string }> }
 
@@ -198,21 +208,10 @@ export default async function TeamPage({ params }: Props) {
   const { team } = await params;
   const { list, national, name, known } = await resolveTeam(team);
   if (!name && known) notFound();
+  // Feed outage: throw so the hour-long cache keeps the last good copy
+  // instead of storing an "unavailable" page (see ../../error.tsx).
   if (!name) {
-    return (
-      <div className="max-w-3xl mx-auto px-4 py-10 space-y-6">
-        <h1 className="font-display text-h1 font-bold text-ink-primary">Fixtures temporarily unavailable</h1>
-        <div role="alert" className="card p-6">
-          <p className="text-body-sm text-ink-secondary">
-            A schedule feed did not respond, so this team&apos;s fixtures cannot be listed right
-            now. This is not a statement that it has no matches. Reload the page to try again.
-          </p>
-        </div>
-        <Link href="/predictions" className="inline-flex min-h-11 items-center text-ink-tertiary hover:text-ink-primary underline underline-offset-4">
-          ← All upcoming fixtures
-        </Link>
-      </div>
-    );
+    throw new Error(`team feeds incomplete for ${team}`);
   }
 
   const recent = national?.name ? national.matches : [];

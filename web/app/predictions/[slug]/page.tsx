@@ -29,10 +29,19 @@ import { buildMatchPreview } from "@/lib/matchPreview";
  * Railway container. The underlying public schedule/form reads retain their
  * one-hour server cache; the sitemap is what gets these pages discovered.
  *
+ * Kept for an hour once rendered (ISR), not rebuilt per request. These pages
+ * were force-dynamic: on 24 Nov 2026 they rendered 4,597 times for ~85 human
+ * views, mostly PerplexityBot, Applebot, PetalBot and Bingbot, and that CPU
+ * took the Vercel Hobby account over its fair-use limit (site paused 25 Nov).
+ * Replaying that day's request times, a one-hour copy saves about half the
+ * renders. The data under the page already refreshes hourly (FIXTURE_TTL), so
+ * nothing gets staler than it was; a played-match page refreshes every 15
+ * minutes because its lookup does (serverPlayedFixture).
+ *
  * Public data only. Nothing tier-gated appears here — a page served to
  * crawlers must not contain what subscribers pay for.
  */
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 export const dynamicParams = true;
 
 export async function generateStaticParams() {
@@ -389,24 +398,11 @@ export default async function FixturePage({ params }: Props) {
   }
   const fx = resolution.fixture;
   if (!fx && (resolution.invalidSlug || resolution.complete)) notFound();
-  if (!fx) {
-    return (
-      <div className="max-w-3xl mx-auto px-4 py-10 space-y-6">
-        <h1 className="font-display text-h1 font-bold text-ink-primary">
-          Fixture temporarily unavailable
-        </h1>
-        <div role="alert" className="card p-6">
-          <p className="text-body-sm text-ink-secondary">
-            One or more schedule feeds did not respond, so BankerAI cannot
-            confirm whether this fixture is available. This is not a fixture-not-found result.
-          </p>
-        </div>
-        <Link href="/predictions" className="inline-flex min-h-11 items-center text-ink-tertiary hover:text-ink-primary underline underline-offset-4">
-          ← All upcoming fixtures
-        </Link>
-      </div>
-    );
-  }
+  // A schedule feed did not answer, so whether this fixture exists is
+  // unknown. Throw rather than render: a rendered "unavailable" page would be
+  // kept for the whole revalidate window, while a throw keeps the last good
+  // copy (or shows ../error.tsx, uncached, if there is none yet).
+  if (!fx) throw new Error(`fixture feeds incomplete for ${slug}`);
 
   const league = fx.league || "";
   const n = names(fx);
