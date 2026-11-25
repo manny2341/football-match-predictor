@@ -38,7 +38,7 @@ command. "Owner" lines need a dashboard or a decision only the owner can make.
 | ID | Protection | Proof | Status |
 |---|---|---|---|
 | A-1 | 2FA on Vercel, Railway, Supabase, Paystack, GitHub, Expo, Brevo, Zoho and the domain registrar | — | ❌ 👤 confirm each, tick here |
-| A-2 | Password strength enforced by the server | Supabase advisor: **leaked-password protection disabled**; server minimum length unconfirmed | ❌ 👤 Supabase → Auth → Password: enable leaked-password check, minimum 8 |
+| A-2 | Password strength enforced by the server | Server minimum set to 8 on 25 Nov (dashboard reads PASSWORD_MIN_LENGTH=8; web, app and reset forms already ask for 8). Leaked-password protection is a Supabase **Pro-plan** feature; the org is on Free | 🟡 min 8 ✅ · leaked-password check waits on Supabase Pro (owner spend decision) |
 | A-3 | Session lifetime chosen on purpose | Supabase defaults in use | ❌ 👤 decide (e.g. 30 days inactivity) and record |
 | A-4 | Readers can sign out of all devices | "Sign out of all devices" (confirmed) on the website Account page and in the app's Settings; revokes refresh tokens (Supabase scope global) | ✅ 24 Nov |
 | A-5 | Tier and private data only from a verified token | `caller_identity`, `tests/test_security_hardening.py`; 24 Nov probes all 401 | ✅ |
@@ -76,7 +76,7 @@ command. "Owner" lines need a dashboard or a decision only the owner can make.
 
 ## Before the next launch moment, at minimum
 
-1. **A-2** turn on leaked-password protection and set the minimum to 8 (5 minutes in Supabase).
+1. **A-2** minimum 8 done 25 Nov; leaked-password protection needs Supabase Pro (~$25/month), owner's call.
 2. **A-1** confirm 2FA on every provider account.
 3. **S-5** restore GitHub Actions billing so CI, the secret scan and the nightly e2e run again.
 4. **S-13** confirm backups and do one restore.
