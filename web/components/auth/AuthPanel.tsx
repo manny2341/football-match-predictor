@@ -10,7 +10,6 @@ import { consumeReferralWelcome, getReferredBy } from "@/lib/referrals";
 import { CinematicPageShell } from "@/components/CinematicPageShell";
 import { GOOGLE_BUTTON, SegmentedControl } from "@/components/ui";
 import { safeInternalPath } from "@/lib/internalRedirect";
-import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 
 /**
  * Read ?next= without useSearchParams().
@@ -254,9 +253,7 @@ export function AuthPanel({ entry = "login" }: { entry?: "login" | "signup" }) {
   }
 
   /**
-   * The fallback path, used only when Google's own button script cannot
-   * load (GoogleSignInButton). Hands the reader to Google through Supabase's
-   * redirect, so Google names supabase.co. It returns through /auth/callback, which
+   * Hands the reader to Google. It returns through /auth/callback, which
    * exchanges the code and runs the same account bootstrap as the emailed
    * link. Supabase links a Google sign-in to an existing account with the
    * same verified email, so a member who signed up by email keeps their plan.
@@ -427,40 +424,15 @@ export function AuthPanel({ entry = "login" }: { entry?: "login" | "signup" }) {
                 Google sign-in doesn&apos;t work inside this app&apos;s browser. Open bankerai.ng in Chrome or Safari to use it, or sign in with your email below.
               </p>
             ) : (
-              <GoogleSignInButton
-                onStart={() => {
-                  clearMessages();
-                  setBusy(true);
-                  setInfo("Signing you in with Google…");
-                }}
-                onError={(e) => {
-                  setBusy(false);
-                  setInfo(null);
-                  setError(friendlyAuthError(e));
-                }}
-                fallback={(
-                  <button
-                    type="button"
-                    onClick={continueWithGoogle}
-                    disabled={busy}
-                    className={GOOGLE_BUTTON}
-                  >
-                    <GoogleMark />
-                    {busy ? "Opening Google…" : "Continue with Google"}
-                  </button>
-                )}
-              />
-            )}
-            {/* Escape hatch: if Google's own button does nothing on this
-                browser (popup blocked, cookie settings), the redirect flow
-                still signs the reader in. */}
-            {!embedded && (
-              <p className="text-center text-caption text-ink-tertiary">
-                Google button not responding?{" "}
-                <button type="button" onClick={continueWithGoogle} disabled={busy} className="py-2 text-ink-secondary underline underline-offset-4 hover:text-ink-primary disabled:opacity-50">
-                  Sign in with Google another way
-                </button>
-              </p>
+              <button
+                type="button"
+                onClick={continueWithGoogle}
+                disabled={busy}
+                className={GOOGLE_BUTTON}
+              >
+                <GoogleMark />
+                {busy ? "Opening Google…" : "Continue with Google"}
+              </button>
             )}
             <div className="flex items-center gap-3 text-caption text-ink-tertiary" aria-hidden="true">
               <span className="h-px flex-1 bg-outline-subtle" />
