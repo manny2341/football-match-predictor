@@ -9,7 +9,8 @@
  * per-request nonce would force every one of them to render per visit.
  * Next's own bootstrap is inline script, so script-src keeps 'unsafe-inline';
  * what the policy adds is that scripts load only from this origin, that the
- * page can SEND data only to the API, Supabase and Formspree (a stolen session
+ * page can SEND data only to the API, Supabase, Formspree and Google's sign-in
+ * endpoint (a stolen session
  * has nowhere else to go), and that plugins, <base> rewrites, framing and
  * cross-site form posts are refused.
  *
@@ -28,6 +29,11 @@
 const DEFAULT_API = "https://bankerai-production.up.railway.app";
 const DEFAULT_SUPABASE = "https://eucceqoescbypggkrbce.supabase.co";
 const FORMSPREE = "https://formspree.io";
+// Sign in with Google (Google Identity Services) on /login and /signup: its
+// script, the button it draws in an iframe, the stylesheet it injects and the
+// calls it makes all live under this one path. Path-scoped, so the rest of
+// accounts.google.com stays outside the policy.
+const GOOGLE_GSI = "https://accounts.google.com/gsi/";
 
 function origin(value, fallback) {
   try {
@@ -43,16 +49,16 @@ function buildContentSecurityPolicy(env = process.env) {
   const supabaseWs = supabase.replace(/^https:/, "wss:");
   const directives = {
     "default-src": ["'self'"],
-    "script-src": ["'self'", "'unsafe-inline'"],
-    "style-src": ["'self'", "'unsafe-inline'"],
+    "script-src": ["'self'", "'unsafe-inline'", GOOGLE_GSI],
+    "style-src": ["'self'", "'unsafe-inline'", GOOGLE_GSI],
     "img-src": ["'self'", "data:", "blob:"],
     "font-src": ["'self'", "data:"],
-    "connect-src": ["'self'", api, supabase, supabaseWs, FORMSPREE],
+    "connect-src": ["'self'", api, supabase, supabaseWs, FORMSPREE, GOOGLE_GSI],
     // The Coach records voice notes with MediaRecorder.
     "media-src": ["'self'", "blob:"],
     "worker-src": ["'self'", "blob:"],
     "manifest-src": ["'self'"],
-    "frame-src": ["'none'"],
+    "frame-src": [GOOGLE_GSI],
     "frame-ancestors": ["'none'"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],

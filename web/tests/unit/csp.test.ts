@@ -10,16 +10,18 @@ const { buildContentSecurityPolicy, reportingEndpoints } = require("../../csp.co
 const directive = (policy: string, name: string) =>
   policy.split("; ").find((d: string) => d.startsWith(`${name} `)) ?? "";
 
-test("the policy lets the page talk only to the API, Supabase and Formspree", () => {
+test("the policy lets the page talk only to the API, Supabase, Formspree and Google sign-in", () => {
   const p = buildContentSecurityPolicy({
     NEXT_PUBLIC_API_URL: "https://bankerai-production.up.railway.app/",
     NEXT_PUBLIC_SUPABASE_URL: "https://abc.supabase.co",
   });
   assert.equal(
     directive(p, "connect-src"),
-    "connect-src 'self' https://bankerai-production.up.railway.app https://abc.supabase.co wss://abc.supabase.co https://formspree.io",
+    "connect-src 'self' https://bankerai-production.up.railway.app https://abc.supabase.co wss://abc.supabase.co https://formspree.io https://accounts.google.com/gsi/",
   );
-  assert.equal(directive(p, "script-src"), "script-src 'self' 'unsafe-inline'");
+  // Google's sign-in script only: its /gsi/ path, not all of accounts.google.com.
+  assert.equal(directive(p, "script-src"), "script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/");
+  assert.equal(directive(p, "frame-src"), "frame-src https://accounts.google.com/gsi/");
   for (const locked of ["object-src 'none'", "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'"]) {
     assert.ok(p.includes(locked), locked);
   }
