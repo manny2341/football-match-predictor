@@ -39,7 +39,6 @@ interface GoogleId {
     auto_select?: boolean;
     cancel_on_tap_outside?: boolean;
     ux_mode?: "popup" | "redirect";
-    use_fedcm_for_button?: boolean;
   }): void;
   renderButton(parent: HTMLElement, options: {
     type?: "standard" | "icon";
@@ -122,8 +121,11 @@ export function GoogleSignInButton({
           nonce: hashed,
           auto_select: false,
           cancel_on_tap_outside: true,
+          // Popup, not FedCM: with use_fedcm_for_button the click failed
+          // silently ("FedCM get() rejects with NetworkError") in an embedded
+          // Chromium on 25 Nov, and FedCM also depends on third-party-cookie
+          // settings. The popup works wherever popups do.
           ux_mode: "popup",
-          use_fedcm_for_button: true,
           callback: async ({ credential }) => {
             if (!credential) return;
             handlers.current.onStart();

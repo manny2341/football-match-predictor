@@ -451,6 +451,17 @@ export function AuthPanel({ entry = "login" }: { entry?: "login" | "signup" }) {
                 )}
               />
             )}
+            {/* Escape hatch: if Google's own button does nothing on this
+                browser (popup blocked, cookie settings), the redirect flow
+                still signs the reader in. */}
+            {!embedded && (
+              <p className="text-center text-caption text-ink-tertiary">
+                Google button not responding?{" "}
+                <button type="button" onClick={continueWithGoogle} disabled={busy} className="py-2 text-ink-secondary underline underline-offset-4 hover:text-ink-primary disabled:opacity-50">
+                  Sign in with Google another way
+                </button>
+              </p>
+            )}
             <div className="flex items-center gap-3 text-caption text-ink-tertiary" aria-hidden="true">
               <span className="h-px flex-1 bg-outline-subtle" />
               or use your email
