@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { SITE_URL } from "@/lib/site";
 import {
   serverAllFixturesWithStatus, serverTeamForm, serverH2H, serverFixtureChances,
@@ -60,6 +60,8 @@ interface FixtureResolution {
   played?: PlayedFixture;
   /** Upcoming fixtures for either side of a played match. */
   nextForTeams?: ApiFixture[];
+  /** Neither upcoming nor a known result: the team page to send readers to. */
+  teamPage?: string;
 }
 
 async function resolveFixture(slug: string): Promise<FixtureResolution> {
@@ -92,7 +94,22 @@ async function resolveFixture(slug: string): Promise<FixtureResolution> {
       return { fixture: null, invalidSlug: false, complete, played: m, nextForTeams };
     }
     // A failed lookup is not "no such match": say unavailable, not 404.
-    return { fixture: null, invalidSlug: false, complete: complete && played !== null };
+    const definite = complete && played !== null;
+    // Gone for good, yet one side is a team we list: a cup tie, say, whose
+    // result is not in the results feed (Luton vs Cambridge, FA Cup, 15 Nov
+    // 2026). The page was in the sitemap and Google kept it, then got a 404
+    // (36 of those in Search Console on 26 Nov). Send the reader to that
+    // team's page instead. Temporary (307), so if the result does arrive the
+    // URL becomes a result page again.
+    if (definite) {
+      const parsed = parseFixtureSlug(slug);
+      const listed = new Set(result.fixtures.flatMap((f) => [
+        slugifyTeam(f.home_display || f.home), slugifyTeam(f.away_display || f.away),
+      ]));
+      const teamPage = parsed ? [parsed.home, parsed.away].find((t) => listed.has(t)) : undefined;
+      if (teamPage) return { fixture: null, invalidSlug: false, complete, teamPage };
+    }
+    return { fixture: null, invalidSlug: false, complete: definite };
   }
   // Soonest meeting wins when a pairing recurs — the page is about the next
   // scheduled meeting represented by this stable pairing URL.
@@ -393,6 +410,7 @@ export default async function FixturePage({ params }: Props) {
   const { slug } = await params;
   const resolution = await resolveFixture(slug);
   if (resolution.movedTo) permanentRedirect(`/predictions/${resolution.movedTo}`);
+  if (resolution.teamPage) redirect(`/predictions/team/${resolution.teamPage}`);
   if (resolution.played) {
     return <PlayedFixtureView m={resolution.played} slug={slug} next={resolution.nextForTeams ?? []} />;
   }

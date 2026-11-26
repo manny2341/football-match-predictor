@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { serverAllFixturesWithStatus, type ApiFixture } from "@/lib/serverApi";
+import { serverAllFixturesWithStatus, serverLeagues, type ApiFixture } from "@/lib/serverApi";
 import { competitionSlug, fixturePageSlug } from "@/lib/fixtureSlug";
 import { KickoffTime } from "@/components/KickoffTime";
 
@@ -26,6 +26,8 @@ interface Hub {
   flag?: string;
   fixtures: ApiFixture[];
   complete: boolean;
+  /** A competition BankerAI covers that has nothing scheduled right now. */
+  between?: boolean;
 }
 
 async function resolveHub(slug: string): Promise<Hub | null> {
@@ -43,6 +45,16 @@ async function resolveHub(slug: string): Promise<Hub | null> {
     if (!result.reachable || result.failedLeagues.length) {
       return { name: "", fixtures: [], complete: false };
     }
+    // A covered competition between rounds, or whose schedule feed has
+    // nothing yet, is not a missing page: /predictions/league/
+    // superliga-romaniei was a 404 in Search Console on 26 Nov 2026 while
+    // the league was still on /leagues. Say so, and keep it out of the index
+    // until fixtures return (noindex, follow).
+    const leagues = await serverLeagues<{ name: string; flag?: string }[]>();
+    const known = Array.isArray(leagues)
+      ? leagues.find((l) => l.name && competitionSlug(l.name) === slug)
+      : undefined;
+    if (known) return { name: known.name, flag: known.flag, fixtures: [], complete: true, between: true };
     return null;
   }
   return {
@@ -65,6 +77,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const hub = await resolveHub(competition);
   if (!hub || !hub.name) {
     return { title: "Competition not found", robots: { index: false, follow: true } };
+  }
+  if (hub.between) {
+    return {
+      title: `${hub.name} Predictions`,
+      description: `No ${hub.name} fixtures are scheduled right now. Predictions return with the next round.`,
+      robots: { index: false, follow: true },
+    };
   }
   const title = `${hub.name} Predictions`;
   const description =
@@ -98,6 +117,31 @@ export default async function CompetitionHub({ params }: Props) {
         </div>
         <Link href="/predictions" className="inline-flex min-h-11 items-center text-ink-tertiary hover:text-ink-primary underline underline-offset-4">
           ← All upcoming fixtures
+        </Link>
+      </div>
+    );
+  }
+
+  if (hub.between) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-10 space-y-6">
+        <header className="space-y-2">
+          <div className="text-caption uppercase tracking-widest font-bold text-ink-tertiary">
+            <span aria-hidden="true">{hub.flag}</span> Football predictions
+          </div>
+          <h1 className="font-display text-h1 font-bold text-ink-primary">{hub.name} predictions</h1>
+        </header>
+        <div className="card p-6 space-y-2">
+          <p className="text-ink-primary font-semibold">No {hub.name} fixtures are scheduled right now.</p>
+          <p className="text-body-sm text-ink-secondary">
+            Predictions for this competition return when its next fixtures are published. Every
+            published pick is graded afterwards on the{" "}
+            <Link href="/track-record" className="underline underline-offset-4">track record</Link>,
+            losses included.
+          </p>
+        </div>
+        <Link href="/predictions" className="inline-flex min-h-11 items-center text-ds-accent font-semibold underline underline-offset-4">
+          See all upcoming fixtures →
         </Link>
       </div>
     );
