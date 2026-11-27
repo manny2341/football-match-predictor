@@ -559,6 +559,44 @@ def send_inactivity_warning(*, to_email: str, delete_on: str) -> bool:
     return _send(to_email, subject, _shell(inner), text)
 
 
+def send_finish_signup_reminder(*, to_email: str, started_on: str) -> bool:
+    """One reminder, a day after someone asked for a sign-in code and never
+    entered it (nigeria/finish_signup.py). It is about the step they started,
+    so it carries no picks, prices or results, and it says it is the only one.
+    Batch mail: held while the sign-in reserve is low, like the other jobs."""
+    login_url = f"{SITE_URL}/login"
+    subject = "Finish signing up to BankerAI"
+    inner = f"""
+<h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">You didn't finish signing up</h1>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  On {escape(started_on)} you started creating a BankerAI account with this email address,
+  but the code or link we sent was never used, so the account isn't ready yet.
+</p>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  It has expired now. Open the sign-in page, enter this email address, and type the
+  6-digit code we send you. It takes under a minute.
+</p>
+<p style="margin:20px 0 0;">
+  <a href="{login_url}" style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px;">
+    Get a new code →
+  </a>
+</p>
+<p style="margin:20px 0 0;color:#7a8e88;font-size:13px;line-height:1.5;">
+  If this wasn't you, ignore this email: no account is created until the code is entered.
+  This is the only reminder we'll send.
+</p>
+"""
+    text = (
+        f"On {started_on} you started creating a BankerAI account with this email address, "
+        "but the code or link we sent was never used, so the account isn't ready yet.\n\n"
+        "It has expired now. Open the sign-in page, enter this email address, and type the "
+        f"6-digit code we send you: {login_url}\n\n"
+        "If this wasn't you, ignore this email: no account is created until the code is "
+        "entered. This is the only reminder we'll send.\n\n— BankerAI"
+    )
+    return _send_bulk(to_email, subject, _shell(inner), text)
+
+
 SUPPORT_WHATSAPP = os.environ.get("SUPPORT_WHATSAPP", "2348123112505").strip()
 
 WINBACK_REASONS = (

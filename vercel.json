@@ -62,6 +62,10 @@
     {
       "path": "/api/cron/data-retention",
       "schedule": "45 4 * * *"
+    },
+    {
+      "path": "/api/cron/finish-signup",
+      "schedule": "0 9 * * *"
     }
   ]
 }

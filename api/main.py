@@ -5732,6 +5732,35 @@ def admin_send_renewal_reminders(
     return {"ok": True, "reminded": counts["renewal_reminder_sent"], **counts}
 
 
+@app.post("/admin/send_finish_signup_reminders")
+@limiter.limit("5/minute")
+def admin_send_finish_signup_reminders(
+    request: Request,
+    dry_run: bool = True,
+    _admin: None = Depends(require_admin_token),
+) -> dict:
+    """Day-one "finish signing up" reminder (nigeria/finish_signup.py).
+
+    dry_run defaults to TRUE and writes nothing; the daily cron sends
+    dry_run=false. Returns counts only, never addresses. A missing
+    service-role key is a 503 and a failing Supabase admin API a 502, so a
+    broken source never reads as "nobody to remind today".
+    """
+    import requests
+
+    from nigeria.finish_signup import FinishSignupUnavailable, run_finish_signup_reminders
+
+    try:
+        counts = run_finish_signup_reminders(dry_run=dry_run)
+    except FinishSignupUnavailable as exc:
+        print(f"finish-signup reminders unavailable: {exc}", file=sys.stderr)
+        raise HTTPException(503, detail={"error": "finish_signup_unconfigured"}) from exc
+    except (RuntimeError, requests.RequestException) as exc:
+        print(f"finish-signup reminders failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+        raise HTTPException(502, detail={"error": "finish_signup_source_failed"}) from exc
+    return {"ok": True, **counts}
+
+
 @app.post("/admin/run_data_retention")
 @limiter.limit("5/minute")
 def admin_run_data_retention(

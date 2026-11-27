@@ -26,6 +26,7 @@ Counts are from production on 24 Nov 2026 (read-only, totals only).
 | Crypto wallet keys | **Never held.** CryptAPI deposit address and transaction id only. | — | — |
 | Preferences | `users.favourite_*`, `preferred_markets`, `risk_tolerance` | Personalisation | readers who set them |
 | Email choices | `users.*_enabled`, `notification_deliveries` | Consent record, avoid duplicate sends | opted-in readers |
+| Unfinished sign-up reminder | Read from Supabase `auth.users` (unconfirmed, code asked for 24–72 hours ago); one `notification_deliveries` row (kind `finish_signup`) per address emailed | One reminder, ever, to finish a sign-up the person started; the row keeps "only reminder" true. `nigeria/finish_signup_suppressed.txt` holds SHA-256 hashes (no addresses) of the 119 people emailed on 23 Nov 2026, who were promised no further mail | people who asked for a code and never entered it (since 27 Nov 2026) |
 | Activity | `users.last_active_at`, `analytics_events` (event type, small JSON, time) | Product analytics, avoid emailing active readers | signed-in readers |
 | Bet Tracker | `tracked_bets`, `tracked_bet_events`, `tracker_profiles` | The reader's own private record (stakes, prices, notes, bankroll) | readers who use it |
 | Coach conversations | `coach_conversations` | Continue a chat on another device | readers who save them |
@@ -64,6 +65,9 @@ table (Checklist D-4).
 - Legal obligation: payment records kept for accounting.
 - Consent: weekly and favourite-match emails (off by default, switchable in Notifications).
 - Legitimate interest: security, rate limiting, abuse prevention, aggregate analytics.
+- Steps the person asked for before a contract: the single "finish signing up" reminder
+  (`nigeria/finish_signup.py`). It is about the sign-up they started, carries no offer, and is sent
+  once per address.
 
 ## 3. When it is deleted
 
