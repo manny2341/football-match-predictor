@@ -155,6 +155,19 @@ export function serverNationalTeamResults(slug: string) {
   );
 }
 
+/** Any team's recent results for its page when its schedule is empty: a
+ *  national team's internationals, or a club's league games (`kind`). */
+export interface TeamResults extends NationalTeamResults {
+  kind: "national" | "club" | null;
+  league: string | null;
+  league_name: string | null;
+}
+
+/** null = the lookup failed. */
+export function serverTeamResults(slug: string) {
+  return get<TeamResults>(`/teams/results?slug=${encodeURIComponent(slug)}`, 900);
+}
+
 /** National teams with an international in the results window. */
 export function serverNationalTeams() {
   return get<{ ready: boolean; teams: { slug: string; name: string }[] }>("/teams/national", 3600);

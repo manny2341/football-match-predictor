@@ -1004,6 +1004,24 @@ def national_team_results(request: Request, slug: str) -> dict:
         raise HTTPException(502, detail="could not read results")
 
 
+@app.get("/teams/results")
+@limiter.limit("120/minute")
+def team_results(request: Request, slug: str) -> dict:
+    """Any team's recent results, by its /predictions/team/<slug>: a national
+    team's internationals or a club's league games (``kind``). Lets a team
+    page stand when its schedule is empty (see nigeria/played_fixtures.py).
+    Public data only: dates, competitions and final scores."""
+    s = (slug or "").strip().lower()
+    if not s or len(s) > 80 or not re.fullmatch(r"[a-z0-9-]+", s):
+        raise HTTPException(400, detail="invalid team slug")
+    from nigeria.played_fixtures import team_results as lookup
+    try:
+        return lookup(s)
+    except Exception as e:
+        print(f"! [teams/results] lookup failed: {type(e).__name__}")
+        raise HTTPException(502, detail="could not read results")
+
+
 @app.get("/teams/national")
 @limiter.limit("60/minute")
 def national_teams_list(request: Request) -> dict:

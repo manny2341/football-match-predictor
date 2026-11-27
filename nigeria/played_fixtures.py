@@ -115,6 +115,23 @@ def _team_slugs(teams) -> set[str]:
     return out
 
 
+def _with_live_overlay(code: str, frame: pd.DataFrame) -> pd.DataFrame:
+    """A league's stored results plus the live ESPN overlay (nigeria.h2h)."""
+    frames = [frame[["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG"]]]
+    try:
+        from nigeria.h2h import recent_live_results
+        live = recent_live_results(code)
+        if not live.empty:
+            live = live[["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG"]].copy()
+            live["Date"] = pd.to_datetime(live["Date"], errors="coerce", utc=True).dt.tz_localize(None)
+            frames.append(live)
+    except Exception as exc:   # stored results still answer
+        print(f"! [played_fixtures] live overlay failed for {code}: {type(exc).__name__}")
+    rows = pd.concat(frames, ignore_index=True)
+    rows["Date"] = pd.to_datetime(rows["Date"], errors="coerce")
+    return rows
+
+
 def _domestic_hits(slug: str, since: pd.Timestamp) -> list[dict]:
     """Stored result files, plus the live ESPN overlay the form and
     head-to-head endpoints already use (nigeria.h2h). The overlay matters:
@@ -133,18 +150,7 @@ def _domestic_hits(slug: str, since: pd.Timestamp) -> list[dict]:
         teams = _team_slugs(set(frame["HomeTeam"].dropna()) | set(frame["AwayTeam"].dropna()))
         if halves[0] not in teams or halves[1] not in teams:
             continue
-        frames = [frame[["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG"]]]
-        try:
-            from nigeria.h2h import recent_live_results
-            live = recent_live_results(code)
-            if not live.empty:
-                live = live[["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG"]].copy()
-                live["Date"] = pd.to_datetime(live["Date"], errors="coerce", utc=True).dt.tz_localize(None)
-                frames.append(live)
-        except Exception as exc:   # stored results still answer
-            print(f"! [played_fixtures] live overlay failed for {code}: {type(exc).__name__}")
-        rows = pd.concat(frames, ignore_index=True)
-        rows["Date"] = pd.to_datetime(rows["Date"], errors="coerce")
+        rows = _with_live_overlay(code, frame)
         recent = rows[(rows["Date"] >= since) & rows["FTHG"].notna() & rows["FTAG"].notna()]
         seen: set = set()
         for r in recent.itertuples(index=False):
@@ -287,3 +293,74 @@ def national_teams(*, now: datetime | None = None) -> dict:
                 teams.setdefault(slug, name)
     return {"ready": ready,
             "teams": [{"slug": s, "name": teams[s]} for s in sorted(teams)]}
+
+
+# ---- club pages ------------------------------------------------------------
+# The same gap for clubs: a league whose schedule feed is empty has no
+# upcoming fixtures, so every one of its clubs' pages was a 404. On 27 Nov 2026
+# Search Console's 404 list held /predictions/team/young-boys, /cfr-cluj,
+# /gornik-zabrze and others: Swiss, Romanian and Polish clubs, whose leagues
+# no free feed currently schedules (club/fetch_fixtures.py). Their result
+# pages linked to them. A club now keeps its page on its recent results.
+
+def club_team_results(team_slug: str, *, now: datetime | None = None,
+                      limit: int = TEAM_RESULTS_LIMIT) -> dict:
+    """A club's results in the window, newest first, from the league it
+    played in most recently. ``name`` is None when no league's results hold
+    a team with this page slug in the window."""
+    current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    since = pd.Timestamp((current - timedelta(days=WINDOW_DAYS)).date())
+    until = pd.Timestamp(current.date()) + pd.Timedelta(days=1)
+    best: dict | None = None
+    for code, meta in LEAGUES.items():
+        path = latest_csv_for_league(code)
+        frame = load_results_frame(path) if path else None
+        if frame is None or frame.empty:
+            continue
+        names = set(frame["HomeTeam"].dropna()) | set(frame["AwayTeam"].dropna())
+        team = next((str(t) for t in sorted(names, key=str)
+                     if team_slug in (slugify_team(str(t)), slugify_team(display_name(str(t))))), None)
+        if team is None:
+            continue
+        rows = _with_live_overlay(code, frame)
+        mine = rows[((rows["HomeTeam"] == team) | (rows["AwayTeam"] == team))
+                    & (rows["Date"] >= since) & (rows["Date"] < until)
+                    & rows["FTHG"].notna() & rows["FTAG"].notna()]
+        seen: set = set()
+        matches = []
+        for r in mine.sort_values("Date", ascending=False).itertuples(index=False):
+            home, away = str(r.HomeTeam), str(r.AwayTeam)
+            day = pd.Timestamp(r.Date).date().isoformat()
+            if (day, home, away) in seen:
+                continue
+            seen.add((day, home, away))
+            hd, ad = display_name(home), display_name(away)
+            matches.append({
+                "league": code, "league_name": meta.get("name", code), "date": day,
+                "home_display": hd, "away_display": ad,
+                "home_goals": int(r.FTHG), "away_goals": int(r.FTAG),
+                "slug": fixture_slug(hd, ad),
+            })
+        if not matches:
+            continue
+        if best is None or matches[0]["date"] > best["matches"][0]["date"]:
+            best = {"name": display_name(team), "league": code,
+                    "league_name": meta.get("name", code), "matches": matches[:limit]}
+    if best is None:
+        return {"name": None, "league": None, "league_name": None, "matches": []}
+    return best
+
+
+def team_results(team_slug: str, *, now: datetime | None = None) -> dict:
+    """Recent results for any team page: a national team's internationals,
+    else a club's league results. ``kind`` says which. ``ready`` is False only
+    when the slug matched no club and the internationals have not loaded yet,
+    so a page can say "temporarily unavailable" instead of 404ing."""
+    national = national_team_results(team_slug, now=now)
+    if national["name"]:
+        return {**national, "kind": "national", "league": None, "league_name": None}
+    club = club_team_results(team_slug, now=now)
+    if club["name"]:
+        return {"ready": True, "kind": "club", **club}
+    return {"ready": national["ready"], "kind": None, "name": None,
+            "league": None, "league_name": None, "matches": []}

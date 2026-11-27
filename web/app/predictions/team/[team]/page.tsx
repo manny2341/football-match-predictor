@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SITE_URL } from "@/lib/site";
 import {
-  serverNationalTeamResults, serverTeamForm, type NationalTeamResults, type TeamForm,
+  serverTeamForm, serverTeamResults, type NationalTeamResults, type TeamForm,
 } from "@/lib/serverApi";
 import { DAY_PAGES, longDay, teamFixtures, type FixtureList, type ListedFixture } from "@/lib/fixtureLists";
 import { FixtureChanceList } from "@/components/predictions/FixtureChanceList";
@@ -25,6 +25,10 @@ import { slugifyTeam } from "@/lib/fixtureSlug";
  * brought clicks while /predictions/team/france was a 404, 22 Nov 2026).
  * A national team now keeps its page on its recent results, each linking to
  * that match's result page, until its next fixture is scheduled.
+ *
+ * Clubs too: a league whose schedule feed is empty (Swiss, Polish and
+ * Romanian on 27 Nov 2026) left all its clubs' pages as 404s, linked from
+ * their own result pages. A club keeps its page on its recent league results.
  */
 /** Kept for an hour once rendered, like the match pages (see that file):
  *  8,329 renders in the week to 25 Nov for 407 human views. The fixture
@@ -49,12 +53,12 @@ function teamName(list: FixtureList, slug: string): string | null {
 }
 
 async function resolveTeam(slug: string) {
-  const [list, national] = await Promise.all([teamFixtures(slug), serverNationalTeamResults(slug)]);
-  const name = teamName(list, slug) ?? national?.name ?? null;
+  const [list, results] = await Promise.all([teamFixtures(slug), serverTeamResults(slug)]);
+  const name = teamName(list, slug) ?? results?.name ?? null;
   // A 404 only when every source answered: a schedule feed that failed, or a
   // results feed still loading after a restart, must not 404 a real team.
-  const known = list.complete && national !== null && national.ready;
-  return { list, national, name, known };
+  const known = list.complete && results !== null && results.ready;
+  return { list, results, name, known };
 }
 
 type NationalMatch = NationalTeamResults["matches"][number];
@@ -114,14 +118,15 @@ function opponent(f: ListedFixture, slug: string) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { team } = await params;
-  const { list, national, name, known } = await resolveTeam(team);
+  const { list, results, name, known } = await resolveTeam(team);
   if (!name) {
     return { title: known ? "Team not found" : "Team temporarily unavailable", robots: { index: false, follow: true } };
   }
   const next = list.fixtures[0];
   if (!next) {
-    // A national team between international windows: no fixture, recent results.
-    const last = national?.matches[0];
+    // No fixture on the schedule (a national team between windows, or a club
+    // whose league feed is empty): recent results.
+    const last = results?.matches[0];
     const title = `${name} Prediction: Next Match and Recent Results`;
     const description =
       (last ? `${name}'s last match: ${last.home_display} ${last.home_goals}-${last.away_goals} ${last.away_display} `
@@ -206,7 +211,7 @@ function FormSummary({ name, competition, form }: { name: string; competition: s
 
 export default async function TeamPage({ params }: Props) {
   const { team } = await params;
-  const { list, national, name, known } = await resolveTeam(team);
+  const { list, results, name, known } = await resolveTeam(team);
   if (!name && known) notFound();
   // Feed outage: throw so the hour-long cache keeps the last good copy
   // instead of storing an "unavailable" page (see ../../error.tsx).
@@ -214,9 +219,10 @@ export default async function TeamPage({ params }: Props) {
     throw new Error(`team feeds incomplete for ${team}`);
   }
 
-  const recent = national?.name ? national.matches : [];
+  const recent = results?.name ? results.matches : [];
   if (!list.fixtures.length) {
-    return <NationalBetweenWindows team={team} name={name} matches={recent} />;
+    return <NationalBetweenWindows team={team} name={name} matches={recent}
+      club={results?.kind === "club" ? results.league_name ?? "" : null} />;
   }
 
   // Form comes from the competition of the next fixture that has chances
@@ -288,7 +294,8 @@ export default async function TeamPage({ params }: Props) {
 
       {domestic && <FormSummary name={name} competition={domestic.competition} form={form} />}
 
-      <RecentResults name={name} slug={team} matches={recent} />
+      {/* Clubs with fixtures already show their league form above. */}
+      {results?.kind === "national" && <RecentResults name={name} slug={team} matches={recent} />}
 
       <nav className="flex flex-wrap gap-x-6 text-body-sm" aria-label="More predictions">
         {competitions.map((c) => (
@@ -308,9 +315,12 @@ export default async function TeamPage({ params }: Props) {
   );
 }
 
-/** A national team with no fixture on the schedule: its recent results, and
- *  why there is nothing to price yet. */
-function NationalBetweenWindows({ team, name, matches }: { team: string; name: string; matches: NationalMatch[] }) {
+/** A team with no fixture on the schedule: its recent results, and why there
+ *  is nothing to price yet. `club` is the club's league name; null for a
+ *  national team. */
+function NationalBetweenWindows({ team, name, matches, club }: {
+  team: string; name: string; matches: NationalMatch[]; club: string | null;
+}) {
   const pageUrl = `${SITE_URL}/predictions/team/${team}`;
   const jsonLd = {
     "@context": "https://schema.org",
@@ -331,19 +341,28 @@ function NationalBetweenWindows({ team, name, matches }: { team: string; name: s
           Football predictions
         </div>
         <h1 className="font-display text-h1 font-bold text-ink-primary">{name} predictions</h1>
-        <p className="text-ink-secondary">
-          No {name} match is on the schedule yet. National teams play in international
-          windows; the next fixture is listed here, with its match preview, as soon as it is
-          scheduled. Until then, these are {name}&apos;s recent results.
-        </p>
+        {club === null ? (
+          <p className="text-ink-secondary">
+            No {name} match is on the schedule yet. National teams play in international
+            windows; the next fixture is listed here, with its match preview, as soon as it is
+            scheduled. Until then, these are {name}&apos;s recent results.
+          </p>
+        ) : (
+          <p className="text-ink-secondary">
+            {name}&apos;s next match is not on our schedule yet: the {club} fixture list we read
+            has not published it. It is listed here, with the model&apos;s chances, as soon as it
+            is. Until then, these are {name}&apos;s recent results.
+          </p>
+        )}
       </header>
 
       <RecentResults name={name} slug={team} matches={matches} />
 
       <p className="text-ds-sm text-ink-tertiary">
-        National-team games are previewed without chances: that model is still being checked,
-        so we don&apos;t publish numbers on them yet. Published picks on club football are graded
-        on the <Link href="/track-record" className="underline underline-offset-4">track record</Link>,
+        {club === null && <>National-team games are previewed without chances: that model is still
+          being checked, so we don&apos;t publish numbers on them yet. </>}
+        Published picks on club football are graded on the{" "}
+        <Link href="/track-record" className="underline underline-offset-4">track record</Link>,
         losses included.
       </p>
 

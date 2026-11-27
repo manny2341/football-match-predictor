@@ -165,3 +165,40 @@ def test_national_team_endpoints(api, monkeypatch):
     assert r.status_code == 200 and r.json()["name"] == "Italy"
     assert client.get("/teams/national/results", params={"slug": "../etc"}).status_code == 400
     assert [t["slug"] for t in client.get("/teams/national").json()["teams"]] == ["belgium", "italy"]
+
+
+# ---- club pages ---------------------------------------------------------------
+def test_a_club_with_no_fixture_keeps_its_page_on_recent_results(api, monkeypatch):
+    _feed(monkeypatch, [("2026-11-10", "Sheffield Weds", "Plymouth", 2, 1),
+                        ("2026-11-01", "Blackpool", "Sheffield Weds", 0, 0),
+                        ("2026-11-14", "Sheffield Weds", "Luton", None, None),   # unplayed
+                        ("2026-05-01", "Sheffield Weds", "Barnsley", 3, 3)])     # outside window
+    _intl_feed(monkeypatch, [])
+    out = pf.team_results("sheffield-wednesday", now=NOW)
+    assert (out["kind"], out["name"], out["league_name"], out["ready"]) == (
+        "club", "Sheffield Wednesday", "League One", True)
+    assert [m["date"] for m in out["matches"]] == ["2026-11-10", "2026-11-01"]
+    assert out["matches"][0]["slug"] == "sheffield-wednesday-vs-plymouth"
+    # The feed-name slug finds the same club.
+    assert pf.team_results("sheffield-weds", now=NOW)["name"] == "Sheffield Wednesday"
+    assert pf.team_results("arsenal", now=NOW)["name"] is None
+
+
+def test_national_teams_win_and_a_cold_cache_is_not_no_team(api, monkeypatch):
+    _feed(monkeypatch, [("2026-11-10", "Italy", "Plymouth", 2, 1)])
+    _intl_feed(monkeypatch, [_intl_match("NATIONS", "2026-11-15", "Belgium", "Italy", 1, 2)])
+    assert pf.team_results("italy", now=NOW)["kind"] == "national"
+    _intl_feed(monkeypatch, [], ready=False)
+    assert pf.team_results("france", now=NOW)["ready"] is False
+    # A club answers even while the internationals are still loading.
+    assert pf.team_results("plymouth", now=NOW)["kind"] == "club"
+
+
+def test_team_results_endpoint(api, monkeypatch):
+    client, _, _ = api
+    _feed(monkeypatch, [("2026-11-10", "Sheffield Weds", "Plymouth", 2, 1)])
+    _intl_feed(monkeypatch, [])
+    monkeypatch.setattr(pf, "WINDOW_DAYS", 100_000)
+    r = client.get("/teams/results", params={"slug": "plymouth"})
+    assert r.status_code == 200 and r.json()["kind"] == "club"
+    assert client.get("/teams/results", params={"slug": "../etc"}).status_code == 400
