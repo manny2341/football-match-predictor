@@ -166,7 +166,7 @@ def build_match(out: Path, now: datetime) -> dict:
                f"{HASHTAGS}")
     return {"status": "ok", "caption": caption, "match": f"{r['home_name']} vs {r['away_name']}",
             "chances": r["p"], "home": r["home_name"], "away": r["away_name"],
-            "league": r["league_name"], "kickoff": when,
+            "league": r["league_name"], "kickoff": when, "kickoff_wat": r["when"].astimezone(WAT).isoformat(),
             "form_home": fh.get("form_string") or "", "form_away": fa.get("form_string") or "",
             "form_note": form_note, "european": lg in UEFA_CLUB}
 

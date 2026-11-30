@@ -14,16 +14,23 @@ in, chances count up, form and results stamp in, then it holds on the finished
 card. It is rendered frame by frame (window.frame(t) sets every element for
 time t, then a screenshot), so there is no timing jitter and the last frame is
 card.jpg exactly. Elements opt in with data attributes:
-  data-in="t"     slide in from the right and fade up, starting at t seconds
-  data-pop="t"    stamp in (scale down from large) at t
-  data-count="t"  appear at t and count a percentage up from 0 (data-to),
-                  turning green at the end if data-top="1"
+  data-in="t"     rise and fade in, starting at t seconds
+  data-pop="t"    stamp in (scale up with a slight overshoot) at t
+  data-count="t"  appear at t and count a percentage up from 0 (data-to)
+  data-grow="t"   a chance-bar segment growing to data-w percent from t
+
+Look (30 Nov 2026): the brand kit's teal on ink with the real lockup, a date
+chip, our own club badges (card_kit.py: a code on club colours, never a crest),
+the chances as numbers over a bar split in the two clubs' colours, and the
+content spread over the whole 4:5 frame.
 """
 from __future__ import annotations
 
 import json
 import re
 import subprocess
+import sys
+from datetime import datetime
 from html import escape
 from pathlib import Path
 
@@ -32,34 +39,92 @@ REPO = HERE.parent.parent
 LINK = "bankerai.ng/?ref=XCOM"
 RESULTS_LINK = "bankerai.ng/track-record?ref=XCOM"
 
+sys.path.insert(0, str(HERE))
+from card_kit import badge, short  # noqa: E402
+
+# Brand kit (marketing/brand/README.md): teal on ink, gold only for the logo's
+# dot, the real lockup rather than typed text. Space Grotesk + Inter as on the
+# site. Redesigned 30 Nov 2026: the old cards were off-brand green, left the
+# bottom third empty and showed chances as three identical grey pills.
+LOCKUP = (REPO / "marketing" / "brand" / "svg" / "bankerai-horizontal-teal.svg").read_text()
+LOCKUP = re.sub(r'width="[^"]*" height="[^"]*"', 'height="50"', LOCKUP, count=1)
+
 CSS = """
 *{margin:0;box-sizing:border-box}
-body{width:1080px;height:1350px;background:#0E1116;color:#F2F4F7;font-family:'Space Grotesk',sans-serif;overflow:hidden;position:relative}
-.glow{position:absolute;inset:0;background:radial-gradient(800px 600px at 50% 30%,rgba(0,166,95,.18),transparent 70%)}
-.wrap{position:absolute;inset:72px 72px 64px;display:flex;flex-direction:column}
-.brand{font-weight:700;font-size:40px}.brand b{color:#2FCC7F}
-h1{font-family:'Instrument Serif',serif;font-weight:400;font-size:84px;line-height:1.02;margin:22px 0 8px}
-h1 em{color:#2FCC7F;font-style:italic}
-.sub{font-size:30px;color:#98A1AD;margin-bottom:28px}
-.heads{display:flex;justify-content:flex-end;gap:10px;font-size:22px;color:#98A1AD;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
-.heads span{width:110px;text-align:center}
-.row{display:flex;align-items:center;gap:16px;border-top:2px solid #1A1F27;padding:18px 0}
-.names{flex:1;min-width:0;font-size:34px;font-weight:700;line-height:1.2}
-.names small{display:block;font-size:22px;color:#98A1AD;font-weight:500;margin-top:4px}
-.pills{display:flex;gap:10px}
-.p{width:110px;height:64px;border-radius:14px;background:#1A1F27;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700;color:#98A1AD}
-.p.top{background:#00A65F;color:#0E1116}
-.form{display:flex;gap:8px;margin-top:6px}.f{width:44px;height:44px;border-radius:10px;font-size:24px;font-weight:700;display:flex;align-items:center;justify-content:center}
-.W{background:#00A65F;color:#0E1116}.D{background:#3A4250}.L{background:#E5484D}
-.pill{font-size:26px;font-weight:700;padding:8px 18px;border-radius:999px}
-.won{background:#00A65F;color:#0E1116}.lost{background:#E5484D}.void{background:#3A4250}.pending{background:#F0C34A;color:#0E1116}
-.foot{margin-top:auto;display:flex;justify-content:space-between;font-size:26px;color:#98A1AD}
-.foot b{color:#2FCC7F;font-size:34px}
+body{width:1080px;height:1350px;background:#090C0C;color:#F4F1EC;font-family:'Inter',sans-serif;overflow:hidden;position:relative}
+.bg{position:absolute;inset:0;background:radial-gradient(900px 520px at 50% 30%,rgba(0,161,155,.15),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.02),transparent 40%)}
+.pitch{position:absolute;left:50%;top:430px;width:620px;height:620px;margin-left:-310px;border:2px solid rgba(228,221,211,.05);border-radius:50%}
+.pitch:after{content:'';position:absolute;left:-400px;right:-400px;top:50%;border-top:2px solid rgba(228,221,211,.05)}
+.wrap{position:absolute;inset:64px 72px 56px;display:flex;flex-direction:column;justify-content:space-between}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
+.chip{font:700 22px 'Space Grotesk';letter-spacing:.14em;color:#E4DDD3;border:2px solid #26302F;border-radius:999px;padding:10px 22px;white-space:nowrap}
+.kick{text-align:center}
+.kick .k{font:700 26px 'Space Grotesk';letter-spacing:.22em;color:#00A19B}
+.kick .l{font:500 27px 'Inter';color:#9AA5A3;margin-top:10px}
+.lab{font:700 21px 'Space Grotesk';letter-spacing:.18em;color:#7D8886}
+.badge{border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk';font-weight:700;flex:none}
+.big{width:200px;height:200px;font-size:60px;letter-spacing:.04em}
+.mini{width:52px;height:52px;font-size:16px}
+.bar{display:flex;gap:6px;height:16px}
+.seg{height:100%;border-radius:5px}
+.n{font-family:'Space Grotesk';font-weight:700;color:#E4DDD3;letter-spacing:-.02em}
+.n.fav{color:#00A19B}
+/* match of the day */
+.hero{display:grid;grid-template-columns:1fr 240px 1fr;align-items:center}
+.team{display:flex;flex-direction:column;align-items:center;gap:22px}
+.tname{font:700 40px 'Space Grotesk';text-align:center;line-height:1.1}
+.ko{text-align:center}
+.ko .t{font:700 84px 'Space Grotesk';line-height:1;letter-spacing:-.02em}
+.ko .a{font:600 22px 'Space Grotesk';letter-spacing:.16em;color:#9AA5A3;margin-top:8px}
+.panel{background:#111716;border:2px solid #1C2524;border-radius:28px;padding:34px 40px 40px}
+.nums{display:grid;grid-template-columns:1fr 1fr 1fr;margin:20px 0 24px;text-align:center}
+.nums .n{font-size:96px;line-height:1}
+.nl{font:500 24px 'Inter';color:#9AA5A3;margin-top:8px}
+.panel .bar{height:22px}
+.form{display:flex;flex-direction:column;gap:18px}
+.frow{display:flex;align-items:center;gap:18px}
+.fname{flex:1;font:700 32px 'Space Grotesk'}
+.tiles{display:flex;gap:10px}
+.f{width:56px;height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;font:700 26px 'Space Grotesk'}
+.W{background:#00A19B;color:#090C0C}.D{background:#2A3332;color:#E4DDD3}.L{background:#E5484D;color:#fff}
+.none{font:500 26px 'Inter';color:#7D8886}
+/* rows: today's games and results */
+.rows{flex:1;display:flex;flex-direction:column;justify-content:center;gap:20px;margin:34px 0}
+.card{background:#111716;border:2px solid #1C2524;border-radius:24px;padding:22px 28px 24px}
+.line{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px}
+.side{display:flex;align-items:center;gap:14px;min-width:0}
+.side.r{justify-content:flex-end}
+.nm{font:700 30px 'Space Grotesk';line-height:1.1;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.side.r .nm{text-align:right}
+.mid{text-align:center;min-width:170px}
+.mid b{display:block;font:700 30px 'Space Grotesk'}
+.mid small{display:block;font:500 19px 'Inter';color:#7D8886;margin-top:2px;white-space:nowrap}
+.trio{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:baseline;margin:16px 0 12px}
+.trio .n{font-size:44px}
+.trio .c{text-align:center}.trio .rt{text-align:right}
+.trio small{font:600 17px 'Space Grotesk';letter-spacing:.14em;color:#7D8886;margin-left:8px}
+.lg{font:700 19px 'Space Grotesk';letter-spacing:.16em;color:#7D8886;text-transform:uppercase;margin-bottom:12px}
+.sc{font:700 44px 'Space Grotesk';background:#090C0C;border:2px solid #26302F;border-radius:14px;padding:4px 20px;letter-spacing:.02em;white-space:nowrap}
+.pick{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font:500 26px 'Inter';color:#9AA5A3}
+.pick b{color:#F4F1EC;font-weight:600}
+.stamp{font:700 24px 'Space Grotesk';letter-spacing:.12em;padding:8px 20px;border-radius:12px}
+.won{background:#00A19B;color:#090C0C}.lost{background:#E5484D;color:#fff}.void{background:#3A4544;color:#E4DDD3}
+.pending{border:2px solid #E4DDD3;color:#E4DDD3}
+.dense .card{padding:14px 24px 14px}.dense .rows{gap:12px;margin:20px 0}.dense .mini{width:44px;height:44px;font-size:14px}
+.dense .nm{font-size:26px}.dense .sc{font-size:34px;padding:2px 16px}.dense .pick{margin-top:8px;font-size:22px}
+.dense .lg{display:none}.dense .stamp{font-size:20px;padding:5px 14px}.lgi{display:none;font-style:normal;color:#7D8886}.dense .lgi{display:inline}
+.roomy .card{padding:30px 36px 32px}.roomy .rows{gap:30px}.roomy .mini{width:72px;height:72px;font-size:21px}
+.roomy .nm{font-size:34px}.roomy .mid b{font-size:36px}.roomy .mid small{font-size:22px}.roomy .trio .n{font-size:60px}
+.roomy .trio{margin:22px 0 16px}.roomy .bar{height:20px}.roomy .sc{font-size:56px;padding:6px 24px}
+.roomy .pick{margin-top:22px;font-size:29px}.roomy .lg{font-size:21px;margin-bottom:18px}.roomy .stamp{font-size:27px;padding:10px 24px}
+.foot{display:flex;justify-content:space-between;align-items:center;border-top:2px solid #1C2524;padding-top:26px}
+.foot b{font:700 32px 'Space Grotesk';color:#00A19B}
+.foot span{font:500 21px 'Inter';color:#7D8886}
 """
 HEAD = ("<!doctype html><html><head><meta charset='utf-8'>"
-        "<link href='https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&"
-        "family=Space+Grotesk:wght@400;500;600;700&display=swap' rel='stylesheet'>"
-        f"<style>{CSS}</style></head><body><div class='glow'></div><div class='wrap'>")
+        "<link href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&"
+        "family=Space+Grotesk:wght@500;600;700&display=swap' rel='stylesheet'>"
+        f"<style>{CSS}</style></head><body><div class='bg'></div>")
 FOOT = ("<div class='foot'><b>bankerai.ng</b><span>18+ · Model estimates, not guarantees · "
         "Not a bookmaker</span></div></div></body></html>")
 
@@ -67,24 +132,96 @@ FOOT = ("<div class='foot'><b>bankerai.ng</b><span>18+ · Model estimates, not g
 FPS = 30
 HOLD = 3.5  # seconds on the finished card at the end
 ANIM_JS = """<script>
-const ease = p => 1 - Math.pow(1 - Math.min(Math.max(p, 0), 1), 3);
+const out = p => 1 - Math.pow(1 - Math.min(Math.max(p, 0), 1), 3);
+const back = p => { p = Math.min(Math.max(p, 0), 1); const c = 1.6; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
 window.frame = t => {
   for (const el of document.querySelectorAll('[data-in]')) {
-    const p = ease((t - +el.dataset.in) / 0.45);
-    el.style.opacity = p; el.style.transform = `translateX(${(1 - p) * 70}px)`;
+    const p = out((t - +el.dataset.in) / 0.5);
+    el.style.opacity = p; el.style.transform = `translateY(${(1 - p) * 34}px)`;
   }
   for (const el of document.querySelectorAll('[data-pop]')) {
-    const raw = (t - +el.dataset.pop) / 0.3, p = ease(raw);
-    el.style.opacity = raw <= 0 ? 0 : 1; el.style.transform = `scale(${1 + (1 - p) * 0.9})`;
+    const raw = (t - +el.dataset.pop) / 0.45;
+    el.style.opacity = raw <= 0 ? 0 : Math.min(raw * 3, 1);
+    el.style.transform = `scale(${0.55 + 0.45 * back(raw)})`;
   }
   for (const el of document.querySelectorAll('[data-count]')) {
-    const raw = (t - +el.dataset.count) / 0.7;
-    el.textContent = Math.round(+el.dataset.to * ease(raw)) + '%';
+    const raw = (t - +el.dataset.count) / 0.8;
+    el.firstChild.textContent = Math.round(+el.dataset.to * out(raw)) + '%';
     el.style.opacity = raw <= 0 ? 0 : 1;  // never a frame of "0% 0% 0%"
-    el.classList.toggle('top', raw >= 1 && el.dataset.top === '1');
+  }
+  for (const el of document.querySelectorAll('[data-grow]')) {
+    const p = out((t - +el.dataset.grow) / 0.9);
+    el.style.flexBasis = `calc(${p * +el.dataset.w}% - ${p * 4}px)`; el.style.opacity = p > 0 ? 1 : 0;
   }
 };
 </script>"""
+
+
+def top(date: str) -> str:
+    chip = f"<div class='chip'>{escape(date)}</div>" if date else ""
+    return f"<div class='top' data-in='0.1'>{LOCKUP}{chip}</div>"
+
+
+def kick(title: str, sub: str) -> str:
+    return (f"<div class='kick' data-in='0.35'><div class='k'>{escape(title.upper())}</div>"
+            f"<div class='l'>{escape(sub)}</div></div>")
+
+
+def club(name: str, size: str = "mini", at: float | None = None) -> str:
+    b = badge(name)
+    anim = f" data-pop='{at:.2f}'" if at is not None else ""
+    ring = "8px" if size == "big" else "3px"
+    shadow = ",0 24px 60px rgba(0,0,0,.5)" if size == "big" else ""
+    return (f"<div class='badge {size}' style='background:{b['bg']};color:{b['fg']};"
+            f"box-shadow:0 0 0 {ring} {b['ring']}{shadow}'{anim}>{escape(b['code'])}</div>")
+
+
+def bar_colour(name: str) -> str:
+    b = badge(name)
+    if not b["known"]:
+        return "#9AA5A3"  # light grey, so an unknown club never matches the draw segment
+    r, g, bl =(int(b["bg"][i:i + 2], 16) for i in (1, 3, 5))
+    dark = 0.299 * r + 0.587 * g + 0.114 * bl < 40
+    return (b["ring"] if b["ring"].startswith("#") else "#E4DDD3") if dark else b["bg"]
+
+
+def chance_bar(home: str, away: str, p: list[int], at: float) -> str:
+    cols = [bar_colour(home), "#3A4544", bar_colour(away)]
+    return "<div class='bar'>" + "".join(
+        f"<div class='seg' style='background:{cols[i]};flex:0 0 calc({max(v, 1)}% - 4px)' "
+        f"data-grow='{at + i * 0.12:.2f}' data-w='{max(v, 1)}'></div>" for i, v in enumerate(p)) + "</div>"
+
+
+def count(v: int, at: float, fav: bool, extra: str = "", cls: str = "") -> str:
+    """A percentage that counts up from `at`; the text node is what changes."""
+    return (f"<div class='n{' fav' if fav else ''}{(' ' + cls) if cls else ''}' data-count='{at:.2f}' "
+            f"data-to='{v}'>{v}%{extra}</div>")
+
+
+def density(n: int) -> str:
+    """Row size: roomy for up to 3 rows, normal for 4, dense for 5 or 6."""
+    return "dense" if n > 4 else ("roomy" if n <= 3 else "")
+
+
+def wat(iso: str | None) -> datetime | None:
+    try:
+        return datetime.fromisoformat(iso) if iso else None
+    except ValueError:
+        return None
+
+
+def day_chip(days: list[datetime]) -> str:
+    days = sorted({d.date() for d in days if d})
+    if not days:
+        return ""
+    a, b = days[0], days[-1]
+    if a == b:
+        return f"{a:%a %-d %b}".upper()
+    return (f"{a:%a %-d} – {b:%a %-d %b}" if a.month == b.month else f"{a:%a %-d %b} – {b:%a %-d %b}").upper()
+
+
+def clock(d: datetime) -> str:
+    return d.strftime("%-I:%M %p")
 
 
 def x_length(text: str) -> int:
@@ -101,17 +238,6 @@ def fit(lines: list[str], tail: str, limit: int = 280) -> str:
             return text
         kept.pop()
     return tail
-
-
-def pills(p: list[int], at: float | None = None) -> str:
-    """Home/draw/away pills. With `at`, they count up from that second."""
-    top = max(p)
-
-    def one(i, v):
-        anim = (f" data-count='{at + i * 0.15:.2f}' data-to='{v}' data-top='{int(v == top)}'"
-                if at is not None else "")
-        return f"<div class='p {'top' if v == top else ''}'{anim}>{v}%</div>"
-    return "<div class='pills'>" + "".join(one(i, v) for i, v in enumerate(p)) + "</div>"
 
 
 def shoot(folder: Path, html: str, seconds: float | None = None) -> Path:
@@ -132,6 +258,9 @@ def shoot(folder: Path, html: str, seconds: float | None = None) -> Path:
         "const p = await b.newPage({ viewport: { width: 1080, height: 1350 } });\n"
         f"await p.goto('file://' + {json.dumps(str(page))});\n"
         "await p.waitForLoadState('networkidle'); await p.evaluate(() => document.fonts.ready);\n"
+        "const over = await p.evaluate(() => { const w = document.querySelector('.wrap');"
+        " return w ? w.scrollHeight - w.clientHeight : 0; });\n"
+        "if (over > 0) { console.error('card overflows its frame by ' + over + 'px'); await b.close(); process.exit(3); }\n"
         f"await p.screenshot({{ path: {json.dumps(str(png))} }});\n"
         f"for (let i = 0; i < {total}; i++) {{\n"
         f"  await p.evaluate(t => window.frame(t), i / {FPS});\n"
@@ -159,17 +288,31 @@ def shoot(folder: Path, html: str, seconds: float | None = None) -> Path:
 
 def board(folder: Path, post: dict) -> None:
     rows = post["matches"]
-    # Video: one row every 0.6s, its chances counting up as it lands.
-    step = 0.6
-    body = "".join(
-        f"<div class='row' data-in='{0.5 + i * step:.2f}'><div class='names'>{escape(m['home'])} vs {escape(m['away'])}"
-        f"<small>{escape(m['league'])}</small></div>{pills(m['home_draw_away'], 0.8 + i * step)}</div>"
-        for i, m in enumerate(rows))
     heading = post.get("heading") or "Today's big games."
-    shoot(folder, f"<div class='brand'>Banker<b>AI</b></div><h1>{escape(heading)}<br><em>Nigerian time.</em></h1>"
-                  "<div class='sub'>The model's chance of a home win, a draw and an away win.</div>"
-                  "<div class='heads'><span>Home</span><span>Draw</span><span>Away</span></div>" + body,
-          seconds=0.8 + (len(rows) - 1) * step + 0.3 + 0.7)
+    # Each game is a row: both clubs with their badges, the kick-off (Nigerian
+    # time) between them, the three chances under them and a split bar.
+    # Video: one row every 0.55s, its chances counting up as the bar fills.
+    step = 0.55
+    kicks = [wat(m.get("kickoff_wat")) for m in rows]
+    days = {k.date() for k in kicks if k}
+
+    def row(i, m):
+        at, p, k = 0.7 + i * step, m["home_draw_away"], kicks[i]
+        fav = p.index(max(p))
+        when = ((f"{k:%a} " if len(days) > 1 else "") + clock(k)).upper() if k else ""
+        return (f"<div class='card' data-in='{at:.2f}'><div class='line'>"
+                f"<div class='side'>{club(m['home'])}<span class='nm'>{escape(short(m['home']))}</span></div>"
+                f"<div class='mid'><b>{escape(when)}</b><small>{escape(m['league'])}</small></div>"
+                f"<div class='side r'><span class='nm'>{escape(short(m['away']))}</span>{club(m['away'])}</div></div>"
+                "<div class='trio'>"
+                + count(p[0], at + 0.3, fav == 0)
+                + count(p[1], at + 0.42, fav == 1, "<small>DRAW</small>", "c")
+                + count(p[2], at + 0.54, fav == 2, "", "rt")
+                + "</div>" + chance_bar(m["home"], m["away"], p, at + 0.3) + "</div>")
+    shoot(folder, f"<div class='wrap {density(len(rows))}'>" + top(day_chip(kicks))
+                  + kick(heading.rstrip("."), "The model's chances · kick-off in Nigerian time")
+                  + "<div class='rows'>" + "".join(row(i, m) for i, m in enumerate(rows)) + "</div>",
+          seconds=0.7 + (len(rows) - 1) * step + 0.54 + 0.9)
     lines = [f"{m['home']} {m['home_draw_away'][0]}% · Draw {m['home_draw_away'][1]}% · "
              f"{m['away']} {m['home_draw_away'][2]}%" for m in rows]
     # European chances are not free on the site (no public feed), so a board
@@ -182,22 +325,38 @@ def board(folder: Path, post: dict) -> None:
 
 
 def match(folder: Path, m: dict) -> None:
-    # Video: home form stamps in one result at a time, then away form, then
-    # the chances count up.
-    def form(s, at):
-        letters = [c for c in s[:5] if c in "WDL"]
-        return "<div class='form'>" + "".join(
-            f"<div class='f {c}' data-pop='{at + i * 0.18:.2f}'>{c}</div>" for i, c in enumerate(letters)) + "</div>"
-    note = escape(m.get("form_note") or "last 5")
-    body = (f"<div class='row' data-in='0.5'><div class='names'>{escape(m['home'])}<small>{note}, latest first</small>"
-            f"{form(m['form_home'], 0.9)}</div></div>"
-            f"<div class='row' data-in='2.0'><div class='names'>{escape(m['away'])}<small>{note}, latest first</small>"
-            f"{form(m['form_away'], 2.4)}</div></div>"
-            "<div class='heads' style='margin-top:30px' data-in='3.6'><span>Home</span><span>Draw</span><span>Away</span></div>"
-            f"<div class='row' data-in='3.6'><div class='names'>Model's chances</div>{pills(m['chances'], 3.9)}</div>")
-    shoot(folder, f"<div class='brand'>Banker<b>AI</b></div><h1>Match of the day.<br><em>{escape(m['home'])} vs {escape(m['away'])}</em></h1>"
-                  f"<div class='sub'>{escape(m['league'])} · {escape(m['kickoff'])} Nigerian time</div>" + body,
-          seconds=3.9 + 0.3 + 0.7)
+    # Both badges with the kick-off between them, the model's chances as big
+    # numbers over a split bar, then each side's form as tiles.
+    # Video: badges stamp in, the chances count up as the bar fills, then the
+    # form tiles stamp in one result at a time.
+    def tiles(s, at):
+        letters = [c for c in (s or "")[:5] if c in "WDL"]
+        if not letters:
+            return "<div class='none'>No recent games on record</div>"
+        return "<div class='tiles'>" + "".join(
+            f"<div class='f {c}' data-pop='{at + i * 0.12:.2f}'>{c}</div>" for i, c in enumerate(letters)) + "</div>"
+    k = wat(m.get("kickoff_wat"))
+    t, ampm = (k.strftime("%-I:%M"), k.strftime("%p") + " WAT") if k else (m["kickoff"], "WAT")
+    p = m["chances"]
+    fav = p.index(max(p))
+    labels = [f"{short(m['home'])} win", "Draw", f"{short(m['away'])} win"]
+    nums = "".join(f"<div>{count(v, 1.9 + i * 0.15, i == fav)}<div class='nl'>{escape(labels[i])}</div></div>"
+                   for i, v in enumerate(p))
+    note = (m.get("form_note") or "last 5").upper()
+    shoot(folder, "<div class='pitch'></div><div class='wrap'>" + top(day_chip([k]) if k else "")
+                  + kick("Match of the day", m["league"])
+                  + "<div class='hero'>"
+                  f"<div class='team'>{club(m['home'], 'big', 0.6)}<div class='tname' data-in='1.0'>{escape(m['home'])}</div></div>"
+                  f"<div class='ko' data-in='1.15'><div class='t'>{escape(t)}</div><div class='a'>{escape(ampm)}</div></div>"
+                  f"<div class='team'>{club(m['away'], 'big', 0.8)}<div class='tname' data-in='1.0'>{escape(m['away'])}</div></div>"
+                  "</div>"
+                  f"<div class='panel' data-in='1.55'><div class='lab'>THE MODEL'S CHANCES</div><div class='nums'>{nums}</div>"
+                  + chance_bar(m["home"], m["away"], p, 1.9) + "</div>"
+                  f"<div class='form'><div class='lab' data-in='2.9'>{escape(note)} · LATEST FIRST</div>"
+                  f"<div class='frow' data-in='3.0'>{club(m['home'])}<div class='fname'>{escape(m['home'])}</div>{tiles(m['form_home'], 3.2)}</div>"
+                  f"<div class='frow' data-in='3.5'>{club(m['away'])}<div class='fname'>{escape(m['away'])}</div>{tiles(m['form_away'], 3.7)}</div>"
+                  "</div>",
+          seconds=4.6)
     p = m["chances"]
     text = fit([f"Match of the day: {m['home']} vs {m['away']}, {m['kickoff']} WAT ⚽", "",
                 f"Model: {m['home']} {p[0]}% · Draw {p[1]}% · {m['away']} {p[2]}%",
@@ -210,17 +369,28 @@ def match(folder: Path, m: dict) -> None:
 
 def results(folder: Path, r: dict) -> None:
     word = {"won": "WON", "lost": "LOST", "void": "VOID", "pending": "PENDING"}
-    # Video: each pick slides in, then its result stamps on; next pick.
+    # Each pick as a scoreline between the two badges, the pick under it and
+    # its result stamped beside it. Video: each pick slides in, then its
+    # result stamps on; next pick.
     shown = r["rows"][:6]
-    step = 0.9
-    body = "".join(
-        f"<div class='row' data-in='{0.5 + i * step:.2f}'><div class='names'>{escape(x['home'])} {escape(x.get('score') or 'vs')} {escape(x['away'])}"
-        f"<small>{escape(str(x.get('selection') or ''))}</small></div>"
-        f"<span class='pill {x['outcome']}' data-pop='{1.0 + i * step:.2f}'>{word.get(x['outcome'], x['outcome'].upper())}</span></div>"
-        for i, x in enumerate(shown))
-    shoot(folder, f"<div class='brand'>Banker<b>AI</b></div><h1>{escape(r['label'])} free picks.<br><em>Every one.</em></h1>"
-                  "<div class='sub'>As published before kick-off, losses included.</div>" + body,
-          seconds=1.0 + (len(shown) - 1) * step + 0.3)
+    step = 0.8
+
+    def row(i, x):
+        at = 0.7 + i * step
+        score = (x.get("score") or "").replace("-", " – ") or "vs"
+        return (f"<div class='card' data-in='{at:.2f}'><div class='lg'>{escape(str(x.get('league') or ''))}</div>"
+                "<div class='line'>"
+                f"<div class='side'>{club(x['home'])}<span class='nm'>{escape(short(x['home']))}</span></div>"
+                f"<div class='sc'>{escape(score)}</div>"
+                f"<div class='side r'><span class='nm'>{escape(short(x['away']))}</span>{club(x['away'])}</div></div>"
+                f"<div class='pick'><span><i class='lgi'>{escape(str(x.get('league') or ''))} · </i>Pick · <b>{escape(str(x.get('selection') or ''))}</b></span>"
+                f"<span class='stamp {x['outcome']}' data-pop='{at + 0.45:.2f}'>"
+                f"{word.get(x['outcome'], x['outcome'].upper())}</span></div></div>")
+    day = wat(r.get("day"))
+    shoot(folder, f"<div class='wrap {density(len(shown))}'>" + top(day_chip([day]) if day else "")
+                  + kick(f"{r['label']} free picks", "As published before kick-off. Losses included.")
+                  + "<div class='rows'>" + "".join(row(i, x) for i, x in enumerate(shown)) + "</div>",
+          seconds=0.7 + (len(shown) - 1) * step + 0.45 + 0.45)
     mark = {"won": "✅", "lost": "❌", "void": "↩️", "pending": "⏳"}
     lines = [f"{mark.get(x['outcome'], '•')} {x['home']} vs {x['away']}: {x.get('selection')}" for x in r["rows"]]
     text = fit([f"{r['label']} free picks, all of them 👇", ""] + lines,

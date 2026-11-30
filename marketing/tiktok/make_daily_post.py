@@ -45,6 +45,8 @@ WAT = timezone(timedelta(hours=1))
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 sys.path.insert(0, str(REPO))
+sys.path.insert(0, str(HERE))
+from card_kit import split100  # noqa: E402
 
 # European club competitions: in /leagues as elo_only, priced locally (above).
 UEFA_CLUB = {"UCL": "Champions League", "UEL": "Europa League", "UECL": "Conference League"}
@@ -144,12 +146,12 @@ def priced(fixtures: list[dict], want: int) -> list[dict]:
             c = predict_cross_league(f["home"], f["away"])
             if not c:
                 return None
-            return dict(f, p=[round(c["p_home"] * 100), round(c["p_draw"] * 100), round(c["p_away"] * 100)])
+            return dict(f, p=split100(c["p_home"], c["p_draw"], c["p_away"]))
         q = urllib.parse.urlencode({"league": f["league"], "home": f["home"], "away": f["away"]})
         c = get(f"/fixtures/chances?{q}")
         if not c:
             return None
-        return dict(f, p=[round(c["p_home"] * 100), round(c["p_draw"] * 100), round(c["p_away"] * 100)])
+        return dict(f, p=split100(c["p_home"], c["p_draw"], c["p_away"]))
 
     with ThreadPoolExecutor(8) as ex:
         rows = [r for r in ex.map(chances, fixtures[:want * 3]) if r]
