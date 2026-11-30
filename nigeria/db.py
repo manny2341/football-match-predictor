@@ -2727,6 +2727,10 @@ def backfill_founding_members() -> int:
 
 
 # ---- Authoritative payment ledger -----------------------------------------
+#: How long an unpaid checkout holds the account's checkout slot.
+CHECKOUT_RESERVATION_MINUTES = 30
+
+
 def reserve_payment_checkout(*, reference: str, email: str, tier: str,
                              recurring: bool) -> dict:
     """Claim the account's single Paystack checkout slot atomically.
@@ -2736,6 +2740,14 @@ def reserve_payment_checkout(*, reference: str, email: str, tier: str,
     email primary key, so only one of them can initialize a charge.  A caller
     reopening the same plan receives the existing hosted URL instead of a
     second transaction.
+
+    An abandoned checkout lapses after CHECKOUT_RESERVATION_MINUTES. It used
+    to hold the slot for ever: a reader who opened Paystack and closed it was
+    told "Another payment checkout is already in progress" on every later
+    attempt at a different plan or payment type (five free accounts on
+    30 Nov 2026, the oldest from 1 Oct). A reservation whose payment has
+    moved past pending/failed is never lapsed, so a paid checkout whose
+    webhook is late cannot be paid twice.
     """
     ensure_schema()
     addr = email.strip().lower()
@@ -2743,7 +2755,16 @@ def reserve_payment_checkout(*, reference: str, email: str, tier: str,
     if not addr or not ref or tier not in {"silver", "gold", "diamond"}:
         raise ValueError("invalid checkout reservation")
     ts = now_iso()
+    stale_before = (datetime.now(timezone.utc)
+                    - timedelta(minutes=CHECKOUT_RESERVATION_MINUTES)).isoformat(timespec="seconds")
     with get_conn() as c:
+        c.execute(
+            "DELETE FROM payment_checkout_reservations WHERE email = ? AND updated_at < ? "
+            "AND NOT EXISTS (SELECT 1 FROM payment_intents p "
+            "WHERE p.reference = payment_checkout_reservations.reference "
+            "AND p.status NOT IN ('pending', 'failed'))",
+            (addr, stale_before),
+        )
         inserted = c.execute(
             "INSERT INTO payment_checkout_reservations "
             "(email,reference,tier,recurring,created_at,updated_at) "
