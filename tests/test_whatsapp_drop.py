@@ -156,6 +156,22 @@ def test_next_drop_reports_every_result_losses_included(store):
     assert "Today's AI picks" not in text
 
 
+def test_drop_text_uses_display_names_but_the_stored_keys_do_not(store):
+    """The Community read football-data's feed names: "Buyuksehyr" for
+    Istanbul Basaksehir, "Ath Madrid" for Atletico Madrid. The text shows the
+    display names; the stored pick keys stay the feed names settle() matches."""
+    eyup = _row("Eyupspor", "Buyuksehyr", "X2", "Buyuksehyr or Draw", 0.71, 1.41, league="T1")
+    result, _ = _run([eyup])
+    text = result["text"]
+    assert "*Eyupspor vs Istanbul Basaksehir*" in text
+    assert "Pick: Istanbul Basaksehir or Draw" in text
+    assert "Buyuksehyr" not in text
+    _record(eyup, correct=1, score=(1, 5))
+    result, _ = _run([], now=TOMORROW)
+    assert "✅ Istanbul Basaksehir or Draw: won (Eyupspor 1-5 Istanbul Basaksehir)" in result["text"]
+    assert "Buyuksehyr" not in result["text"]
+
+
 def test_void_and_unsettled_picks_are_labelled(store):
     _run(SLATE)
     _record(SLATE[0], voided=1)

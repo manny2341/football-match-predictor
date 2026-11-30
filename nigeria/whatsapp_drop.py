@@ -36,6 +36,7 @@ from nigeria.db import (
     get_conn,
     log_event,
 )
+from club.display_names import display_name, display_selection
 from nigeria.email import SITE_URL, send_whatsapp_drop
 
 DROP_EVENT = "whatsapp_drop_built"
@@ -168,6 +169,15 @@ _MARK = {"won": "✅", "lost": "❌", "void": "↩️", "pending": "⏳"}
 _WORD = {"won": "won", "lost": "lost", "void": "void, stake back", "pending": "result not in yet"}
 
 
+def _shown(r: dict) -> tuple[str, str, str]:
+    """Home, away and pick as the Community reads them: display names, so
+    "Buyuksehyr or Draw" reads "Istanbul Basaksehir or Draw". Display only:
+    the stored keys (_pick_key) and settle() keep the feed names."""
+    home, away = r.get("home") or "", r.get("away") or ""
+    pick = display_selection(r.get("selection") or "", home, away) or r.get("pick_label") or ""
+    return display_name(home), display_name(away), pick
+
+
 def compose(picks: list[dict], day: str, results: list[dict], results_day: str | None,
             paid_range: tuple[int, int]) -> str:
     lines: list[str] = []
@@ -178,10 +188,11 @@ def compose(picks: list[dict], day: str, results: list[dict], results_day: str |
             book = r.get("book_odds")
             price = (f"bookmaker odds {float(book):.2f}" if book
                      else f"fair odds {float(r.get('fair_odds') or 0):.2f}")
+            home, away, pick = _shown(r)
             lines += [
                 "",
-                f"*{r.get('home')} vs {r.get('away')}* · {r.get('league_name') or r.get('league')}",
-                f"Pick: {r.get('selection') or r.get('pick_label')}",
+                f"*{home} vs {away}* · {r.get('league_name') or r.get('league')}",
+                f"Pick: {pick}",
                 f"AI estimate {prob}% · {price}",
             ]
         if any(not r.get("book_odds") for r in picks):
@@ -192,8 +203,9 @@ def compose(picks: list[dict], day: str, results: list[dict], results_day: str |
         lines.append(f"*Results: picks from {_short_day(results_day)}*" if results_day
                      else "*Results: the last picks*")
         for r in results:
-            score = f" ({r['home']} {r['score']} {r['away']})" if r.get("score") else ""
-            lines.append(f"{_MARK[r['outcome']]} {r['selection']}: {_WORD[r['outcome']]}{score}")
+            home, away, pick = _shown(r)
+            score = f" ({home} {r['score']} {away})" if r.get("score") else ""
+            lines.append(f"{_MARK[r['outcome']]} {pick}: {_WORD[r['outcome']]}{score}")
     lo, hi = paid_range
     lines += [
         "",
