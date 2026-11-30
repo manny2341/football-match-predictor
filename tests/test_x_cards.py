@@ -39,3 +39,16 @@ def test_badge_unknown_club_is_neutral_with_three_letters():
 def test_badge_text_is_readable_on_its_colour():
     assert badge("Lens")["fg"] == "#090C0C"    # yellow badge, dark text
     assert badge("Chelsea")["fg"] == "#FFFFFF"  # blue badge, white text
+
+
+def test_card_qr_stays_small_enough_to_scan_from_another_screen():
+    # The /track-record link needed 29x29 modules and failed a blurred
+    # half-size decode; the home link at level L is 25x25 (version 2).
+    import qrcode
+    import x_posts
+    q = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_L, border=0)
+    q.add_data(x_posts.QR_HOME)
+    q.make(fit=True)
+    assert q.version <= 2
+    assert x_posts.QR_HOME.startswith("https://bankerai.ng/") and "ref=XQR" in x_posts.QR_HOME
+    assert "<svg" in x_posts.qr_svg(x_posts.QR_HOME) and "<?xml" not in x_posts.qr_svg(x_posts.QR_HOME)

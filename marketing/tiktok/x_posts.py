@@ -55,8 +55,8 @@ body{width:1080px;height:1350px;background:#090C0C;color:#F4F1EC;font-family:'In
 .bg{position:absolute;inset:0;background:radial-gradient(900px 520px at 50% 30%,rgba(0,161,155,.15),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.02),transparent 40%)}
 .pitch{position:absolute;left:50%;top:430px;width:620px;height:620px;margin-left:-310px;border:2px solid rgba(228,221,211,.05);border-radius:50%}
 .pitch:after{content:'';position:absolute;left:-400px;right:-400px;top:50%;border-top:2px solid rgba(228,221,211,.05)}
-.wrap{position:absolute;inset:64px 72px 56px;display:flex;flex-direction:column;justify-content:space-between}
-.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
+.wrap{position:absolute;inset:60px 72px 48px;display:flex;flex-direction:column;justify-content:space-between}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
 .chip{font:700 22px 'Space Grotesk';letter-spacing:.14em;color:#E4DDD3;border:2px solid #26302F;border-radius:999px;padding:10px 22px;white-space:nowrap}
 .kick{text-align:center}
 .kick .k{font:700 26px 'Space Grotesk';letter-spacing:.22em;color:#00A19B}
@@ -89,8 +89,8 @@ body{width:1080px;height:1350px;background:#090C0C;color:#F4F1EC;font-family:'In
 .W{background:#00A19B;color:#090C0C}.D{background:#2A3332;color:#E4DDD3}.L{background:#E5484D;color:#fff}
 .none{font:500 26px 'Inter';color:#7D8886}
 /* rows: today's games and results */
-.rows{flex:1;display:flex;flex-direction:column;justify-content:center;gap:20px;margin:34px 0}
-.card{background:#111716;border:2px solid #1C2524;border-radius:24px;padding:22px 28px 24px}
+.rows{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;margin:16px 0}
+.card{background:#111716;border:2px solid #1C2524;border-radius:24px;padding:17px 28px 18px}
 .line{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px}
 .side{display:flex;align-items:center;gap:14px;min-width:0}
 .side.r{justify-content:flex-end}
@@ -99,7 +99,7 @@ body{width:1080px;height:1350px;background:#090C0C;color:#F4F1EC;font-family:'In
 .mid{text-align:center;min-width:170px}
 .mid b{display:block;font:700 30px 'Space Grotesk'}
 .mid small{display:block;font:500 19px 'Inter';color:#7D8886;margin-top:2px;white-space:nowrap}
-.trio{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:baseline;margin:16px 0 12px}
+.trio{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:baseline;margin:10px 0 9px}
 .trio .n{font-size:44px}
 .trio .c{text-align:center}.trio .rt{text-align:right}
 .trio small{font:600 17px 'Space Grotesk';letter-spacing:.14em;color:#7D8886;margin-left:8px}
@@ -113,20 +113,48 @@ body{width:1080px;height:1350px;background:#090C0C;color:#F4F1EC;font-family:'In
 .dense .card{padding:14px 24px 14px}.dense .rows{gap:12px;margin:20px 0}.dense .mini{width:44px;height:44px;font-size:14px}
 .dense .nm{font-size:26px}.dense .sc{font-size:34px;padding:2px 16px}.dense .pick{margin-top:8px;font-size:22px}
 .dense .lg{display:none}.dense .stamp{font-size:20px;padding:5px 14px}.lgi{display:none;font-style:normal;color:#7D8886}.dense .lgi{display:inline}
-.roomy .card{padding:30px 36px 32px}.roomy .rows{gap:30px}.roomy .mini{width:72px;height:72px;font-size:21px}
+.roomy .card{padding:26px 36px 27px}.roomy .rows{gap:22px}.roomy .mini{width:72px;height:72px;font-size:21px}
 .roomy .nm{font-size:34px}.roomy .mid b{font-size:36px}.roomy .mid small{font-size:22px}.roomy .trio .n{font-size:60px}
 .roomy .trio{margin:22px 0 16px}.roomy .bar{height:20px}.roomy .sc{font-size:56px;padding:6px 24px}
 .roomy .pick{margin-top:22px;font-size:29px}.roomy .lg{font-size:21px;margin-bottom:18px}.roomy .stamp{font-size:27px;padding:10px 24px}
-.foot{display:flex;justify-content:space-between;align-items:center;border-top:2px solid #1C2524;padding-top:26px}
-.foot b{font:700 32px 'Space Grotesk';color:#00A19B}
-.foot span{font:500 21px 'Inter';color:#7D8886}
+.foot{display:flex;justify-content:space-between;align-items:center;border-top:2px solid #1C2524;padding-top:22px;gap:24px}
+.foot .who b{display:block;font:700 34px 'Space Grotesk';color:#00A19B}
+.foot .who span{display:block;font:500 20px 'Inter';color:#7D8886;margin-top:8px;line-height:1.45}
+.scan{display:flex;align-items:center;gap:18px}
+.scan .cap{white-space:nowrap;text-align:right;font:700 19px 'Space Grotesk';letter-spacing:.14em;color:#E4DDD3;line-height:1.35}
+.scan .cap small{display:block;font:500 17px 'Inter';letter-spacing:0;color:#7D8886;margin-top:4px}
+.qr{background:#FFFFFF;border-radius:14px;padding:14px;width:178px;height:178px;flex:none}
+.qr svg{width:150px;height:150px;display:block}
 """
 HEAD = ("<!doctype html><html><head><meta charset='utf-8'>"
         "<link href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&"
         "family=Space+Grotesk:wght@500;600;700&display=swap' rel='stylesheet'>"
         f"<style>{CSS}</style></head><body><div class='bg'></div>")
-FOOT = ("<div class='foot'><b>bankerai.ng</b><span>18+ · Model estimates, not guarantees · "
-        "Not a bookmaker</span></div></div></body></html>")
+# Every card carries a QR code to the site (owner request, 30 Nov 2026) for
+# anyone seeing the card on another screen, a WhatsApp status or a screenshot.
+# It is tagged ?ref=XQR so scans show up apart from link clicks (XCOM).
+QR_HOME = "https://bankerai.ng/?ref=XQR"  # short on purpose: 25x25 modules; the
+# /track-record link needs 29x29 and failed a blurred half-size decode test.
+
+
+def qr_svg(url: str) -> str:
+    """The QR as inline SVG paths. Level L keeps it to 25x25 modules, so each
+    module is 5px+ on the card: a screen is never damaged, and bigger modules
+    scan more easily from a phone held at another screen."""
+    import qrcode
+    import qrcode.image.svg
+    q = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_L, border=0,
+                      image_factory=qrcode.image.svg.SvgPathImage)
+    q.add_data(url)
+    q.make(fit=True)
+    svg = q.make_image().to_string(encoding="unicode")
+    return re.sub(r"<\?xml[^>]*>", "", svg)
+
+
+def foot(qr_url: str, caption: str) -> str:
+    return ("<div class='foot'><div class='who'><b>bankerai.ng</b><span>18+ · Model estimates, not guarantees<br>"
+            f"Not a bookmaker</span></div><div class='scan'><div class='cap'>{escape(caption)}<small>Point your camera</small></div>"
+            f"<div class='qr'>{qr_svg(qr_url)}</div></div></div></div></body></html>")
 
 
 FPS = 30
@@ -240,12 +268,13 @@ def fit(lines: list[str], tail: str, limit: int = 280) -> str:
     return tail
 
 
-def shoot(folder: Path, html: str, seconds: float | None = None) -> Path:
+def shoot(folder: Path, html: str, seconds: float | None = None,
+          qr: tuple[str, str] = (QR_HOME, "SCAN TO VISIT")) -> Path:
     """card.jpg from the finished page; with `seconds` (when the last
     animation ends) also video.mp4, holding HOLD seconds on the end."""
     folder.mkdir(parents=True, exist_ok=True)
     page = folder / "card.html"
-    page.write_text(HEAD + html + FOOT + (ANIM_JS if seconds else ""))
+    page.write_text(HEAD + html + foot(*qr) + (ANIM_JS if seconds else ""))
     png, jpg = folder / "card.png", folder / "card.jpg"
     frames = folder / "frames"
     script = folder / "shoot.cjs"
