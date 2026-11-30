@@ -162,6 +162,7 @@ def save_notification_preferences(
     *, email: str, weekly_recap_enabled: bool, match_ready_enabled: bool,
     picks_alert_enabled: bool | None = None,
     weekly_review_enabled: bool | None = None,
+    result_emails_enabled: bool | None = None,
     confirmation_sender: Callable[..., bool] = send_notification_confirmation,
 ) -> dict[str, Any]:
     """Save consent and send one observable confirmation for this account.
@@ -175,7 +176,11 @@ def save_notification_preferences(
         match_ready_enabled=match_ready_enabled,
         picks_alert_enabled=picks_alert_enabled,
         weekly_review_enabled=weekly_review_enabled,
+        result_emails_enabled=result_emails_enabled,
     )
+    if result_emails_enabled is None:
+        from nigeria.db import notification_preferences as _stored
+        result_emails_enabled = bool((_stored(email) or {}).get("result_emails_enabled"))
     if picks_alert_enabled is None or weekly_review_enabled is None:
         from nigeria.db import notification_preferences
         stored = notification_preferences(email) or {}
@@ -192,6 +197,7 @@ def save_notification_preferences(
                 "match_ready_enabled": match_ready_enabled,
                 "picks_alert_enabled": picks_alert_enabled,
                 "weekly_review_enabled": weekly_review_enabled,
+                "result_emails_enabled": result_emails_enabled,
             },
             separators=(",", ":"),
         ),
@@ -230,6 +236,7 @@ def save_notification_preferences(
         "match_ready_enabled": match_ready_enabled,
         "picks_alert_enabled": picks_alert_enabled,
         "weekly_review_enabled": weekly_review_enabled,
+        "result_emails_enabled": result_emails_enabled,
         "updated_at": updated_at,
         "confirmation_sent": confirmation_sent,
     }

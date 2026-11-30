@@ -78,6 +78,7 @@ CREATE TABLE IF NOT EXISTS users (
     match_ready_enabled INTEGER DEFAULT 0,
     picks_alert_enabled INTEGER DEFAULT 0,
     weekly_review_enabled INTEGER DEFAULT 0,
+    result_emails_enabled INTEGER DEFAULT 0,
     notification_preferences_updated_at TEXT,
     last_active_at TEXT,
     last_retention_email_at TEXT,
@@ -308,6 +309,21 @@ CREATE TABLE IF NOT EXISTS tracked_bet_events (
     created_at      TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_tracked_events_bet ON tracked_bet_events (bet_id, created_at);
+
+CREATE TABLE IF NOT EXISTS match_followups (
+    email           TEXT NOT NULL,
+    league          TEXT NOT NULL,
+    home            TEXT NOT NULL,
+    away            TEXT NOT NULL,
+    checked_day     TEXT NOT NULL,
+    p_home          REAL NOT NULL,
+    p_draw          REAL NOT NULL,
+    p_away          REAL NOT NULL,
+    status          TEXT NOT NULL DEFAULT 'pending',
+    created_at      TEXT NOT NULL,
+    resolved_at     TEXT,
+    PRIMARY KEY (email, league, home, away, checked_day)
+);
 
 CREATE TABLE IF NOT EXISTS tracker_profiles (
     email           TEXT PRIMARY KEY,
@@ -615,6 +631,7 @@ CREATE TABLE IF NOT EXISTS users (
     match_ready_enabled INTEGER DEFAULT 0,
     picks_alert_enabled INTEGER DEFAULT 0,
     weekly_review_enabled INTEGER DEFAULT 0,
+    result_emails_enabled INTEGER DEFAULT 0,
     notification_preferences_updated_at TEXT,
     last_active_at TEXT,
     last_retention_email_at TEXT,
@@ -844,6 +861,21 @@ CREATE TABLE IF NOT EXISTS tracked_bet_events (
     created_at      TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_tracked_events_bet ON tracked_bet_events (bet_id, created_at);
+
+CREATE TABLE IF NOT EXISTS match_followups (
+    email           TEXT NOT NULL,
+    league          TEXT NOT NULL,
+    home            TEXT NOT NULL,
+    away            TEXT NOT NULL,
+    checked_day     TEXT NOT NULL,
+    p_home          DOUBLE PRECISION NOT NULL,
+    p_draw          DOUBLE PRECISION NOT NULL,
+    p_away          DOUBLE PRECISION NOT NULL,
+    status          TEXT NOT NULL DEFAULT 'pending',
+    created_at      TEXT NOT NULL,
+    resolved_at     TEXT,
+    PRIMARY KEY (email, league, home, away, checked_day)
+);
 
 CREATE TABLE IF NOT EXISTS tracker_profiles (
     email           TEXT PRIMARY KEY,
@@ -1352,6 +1384,8 @@ def _run_migrations() -> None:
             ("picks_alert_enabled", "INTEGER DEFAULT 0"),
             # Silver+ Monday review of the member's own saved picks and bets.
             ("weekly_review_enabled", "INTEGER DEFAULT 0"),
+            # Email the result of every match checked (match_followups).
+            ("result_emails_enabled", "INTEGER DEFAULT 0"),
             ("notification_preferences_updated_at", "TEXT"),
             ("last_active_at", "TEXT"),
             ("last_retention_email_at", "TEXT"),
@@ -1765,6 +1799,7 @@ def notification_preferences(email: str) -> dict[str, object] | None:
         "match_ready_enabled": bool(user.get("match_ready_enabled")),
         "picks_alert_enabled": bool(user.get("picks_alert_enabled")),
         "weekly_review_enabled": bool(user.get("weekly_review_enabled")),
+        "result_emails_enabled": bool(user.get("result_emails_enabled")),
         "updated_at": user.get("notification_preferences_updated_at"),
     }
 
@@ -1773,6 +1808,7 @@ def update_notification_preferences(
     *, email: str, weekly_recap_enabled: bool, match_ready_enabled: bool,
     picks_alert_enabled: bool | None = None,
     weekly_review_enabled: bool | None = None,
+    result_emails_enabled: bool | None = None,
 ) -> str:
     """Persist consent for non-transactional email on the owned account.
 
@@ -1789,6 +1825,9 @@ def update_notification_preferences(
     if weekly_review_enabled is not None:
         sets += "weekly_review_enabled = ?, "
         params.append(int(weekly_review_enabled))
+    if result_emails_enabled is not None:
+        sets += "result_emails_enabled = ?, "
+        params.append(int(result_emails_enabled))
     with get_conn() as c:
         result = c.execute(
             f"UPDATE users SET {sets}"
@@ -4646,6 +4685,7 @@ def delete_user_account(email: str) -> dict:
         c.execute("DELETE FROM prediction_usage_scope_days WHERE identity = ?", (addr,))
         c.execute("DELETE FROM event_quota_days WHERE identity = ?", (addr,))
         c.execute("DELETE FROM notification_deliveries WHERE user_email = ?", (addr,))
+        c.execute("DELETE FROM match_followups WHERE email = ?", (addr,))
         out["saved_picks"] = "deleted"
         out["accumulator_slips"] = "deleted"
         out["tracker_data"] = "deleted"
@@ -4700,7 +4740,7 @@ def delete_user_account(email: str) -> dict:
                 "preferred_markets = '[]', risk_tolerance = 'balanced', "
                 "preferences_updated_at = NULL, "
                 "weekly_recap_enabled = 0, match_ready_enabled = 0, "
-                "picks_alert_enabled = 0, weekly_review_enabled = 0, "
+                "picks_alert_enabled = 0, weekly_review_enabled = 0, result_emails_enabled = 0, "
                 "notification_preferences_updated_at = NULL, "
                 "last_active_at = NULL, last_retention_email_at = NULL, "
                 # referral_code is NOT NULL and unique, so it cannot simply be

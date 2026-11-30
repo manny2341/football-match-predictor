@@ -389,6 +389,10 @@ export interface Prediction {
    *  Present in every live response; was missing from this interface. */
   calibrated?: boolean;
   home: string; away: string; league: string;
+  /** Domestic league match whose result can be emailed (nigeria/result_followups.py). */
+  followable?: boolean;
+  /** The signed-in caller already follows it. */
+  followed?: boolean;
   p_home: number; p_draw: number; p_away: number;
   odds_home: number; odds_draw: number; odds_away: number;
   /** Null on the Elo path — there is no Poisson model behind a European tie,
@@ -694,6 +698,8 @@ export interface NotificationPreferences {
   /** Silver+ Monday review of the member's own saved picks and bets. */
   weekly_review_enabled?: boolean;
   weekly_review_available?: boolean;
+  /** Email the result of every match this account checks. */
+  result_emails_enabled?: boolean;
   updated_at: string | null;
   confirmation_sent?: boolean;
 }
@@ -737,6 +743,7 @@ export const api = {
                    match_ready_enabled: boolean;
                    picks_alert_enabled?: boolean;
                    weekly_review_enabled?: boolean;
+                   result_emails_enabled?: boolean;
                  },
                ): Promise<NotificationPreferences> => {
                  const r = await fetch(`${API_BASE}/notification-preferences`, {
@@ -747,6 +754,17 @@ export const api = {
                  });
                  if (!r.ok) throw new Error(`Could not save notification preferences (${r.status}).`);
                  return await r.json() as NotificationPreferences;
+               },
+
+  /** "Email me the result": the server computes and stores the chances. */
+  followMatch: async (match: { league: string; home: string; away: string; use_draw_boost?: boolean }): Promise<void> => {
+                 const r = await fetch(`${API_BASE}/follow-match`, {
+                   method: "POST",
+                   headers: { "Content-Type": "application/json", ...(await authHeader()) },
+                   body: JSON.stringify(match),
+                   signal: AbortSignal.timeout(15_000),
+                 });
+                 if (!r.ok) throw new Error(`Could not follow this match (${r.status}).`);
                },
 
   // 10s, then the bundled list: with no limit a slow /leagues left every

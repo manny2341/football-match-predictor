@@ -1037,6 +1037,77 @@ def send_weekly_review(*, to_email: str, review: dict[str, Any]) -> bool:
     return _send_bulk(to_email, subject, _shell(inner), text)
 
 
+def send_match_results(*, to_email: str, matches: list[dict[str, Any]], total: int) -> bool:
+    """The results of matches the member asked to follow (nigeria/result_followups.py).
+
+    Each match is reported on its own: the score, and the model's chances as
+    they stood when the member checked it. No total and no hit rate: these are
+    matches the member chose, not BankerAI's published picks.
+    """
+    if not matches:
+        return False
+
+    def pct(p: float) -> str:
+        return f"{round(float(p) * 100)}%"
+
+    def outcome_line(m: dict[str, Any]) -> str:
+        side = {"home": m["home"], "away": m["away"], "draw": "a draw"}
+        likely = side[m["likely"]]
+        if m["likely"] == m["actual"]:
+            return f"The model's most likely outcome was {likely}, and that is how it finished."
+        return f"The model's most likely outcome was {likely}. It finished differently."
+
+    items_html, items_text = [], []
+    for m in matches:
+        url = f"{SITE_URL}/predictions/{m['slug']}"
+        score = f"{m['home']} {m['home_goals']}–{m['away_goals']} {m['away']}"
+        chances = (f"{m['home']} {pct(m['p_home'])} · Draw {pct(m['p_draw'])} · "
+                   f"{m['away']} {pct(m['p_away'])}")
+        items_html.append(
+            '<div style="margin:0 0 16px;padding:14px 16px;border:1px solid #1f2d29;border-radius:10px;">'
+            f'<p style="margin:0;color:#7a8e88;font-size:13px;">{escape(m["league_name"])} · {escape(m["date"])}</p>'
+            f'<p style="margin:4px 0 8px;font-size:18px;font-weight:700;color:#e8f0ee;">{escape(score)}</p>'
+            f'<p style="margin:0;color:#c8d5d0;font-size:14px;">When you checked: {escape(chances)}</p>'
+            f'<p style="margin:6px 0 0;color:#c8d5d0;font-size:14px;">{escape(outcome_line(m))}</p>'
+            f'<p style="margin:8px 0 0;"><a href="{escape(url, quote=True)}" style="color:#22c55e;font-weight:600;">Match page →</a></p>'
+            "</div>"
+        )
+        items_text.append(f"{score} ({m['league_name']}, {m['date']})\n"
+                          f"When you checked: {chances}\n{outcome_line(m)}\n{url}")
+    more = total - len(matches)
+    predict_url = f"{SITE_URL}/predict"
+    record_url = f"{SITE_URL}/track-record"
+    manage_html, manage_text = _email_preferences_footer()
+    first = matches[0]
+    subject = (f"Result: {first['home']} {first['home_goals']}–{first['away_goals']} {first['away']}"
+               if total == 1 else f"Results for the {total} matches you followed")
+    heading = "The match you followed" if total == 1 else "The matches you followed"
+    more_html = f'<p style="margin:0 0 12px;color:#7a8e88;font-size:13px;">and {more} more.</p>' if more > 0 else ""
+    inner = f"""
+<h1 style="font-size:22px;margin:0 0 14px;color:#e8f0ee;font-weight:700;">{heading}</h1>
+{''.join(items_html)}
+{more_html}
+<p style="margin:8px 0 0;">
+  <a href="{escape(predict_url, quote=True)}" style="color:#22c55e;font-weight:600;">Check the next match →</a>
+</p>
+<p style="margin:16px 0 0;color:#7a8e88;font-size:13px;line-height:1.5;">
+  These are the model's chances on matches you chose, not published picks.
+  Every published pick is graded on the <a href="{escape(record_url, quote=True)}" style="color:#7a8e88;text-decoration:underline;">Track Record</a>, losses included.
+</p>
+{manage_html}
+"""
+    text = (
+        f"{heading}\n\n"
+        + "\n\n".join(items_text)
+        + (f"\n\nand {more} more." if more > 0 else "")
+        + f"\n\nCheck the next match: {predict_url}\n"
+        "These are the model's chances on matches you chose, not published picks. "
+        f"Every published pick is graded on the Track Record: {record_url}\n"
+        f"{manage_text}\n— BankerAI"
+    )
+    return _send_bulk(to_email, subject, _shell(inner), text)
+
+
 #: Where owner alerts go. Not a customer address — these carry subscriber
 #: counts and revenue implications.
 SUPPORT_EMAIL = os.environ.get("SUPPORT_EMAIL", "oitechdev@bankerai.ng").strip()

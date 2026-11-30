@@ -1594,8 +1594,27 @@ def predict(request: Request, req: PredictRequest,
 
     tomorrow = (datetime.now(timezone.utc).date() + timedelta(days=1)).isoformat()
 
+    # "Email me the result" (nigeria/result_followups.py). Domestic club
+    # leagues only; a member who switched on "every match I check" follows
+    # this one now, with the chances they are about to be shown.
+    from nigeria import result_followups as followups
+    followable = (not is_cross_league and not is_international
+                  and followups.followable(req.league))
+    followed = False
+    if followable and verified:
+        try:
+            if followups.follows_every_check(email):
+                followups.follow_match(email=email, league=req.league, home=r["home"], away=r["away"],
+                                       p_home=r["p_home"], p_draw=r["p_draw"], p_away=r["p_away"])
+            followed = followups.is_following(email=email, league=req.league,
+                                              home=r["home"], away=r["away"])
+        except Exception as e:   # never fail a prediction over the follow
+            print(f"! [predict] follow state failed: {type(e).__name__}")
+
     base = {
         "home": r["home"], "away": r["away"], "league": req.league,
+        "followable": followable,
+        "followed": followed,
         # `elo_only` describes a capability, not the model's identity. It is
         # true for both European club ties and national-team fixtures, which
         # made the client describe Croatia v Spain as two clubs compared on
@@ -3575,6 +3594,7 @@ class NotificationPreferencesRequest(BaseModel):
     # None = unchanged, so an older client cannot switch it off by omission.
     picks_alert_enabled: bool | None = None
     weekly_review_enabled: bool | None = None
+    result_emails_enabled: bool | None = None
 
 
 def _picks_alert_available(email: str) -> bool:
@@ -3604,6 +3624,7 @@ def notification_preferences_get(
             "match_ready_enabled": False,
             "picks_alert_enabled": False,
             "weekly_review_enabled": False,
+            "result_emails_enabled": False,
             "updated_at": None,
         }),
         # The server says who can have each paid email; the page only renders it.
@@ -3654,9 +3675,43 @@ def notification_preferences_put(
         match_ready_enabled=body.match_ready_enabled,
         picks_alert_enabled=body.picks_alert_enabled,
         weekly_review_enabled=body.weekly_review_enabled,
+        result_emails_enabled=body.result_emails_enabled,
     )
     return {**saved, "picks_alert_available": available,
             "weekly_review_available": review_available}
+
+
+class FollowMatchRequest(BaseModel):
+    league: str = Field(..., min_length=1, max_length=16)
+    home: str = Field(..., min_length=1, max_length=100)
+    away: str = Field(..., min_length=1, max_length=100)
+    use_draw_boost: bool = False
+
+
+@app.post("/follow-match")
+@limiter.limit("30/minute")
+def follow_match_post(
+    request: Request,
+    body: FollowMatchRequest,
+    authorization: str | None = Header(default=None),
+) -> dict:
+    """"Email me the result" on a prediction: the verified caller follows the
+    match. The chances stored are computed here from the same model call the
+    Predictor made, never taken from the browser."""
+    from nigeria import result_followups as followups
+    owner = _preference_owner(authorization)
+    if not followups.followable(body.league):
+        raise HTTPException(400, detail="Results are emailed for domestic league matches only.")
+    try:
+        r = predict_match(body.home, body.away, league=body.league,
+                          use_draw_boost=body.use_draw_boost)
+    except KeyError as e:
+        raise HTTPException(404, str(e))
+    followups.follow_match(email=owner, league=body.league, home=r["home"], away=r["away"],
+                           p_home=r["p_home"], p_draw=r["p_draw"], p_away=r["p_away"])
+    log_event(email=owner, event_type="match_followed",
+              event_data=json.dumps({"league": body.league, "home": r["home"], "away": r["away"]}))
+    return {"ok": True, "followed": True}
 
 
 # ---------------------------------------------------------------------------
@@ -5865,6 +5920,18 @@ def admin_send_weekly_reviews(
     member's own saved picks and tracker bets for the past Mon–Sun week."""
     from nigeria.weekly_review import run_weekly_review_batch
     return {"ok": True, **run_weekly_review_batch()}
+
+
+@app.post("/admin/send_match_results")
+@limiter.limit("5/minute")
+def admin_send_match_results(
+    request: Request,
+    _admin: None = Depends(require_admin_token),
+) -> dict:
+    """Daily (Vercel Cron, 07:30 UTC) results of matches members followed.
+    See nigeria/result_followups.py."""
+    from nigeria.result_followups import run_result_followups
+    return {"ok": True, **run_result_followups()}
 
 
 @app.post("/admin/indexnow_ping")

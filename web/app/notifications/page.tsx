@@ -16,6 +16,7 @@ const EMPTY: NotificationPreferences = {
   picks_alert_available: false,
   weekly_review_enabled: false,
   weekly_review_available: false,
+  result_emails_enabled: false,
   updated_at: null,
 };
 
@@ -52,7 +53,8 @@ export default function NotificationsPage() {
   }, [retry, sessionLoading, user]);
 
   const change = (
-    key: "weekly_recap_enabled" | "match_ready_enabled" | "picks_alert_enabled" | "weekly_review_enabled",
+    key: "weekly_recap_enabled" | "match_ready_enabled" | "picks_alert_enabled" | "weekly_review_enabled"
+      | "result_emails_enabled",
     value: boolean,
   ) => {
     setSettings((current) => ({ ...current, [key]: value }));
@@ -68,6 +70,7 @@ export default function NotificationsPage() {
       const next = await api.saveNotificationPreferences({
         weekly_recap_enabled: settings.weekly_recap_enabled,
         match_ready_enabled: settings.match_ready_enabled,
+        result_emails_enabled: Boolean(settings.result_emails_enabled),
         // Sent only where the server offers it; otherwise left unchanged.
         ...(settings.picks_alert_available
           ? { picks_alert_enabled: Boolean(settings.picks_alert_enabled) }
@@ -82,6 +85,7 @@ export default function NotificationsPage() {
         || next.match_ready_enabled
         || next.picks_alert_enabled
         || next.weekly_review_enabled
+        || next.result_emails_enabled
       ) {
         markOnboardingStep("notifications");
       }
@@ -174,6 +178,21 @@ export default function NotificationsPage() {
                   checked={Boolean(settings.weekly_review_available && settings.weekly_review_enabled)}
                   disabled={!settings.weekly_review_available}
                   onCheckedChange={(value) => change("weekly_review_enabled", value)}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-4 py-4">
+                <div>
+                  <h3 className="text-ds-sm font-semibold text-ds-fg">Results of matches you check</h3>
+                  <p className="mt-1 text-ds-xs leading-relaxed text-ds-muted">
+                    The morning after each league match you check on Match Predictor: the score beside the
+                    model&apos;s chances when you checked. Without this, you can still press &ldquo;Email me
+                    the result&rdquo; on a single match.
+                  </p>
+                </div>
+                <Switch
+                  aria-label="Results of matches you check email"
+                  checked={Boolean(settings.result_emails_enabled)}
+                  onCheckedChange={(value) => change("result_emails_enabled", value)}
                 />
               </div>
               <div className="flex items-center justify-between gap-4 py-4">

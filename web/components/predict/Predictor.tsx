@@ -23,6 +23,8 @@ import { usePricing } from "@/lib/usePricing";
 import { DecisionPanel } from "@/components/DecisionPanel";
 import { ScoreBreakdown, ScoreBreakdownLocked } from "@/components/predict/ScoreBreakdown";
 import { ReferralNudge } from "@/components/referral/ReferralNudge";
+import { SignupAtLimit } from "@/components/predict/SignupAtLimit";
+import { FollowResult } from "@/components/predict/FollowResult";
 import { decisionFromPrediction, decisionFromSearch, decisionHref, type DecisionContext } from "@/lib/decision";
 import { markOnboardingStep } from "@/lib/onboarding";
 
@@ -683,33 +685,15 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           product work twice, which is the only moment an account is genuinely
           worth something to them. */}
       {signupPrompt && (
-        <div className="mt-6 card p-7 border border-ng-green/40 bg-gradient-glow text-center space-y-4 animate-slide-up">
-          <h2 className="font-display text-h2 font-bold text-ink-primary">
-            That was your {signupPrompt.limit} free prediction
-            {signupPrompt.limit === 1 ? "" : "s"}
-          </h2>
-          <p className="text-ink-secondary text-body-sm max-w-sm mx-auto leading-relaxed">
-            Create a free account to run{" "}
-            <b className="text-ink-primary">{signupPrompt.upgrade || FREE_PREDICTS_PER_DAY} a day</b> — no card,
-            and it stays free. Your predictions carry on where you left off.
-          </p>
-          <div className="flex flex-wrap gap-2 justify-center pt-1">
-            <Link
-              href={`/signup?next=${encodeURIComponent(invitedWelcome ? "/predict?welcome=match-predictor" : "/predict")}`}
-              onClick={() => track("account_prompt_clicked", { reason: "anon_limit_reached" })}
-              className="motion-press inline-flex items-center gap-2 min-h-[48px] px-5 rounded-ds-md bg-ds-accent text-ds-accent-fg text-ds-sm font-semibold hover:brightness-[1.08] transition-[filter]"
-            >
-              Create free account
-            </Link>
-            <Link
-              href="/picks"
-              className="motion-press inline-flex items-center min-h-[48px] px-5 rounded-ds-md border border-ds-border-strong text-ds-fg text-ds-sm font-medium hover:bg-ds-hover transition-colors"
-            >
-              See today's picks
-            </Link>
-          </div>
-          <p className="text-ds-xs text-ds-muted">Takes about 10 seconds. 18+.</p>
-        </div>
+        <SignupAtLimit
+          limit={signupPrompt.limit}
+          perDay={signupPrompt.upgrade || FREE_PREDICTS_PER_DAY}
+          next={invitedWelcome
+            ? "/predict?welcome=match-predictor"
+            : fixture
+              ? `/predict?ctx=1&league=${encodeURIComponent(league)}&home=${encodeURIComponent(fixture.home)}&away=${encodeURIComponent(fixture.away)}`
+              : "/predict"}
+        />
       )}
 
       {limitInfo && (
@@ -801,6 +785,12 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
             fixture={fixture}
             leagueName={selectedMeta?.name || league}
             pred={pred}
+          />
+
+          <FollowResult
+            pred={pred}
+            signedIn={Boolean(user)}
+            returnTo={`/predict?ctx=1&league=${encodeURIComponent(pred.league)}&home=${encodeURIComponent(pred.home)}&away=${encodeURIComponent(pred.away)}`}
           />
 
           <DecisionPanel

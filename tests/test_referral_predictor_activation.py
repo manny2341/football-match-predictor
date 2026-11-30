@@ -20,7 +20,9 @@ def test_invitation_explains_personal_decision_support_without_a_guarantee():
 
 
 def test_invited_signup_returns_to_match_predictor():
-    assert 'invitedWelcome ? "/predict?welcome=match-predictor" : "/predict"' in PREDICTOR
+    # The sign-up card at the limit (SignupAtLimit) returns an invited visitor
+    # to the welcome view, everyone else to the match they were checking.
+    assert 'next={invitedWelcome\n            ? "/predict?welcome=match-predictor"' in PREDICTOR
     assert "consumeReferralWelcome()" in LOGIN
     assert '"/predict?welcome=match-predictor"' in LOGIN
 
