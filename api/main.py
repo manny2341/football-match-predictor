@@ -5927,6 +5927,18 @@ def admin_send_weekly_reviews(
     return {"ok": True, **run_weekly_review_batch()}
 
 
+@app.post("/admin/checkout_health")
+@limiter.limit("10/minute")
+def admin_checkout_health(
+    request: Request,
+    _admin: None = Depends(require_admin_token),
+) -> dict:
+    """Hourly (Vercel Cron) check that a customer can still start a payment;
+    emails the owner on failure. See nigeria/checkout_health.py."""
+    from nigeria.checkout_health import run_checkout_health
+    return run_checkout_health()
+
+
 @app.post("/admin/send_match_results")
 @limiter.limit("5/minute")
 def admin_send_match_results(

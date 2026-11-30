@@ -1119,6 +1119,26 @@ SUPPORT_EMAIL = os.environ.get("SUPPORT_EMAIL", "oitechdev@bankerai.ng").strip()
 OWNER_ALERT_EMAIL = os.environ.get("OWNER_ALERT_EMAIL", SUPPORT_EMAIL).strip()
 
 
+def send_checkout_alert(*, problems: list[str], to_email: str | None = None) -> bool:
+    """Owner alert from nigeria/checkout_health.py: customers may not be able to pay."""
+    to = (to_email or OWNER_ALERT_EMAIL).strip()
+    if not problems:
+        return False
+    items = "".join(f'<li style="margin:0 0 8px;">{escape(p)}</li>' for p in problems)
+    subject = "BankerAI payments check failed: customers may not be able to pay"
+    html = _shell(
+        '<h1 style="font-size:20px;margin:0 0 12px;color:#e8f0ee;">Payments check failed</h1>'
+        f'<ul style="margin:0;padding-left:20px;color:#c8d5d0;line-height:1.5;">{items}</ul>'
+        '<p style="margin:16px 0 0;color:#7a8e88;font-size:13px;">Checked hourly. You get this '
+        "once a day for the same problem. Test it yourself: open bankerai.ng/subscribe/silver and "
+        "press Continue securely with Paystack (you can close Paystack without paying).</p>"
+    )
+    text = "Payments check failed:\n" + "\n".join(f"- {p}" for p in problems) + (
+        "\n\nChecked hourly; sent once a day for the same problem. Test: open "
+        "bankerai.ng/subscribe/silver and press Continue securely with Paystack.\n")
+    return _send(to, subject, html, text)
+
+
 def send_founding_cap_alert(*, count: int, cap: int, reached: bool,
                             to_email: str | None = None) -> bool:
     """Tell the owner the founding window is closing, or has closed.
