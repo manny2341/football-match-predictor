@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import {
-  ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
+import { startGoogleSignIn } from "@/lib/googleSignIn";
 
 const SITE = "https://bankerai.ng";
 const MIN_PASSWORD = 8;
@@ -42,6 +43,17 @@ export default function Login() {
   }, [session, router]);
 
   function clearMessages() { setError(null); setInfo(null); }
+
+  // Opens Google in the phone's browser; the session comes back through
+  // bankerai://auth-callback (app/auth-callback.tsx).
+  async function google() {
+    setBusy(true); clearMessages();
+    try {
+      await startGoogleSignIn();
+    } catch {
+      setError("Google sign-in didn't start. Try again, or use your email.");
+    } finally { setBusy(false); }
+  }
 
   function switchTab(next: Tab) {
     setTab(next); setStep("email"); setCode(""); setPassword(""); clearMessages();
@@ -180,6 +192,21 @@ export default function Login() {
 
         <Text style={s.h1}>{heading}</Text>
         <Text style={s.body}>{intro}</Text>
+
+        {step === "email" && (
+          <>
+            <Pressable
+              style={[s.google, busy && s.ctaBusy]}
+              onPress={google}
+              disabled={busy}
+              accessibilityRole="button"
+            >
+              <Image source={require("../assets/google-g.png")} style={s.googleG} accessibilityIgnoresInvertColors />
+              <Text style={s.googleText}>Continue with Google</Text>
+            </Pressable>
+            <Text style={s.or}>or use your email</Text>
+          </>
+        )}
 
         {tab === "link" && step === "email" && (
           <>
@@ -362,6 +389,13 @@ const s = StyleSheet.create({
   cta: { backgroundColor: "#00A19B", borderRadius: 10, minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 8 },
   ctaBusy: { opacity: 0.7 },
   ctaText: { color: "#08090C", fontSize: 16, fontWeight: "800" },
+  google: {
+    flexDirection: "row", gap: 10, backgroundColor: "#FFFFFF", borderColor: "#DADCE0", borderWidth: 1,
+    borderRadius: 10, minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 4,
+  },
+  googleG: { width: 18, height: 18 },
+  googleText: { color: "#1F1F1F", fontSize: 16, fontWeight: "700" },
+  or: { color: "#A8B0BA", fontSize: 13, textAlign: "center", marginVertical: 4 },
   row: { flexDirection: "row", justifyContent: "space-between", marginTop: 8 },
   tabs: {
     flexDirection: "row", backgroundColor: "#0d1117", borderColor: "#30363d", borderWidth: 1,
