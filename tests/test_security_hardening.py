@@ -78,6 +78,41 @@ def test_cors_allows_the_site_without_credentials(api, origin):
     assert "access-control-allow-credentials" not in r.headers
 
 
+@pytest.mark.parametrize("path", ["/subscribe/checkout", "/subscribe/crypto/checkout"])
+def test_checkout_preflight_allows_the_idempotency_key(api, path):
+    # The 20 Nov CORS tightening dropped this header and every website
+    # payment failed before reaching the server for ten days.
+    client, _m, _sign_in = api
+    r = client.options(path, headers={
+        "Origin": "https://bankerai.ng", "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "authorization,content-type,idempotency-key",
+    })
+    assert r.status_code == 200
+    assert r.headers.get("access-control-allow-origin") == "https://bankerai.ng"
+
+
+def test_every_header_the_browser_sends_is_allowed():
+    """Scan the client code for request headers and check each is allowed."""
+    import re
+    from pathlib import Path
+    import api.main as m
+    root = Path(__file__).resolve().parents[1] / "web"
+    sent: set[str] = set()
+    for f in list((root / "app").rglob("*.tsx")) + list((root / "lib").rglob("*.ts")) + list((root / "components").rglob("*.tsx")):
+        text = f.read_text(encoding="utf-8", errors="ignore")
+        if '"use client"' not in text and "lib/" not in str(f):
+            continue
+        for block in re.findall(r"headers:\s*\{([^}]*)\}", text):
+            sent.update(h.lower() for h in re.findall(r'"([A-Za-z][A-Za-z-]+)"\s*:', block))
+    allowed = {h.lower() for h in next(
+        mw for mw in m.app.user_middleware if mw.cls.__name__ == "CORSMiddleware"
+    ).kwargs["allow_headers"]}
+    # Server-only (Next route handlers, cron proxy) and CORS-safelisted names.
+    exempt = {"x-admin-token", "accept", "accept-language", "content-language", "cache-control"}
+    assert "idempotency-key" in sent
+    assert sent - allowed - exempt == set()
+
+
 def test_api_responses_carry_security_headers(api):
     client, _m, _sign_in = api
     r = client.get("/pricing")

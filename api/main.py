@@ -208,7 +208,12 @@ app.add_middleware(
     allow_origins=ALLOWED_ORIGINS,
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allow_headers=["Authorization", "Content-Type"],
+    # Every header a browser client sends. Idempotency-Key rides on both
+    # checkout starts (/subscribe/checkout, /subscribe/crypto/checkout); left
+    # off this list on 20 Nov 2026, the browser's preflight got a 400 and
+    # every website payment failed with "Failed to fetch" until 30 Nov.
+    # tests/test_security_hardening.py checks this list against the web code.
+    allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
 )
 
 
