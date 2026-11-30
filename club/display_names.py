@@ -91,3 +91,18 @@ SEARCH_NAMES: dict[str, str] = {
 def display_name(team: str) -> str:
     """The searched name for a feed team name; the feed name if none is set."""
     return SEARCH_NAMES.get(team, team)
+
+
+def display_selection(selection: str, home: str, away: str) -> str:
+    """A pick's selection ("Buyuksehyr or Draw") with the two clubs' feed
+    names swapped for their display names ("Istanbul Basaksehir or Draw"),
+    so a published pick reads the same as the fixture shown above it.
+
+    Only the two clubs of that match are replaced, as whole names, longest
+    first in one pass, so neither name can be rewritten inside the other."""
+    import re
+    names = {t: display_name(t) for t in (home, away) if t and display_name(t) != t}
+    if not selection or not names:
+        return selection
+    pattern = "|".join(re.escape(t) for t in sorted(names, key=len, reverse=True))
+    return re.sub(rf"(?<!\w)(?:{pattern})(?!\w)", lambda m: names[m.group(0)], selection)

@@ -239,3 +239,20 @@ def test_social_results_endpoint(api, monkeypatch):
     assert body["day"] == "2026-11-08"
     assert body["results"] == [{"league": "E0", "home": "Manchester City", "away": "Fulham",
                                 "selection": "Home", "outcome": "lost", "score": "0-1"}]
+
+
+def test_social_results_selection_uses_display_names(api, monkeypatch):
+    """The 30 Nov results card read "Pick · Buyuksehyr or Draw" under a fixture
+    titled Basaksehir: the selection kept football-data's feed name while
+    home/away were already display names. Both must name the club the same."""
+    client, m, _ = api
+    import nigeria.whatsapp_drop as wd
+    monkeypatch.setattr(wd, "latest_settled_drop", lambda now=None: {"day": "2026-11-29", "results": [
+        {"league": "T1", "home": "Eyupspor", "away": "Buyuksehyr", "selection": "Buyuksehyr or Draw",
+         "outcome": "won", "score": "1-5", "pick_label": "X2", "match_date": "2026-11-29"},
+        {"league": "SP1", "home": "Elche", "away": "Ath Madrid", "selection": "Ath Madrid or Draw",
+         "outcome": "won", "score": "0-2", "pick_label": "X2", "match_date": "2026-11-29"}]})
+    rows = client.get("/social/free-results").json()["results"]
+    assert [(r["away"], r["selection"]) for r in rows] == [
+        ("Istanbul Basaksehir", "Istanbul Basaksehir or Draw"),
+        ("Atletico Madrid", "Atletico Madrid or Draw")]

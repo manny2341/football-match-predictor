@@ -50,7 +50,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Qu
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, Field
 
-from club.display_names import display_name
+from club.display_names import display_name, display_selection
 from club.leagues import LEAGUES, DEFAULT_LEAGUE
 from club.predict import COMBO_MARKET_KEYS, load_artifacts, predict_match, to_odds
 from club.top_picks import rank_top_picks, rank_diverse_pool
@@ -1144,7 +1144,8 @@ def social_free_results(request: Request) -> dict:
             "league": r.get("league"),
             "home": display_name(r.get("home") or ""),
             "away": display_name(r.get("away") or ""),
-            "selection": r.get("selection"),
+            "selection": display_selection(r.get("selection") or "", r.get("home") or "",
+                                           r.get("away") or ""),
             "outcome": r.get("outcome"),
             "score": r.get("score"),
         } for r in drop["results"]],

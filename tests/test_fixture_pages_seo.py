@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from club.display_names import SEARCH_NAMES, display_name
+from club.display_names import display_selection, SEARCH_NAMES, display_name
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
@@ -114,6 +114,18 @@ def test_display_names():
     assert display_name("Arsenal") == "Arsenal"
     # Two feed names must never collapse onto one public URL.
     assert len(set(SEARCH_NAMES.values())) == len(SEARCH_NAMES)
+
+
+def test_display_selection_swaps_only_the_two_clubs_whole_names():
+    assert display_selection("Buyuksehyr or Draw", "Eyupspor", "Buyuksehyr") == "Istanbul Basaksehir or Draw"
+    assert display_selection("Man City or Man United", "Man City", "Man United") == \
+        "Manchester City or Manchester United"
+    # Unmapped clubs, labels and other text are left exactly as they were.
+    assert display_selection("Roma or Monza", "Roma", "Monza") == "Roma or Monza"
+    assert display_selection("Over 2.5", "Man City", "Fulham") == "Over 2.5"
+    assert display_selection("", "Man City", "Fulham") == ""
+    # A feed name inside a longer word is not a match.
+    assert display_selection("Man Cityzens", "Man City", "Fulham") == "Man Cityzens"
 
 
 def test_fixture_page_uses_display_names_and_redirects_old_urls():
