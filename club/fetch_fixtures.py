@@ -959,6 +959,116 @@ def fetch_new_league_fixtures(code: str) -> Path | None:
     return out_path
 
 
+# The Odds API (the-odds-api.com) as the last schedule source. Its /events
+# list (fixtures and kick-off times, no prices) does not count against the
+# request quota, so the free plan covers it, and its terms permit commercial
+# use in a user-facing product. On 30 Nov 2026 no free source scheduled the
+# Polish or Swiss top flight: ESPN has no Ekstraklasa path and an empty
+# sui.1, and football-data's new-league file carried no rows for either, so
+# every club page in both leagues had no next match. Romania is not offered
+# by The Odds API. Off until ODDS_API_KEY is set on the server.
+ODDS_API_SPORTS = {
+    "POL": "soccer_poland_ekstraklasa",
+    "SWZ": "soccer_switzerland_superleague",
+}
+ODDS_API_EVENTS_URL = "https://api.the-odds-api.com/v4/sports/{sport}/events"
+#: Provider spellings the structural matcher cannot place on football-data's
+#: short names. An unmatched club is still listed, just never priced.
+ODDS_API_TEAM_ALIASES: dict[str, dict[str, str]] = {
+    "POL": {
+        "Legia Warsaw": "Legia", "Legia Warszawa": "Legia",
+        "Rakow Czestochowa": "Rakow", "Raków Częstochowa": "Rakow",
+        "Jagiellonia Bialystok": "Jagiellonia", "Jagiellonia Białystok": "Jagiellonia",
+        "Cracovia Krakow": "Cracovia", "KS Cracovia": "Cracovia",
+        "Zaglebie Lubin": "Zaglebie", "Zagłębie Lubin": "Zaglebie",
+        "Termalica Nieciecza": "Termalica B-B.", "Bruk-Bet Termalica Nieciecza": "Termalica B-B.",
+        "Wisla Krakow": "Wisla", "Wisła Kraków": "Wisla",
+    },
+    "SWZ": {
+        "Lausanne-Sport": "Lausanne", "FC Lausanne-Sport": "Lausanne",
+        "Stade Lausanne-Ouchy": "Lausanne Ouchy", "FC Stade Lausanne Ouchy": "Lausanne Ouchy",
+        "Neuchatel Xamax": "Xamax",
+    },
+}
+
+
+def _has_upcoming_fixtures(code: str) -> bool:
+    path = league_data_dir(code, ROOT) / "fixtures.csv"
+    if not path.exists():
+        return False
+    try:
+        dates = pd.to_datetime(pd.read_csv(path, usecols=["Date"])["Date"], errors="coerce", utc=True)
+    except Exception:
+        return False
+    return bool((dates >= pd.Timestamp.utcnow().normalize()).any())
+
+
+def fetch_odds_api_fixtures(code: str, *, api_key: str | None = None,
+                            get=requests.get) -> Path | None:
+    """Upcoming fixtures for a league from The Odds API's events list.
+
+    Team names are mapped onto the model's with resolve_team_name, the same
+    structural matcher the ESPN path uses; an unresolved club keeps the
+    provider's spelling and its fixture is marked not predictable, so it is
+    listed but never priced or picked.
+    """
+    import os
+    sport = ODDS_API_SPORTS.get(code)
+    key = api_key if api_key is not None else os.environ.get("ODDS_API_KEY", "").strip()
+    if not sport or not key:
+        return None
+    try:
+        r = get(ODDS_API_EVENTS_URL.format(sport=sport),
+                params={"apiKey": key, "dateFormat": "iso"}, timeout=20)
+        r.raise_for_status()
+        events = r.json()
+    except Exception as e:
+        # The URL carries the key, so log the type only.
+        print(f"  ! {code} (odds-api): {type(e).__name__}")
+        return None
+    if not isinstance(events, list) or not events:
+        print(f"  · {code} (odds-api): no events listed")
+        return None
+    try:
+        from club.predict import load_artifacts
+        known = set((load_artifacts(code) or {}).get("elo_latest", {}).keys())
+    except Exception:
+        known = set()
+    aliases = {**ESPN_TEAM_ALIASES.get(code, {}), **ODDS_API_TEAM_ALIASES.get(code, {})}
+    rows = []
+    for ev in events:
+        home_raw, away_raw = str(ev.get("home_team") or ""), str(ev.get("away_team") or "")
+        when = pd.to_datetime(ev.get("commence_time"), errors="coerce", utc=True)
+        if not home_raw or not away_raw or pd.isna(when):
+            continue
+        home = resolve_team_name(home_raw, known, aliases)
+        away = resolve_team_name(away_raw, known, aliases)
+        rows.append({
+            "Date": when,
+            "HomeTeam": home or home_raw,
+            "AwayTeam": away or away_raw,
+            "Predictable": bool(home and away and (not known or (home in known and away in known))),
+            "UnpricedTeams": "; ".join(n for n, res in ((home_raw, home), (away_raw, away)) if not res),
+            "Provisional": "",
+        })
+    df = pd.DataFrame(rows)
+    if df.empty:
+        print(f"  ! {code} (odds-api): no usable events")
+        return None
+    df = df[df["Date"] >= pd.Timestamp.utcnow().normalize()]
+    df = df.drop_duplicates(subset=["Date", "HomeTeam", "AwayTeam"]).sort_values("Date")
+    if df.empty:
+        return None
+    out_path = league_data_dir(code, ROOT) / "fixtures.csv"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(out_path, index=False)
+    info = league_info(code)
+    unresolved = int((~df["Predictable"]).sum())
+    print(f"  → {info['flag']} {info['name']} (odds-api): {len(df)} upcoming matches"
+          + (f", {unresolved} not predictable (unmatched team names)" if unresolved else ""))
+    return out_path
+
+
 # Leagues that have no ESPN coverage — fall back to football-data.co.uk's
 # per-season CSV. Order in fetch_all_fixtures: ESPN first, then this list
 # for anything ESPN skipped.
@@ -1102,6 +1212,18 @@ def fetch_all_fixtures() -> dict:
                     result["failed"].remove(code)
         except Exception as e:
             print(f"  ! {code} (new-league bundle): {e}")
+
+    # Last resort for leagues still without a schedule (see ODDS_API_SPORTS).
+    for code in [c for c in ODDS_API_SPORTS if c in domestic]:
+        if _has_upcoming_fixtures(code):
+            continue
+        try:
+            if fetch_odds_api_fixtures(code) is not None:
+                result["odds_api"] = result.get("odds_api", 0) + 1
+                if code in result["failed"]:
+                    result["failed"].remove(code)
+        except Exception as e:
+            print(f"  ! {code} (odds-api): {type(e).__name__}")
 
     # Per-season CSV fallback for anything ESPN doesn't cover.
     for code in FD_ONLY_LEAGUES:
