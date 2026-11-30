@@ -270,14 +270,21 @@ def shoot(folder: Path, html: str, seconds: float | None = None) -> Path:
     subprocess.run(["node", str(script)], check=True)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(png), "-q:v", "2", str(jpg)], check=True)
     if total:
-        # H.264 + yuv420p + faststart: what X accepts and plays inline. No
-        # audio track: X autoplays muted, and the cards carry no sound.
+        # H.264 + yuv420p + faststart: what X accepts and plays inline. The
+        # soundtrack (sound.py) is synthesised from this page's own animation
+        # timings, so every whoosh, tick and stamp lands on its frame. X
+        # autoplays muted; the sound is for viewers who tap in.
+        import sound
+        wav = sound.write_wav(sound.soundtrack(html, seconds, total / FPS), folder / "sound.wav")
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS),
-                        "-i", str(frames / "%04d.jpg"), "-c:v", "libx264", "-preset", "slow",
+                        "-i", str(frames / "%04d.jpg"), "-i", str(wav),
+                        "-c:v", "libx264", "-preset", "slow",
                         "-crf", "18", "-vf", "scale=in_range=pc:out_range=tv,format=yuv420p",
                         "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-                        "-color_range", "tv", "-movflags", "+faststart",
+                        "-color_range", "tv", "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
+                        "-shortest", "-movflags", "+faststart",
                         str(folder / "video.mp4")], check=True)
+        wav.unlink()
         for f in frames.glob("*.jpg"):
             f.unlink()
         frames.rmdir()
