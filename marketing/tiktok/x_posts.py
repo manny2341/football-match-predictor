@@ -18,6 +18,9 @@ card.jpg exactly. Elements opt in with data attributes:
   data-pop="t"    stamp in (scale up with a slight overshoot) at t
   data-count="t"  appear at t and count a percentage up from 0 (data-to)
   data-grow="t"   a chance-bar segment growing to data-w percent from t
+Since 1 Dec 2026 each video first shows a hook frame for HOOK_SECONDS (the
+post's most striking fact from its own card, by fixed rules: match_hook,
+board_hook, results_hook) and then builds the card; card.jpg is unchanged.
 
 Look (30 Nov 2026): the brand kit's teal on ink with the real lockup, a date
 chip, our own club badges (card_kit.py: a code on club colours, never a crest),
@@ -125,6 +128,14 @@ body{width:1080px;height:1350px;background:#090C0C;color:#F4F1EC;font-family:'In
 .scan .cap small{display:block;font:500 17px 'Inter';letter-spacing:0;color:#7D8886;margin-top:4px}
 .qr{background:#FFFFFF;border-radius:14px;padding:14px;width:178px;height:178px;flex:none}
 .qr svg{width:150px;height:150px;display:block}
+/* video opening hook: a full frame over the card, faded out before the card builds */
+.hook{position:absolute;inset:0;z-index:5;opacity:0;background:#090C0C;display:flex;flex-direction:column;justify-content:center;padding:0 84px}
+.hook .bg2{position:absolute;inset:0;background:radial-gradient(800px 520px at 50% 45%,rgba(0,161,155,.18),transparent 70%)}
+.hook .hk{position:relative;font:700 26px 'Space Grotesk';letter-spacing:.22em;color:#00A19B;margin-bottom:34px}
+.hook .h1{position:relative;font:700 92px 'Space Grotesk';line-height:1.02;letter-spacing:-.025em;color:#F4F1EC}
+.hook .h2{position:relative;font:700 92px 'Space Grotesk';line-height:1.02;letter-spacing:-.025em;color:#00A19B;margin-top:22px}
+.hook .hl{position:absolute;left:84px;top:64px}
+.hook.sm .h1,.hook.sm .h2{font-size:76px}
 """
 HEAD = ("<!doctype html><html><head><meta charset='utf-8'>"
         "<link href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&"
@@ -180,6 +191,9 @@ window.frame = t => {
   for (const el of document.querySelectorAll('[data-grow]')) {
     const p = out((t - +el.dataset.grow) / 0.9);
     el.style.flexBasis = `calc(${p * +el.dataset.w}% - ${p * 4}px)`; el.style.opacity = p > 0 ? 1 : 0;
+  }
+  for (const el of document.querySelectorAll('[data-out]')) {  // the opening hook frame
+    el.style.opacity = 1 - out((t - +el.dataset.out) / 0.35);
   }
 };
 </script>"""
@@ -268,10 +282,90 @@ def fit(lines: list[str], tail: str, limit: int = 280) -> str:
     return tail
 
 
+HOOK_SECONDS = 1.9  # how long the opening hook frame holds before the card builds
+
+
+def hook_frame(kicker: str, line1: str, line2: str) -> str:
+    """A full frame shown first in the video: the post's most striking fact
+    from the card, big, so the first frame in the timeline stops the scroll.
+    Hidden on the still card.jpg (opacity 0 until window.frame runs). The
+    kicker and first line are there from frame 0, because the first frame is
+    what X shows before the video plays; "|" in a line is a line break."""
+    br = lambda s: "<br>".join(escape(p) for p in s.split("|"))
+    size = " sm" if max(len(p) for s in (line1, line2) for p in s.split("|")) > 20 else ""
+    return (f"<div class='hook{size}' data-out='{HOOK_SECONDS - 0.35:.2f}'><div class='bg2'></div>"
+            f"<div class='hl'>{LOCKUP}</div>"
+            f"<div class='hk'>{escape(kicker.upper())}</div>"
+            f"<div class='h1'>{br(line1)}</div>"
+            f"<div class='h2' data-in='0.35'>{br(line2)}</div></div>")
+
+
+# --- automatic hooks -----------------------------------------------------------
+# Owner decision 1 Dec 2026: every X video opens on a hook frame, after a test on
+# the 2-4 Dec posts. Each hook is picked by fixed rules from facts already on
+# that post's card (a chance, a form run), never written freely, so it can never
+# say something the card doesn't. The results hook carries no number at all: a
+# win count of our own picks is banned in posts (CLAUDE.md rule 1, brand brief).
+
+def _form(s: str | None) -> str:
+    return "".join(c for c in (s or "")[:5] if c in "WDL")
+
+
+def match_hook(m: dict) -> tuple[str, str, str]:
+    h, d, a = m["chances"]
+    home, away = short(m["home"]), short(m["away"])
+    fh, fa = _form(m.get("form_home")), _form(m.get("form_away"))
+    if h >= a:
+        fav, fav_p, ff, other, other_p, other_where = home, h, fh, away, a, "away"
+    else:
+        fav, fav_p, ff, other, other_p, other_where = away, a, fa, home, h, "at home"
+    k = wat(m.get("kickoff_wat"))
+    kicker = "Match of the day" + (f" · {k:%a} {clock(k)} WAT" if k else "")
+    if len(ff) == 5 and ff.count("L") >= 3:
+        return kicker, f"{fav}:|{ff.count('L')} losses in 5.", "Still the favourites?"
+    if ff == "WWWWW":
+        return kicker, f"{fav}: won|their last 5.", f"{other} {other_where}? Just {other_p}%."
+    if len(ff) == 5 and ff.count("W") >= 4:
+        if fav_p < 50:
+            return kicker, f"{fav}:|{ff.count('W')} wins in 5.", f"Only {fav_p}% against {other}?"
+        return kicker, f"{fav}:|{ff.count('W')} wins in 5.", f"The model gives them {fav_p}%."
+    if abs(h - a) <= 5:
+        return kicker, f"{home} {h}%.|{away} {a}%.", "Too close to call?"
+    return kicker, f"{fav}:|{fav_p}% to win.", f"{other} {other_p}%. Draw {d}%."
+
+
+def board_hook(post: dict) -> tuple[str, str, str]:
+    rows = post["matches"]
+    best = max(((m["home_draw_away"][i], i, m) for m in rows for i in (0, 2)), key=lambda x: x[0])
+    p, side, m = best
+    team, opp = (short(m["home"]), short(m["away"])) if side == 0 else (short(m["away"]), short(m["home"]))
+    heading = (post.get("heading") or "Today's big games.").rstrip(".")
+    board_word = {"Today's": "today's", "Tomorrow's": "tomorrow's"}.get(heading.split(" ")[0], "the")
+    chip = day_chip([wat(x.get("kickoff_wat")) for x in rows])
+    return (heading + (f" · {chip.title()}" if chip else ""),
+            f"{team}:|{p}% {'vs' if side == 0 else 'at'} {opp}.", f"Biggest number on {board_word} board.")
+
+
+def results_hook(r: dict) -> tuple[str, str, str]:
+    return f"{r['label']} free picks", "Every pick we gave out.|Wins and losses.", "We no dey hide the L's."
+
+
+def delay(html: str, by: float) -> str:
+    """Every animation start in the page moved `by` seconds later."""
+    return re.sub(r"data-(in|pop|count|grow)='([\d.]+)'",
+                  lambda m: f"data-{m.group(1)}='{float(m.group(2)) + by:.2f}'", html)
+
+
 def shoot(folder: Path, html: str, seconds: float | None = None,
-          qr: tuple[str, str] = (QR_HOME, "SCAN TO VISIT")) -> Path:
+          qr: tuple[str, str] = (QR_HOME, "SCAN TO VISIT"),
+          hook: tuple[str, str, str] | None = None) -> Path:
     """card.jpg from the finished page; with `seconds` (when the last
-    animation ends) also video.mp4, holding HOLD seconds on the end."""
+    animation ends) also video.mp4, holding HOLD seconds on the end.
+    With `hook` (kicker, line 1, line 2) the video opens on hook_frame() for
+    HOOK_SECONDS and the card builds after it; card.jpg is unchanged."""
+    if hook and seconds:
+        html = hook_frame(*hook) + delay(html, HOOK_SECONDS)
+        seconds += HOOK_SECONDS
     folder.mkdir(parents=True, exist_ok=True)
     page = folder / "card.html"
     page.write_text(HEAD + html + foot(*qr) + (ANIM_JS if seconds else ""))
@@ -322,7 +416,11 @@ def shoot(folder: Path, html: str, seconds: float | None = None,
     return jpg
 
 
-def board(folder: Path, post: dict) -> None:
+AUTO = "auto"  # default for board/match/results: the hook from the rules above; None = no hook
+
+
+def board(folder: Path, post: dict, hook: tuple[str, str, str] | str | None = AUTO) -> None:
+    hook = board_hook(post) if hook == AUTO else hook
     rows = post["matches"]
     heading = post.get("heading") or "Today's big games."
     # Each game is a row: both clubs with their badges, the kick-off (Nigerian
@@ -348,7 +446,7 @@ def board(folder: Path, post: dict) -> None:
     shoot(folder, f"<div class='wrap {density(len(rows))}'>" + top(day_chip(kicks))
                   + kick(heading.rstrip("."), "The model's chances · kick-off in Nigerian time")
                   + "<div class='rows'>" + "".join(row(i, m) for i, m in enumerate(rows)) + "</div>",
-          seconds=0.7 + (len(rows) - 1) * step + 0.54 + 0.9)
+          seconds=0.7 + (len(rows) - 1) * step + 0.54 + 0.9, hook=hook)
     lines = [f"{m['home']} {m['home_draw_away'][0]}% · Draw {m['home_draw_away'][1]}% · "
              f"{m['away']} {m['home_draw_away'][2]}%" for m in rows]
     # European chances are not free on the site (no public feed), so a board
@@ -360,7 +458,8 @@ def board(folder: Path, post: dict) -> None:
     (folder / "post.txt").write_text(text + "\n")
 
 
-def match(folder: Path, m: dict) -> None:
+def match(folder: Path, m: dict, hook: tuple[str, str, str] | str | None = AUTO) -> None:
+    hook = match_hook(m) if hook == AUTO else hook
     # Both badges with the kick-off between them, the model's chances as big
     # numbers over a split bar, then each side's form as tiles.
     # Video: badges stamp in, the chances count up as the bar fills, then the
@@ -392,7 +491,7 @@ def match(folder: Path, m: dict) -> None:
                   f"<div class='frow' data-in='3.0'>{club(m['home'])}<div class='fname'>{escape(m['home'])}</div>{tiles(m['form_home'], 3.2)}</div>"
                   f"<div class='frow' data-in='3.5'>{club(m['away'])}<div class='fname'>{escape(m['away'])}</div>{tiles(m['form_away'], 3.7)}</div>"
                   "</div>",
-          seconds=4.6)
+          seconds=4.6, hook=hook)
     p = m["chances"]
     text = fit([f"Match of the day: {m['home']} vs {m['away']}, {m['kickoff']} WAT ⚽", "",
                 f"Model: {m['home']} {p[0]}% · Draw {p[1]}% · {m['away']} {p[2]}%",
@@ -403,7 +502,8 @@ def match(folder: Path, m: dict) -> None:
     (folder / "post.txt").write_text(text + "\n\n---\n" + poll + "\n")
 
 
-def results(folder: Path, r: dict) -> None:
+def results(folder: Path, r: dict, hook: tuple[str, str, str] | str | None = AUTO) -> None:
+    hook = results_hook(r) if hook == AUTO else hook
     word = {"won": "WON", "lost": "LOST", "void": "VOID", "pending": "PENDING"}
     # Each pick as a scoreline between the two badges, the pick under it and
     # its result stamped beside it. Video: each pick slides in, then its
@@ -426,7 +526,7 @@ def results(folder: Path, r: dict) -> None:
     shoot(folder, f"<div class='wrap {density(len(shown))}'>" + top(day_chip([day]) if day else "")
                   + kick(f"{r['label']} free picks", "As published before kick-off. Losses included.")
                   + "<div class='rows'>" + "".join(row(i, x) for i, x in enumerate(shown)) + "</div>",
-          seconds=0.7 + (len(shown) - 1) * step + 0.45 + 0.45)
+          seconds=0.7 + (len(shown) - 1) * step + 0.45 + 0.45, hook=hook)
     mark = {"won": "✅", "lost": "❌", "void": "↩️", "pending": "⏳"}
     lines = [f"{mark.get(x['outcome'], '•')} {x['home']} vs {x['away']}: {x.get('selection')}" for x in r["rows"]]
     text = fit([f"{r['label']} free picks, all of them 👇", ""] + lines,
