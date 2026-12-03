@@ -602,6 +602,147 @@ def _refresh_results_csv(code: str) -> bool:
         return False
 
 
+def _grade_against_finals(group: list[dict], finals: dict) -> tuple[int, list[str], list[str]]:
+    """Grade pending picks against {(home, away): (home goals, away goals)}.
+
+    Shared by every goals-only results feed (ESPN, The Odds API) so they
+    cannot grade the same pick two different ways. Returns
+    (graded, unmatched descriptions, pushes)."""
+    filled, unmatched, pushed = 0, [], []
+    for r in group:
+        hit = finals.get((r["home"], r["away"]))
+        if hit is None:
+            for (h, a), sc in finals.items():
+                if team_matches(h, r["home"]) and team_matches(a, r["away"]):
+                    hit = sc
+                    break
+        if hit is None:
+            unmatched.append(f"{r['match_date']} {r['home']} v {r['away']}")
+            continue
+        ah, aa = hit
+        # These feeds give goals, not bookings or half-time, so cards and HT
+        # markets come back undecidable here and are left for the CSV pass,
+        # which has HY/AY/HTHG/HTAG.
+        verdict = grade_pick(r["pick_label"], ah, aa)
+        correct = stored_correct(verdict)
+        if verdict in {GradeResult.PUSH, GradeResult.UNDECIDABLE}:
+            # Either a push (stake refunded) or a market this feed cannot
+            # decide. Recording it as a hit or a miss would misstate the
+            # record; leaving `correct` null lets the CSV pass finish the
+            # job for anything it has the data for.
+            #
+            # The SCORE is still written. Returning without it left a push
+            # indistinguishable from a fixture whose result had not arrived
+            # yet, so the track record counted 9 Draw No Bet pushes as
+            # "waiting for official match results" — a result that was
+            # already in and never coming.
+            with get_conn() as c:
+                c.execute(
+                    "UPDATE picks_history SET actual_h = ?, actual_a = ? WHERE id = ?",
+                    (ah, aa, r["id"]),
+                )
+            if verdict is GradeResult.PUSH:
+                pushed.append(f"{r['home']} v {r['away']} ({r['pick_label']})")
+            continue
+        with get_conn() as c:
+            updated = c.execute(
+                "UPDATE picks_history SET actual_h = ?, actual_a = ?, correct = ?, "
+                "voided = 0, void_reason = NULL "
+                "WHERE id = ? AND correct IS NULL RETURNING id",
+                (ah, aa, correct, r["id"]),
+            ).fetchone()
+        if updated is not None:
+            filled += 1
+    return filled, unmatched, pushed
+
+
+def backfill_from_odds_api(refresh: bool = True) -> int:
+    """Grade the last three days' pending picks from The Odds API's scores.
+
+    Added 3 Dec 2026, when ESPN began answering the server with 403 and the
+    2 Dec picks (0 of 61 graded) could only wait for football-data.co.uk,
+    which publishes 3-4 days late. Runs after ESPN and before the CSV pass,
+    so it only sees what ESPN could not settle.
+
+    ``refresh`` spends credits: one request (2 credits) per competition,
+    competitions with pending picks first, then the form priority list, up
+    to ODDS_API_SCORES_DAILY_LEAGUES. Does nothing without ODDS_API_KEY.
+    """
+    from collections import Counter, defaultdict
+
+    from club import odds_api_scores as oas
+    from club.cross_league import UEFA_COMPS, resolve_team_name as _cross_league_name
+    from club.fetch_fixtures import (ESPN_TEAM_ALIASES, ODDS_API_TEAM_ALIASES,
+                                     resolve_team_name)
+
+    if not oas.api_key():
+        print("→ Odds API grading: off (ODDS_API_KEY not set)")
+        return 0
+    ensure_schema()
+    today = datetime.now(timezone.utc).date()
+    oldest = (today - timedelta(days=oas.DAYS_FROM)).isoformat()
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT id, match_date, league, home, away, pick_label FROM picks_history "
+            "WHERE correct IS NULL AND match_date < ? AND match_date >= ? AND match_date != ''",
+            (today.isoformat(), oldest),
+        ).fetchall()
+    rows = [(r._d if IS_POSTGRES else dict(r)) for r in rows]
+    rows = [r for r in rows if r["league"] in oas.ODDS_API_SCORE_SPORTS]
+
+    if refresh:
+        pending = [code for code, _ in Counter(r["league"] for r in rows).most_common()]
+        oas.refresh_for(pending + oas.FORM_PRIORITY)
+    if not rows:
+        print("→ Odds API grading: nothing pending in the last "
+              f"{oas.DAYS_FROM} days")
+        return 0
+
+    by_league = defaultdict(list)
+    for r in rows:
+        by_league[r["league"]].append(r)
+
+    filled, unmatched, pushed = 0, [], []
+    for code, group in by_league.items():
+        events = oas.cached_scores(code)
+        if not events:
+            unmatched += [f"{r['match_date']} {r['home']} v {r['away']}" for r in group]
+            continue
+        if code in UEFA_COMPS:
+            resolve = _cross_league_name
+        else:
+            try:
+                from club.predict import load_artifacts
+                known = set((load_artifacts(code) or {}).get("elo_latest", {}).keys())
+            except Exception:
+                known = set()
+            aliases = {**ESPN_TEAM_ALIASES.get(code, {}), **ODDS_API_TEAM_ALIASES.get(code, {})}
+            resolve = (lambda name, known=known, aliases=aliases:
+                       resolve_team_name(name, known, aliases))
+        scores = oas.final_scores(events, resolve)
+        by_day = defaultdict(list)
+        for r in group:
+            by_day[str(r["match_date"])[:10]].append(r)
+        for day, day_group in by_day.items():
+            # Kick-off dates are UTC here; a stored match_date can be a day
+            # off for a late kick-off, so accept the neighbouring days.
+            d = date.fromisoformat(day)
+            finals = {(h, a): (hg, ag) for when, h, a, hg, ag in scores
+                      if abs((date.fromisoformat(when) - d).days) <= 1}
+            f, um, pu = _grade_against_finals(day_group, finals)
+            filled += f
+            unmatched += um
+            pushed += pu
+
+    print(f"✓ Odds API graded {filled} of {len(rows)} pending picks")
+    if pushed:
+        print(f"  · {len(pushed)} push(es), left ungraded: " + "; ".join(pushed[:3]))
+    if unmatched:
+        print(f"  · {len(unmatched)} not final on The Odds API: " + "; ".join(unmatched[:3])
+              + (f" … +{len(unmatched) - 3} more" if len(unmatched) > 3 else ""))
+    return filled
+
+
 def backfill_from_espn() -> int:
     """Grade pending picks against ESPN — the same feed the fixtures came from.
 
@@ -713,50 +854,10 @@ def backfill_from_espn() -> int:
                 except (TypeError, ValueError):
                     continue
 
-        for r in group:
-            hit = finals.get((r["home"], r["away"]))
-            if hit is None:
-                for (h, a), sc in finals.items():
-                    if team_matches(h, r["home"]) and team_matches(a, r["away"]):
-                        hit = sc
-                        break
-            if hit is None:
-                unmatched.append(f"{r['match_date']} {r['home']} v {r['away']}")
-                continue
-            ah, aa = hit
-            # ESPN's scoreboard gives goals, not bookings or half-time, so
-            # cards and HT markets come back undecidable here and are left for
-            # the CSV pass below, which has HY/AY/HTHG/HTAG.
-            verdict = grade_pick(r["pick_label"], ah, aa)
-            correct = stored_correct(verdict)
-            if verdict in {GradeResult.PUSH, GradeResult.UNDECIDABLE}:
-                # Either a push (stake refunded) or a market this feed cannot
-                # decide. Recording it as a hit or a miss would misstate the
-                # record; leaving `correct` null lets the CSV pass finish the
-                # job for anything it has the data for.
-                #
-                # The SCORE is still written. Returning without it left a push
-                # indistinguishable from a fixture whose result had not arrived
-                # yet, so the track record counted 9 Draw No Bet pushes as
-                # "waiting for official match results" — a result that was
-                # already in and never coming.
-                with get_conn() as c:
-                    c.execute(
-                        "UPDATE picks_history SET actual_h = ?, actual_a = ? WHERE id = ?",
-                        (ah, aa, r["id"]),
-                    )
-                if verdict is GradeResult.PUSH:
-                    pushed.append(f"{r['home']} v {r['away']} ({r['pick_label']})")
-                continue
-            with get_conn() as c:
-                updated = c.execute(
-                    "UPDATE picks_history SET actual_h = ?, actual_a = ?, correct = ?, "
-                    "voided = 0, void_reason = NULL "
-                    "WHERE id = ? AND correct IS NULL RETURNING id",
-                    (ah, aa, correct, r["id"]),
-                ).fetchone()
-            if updated is not None:
-                filled += 1
+        f, um, pu = _grade_against_finals(group, finals)
+        filled += f
+        unmatched += um
+        pushed += pu
 
     print(f"✓ ESPN graded {filled} of {len(rows)} pending picks")
     if pushed:
@@ -903,6 +1004,10 @@ def main() -> int:
             backfill_from_espn()
         except Exception as e:
             print(f"! ESPN grading error: {e}", file=sys.stderr)
+        try:
+            backfill_from_odds_api()
+        except Exception as e:
+            print(f"! Odds API grading error: {e}", file=sys.stderr)
         try:
             backfill_results()
         except Exception as e:

@@ -3289,7 +3289,7 @@ def _record_refresh_outcome(event_type: str, result: dict,
 def _perform_admin_refresh(only: str, n: int) -> dict:
     """Run one refresh. Caller owns `_REFRESH_LOCK`."""
     from nigeria.refresh import (refresh_upcoming_picks, backfill_results,
-                                 backfill_from_espn)
+                                 backfill_from_espn, backfill_from_odds_api)
 
     result = {"upcoming_written": 0, "backfilled": 0, "errors": []}
     if only in ("both", "backfill"):
@@ -3301,6 +3301,13 @@ def _perform_admin_refresh(only: str, n: int) -> dict:
                 result["graded_espn"] = backfill_from_espn()
             except Exception as e:
                 result["graded_espn_error"] = str(e)
+            # The Odds API for whatever ESPN could not settle (ESPN has
+            # refused the server since 2 Dec 2026). It also refreshes the
+            # cached scores that team form falls back to.
+            try:
+                result["graded_odds_api"] = backfill_from_odds_api()
+            except Exception as e:
+                result["graded_odds_api_error"] = str(e)
             result["backfilled"] = backfill_results()
             # Only after BOTH sources have had a chance. Voiding before the
             # CSV pass would settle picks that were about to grade fine.

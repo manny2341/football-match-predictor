@@ -158,6 +158,40 @@ def _espn_completed_matches(league: str, cache_bucket: int) -> tuple[pd.DataFram
     ]), status
 
 
+@lru_cache(maxsize=96)
+def _odds_api_completed_matches(league: str, cache_bucket: int) -> pd.DataFrame:
+    """Recent finals from The Odds API, read from the daily refresh's cache.
+
+    The fallback for when ESPN refuses the server (403 from 2 Dec 2026). It
+    never calls the API itself: a reader's request must not spend credits,
+    so this is only as fresh as the last /admin/refresh. Empty when no key is
+    set or the league is not covered, and the caller then reports
+    "unavailable" exactly as before.
+    """
+    del cache_bucket
+    from club.fetch_fixtures import ODDS_API_TEAM_ALIASES
+    from club.odds_api_scores import cached_scores, final_scores
+
+    columns = ["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR"]
+    events = cached_scores(league)
+    if not events:
+        return pd.DataFrame(columns=columns)
+    stored = _matches(league)
+    known = set(stored["HomeTeam"]).union(stored["AwayTeam"])
+    aliases = {**ESPN_TEAM_ALIASES.get(league, {}), **ODDS_API_TEAM_ALIASES.get(league, {})}
+    today = pd.Timestamp.now(tz="UTC").tz_convert(None).normalize()
+    rows = []
+    for day, home, away, hg, ag in final_scores(
+            events, lambda name: resolve_team_name(name, known, aliases)):
+        played = pd.Timestamp(day)
+        if played > today:
+            continue
+        rows.append({"Date": played, "HomeTeam": home, "AwayTeam": away,
+                     "FTHG": hg, "FTAG": ag,
+                     "FTR": "H" if hg > ag else "A" if ag > hg else "D"})
+    return pd.DataFrame(rows, columns=columns)
+
+
 def _matches_with_live(league: str) -> tuple[pd.DataFrame, str]:
     stored = _matches(league)
     if not _live_results_enabled():
@@ -166,7 +200,10 @@ def _matches_with_live(league: str) -> tuple[pd.DataFrame, str]:
     try:
         live, status = _espn_completed_matches(league, bucket)
     except LiveResultsUnavailable:
-        return stored.copy(), "unavailable"
+        live = _odds_api_completed_matches(league, bucket)
+        if live.empty:
+            return stored.copy(), "unavailable"
+        status = "fallback"
     if live.empty:
         return stored.copy(), status
     merged = pd.concat([stored, live], ignore_index=True)
@@ -183,10 +220,11 @@ def recent_live_results(league: str) -> pd.DataFrame:
     empty = pd.DataFrame(columns=["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR"])
     if not _live_results_enabled():
         return empty
+    bucket = int(time.time() // _LIVE_CACHE_SECONDS)
     try:
-        live, _status = _espn_completed_matches(league, int(time.time() // _LIVE_CACHE_SECONDS))
+        live, _status = _espn_completed_matches(league, bucket)
     except LiveResultsUnavailable:
-        return empty
+        return _odds_api_completed_matches(league, bucket)
     return live
 
 
@@ -194,6 +232,7 @@ def invalidate_h2h_cache() -> None:
     """Make the next Coach lookup read the freshly downloaded result files."""
     _matches.cache_clear()
     _espn_completed_matches.cache_clear()
+    _odds_api_completed_matches.cache_clear()
 
 
 def _match_result(team: str, home: str, away: str, hg: int, ag: int) -> str:
