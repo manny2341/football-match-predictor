@@ -983,11 +983,18 @@ ODDS_API_TEAM_ALIASES: dict[str, dict[str, str]] = {
         "Zaglebie Lubin": "Zaglebie", "Zagłębie Lubin": "Zaglebie",
         "Termalica Nieciecza": "Termalica B-B.", "Bruk-Bet Termalica Nieciecza": "Termalica B-B.",
         "Wisla Krakow": "Wisla", "Wisła Kraków": "Wisla",
+        # The provider's own spellings, read from its events list on 3 Dec
+        # 2026. Ł and ł have no accent-free decomposition, so the structural
+        # matcher cannot reach "Widzew Lodz" from "Widzew Łódź".
+        "Cracovia Kraków": "Cracovia", "Widzew Łódź": "Widzew Lodz",
+        "Wisła Płock": "Wisla Plock", "Śląsk Wrocław": "Slask Wroclaw",
     },
     "SWZ": {
         "Lausanne-Sport": "Lausanne", "FC Lausanne-Sport": "Lausanne",
         "Stade Lausanne-Ouchy": "Lausanne Ouchy", "FC Stade Lausanne Ouchy": "Lausanne Ouchy",
         "Neuchatel Xamax": "Xamax",
+        "BSC Young Boys": "Young Boys", "Grasshopper Zürich": "Grasshoppers",
+        "Grasshopper Zurich": "Grasshoppers",
     },
 }
 
