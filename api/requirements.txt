@@ -3,7 +3,7 @@ uvicorn[standard]>=0.32.0
 pydantic[email]>=2.9.0
 psycopg[binary]>=3.2.0
 requests>=2.31
-slowapi>=0.1.9
+slowapi>=0.1.10
 pyarrow>=14.0
 cryptography==50.0.2
 
