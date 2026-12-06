@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { serverAllFixturesWithStatus, serverLeagues, type ApiFixture } from "@/lib/serverApi";
 import { competitionSlug, fixturePageSlug } from "@/lib/fixtureSlug";
 import { KickoffTime } from "@/components/KickoffTime";
+import { OG_IMAGES } from "@/lib/ogImage";
 
 /**
  * One page per competition: /predictions/league/premier-league.
@@ -94,7 +95,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: `/predictions/league/${competition}` },
-    openGraph: { title: `${title} · BankerAI`, description, type: "website" },
+    openGraph: { title: `${title} · BankerAI`, description, type: "website", images: OG_IMAGES },
   };
 }
 

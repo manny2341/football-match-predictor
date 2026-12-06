@@ -6,6 +6,7 @@ import { fixturePageSlug } from "@/lib/fixtureSlug";
 import { decisionHref } from "@/lib/decision";
 import { KickoffTime } from "@/components/KickoffTime";
 import { PickReading } from "@/components/picks/PickReading";
+import { OG_IMAGES } from "@/lib/ogImage";
 
 /**
  * Banker of the Day.
@@ -51,7 +52,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: "/banker-of-the-day" },
-    openGraph: { title: `${title} · BankerAI`, description, type: "article" },
+    openGraph: { title: `${title} · BankerAI`, description, type: "article", images: OG_IMAGES },
   };
 }
 

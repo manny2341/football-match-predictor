@@ -13,6 +13,7 @@ import {
 import { decisionHref } from "@/lib/decision";
 import { KickoffTime } from "@/components/KickoffTime";
 import { buildMatchPreview } from "@/lib/matchPreview";
+import { OG_IMAGES } from "@/lib/ogImage";
 
 /**
  * One page per fixture — the programmatic surface.
@@ -155,7 +156,7 @@ function playedMetadata(m: PlayedFixture, slug: string): Metadata {
     title,
     description,
     alternates: { canonical: `/predictions/${slug}` },
-    openGraph: { title: `${title} · BankerAI`, description, type: "article" },
+    openGraph: { title: `${title} · BankerAI`, description, type: "article", images: OG_IMAGES },
   };
 }
 
@@ -311,7 +312,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: `/predictions/${canonical}` },
-    openGraph: { title: `${title} · BankerAI`, description, type: "article" },
+    openGraph: { title: `${title} · BankerAI`, description, type: "article", images: OG_IMAGES },
   };
 }
 

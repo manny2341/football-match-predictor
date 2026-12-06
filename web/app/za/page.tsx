@@ -4,6 +4,7 @@ import { COUNTRY_ALTERNATES, COUNTRY_PAGES } from "@/lib/countryPages";
 import { fetchUsdtPricing } from "@/lib/pricing";
 import { serverPicksHistory } from "@/lib/serverApi";
 import type { PicksHistoryResponse } from "@/lib/api";
+import { OG_IMAGES } from "@/lib/ogImage";
 
 const country = COUNTRY_PAGES.za;
 
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
   title: country.title,
   description: country.description,
   alternates: { canonical: "/za", languages: COUNTRY_ALTERNATES },
-  openGraph: { title: `${country.title} · BankerAI`, description: country.description, locale: "en_ZA" },
+  openGraph: { title: `${country.title} · BankerAI`, description: country.description, locale: "en_ZA", images: OG_IMAGES },
 };
 
 export default async function SouthAfricaPage() {

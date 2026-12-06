@@ -4,6 +4,7 @@ import { COUNTRY_ALTERNATES, COUNTRY_PAGES } from "@/lib/countryPages";
 import { fetchUsdtPricing } from "@/lib/pricing";
 import { serverPicksHistory } from "@/lib/serverApi";
 import type { PicksHistoryResponse } from "@/lib/api";
+import { OG_IMAGES } from "@/lib/ogImage";
 
 const country = COUNTRY_PAGES.ke;
 
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
   title: country.title,
   description: country.description,
   alternates: { canonical: "/ke", languages: COUNTRY_ALTERNATES },
-  openGraph: { title: `${country.title} · BankerAI`, description: country.description, locale: "en_KE" },
+  openGraph: { title: `${country.title} · BankerAI`, description: country.description, locale: "en_KE", images: OG_IMAGES },
 };
 
 export default async function KenyaPage() {

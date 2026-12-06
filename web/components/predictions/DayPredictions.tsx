@@ -5,6 +5,7 @@ import {
   DAY_PAGES, byCompetition, byDay, dayFixtures, daysFor, type DayKind,
 } from "@/lib/fixtureLists";
 import { FixtureChanceList } from "@/components/predictions/FixtureChanceList";
+import { OG_IMAGES } from "@/lib/ogImage";
 
 /**
  * The body of /predictions/today, /predictions/tomorrow and
@@ -48,7 +49,7 @@ export async function dayMetadata(kind: DayKind): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: path },
-    openGraph: { title: `${title} · BankerAI`, description, type: "website" },
+    openGraph: { title: `${title} · BankerAI`, description, type: "website", images: OG_IMAGES },
   };
 }
 

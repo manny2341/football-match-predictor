@@ -8,6 +8,7 @@ import {
 import { DAY_PAGES, longDay, teamFixtures, type FixtureList, type ListedFixture } from "@/lib/fixtureLists";
 import { FixtureChanceList } from "@/components/predictions/FixtureChanceList";
 import { slugifyTeam } from "@/lib/fixtureSlug";
+import { OG_IMAGES } from "@/lib/ogImage";
 
 /**
  * One page per team: /predictions/team/arsenal.
@@ -137,7 +138,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title,
       description,
       alternates: { canonical: `/predictions/team/${team}` },
-      openGraph: { title: `${title} · BankerAI`, description, type: "website" },
+      openGraph: { title: `${title} · BankerAI`, description, type: "website", images: OG_IMAGES },
     };
   }
   const opp = opponent(next, team);
@@ -166,7 +167,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: `/predictions/team/${team}` },
-    openGraph: { title: `${title} · BankerAI`, description, type: "website" },
+    openGraph: { title: `${title} · BankerAI`, description, type: "website", images: OG_IMAGES },
   };
 }
 
