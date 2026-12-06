@@ -135,6 +135,7 @@ app = FastAPI(
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
 
 
 def _forwarded_client_ip(request: Request) -> str | None:
@@ -170,14 +171,58 @@ def _forwarded_client_ip(request: Request) -> str | None:
     return None
 
 
+def server_render_proof() -> str:
+    """What the website's own server sends as x-bankerai-server.
+
+    Derived from ADMIN_TOKEN, which Vercel and Railway already share, so no
+    new secret exists to leak or rotate; the admin token itself never travels
+    with these requests. web/lib/serverAuth.ts computes the same value.
+    """
+    token = os.environ.get("ADMIN_TOKEN", "").strip()
+    if not token:
+        return ""
+    return hmac.new(token.encode(), b"bankerai-ssr-rate-limit-v1", hashlib.sha256).hexdigest()
+
+
+def _is_server_render(request: Request) -> bool:
+    sent = request.headers.get("x-bankerai-server") or ""
+    proof = server_render_proof()
+    return bool(proof and sent and hmac.compare_digest(sent, proof))
+
+
 def _client_ip(request: Request) -> str:
-    """Rate-limit key: the client address, falling back to the socket peer."""
+    """Rate-limit key: the client address, falling back to the socket peer.
+
+    The website's own server renders pages from a few Vercel addresses, up
+    to ~110 API calls a minute each (6 Dec 2026), so it must not share a
+    per-address counter. With a valid proof it gets a key no other request
+    will ever have, i.e. it is never limited.
+    """
+    if _is_server_render(request):
+        return f"server-render:{uuid.uuid4().hex}"
     return _forwarded_client_ip(request) or get_remote_address(request)
 
 
-limiter = Limiter(key_func=_client_ip, default_limits=["300/minute"])
+#: Per address, every route together. On 6 Dec 2026 the busiest real visitor
+#: made 28 API calls in a minute; a scraper on an Azure address (Chrome and
+#: Pixel 7 user agents, the same one blocked on the website) made 334.
+API_LIMIT_PER_ADDRESS = "180/minute"
+#: Per address, per route, for routes without their own @limiter.limit.
+#: Fourteen public routes (leagues, teams, form, head-to-head, track record,
+#: announcements, pricing...) had no limit at all: default_limits needs
+#: SlowAPIMiddleware, which was never added.
+ROUTE_LIMIT_DEFAULT = "60/minute"
+
+limiter = Limiter(
+    key_func=_client_ip,
+    default_limits=[ROUTE_LIMIT_DEFAULT],
+    application_limits=[API_LIMIT_PER_ADDRESS],
+)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+# Added before CORSMiddleware, so CORS stays outermost: preflights are
+# answered without counting, and a 429 still carries CORS headers.
+app.add_middleware(SlowAPIMiddleware)
 
 # CORS — exact origins only (OWASP CORS and FastAPI cheat sheets; audit
 # 20 Nov 2026).
@@ -2584,7 +2629,10 @@ def _history_rows(limit: int, graded_only: bool) -> list[dict]:
 
 
 @app.get("/picks/history")
-def picks_history(n: int = 100, graded_only: bool = True) -> dict:
+# The whole record, up to 4.7 MB. The page renders it on the server (exempt);
+# browsers rarely ask for it directly. A scraper took it 22 times on 6 Dec.
+@limiter.limit("10/minute")
+def picks_history(request: Request, n: int = 100, graded_only: bool = True) -> dict:
     """Picks we actually published, with their real outcome.
 
     This is the honest record — every row here was shown to users before

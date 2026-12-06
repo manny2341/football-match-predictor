@@ -21,6 +21,8 @@
  *     than a blank page or a 500.
  */
 
+import { serverRenderHeaders } from "@/lib/serverAuth";
+
 const API_BASE =
   (process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app").trim().replace(/\/+$/, "");
 
@@ -31,7 +33,7 @@ const REVALIDATE_SECONDS = 60;
 async function get<T>(path: string, revalidate = REVALIDATE_SECONDS, timeoutMs = 4000): Promise<T | null> {
   try {
     const r = await fetch(`${API_BASE}${path}`, {
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...serverRenderHeaders() },
       next: { revalidate },
       // The server render must not hang on a cold Railway container. If this
       // budget is missed the page still ships, just without seeded data.

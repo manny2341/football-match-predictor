@@ -4,6 +4,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { MarkUpdatesSeen } from "./MarkUpdatesSeen";
 import { RetryUpdates } from "./RetryUpdates";
+import { serverRenderHeaders } from "@/lib/serverAuth";
 
 /**
  * Product updates — what changed, in plain language.
@@ -51,6 +52,7 @@ const CATEGORY: Record<string, { label: string; className: string }> = {
 async function getUpdates(): Promise<{ updates: Update[]; reachable: boolean }> {
   try {
     const r = await fetch(`${API_BASE}/announcements`, {
+      headers: serverRenderHeaders(),
       // The API already owns the five-minute public cache. Avoid a second
       // frontend cache so a failed request can be retried immediately.
       cache: "no-store",
