@@ -9,7 +9,9 @@ export default function robots(): MetadataRoute.Robots {
         allow: "/",
         disallow: [
           "/api/",           // internal endpoints if any land here later
-          "/_next/",
+          // Not "/_next/": that blocked the CSS and JavaScript every page
+          // loads, so Google could not render pages as a phone does.
+          // Search Console listed the stylesheets as blocked, 7 Dec 2026.
           "/settings",        // personal state — no reason to index
           "/tracker",         // personal state
           "/ds",              // internal design-system preview

@@ -21,3 +21,10 @@ def test_robots_blocks_every_handoff_url():
 def test_tool_pages_declare_a_single_canonical():
     assert 'canonical: "/predict"' in (WEB / "app" / "predict" / "page.tsx").read_text()
     assert 'canonical: "/accumulator"' in (WEB / "app" / "accumulator" / "layout.tsx").read_text()
+
+
+def test_robots_lets_google_load_the_pages_css_and_javascript():
+    """Blocking /_next/ hid every stylesheet and script from Google's renderer."""
+    robots = (WEB / "app" / "robots.ts").read_text()
+    rules = [line.split("//")[0] for line in robots.splitlines()]
+    assert not any('"/_next' in r for r in rules)
