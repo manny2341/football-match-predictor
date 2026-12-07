@@ -60,6 +60,25 @@ _intl_cache: tuple[float, list[dict]] | None = None
 _intl_refreshing = False
 
 
+#: How soon to retry ESPN after a refresh failed and the stored ledger was
+#: served instead, so a recovered feed is picked up within the hour.
+_INTL_RETRY_SEC = 3600
+
+
+def _stored_internationals() -> list[dict]:
+    """The committed result ledger (club/data/international_results.json).
+
+    Since 2 Dec 2026 ESPN answers the production API with 403, so the live
+    fetch never loaded and every national-team page and played international
+    page stayed "not ready": Search Console's 5 Dec recheck found
+    /predictions/team/turkey, /latvia, /benin and seven more returning 500 and
+    18 international result pages 404. The ledger has the same row shape as
+    the live fetch (club.international._parse), so it stands in until ESPN
+    answers again."""
+    from club.international import load_results_snapshot
+    return load_results_snapshot()
+
+
 def _refresh_internationals() -> None:
     global _intl_cache, _intl_refreshing
     try:
@@ -69,6 +88,16 @@ def _refresh_internationals() -> None:
             _intl_cache = (time.time(), rows)
     except Exception as exc:   # keep the stale copy; log, never raise into a page
         print(f"! [played_fixtures] international refresh failed: {type(exc).__name__}")
+        try:
+            stored = _stored_internationals()
+        except Exception as stored_exc:
+            print(f"! [played_fixtures] stored internationals unreadable: {type(stored_exc).__name__}")
+            stored = []
+        with _intl_lock:
+            # A live copy, even a stale one, beats the ledger. Without one,
+            # serve the ledger and look again in an hour, not in three.
+            if stored and _intl_cache is None:
+                _intl_cache = (time.time() - _INTL_TTL_SEC + _INTL_RETRY_SEC, stored)
     finally:
         with _intl_lock:
             _intl_refreshing = False

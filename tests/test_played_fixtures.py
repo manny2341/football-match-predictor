@@ -202,3 +202,55 @@ def test_team_results_endpoint(api, monkeypatch):
     r = client.get("/teams/results", params={"slug": "plymouth"})
     assert r.status_code == 200 and r.json()["kind"] == "club"
     assert client.get("/teams/results", params={"slug": "../etc"}).status_code == 400
+
+
+# ---- ESPN refused (403 since 2 Dec 2026): the stored ledger stands in -------
+
+def _refresh_with(monkeypatch, *, live, stored, cache=None):
+    from club import international
+
+    def fetch(**kw):
+        if isinstance(live, Exception):
+            raise live
+        return live
+
+    monkeypatch.setattr(international, "fetch_results", fetch)
+    monkeypatch.setattr(pf, "_stored_internationals", lambda: stored)
+    monkeypatch.setattr(pf, "_intl_cache", cache)
+    monkeypatch.setattr(pf, "_intl_refreshing", True)
+    pf._refresh_internationals()
+    return pf._intl_cache
+
+
+def test_a_refused_feed_serves_the_stored_ledger(monkeypatch):
+    stored = [_intl_match("WCQ_CAF", "2026-11-14", "Mali", "Rwanda", 2, 0)]
+    cache = _refresh_with(monkeypatch, live=RuntimeError("403"), stored=stored)
+    assert cache is not None and cache[1] == stored
+    assert pf._intl_refreshing is False
+    # Retried within the hour, not after the full three-hour TTL.
+    import time
+    age_left = pf._INTL_TTL_SEC - (time.time() - cache[0])
+    assert 0 < age_left <= pf._INTL_RETRY_SEC + 1
+
+
+def test_a_live_copy_is_never_replaced_by_the_ledger(monkeypatch):
+    live_copy = (123.0, [_intl_match("NATIONS", "2026-11-15", "Belgium", "Italy", 1, 2)])
+    cache = _refresh_with(monkeypatch, live=RuntimeError("403"),
+                          stored=[_intl_match("WCQ_CAF", "2026-11-14", "Mali", "Rwanda", 2, 0)],
+                          cache=live_copy)
+    assert cache == live_copy
+
+
+def test_a_working_feed_wins_over_the_ledger(monkeypatch):
+    live = [_intl_match("NATIONS", "2026-11-15", "Belgium", "Italy", 1, 2)]
+    cache = _refresh_with(monkeypatch, live=live, stored=[])
+    assert cache[1] == live
+
+
+def test_the_committed_ledger_has_the_live_row_shape():
+    """The stand-in only works if the ledger reads like a live fetch."""
+    rows = pf._stored_internationals()
+    assert rows, "club/data/international_results.json is empty"
+    for key in ("comp", "date", "home", "away", "home_goals", "away_goals"):
+        assert key in rows[-1]
+    assert rows[-1]["date"].tzinfo is not None
