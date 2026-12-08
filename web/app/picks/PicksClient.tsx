@@ -21,6 +21,8 @@ import { StatsBar } from "@/components/picks/StatsBar";
 import { PreferencesCard } from "@/components/picks/PreferencesCard";
 import { PremiumMatchCard } from "@/components/picks/PremiumMatchCard";
 import { DiamondToolsPanel } from "@/components/picks/DiamondToolsPanel";
+import { LockedPicksCard } from "@/components/picks/LockedPicksCard";
+import { trackUpgradeClick } from "@/lib/upgradeCta";
 import { SlipTray } from "@/components/predict/SlipTray";
 import { FilterChip, ChipRow } from "@/components/picks/FilterChips";
 import { groupPicksByFixture } from "@/lib/groupPicks";
@@ -773,8 +775,16 @@ export default function PicksClient({ seed, intlBreak = null }: { seed?: PicksSe
             />
           )}
 
-          {/* Paywall CTA */}
-          {nextTierUp && picks.length >= tierLimit && (
+          {/* Free paywall: the matches Silver has a pick on, from the same
+              slate (upgrade_preview). Silver members keep the Gold card. */}
+          {nextTierUp?.key === "silver" && envelope?.upgrade_preview && envelope.upgrade_preview.day_picks > tierLimit ? (
+            <LockedPicksCard
+              preview={envelope.upgrade_preview}
+              freeLimit={tierLimit}
+              pricing={pricing}
+              email={user?.email}
+            />
+          ) : nextTierUp && picks.length >= tierLimit && (
             <div className="relative overflow-hidden rounded-3xl border-2 border-dashed border-ng-green/40 bg-gradient-glow p-6 text-center space-y-3 animate-slide-up">
               <div className="text-3xl"><Lock size={16} strokeWidth={2} aria-hidden="true" /></div>
               <div className="font-display text-h2 font-bold text-ink-primary">

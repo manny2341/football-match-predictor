@@ -2161,6 +2161,57 @@ def _one_per_fixture(rows: list[dict]) -> list[dict]:
     return out
 
 
+#: Matches named on a free reader's upgrade card. Enough to be concrete,
+#: few enough that the card stays a card.
+UPGRADE_PREVIEW_MATCHES = 6
+
+
+def _upgrade_preview(pool: list[dict], shown: list[dict]) -> dict | None:
+    """What Silver gets from this slate that the free reader was not shown.
+
+    Built from the same committed, filtered rows /picks just served, capped
+    exactly as a Silver member's would be (_cap_per_match_day). The free card
+    used to say only "7 more picks unlocked with Silver", a number with
+    nothing behind it. Now it names the matches.
+
+    Matches only: league, teams and kickoff, all of which are already public
+    on the fixture pages. Never the selection, market, chance or odds, which
+    are what a member pays for.
+    """
+    silver = _cap_per_match_day(pool, "silver", 10 ** 6)
+    if not silver:
+        return None
+    seen = {(r.get("league"), r.get("home"), r.get("away"), _day_key(r.get("date")))
+            for r in shown}
+    first_day = _day_key(silver[0].get("date"))
+    matches: list[dict] = []
+    for r in silver:
+        key = (r.get("league"), r.get("home"), r.get("away"), _day_key(r.get("date")))
+        if key in seen:
+            continue
+        seen.add(key)
+        d = r.get("date")
+        matches.append({
+            "league_name": r.get("league_name") or r.get("league"),
+            # The searched names, as on the fixture pages ("Manchester City",
+            # not the feed's "Man City").
+            "home": display_name(str(r.get("home") or "")),
+            "away": display_name(str(r.get("away") or "")),
+            "date": d.isoformat() if d is not None and pd.notna(d) and hasattr(d, "isoformat") else (str(d) if d else None),
+        })
+        if len(matches) >= UPGRADE_PREVIEW_MATCHES:
+            break
+    return {
+        "tier": "silver",
+        "day": first_day or None,
+        # Silver's picks on the first match day of the slate, and over the
+        # whole upcoming slate (several days ahead).
+        "day_picks": sum(1 for r in silver if _day_key(r.get("date")) == first_day),
+        "slate_picks": len(silver),
+        "matches": matches,
+    }
+
+
 def _day_key(value) -> str:
     if value is None:
         return ""
@@ -2390,6 +2441,11 @@ def picks(
         rows = [r for r in rows
                 if lo <= float(r.get("fair_odds") or 0) <= hi]
 
+    # What Silver would be served from this same filtered slate, for the free
+    # reader's upgrade card. Taken before the free trim below, so it is the
+    # set a member would actually get, not a guess.
+    preview_pool = rows if mode == "upcoming" and tier not in PAID_TIERS else None
+
     # The free allowance is spent on distinct matches (see _one_per_fixture),
     # before personalisation trims to the cap, so three picks mean three games.
     if mode == "upcoming" and limit <= TIER_PICK_LIMIT["waitlist"]:
@@ -2439,6 +2495,9 @@ def picks(
         "limit_scope": "per_day" if per_day else "total",
         "asked":      n,
         "returned":   len(rows),
+        "upgrade_preview": (
+            _upgrade_preview(preview_pool, rows) if preview_pool is not None else None
+        ),
         "picks": [
             {
                 "fixture_id": public_fixture_id(

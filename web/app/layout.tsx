@@ -15,6 +15,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
 import { ReferralTracker } from "@/components/ReferralTracker";
 import { ProductActivityTracker } from "@/components/ProductActivityTracker";
+import { UpgradeBar } from "@/components/retention/UpgradeBar";
 import { PartnerAttributionTracker } from "@/components/PartnerAttributionTracker";
 import { SITE_URL, SUPPORT_EMAIL } from "@/lib/site";
 import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
@@ -165,6 +166,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="font-sans antialiased">
         <Nav />
+        <UpgradeBar />
         <ErrorBoundary>
           <main className="min-h-screen pb-tabbar md:pb-0">{children}</main>
         </ErrorBoundary>

@@ -27,6 +27,7 @@ import { SignupAtLimit } from "@/components/predict/SignupAtLimit";
 import { FollowResult } from "@/components/predict/FollowResult";
 import { decisionFromPrediction, decisionFromSearch, decisionHref, type DecisionContext } from "@/lib/decision";
 import { markOnboardingStep } from "@/lib/onboarding";
+import { trackUpgradeClick } from "@/lib/upgradeCta";
 
 interface LimitInfo {
   tier: string;
@@ -711,7 +712,10 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           <div className="pt-2 flex flex-wrap gap-2 justify-center">
             {limitInfo.upgrade_url && limitInfo.upgrade_tier && <Link
               href={limitInfo.upgrade_url}
-              onClick={() => track("checkout_started", { from: "predict_paywall", tier: limitInfo.upgrade_tier!.toLowerCase() })}
+              onClick={() => {
+                track("checkout_started", { from: "predict_paywall", tier: limitInfo.upgrade_tier!.toLowerCase() });
+                trackUpgradeClick({ placement: "predict_limit", plan: "month", tier: limitInfo.upgrade_tier!.toLowerCase(), email: user?.email });
+              }}
               className="bg-gradient-brand text-white font-semibold px-5 py-3 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
             >
               Upgrade to {limitInfo.upgrade_tier} · {pricing.available === false ? "See current price" : formatMonthly(planFrom(pricing, limitInfo.upgrade_tier.toLowerCase() as "silver" | "gold" | "diamond").price)}
@@ -722,7 +726,10 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
               return week ? (
                 <Link
                   href={`/subscribe/${tierKey}?plan=week`}
-                  onClick={() => track("checkout_started", { from: "predict_paywall_week", tier: tierKey })}
+                  onClick={() => {
+                    track("checkout_started", { from: "predict_paywall_week", tier: tierKey });
+                    trackUpgradeClick({ placement: "predict_limit", plan: "week", tier: tierKey, email: user?.email });
+                  }}
                   className="inline-flex min-h-11 items-center border border-ng-green/40 text-ink-primary font-semibold px-5 rounded-lg hover:bg-surface-hover transition-colors"
                 >
                   {formatNaira(week.price)} for {week.days} days

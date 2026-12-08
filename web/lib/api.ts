@@ -550,6 +550,16 @@ export interface Pick {
   void_reason?: string | null;
   reasons: string[];
 }
+export interface UpgradePreview {
+  tier: "silver";
+  /** First match day of the slate, YYYY-MM-DD, and Silver's picks on it. */
+  day: string | null;
+  day_picks: number;
+  /** Silver's picks over the whole upcoming slate (several days). */
+  slate_picks: number;
+  matches: { league_name: string; home: string; away: string; date: string | null }[];
+}
+
 export interface PicksEnvelope {
   tier:        string;   // "free" | "waitlist" | "silver" | "gold" | "diamond"
   tier_label:  string;
@@ -560,6 +570,9 @@ export interface PicksEnvelope {
   limit_scope?: "per_day" | "total";
   asked:       number;   // what the client requested
   returned:    number;   // how many picks in .picks
+  /** Free and signed-out readers only: what a Silver member is served from
+   *  the same slate. Matches only, never the selection. */
+  upgrade_preview?: UpgradePreview | null;
   picks:       Pick[];
   /** True when the model could not be reached. An empty list then means
    *  "we don't know", not "no games" — the UI must say so rather than

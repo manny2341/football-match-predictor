@@ -21,6 +21,7 @@ import { AccountDetails } from "@/components/account/AccountDetails";
 import { authHeader } from "@/lib/supabase";
 import { usePlanPrice, usePricing } from "@/lib/usePricing";
 import { formatNaira, weekPassFrom } from "@/lib/pricing";
+import { trackUpgradeClick } from "@/lib/upgradeCta";
 
 interface MeResponse {
   exists: boolean;
@@ -799,7 +800,7 @@ export default function AccountPage() {
 
       {/* Upgrade CTA — hidden on Diamond */}
       {!isDiamond && (
-        <UpgradeCTA currentTier={tierKey} />
+        <UpgradeCTA currentTier={tierKey} email={user.email} />
       )}
 
       {/* Referral */}
@@ -948,7 +949,7 @@ function predictorToolkitDescription(tier: Tier): string {
 
 /* ------------------------------------------------------------------ Upgrade */
 
-function UpgradeCTA({ currentTier }: { currentTier: DashboardTier }) {
+function UpgradeCTA({ currentTier, email }: { currentTier: DashboardTier; email?: string | null }) {
   const next: Tier = currentTier === "silver" ? "gold" : currentTier === "gold" ? "diamond" : "silver";
   const meta = tierByKey(next);
   const currentPrice = usePlanPrice(next);
@@ -965,6 +966,7 @@ function UpgradeCTA({ currentTier }: { currentTier: DashboardTier }) {
       </div>
       <Link
         href={`/subscribe/${next}`}
+        onClick={() => trackUpgradeClick({ placement: "account_upgrade", plan: "month", tier: next, email })}
         className="motion-press inline-flex min-h-11 items-center bg-gradient-brand text-white font-semibold px-5 py-3 rounded-xl shadow-glow-brand hover:brightness-110 transition-all"
       >
         Upgrade to {meta.label} · {currentPrice}
@@ -973,6 +975,7 @@ function UpgradeCTA({ currentTier }: { currentTier: DashboardTier }) {
         <div>
           <Link
             href={`/subscribe/${next}?plan=week`}
+            onClick={() => trackUpgradeClick({ placement: "account_upgrade", plan: "week", tier: next, email })}
             className="inline-flex min-h-11 items-center text-body-sm font-semibold text-ds-accent hover:underline"
           >
             Or {formatNaira(week.price)} for {week.days} days, paid once →
