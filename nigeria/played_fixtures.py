@@ -383,6 +383,7 @@ def national_teams(*, now: datetime | None = None) -> dict:
     since = current - timedelta(days=WINDOW_DAYS)
     ready, rows = _international_snapshot()
     teams: dict[str, str] = {}
+    played: dict[str, int] = {}
     for m in rows:
         if m["date"] < since or m["date"] > current:
             continue
@@ -390,8 +391,12 @@ def national_teams(*, now: datetime | None = None) -> dict:
             slug = slugify_team(name)
             if slug:
                 teams.setdefault(slug, name)
+                played[slug] = played.get(slug, 0) + 1
+    # `matches` lets the sitemap leave out a team whose page between windows
+    # would be a couple of scores and asks not to be indexed (team page,
+    # 8 Dec 2026: Eswatini and Malaysia, two results each).
     return {"ready": ready,
-            "teams": [{"slug": s, "name": teams[s]} for s in sorted(teams)]}
+            "teams": [{"slug": s, "name": teams[s], "matches": played[s]} for s in sorted(teams)]}
 
 
 # ---- club pages ------------------------------------------------------------

@@ -111,3 +111,19 @@ def test_homepage_links_every_day_page_with_counts():
     assert '"All matches"' in links
     nav = (WEB / "lib" / "nav.ts").read_text(encoding="utf-8")
     assert 'href: "/predictions/today"' in nav and "ROUTES.predictions" in nav
+
+
+def test_a_thin_team_page_asks_not_to_be_indexed_until_it_has_a_fixture():
+    # 8 Dec 2026: Search Console held seven no-fixture team pages as
+    # "Discovered - currently not indexed". Clubs with no fixture, and national
+    # teams with fewer than TEAM_PAGE_MIN_RESULTS results, say noindex; the
+    # page re-renders hourly, so the rule lifts once a fixture is listed.
+    src = TEAM.read_text(encoding="utf-8")
+    no_fixture = src[src.index("if (!next) {"):src.index("const opp = opponent(next, team);")]
+    assert "robots: { index: false, follow: true }" in no_fixture
+    assert 'results?.kind === "club"' in no_fixture and "TEAM_PAGE_MIN_RESULTS" in no_fixture
+    assert "list.complete" in no_fixture          # a failed schedule feed never deindexes
+    assert "revalidate = 3600" in src
+    sitemap = (WEB / "app" / "sitemap.ts").read_text(encoding="utf-8")
+    assert "t.matches ?? TEAM_PAGE_MIN_RESULTS) >= TEAM_PAGE_MIN_RESULTS" in sitemap
+    assert "TEAM_PAGE_MIN_RESULTS = 3" in (WEB / "lib" / "teamPages.ts").read_text(encoding="utf-8")

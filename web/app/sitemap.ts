@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { SITE_URL as BASE } from "@/lib/site";
 import { serverAllFixtures, serverNationalTeams } from "@/lib/serverApi";
 import { competitionSlug, fixturePageSlug, slugifyTeam } from "@/lib/fixtureSlug";
+import { TEAM_PAGE_MIN_RESULTS } from "@/lib/teamPages";
 
 /**
  * Discoverable routes. Kept lean — every URL here should be indexable and
@@ -106,8 +107,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         if (slug) slugs.add(slug);
       }
     }
+    // A team with only a couple of results and no fixture asks not to be
+    // indexed (Eswatini, Malaysia: 2 each on 8 Dec 2026), so it is left out
+    // here too; it comes back through the fixtures above once it has one.
+    // An older API without `matches` keeps every team listed.
     for (const t of (await serverNationalTeams())?.teams ?? []) {
-      if (t.slug) slugs.add(t.slug);
+      if (t.slug && (t.matches ?? TEAM_PAGE_MIN_RESULTS) >= TEAM_PAGE_MIN_RESULTS) slugs.add(t.slug);
     }
     teams = [...slugs].sort().map((slug) => ({
       url: `${BASE}/predictions/team/${slug}`,

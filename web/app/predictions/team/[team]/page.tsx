@@ -9,6 +9,7 @@ import { DAY_PAGES, longDay, teamFixtures, type FixtureList, type ListedFixture 
 import { FixtureChanceList } from "@/components/predictions/FixtureChanceList";
 import { slugifyTeam } from "@/lib/fixtureSlug";
 import { OG_IMAGES } from "@/lib/ogImage";
+import { TEAM_PAGE_MIN_RESULTS } from "@/lib/teamPages";
 
 /**
  * One page per team: /predictions/team/arsenal.
@@ -134,11 +135,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         + `(${last.league_name}, ${shortDate(last.date)}). ` : "")
       + `No ${name} fixture is scheduled yet: the next one is listed here with its preview as soon as it is, `
       + `beside recent results and a public track record that keeps the losses.`;
+    // Between fixtures the page is a few scores and a promise, and Search
+    // Console listed seven of these as "Discovered - currently not indexed"
+    // on 8 Dec 2026 (Botafogo, Flamengo, Lyngby, Eswatini, Malaysia...).
+    // Keep it out of the index until a fixture is scheduled: the page is
+    // rendered again every hour, so the rule lifts itself when one appears.
+    // A national team with a real run of results (France, 6) keeps its place:
+    // "france prediction" drew clicks in November with no fixture listed.
+    // Only when every feed answered, so a failed schedule never deindexes.
+    const thin = list.complete
+      && (results?.kind === "club" || (results?.matches.length ?? 0) < TEAM_PAGE_MIN_RESULTS);
     return {
       title,
       description,
       alternates: { canonical: `/predictions/team/${team}` },
       openGraph: { title: `${title} · BankerAI`, description, type: "website", images: OG_IMAGES },
+      ...(thin ? { robots: { index: false, follow: true } } : {}),
     };
   }
   const opp = opponent(next, team);

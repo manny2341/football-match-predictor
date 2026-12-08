@@ -172,7 +172,7 @@ export function serverTeamResults(slug: string) {
 
 /** National teams with an international in the results window. */
 export function serverNationalTeams() {
-  return get<{ ready: boolean; teams: { slug: string; name: string }[] }>("/teams/national", 3600);
+  return get<{ ready: boolean; teams: { slug: string; name: string; matches?: number }[] }>("/teams/national", 3600);
 }
 
 export interface ApiFixture {

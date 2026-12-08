@@ -163,6 +163,18 @@ def test_national_teams_lists_everyone_active_in_the_window(monkeypatch):
     assert [t["slug"] for t in out["teams"]] == ["belgium", "egypt", "italy", "malawi"]
 
 
+def test_national_teams_count_their_matches_in_the_window(monkeypatch):
+    # The sitemap leaves out a team with too few results to make an indexable
+    # page between windows, so the count covers the window only.
+    _intl_feed(monkeypatch, [
+        _intl_match("NATIONS", "2026-11-15", "Belgium", "Italy", 1, 2),
+        _intl_match("NATIONS", "2026-10-10", "Italy", "Israel", 3, 0),
+        _intl_match("NATIONS", "2026-03-01", "Italy", "Estonia", 1, 1),  # outside the window
+    ])
+    counts = {t["slug"]: t["matches"] for t in pf.national_teams(now=NOW)["teams"]}
+    assert counts == {"belgium": 1, "israel": 1, "italy": 2}
+
+
 def test_national_team_endpoints(api, monkeypatch):
     client, _, _ = api
     _intl_feed(monkeypatch, [_intl_match("NATIONS", "2026-11-15", "Belgium", "Italy", 1, 2)])
