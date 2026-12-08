@@ -147,3 +147,13 @@ def test_match_pages_are_not_marked_up_as_events():
     src = (WEB / "app" / "predictions" / "[slug]" / "page.tsx").read_text(encoding="utf-8")
     assert '"@type": "SportsEvent"' not in src
     assert '"@type": "BreadcrumbList"' in src and '"@type": "WebPage"' in src
+
+
+def test_played_pages_without_a_pick_are_not_indexed():
+    """Search Console, 8 Dec 2026: 35 played-match pages with no published pick
+    were crawled and not indexed. They stay up (no new 404s) but noindex,
+    follow. A played page that shows a BankerAI pick stays indexable."""
+    src = (WEB / "app" / "predictions" / "[slug]" / "page.tsx").read_text(encoding="utf-8")
+    body = src.split("function playedMetadata", 1)[1].split("\nfunction ", 1)[0]
+    assert "const hasPick = m.published_picks.length > 0;" in body
+    assert "...(hasPick ? {} : { robots: { index: false, follow: true } })" in body

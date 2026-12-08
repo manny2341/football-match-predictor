@@ -152,9 +152,15 @@ function playedMetadata(m: PlayedFixture, slug: string): Metadata {
       ? `BankerAI published ${picks.length === 1 ? "a pick" : `${picks.length} picks`} on this match before kickoff, graded here. `
       : "")
     + "Next fixtures for both teams, and a public track record that keeps the losses.";
+  // Search Console, 8 Dec 2026: 35 played-match pages with no published pick
+  // sat in "Crawled - currently not indexed" (a score and ~75 words). They
+  // stay up for readers and links, but only a page showing a BankerAI pick
+  // asks to be indexed.
+  const hasPick = m.published_picks.length > 0;
   return {
     title,
     description,
+    ...(hasPick ? {} : { robots: { index: false, follow: true } }),
     alternates: { canonical: `/predictions/${slug}` },
     openGraph: { title: `${title} · BankerAI`, description, type: "article", images: OG_IMAGES },
   };
