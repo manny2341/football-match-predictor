@@ -101,11 +101,15 @@ UEFA_TEAM_ALIASES: dict[str, str] = {
     "Vålerenga":         "Valerenga",
     # Belgian — from B1
     "Union Saint-Gilloise": "St. Gilloise",
+    "Sint Truiden":         "St Truiden",
+    "Sint-Truiden":         "St Truiden",
     "Royale Union SG":      "St. Gilloise",
     # Turkish — from T1 (Fenerbahce/Besiktas already match)
     "Galatasaray":       "Galatasaray",
     # Portuguese — from P1 (Benfica already matches)
-    "SC Braga":          "Braga",
+    # The registry spells it "Sp Braga"; "Braga" was never in it, so this
+    # alias resolved nothing and every Braga tie went unpriced.
+    "SC Braga":          "Sp Braga",
     "FC Porto":          "Porto",
     "Vitória de Guimarães": "Guimaraes",
     # Scottish — from SC0
@@ -144,6 +148,10 @@ UEFA_TEAM_ALIASES: dict[str, str] = {
     "Rapid Bucuresti":   "FC Rapid Bucuresti",
     # French — from F1
     "Paris Saint-Germain": "Paris SG",
+    # The Odds API drops the hyphen, and without this the token fallback
+    # reaches "Paris FC" (every word of "Paris FC" bar the club word is in
+    # "Paris Saint Germain"): a PSG tie priced as Paris FC.
+    "Paris Saint Germain": "Paris SG",
     "Olympique Lyonnais":  "Lyon",
     "Olympique Marseille": "Marseille",
     # Italian — from I1
@@ -163,6 +171,20 @@ UEFA_TEAM_ALIASES: dict[str, str] = {
     "Newcastle United":  "Newcastle",
     "Tottenham Hotspur": "Tottenham",
 }
+
+
+#: Clubs from leagues we don't rate whose names contain a rated club's whole
+#: name, so the token fallback would price them as that club. Never resolved:
+#: their ties are skipped, which is the right outcome for a team we can't rate.
+UEFA_UNRATED: frozenset[str] = frozenset({
+    "Inter Club d'Escaldes",     # Andorra, not Inter (Serie A)
+    "Inter Club d’Escaldes",
+    "Lincoln Red Imps",          # Gibraltar, not Lincoln City (E1)
+    "Lincoln Red Imps FC",
+    "Red Star Belgrade",         # Serbia, not Red Star (French Ligue 2)
+    "Crvena Zvezda",
+    "FK Crvena Zvezda",
+})
 
 
 #: Words that describe what a club IS rather than which club it is. Dropping
@@ -226,6 +248,8 @@ def resolve_team_name(team: str) -> str:
     silently produced no picks at all.
     """
     reg = _load_registry()
+    if team in UEFA_UNRATED:
+        return team
     if team in reg:
         return team
     aliased = UEFA_TEAM_ALIASES.get(team)
@@ -526,11 +550,110 @@ ESPN_SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/s
 UEFA_FIXTURE_HORIZON_DAYS = 90
 
 
+#: The Odds API sport keys for the European competitions (its /events list,
+#: fixtures and kick-off times only, costs no request credits).
+ODDS_API_UEFA_SPORTS: dict[str, str] = {
+    "UCL":  "soccer_uefa_champs_league",
+    "UEL":  "soccer_uefa_europa_league",
+    "UECL": "soccer_uefa_europa_conference_league",
+}
+ODDS_API_EVENTS_URL = "https://api.the-odds-api.com/v4/sports/{sport}/events"
+
+#: Fetched events per (competition, months), with the time they were fetched.
+#: /leagues, /teams, /fixtures and the picks pool each ask for every European
+#: competition, and each ask used to cost a dozen ESPN calls. From 2 Dec 2026
+#: ESPN answered Railway with 403 on every one, and the rate from one IP is a
+#: plausible cause, so results are held briefly. A failed fetch is held for
+#: less time than a good one, so a recovered source is picked up quickly.
+_UEFA_EVENTS_CACHE: dict[tuple, tuple[float, list[dict]]] = {}
+UEFA_CACHE_TTL_S = 15 * 60
+UEFA_CACHE_FAIL_TTL_S = 5 * 60
+
+
+def _espn_uefa_events(comp: dict, months: list[str]) -> tuple[list[dict], bool]:
+    """ESPN scoreboard events as {id, date, home, away}, and whether at least
+    one month was fetched (False means ESPN failed outright)."""
+    events: list[dict] = []
+    any_ok = False
+    for month in months:
+        url = ESPN_SCOREBOARD.format(slug=comp["espn"], month=month)
+        try:
+            r = requests.get(url, timeout=15)
+            r.raise_for_status()
+            raw = (r.json() or {}).get("events") or []
+            any_ok = True
+        except Exception as e:
+            # Logged, not swallowed. Returning [] silently is what let a 400
+            # read as "there is no European football on" for weeks.
+            print(f"! [cross_league] {comp['espn']} {month}: fixture fetch failed ({e})")
+            continue
+        for ev in raw:
+            comps = ev.get("competitions") or []
+            if not comps:
+                continue
+            home = away = None
+            for c in comps[0].get("competitors") or []:
+                name = ((c.get("team") or {}).get("displayName")) or ""
+                if c.get("homeAway") == "home":
+                    home = name
+                elif c.get("homeAway") == "away":
+                    away = name
+            events.append({"id": ev.get("id"), "date": ev.get("date"),
+                           "home": home, "away": away})
+    return events, any_ok
+
+
+def _odds_api_uefa_events(code: str, *, api_key: str | None = None,
+                          get=None) -> list[dict] | None:
+    """The Odds API's upcoming events for a European competition as
+    {id, date, home, away}; None when there is no key or the call fails."""
+    import os
+    sport = ODDS_API_UEFA_SPORTS.get(code)
+    key = api_key if api_key is not None else os.environ.get("ODDS_API_KEY", "").strip()
+    if not sport or not key:
+        return None
+    get = get or requests.get
+    try:
+        r = get(ODDS_API_EVENTS_URL.format(sport=sport),
+                params={"apiKey": key, "dateFormat": "iso"}, timeout=20)
+        r.raise_for_status()
+        raw = r.json()
+    except Exception as e:
+        # The URL carries the key, so log the type only.
+        print(f"! [cross_league] {code} (odds-api): fixture fetch failed ({type(e).__name__})")
+        return None
+    if not isinstance(raw, list):
+        return None
+    return [{"id": f"oa:{ev.get('id')}", "date": ev.get("commence_time"),
+             "home": ev.get("home_team"), "away": ev.get("away_team")}
+            for ev in raw if isinstance(ev, dict)]
+
+
+def _uefa_events(code: str, comp: dict, months: list[str]) -> list[dict]:
+    """ESPN first; The Odds API when every ESPN call fails. Cached briefly."""
+    import time
+    key = (code, tuple(months))
+    hit = _UEFA_EVENTS_CACHE.get(key)
+    if hit is not None:
+        fetched_at, events = hit
+        ttl = UEFA_CACHE_TTL_S if events else UEFA_CACHE_FAIL_TTL_S
+        if time.time() - fetched_at < ttl:
+            return events
+    events, espn_ok = _espn_uefa_events(comp, months)
+    if not espn_ok:
+        fallback = _odds_api_uefa_events(code)
+        if fallback is not None:
+            print(f"[cross_league] {code}: ESPN unavailable, {len(fallback)} events from The Odds API")
+            events = fallback
+    _UEFA_EVENTS_CACHE[key] = (time.time(), events)
+    return events
+
+
 def fetch_uefa_qualifier_fixtures(
     code: str, days_ahead: int = UEFA_FIXTURE_HORIZON_DAYS
 ) -> list[dict]:
-    """Pull upcoming fixtures for a UEFA qualifier competition from ESPN,
-    filter to matches where BOTH teams have known Elo, return simple dicts
+    """Pull upcoming fixtures for a UEFA competition (ESPN, or The Odds API
+    when ESPN is unreachable), filter to matches where BOTH teams have known Elo, return simple dicts
     ready to feed into a prediction loop."""
     import pandas as pd
 
@@ -548,18 +671,7 @@ def fetch_uefa_qualifier_fixtures(
         months.append(cursor.strftime("%Y%m"))
         cursor = (cursor + pd.Timedelta(days=32)).replace(day=1)
 
-    events: list[dict] = []
-    for month in months:
-        url = ESPN_SCOREBOARD.format(slug=comp["espn"], month=month)
-        try:
-            r = requests.get(url, timeout=15)
-            r.raise_for_status()
-            events.extend((r.json() or {}).get("events") or [])
-        except Exception as e:
-            # Logged, not swallowed. Returning [] silently is what let a 400
-            # read as "there is no European football on" for weeks.
-            print(f"! [cross_league] {code} {month}: fixture fetch failed ({e})")
-            continue
+    events = _uefa_events(code, comp, months)
     out: list[dict] = []
     seen_ids: set = set()
     for ev in events:
@@ -572,19 +684,8 @@ def fetch_uefa_qualifier_fixtures(
         kickoff = pd.to_datetime(ev.get("date"), errors="coerce", utc=True)
         if pd.isna(kickoff) or kickoff < now or kickoff > end:
             continue
-        date_iso = (ev.get("date") or "")[:10]
-        comps = ev.get("competitions") or []
-        if not comps:
-            continue
-        competitors = comps[0].get("competitors") or []
-        home_name = away_name = None
-        for c in competitors:
-            name = ((c.get("team") or {}).get("displayName")) or ""
-            if c.get("homeAway") == "home":
-                home_name = name
-            elif c.get("homeAway") == "away":
-                away_name = name
-        if not (home_name and away_name and date_iso):
+        home_name, away_name = ev.get("home"), ev.get("away")
+        if not (home_name and away_name):
             continue
         # Both teams must be in the Elo registry — otherwise skip cleanly.
         if (calibrated_team_elo(home_name) is None
@@ -602,7 +703,7 @@ def fetch_uefa_qualifier_fixtures(
             "date":  kickoff,
             "home":  resolve_team_name(home_name),
             "away":  resolve_team_name(away_name),
-            "home_display": home_name,   # original ESPN name for user-facing display
+            "home_display": home_name,   # the feed's own name, for display
             "away_display": away_name,
         })
     return out
