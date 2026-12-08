@@ -242,11 +242,81 @@ def published_picks_for(match: dict) -> list[dict]:
     return out
 
 
+# ---- the ledger as a results source ---------------------------------------
+# Search Console, 8 Dec 2026: Lille v Bayern (UCL) redirected to a team page
+# and Krylya Sovetov v Dynamo Moscow 404'd, though both carried graded picks.
+# Of 150 matches with graded picks from the previous 30 days, 24 had no result
+# page: every UCL/UEL tie (no UEFA results file), every Russian match (no
+# stored results on production) and 13 domestic ones (CSV lag while ESPN
+# refuses the server). Every graded pick already holds the final score it was
+# graded against, so a match BankerAI published on is its own result source.
+_LEDGER_TTL_SEC = 600
+_ledger_cache: tuple[float, str, list[dict]] | None = None
+
+
+def _ledger_results(since_day: str) -> list[dict]:
+    """Distinct graded matches since ``since_day``, with the score they were
+    graded against. Cached briefly: every unknown slug reaches this."""
+    global _ledger_cache
+    cached = _ledger_cache
+    if cached and cached[1] == since_day and time.time() - cached[0] < _LEDGER_TTL_SEC:
+        return cached[2]
+    from nigeria.db import IS_POSTGRES, get_conn
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT DISTINCT match_date, league, home, away, actual_h, actual_a "
+            "FROM picks_history WHERE actual_h IS NOT NULL AND actual_a IS NOT NULL "
+            "AND match_date >= ?",
+            (since_day,),
+        ).fetchall()
+    out = []
+    for r in rows:
+        d = r._d if IS_POSTGRES else dict(r)
+        out.append({k: d.get(k) for k in ("match_date", "league", "home", "away", "actual_h", "actual_a")})
+    _ledger_cache = (time.time(), since_day, out)
+    return out
+
+
+def _league_name(code: str) -> str:
+    if code in LEAGUES:
+        return LEAGUES[code].get("name", code)
+    try:
+        from club.cross_league import UEFA_COMPS
+        from club.international import INTL_COMPS
+        meta = UEFA_COMPS.get(code) or INTL_COMPS.get(code) or {}
+    except Exception:
+        meta = {}
+    return meta.get("name", code)
+
+
+def _ledger_hits(slug: str, since: datetime) -> list[dict]:
+    seen: set = set()
+    out = []
+    for m in _ledger_results(since.date().isoformat()):
+        home, away = str(m["home"]), str(m["away"])
+        hd, ad = display_name(home), display_name(away)
+        if slug not in _slugs(home, away, hd, ad):
+            continue
+        day = str(m["match_date"])[:10]
+        if (day, m["league"], home, away) in seen:
+            continue
+        seen.add((day, m["league"], home, away))
+        out.append({
+            "league": m["league"], "league_name": _league_name(m["league"]), "date": day,
+            "home": home, "away": away, "home_display": hd, "away_display": ad,
+            "home_goals": int(m["actual_h"]), "away_goals": int(m["actual_a"]),
+        })
+    return out
+
+
 def find_played(slug: str, *, now: datetime | None = None) -> dict | None:
-    """The most recent played match whose page slug is ``slug``, or None."""
+    """The most recent played match whose page slug is ``slug``, or None.
+    Results files first; the ledger's graded scores when they hold nothing."""
     current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     since = current - timedelta(days=WINDOW_DAYS)
     hits = _domestic_hits(slug, pd.Timestamp(since.date())) + _international_hits(slug, since)
+    if not hits:
+        hits = _ledger_hits(slug, since)
     if not hits:
         return None
     hits.sort(key=lambda m: m["date"], reverse=True)

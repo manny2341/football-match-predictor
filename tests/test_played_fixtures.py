@@ -3,6 +3,7 @@ with the final score and BankerAI's graded published picks, and nothing else."""
 from datetime import datetime, timezone
 
 import pandas as pd
+import pytest
 
 import nigeria.db as db
 import nigeria.played_fixtures as pf
@@ -19,6 +20,11 @@ TS_SLUGS = {
     "Brighton & Hove Albion": "brighton-hove-albion", "İstanbul Başakşehir": "istanbul-basaksehir",
     "São Paulo": "sao-paulo", "Ñublense": "nublense", "  Leading Space": "leading-space",
 }
+
+
+@pytest.fixture(autouse=True)
+def _fresh_ledger_cache(monkeypatch):
+    monkeypatch.setattr(pf, "_ledger_cache", None)
 
 
 def test_slug_matches_the_website():
@@ -254,3 +260,53 @@ def test_the_committed_ledger_has_the_live_row_shape():
     for key in ("comp", "date", "home", "away", "home_goals", "away_goals"):
         assert key in rows[-1]
     assert rows[-1]["date"].tzinfo is not None
+
+
+# ---- the ledger stands in when no results file holds the match ----------------
+
+def _graded(league, day, home, away, hg, ag, *, label="H", sel="Home win", correct=1, voided=0):
+    with db.get_conn() as c:
+        c.execute(
+            "INSERT INTO picks_history (match_date, league, home, away, pick_label, pick_team, "
+            "pick_prob, confidence, fair_odds, selection, actual_h, actual_a, correct, voided, created_at) "
+            "VALUES (?, ?, ?, ?, ?, '', 0.6, 0.6, 1.67, ?, ?, ?, ?, ?, '2026-11-01T00:00:00')",
+            (day, league, home, away, label, sel, hg, ag, correct, voided))
+
+
+def test_a_uefa_match_with_graded_picks_keeps_its_result_page(api, monkeypatch):
+    """Lille v Bayern, UCL, 25 Nov 2026: two graded picks, page redirected
+    to /predictions/team/lille because no results file covers the UCL."""
+    _feed(monkeypatch, [])
+    _graded("UCL", "2026-11-11T20:00:00", "Lille", "Bayern Munich", 1, 3, sel="Bayern Munich to win")
+    _graded("UCL", "2026-11-11T20:00:00", "Lille", "Bayern Munich", 1, 3,
+            label="O25", sel="Over 2.5 goals", correct=1)
+    m = pf.find_played("lille-vs-bayern-munich", now=NOW)
+    assert (m["league"], m["league_name"], m["date"]) == ("UCL", "UEFA Champions League", "2026-11-11")
+    assert (m["home_goals"], m["away_goals"]) == (1, 3)
+    assert {p["result"] for p in m["published_picks"]} == {"won"}
+    assert len(m["published_picks"]) == 2
+
+
+def test_the_ledger_uses_the_display_slug_and_the_old_one(api, monkeypatch):
+    _feed(monkeypatch, [])
+    _graded("E2", "2026-11-10T15:00:00", "Sheffield Weds", "Plymouth", 0, 0, correct=0)
+    assert pf.find_played("sheffield-wednesday-vs-plymouth", now=NOW)["away_goals"] == 0
+    assert pf.find_played("sheffield-weds-vs-plymouth", now=NOW) is not None
+    assert pf.find_played("plymouth-vs-sheffield-wednesday", now=NOW) is None
+
+
+def test_the_results_file_wins_over_the_ledger(api, monkeypatch):
+    _feed(monkeypatch, [("2026-11-10", "Sheffield Weds", "Plymouth", 2, 1)])
+    _graded("E2", "2026-11-10T15:00:00", "Sheffield Weds", "Plymouth", 9, 9)
+    m = pf.find_played("sheffield-wednesday-vs-plymouth", now=NOW)
+    assert (m["home_goals"], m["away_goals"]) == (2, 1)
+
+
+def test_the_ledger_never_invents_a_result(api, monkeypatch):
+    _feed(monkeypatch, [])
+    # Published but not yet graded: no score, so no result page.
+    _graded("UCL", "2026-11-15T20:00:00", "Arsenal", "Real Madrid", None, None, correct=None)
+    assert pf.find_played("arsenal-vs-real-madrid", now=NOW) is None
+    # Graded, but outside the 120-day window.
+    _graded("RUS", "2026-05-01T15:00:00", "Krylya Sovetov", "Dynamo Moscow", 1, 0)
+    assert pf.find_played("krylya-sovetov-vs-dynamo-moscow", now=NOW) is None
