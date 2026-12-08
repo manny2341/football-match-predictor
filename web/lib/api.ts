@@ -557,7 +557,7 @@ export interface UpgradePreview {
   day_picks: number;
   /** Silver's picks over the whole upcoming slate (several days). */
   slate_picks: number;
-  matches: { league_name: string; home: string; away: string; date: string | null }[];
+  matches: { league_name: string; home: string; away: string; date: string | null; kickoff_precision?: "date" | "datetime" }[];
 }
 
 export interface PicksEnvelope {

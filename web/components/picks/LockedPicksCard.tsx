@@ -57,7 +57,7 @@ export function LockedPicksCard({
               <div className="min-w-0 flex-1">
                 <p className="truncate text-body-sm font-semibold text-ink-primary">{m.home} v {m.away}</p>
                 <p className="truncate text-caption text-ink-tertiary">
-                  {m.league_name} · <KickoffTime value={m.date} show="dayTime" fallback="Upcoming" />
+                  {m.league_name} · <KickoffTime value={m.date} precision={m.kickoff_precision} show="dayTime" fallback="Upcoming" />
                 </p>
               </div>
               <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-ng-green/40 bg-ng-green/10 px-2.5 py-1 text-caption font-semibold text-ds-accent">

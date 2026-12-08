@@ -21,7 +21,7 @@ def test_free_reader_sees_silvers_matches_but_not_its_picks(weekend_slate):  # n
     assert prev["matches"], "names the matches"
     assert len(prev["matches"]) <= 6
     for m in prev["matches"]:
-        assert set(m) == {"league_name", "home", "away", "date"}, "never the selection, chance or odds"
+        assert set(m) == {"league_name", "home", "away", "date", "kickoff_precision"}, "never the selection, chance or odds"
         assert (m["home"], m["away"]) not in shown, "the free three are not teased back"
 
 

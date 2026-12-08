@@ -2198,6 +2198,9 @@ def _upgrade_preview(pool: list[dict], shown: list[dict]) -> dict | None:
             "home": display_name(str(r.get("home") or "")),
             "away": display_name(str(r.get("away") or "")),
             "date": d.isoformat() if d is not None and pd.notna(d) and hasattr(d, "isoformat") else (str(d) if d else None),
+            # The committed slate often holds a date with no kickoff time;
+            # without this the card showed "00:00" for every match.
+            "kickoff_precision": kickoff_precision(d, r.get("kickoff_precision")),
         })
         if len(matches) >= UPGRADE_PREVIEW_MATCHES:
             break
