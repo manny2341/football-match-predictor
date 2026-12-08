@@ -1386,6 +1386,11 @@ def _run_migrations() -> None:
             ("weekly_review_enabled", "INTEGER DEFAULT 0"),
             # Email the result of every match checked (match_followups).
             ("result_emails_enabled", "INTEGER DEFAULT 0"),
+            # Plan-offer emails (nigeria/offers.py, Dec 2026). Opt-out: the
+            # privacy notice says we may send occasional offers about plans,
+            # each with a link that sets this and stops them for good.
+            ("offers_opt_out", "INTEGER DEFAULT 0"),
+            ("offers_opt_out_at", "TEXT"),
             ("notification_preferences_updated_at", "TEXT"),
             ("last_active_at", "TEXT"),
             ("last_retention_email_at", "TEXT"),
@@ -4822,3 +4827,22 @@ def admin_actions(limit: int = 100) -> list[dict]:
             (max(1, min(int(limit), 1000)),),
         ).fetchall()
     return [r._d if IS_POSTGRES else dict(r) for r in rows]
+
+
+def set_offers_opt_out(user_id: int, now: str | None = None) -> str | None:
+    """Stop plan-offer emails for one account. Returns its email, or None
+    when there is no such account. Idempotent."""
+    from datetime import datetime, timezone
+    ensure_schema()
+    stamp = now or datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with get_conn() as c:
+        row = c.execute("SELECT email FROM users WHERE id = ?", (int(user_id),)).fetchone()
+        if not row:
+            return None
+        data = row._d if IS_POSTGRES and hasattr(row, "_d") else dict(row)
+        c.execute(
+            "UPDATE users SET offers_opt_out = 1, "
+            "offers_opt_out_at = COALESCE(offers_opt_out_at, ?) WHERE id = ?",
+            (stamp, int(user_id)),
+        )
+    return str(data["email"])

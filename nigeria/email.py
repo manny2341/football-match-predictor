@@ -44,7 +44,8 @@ def is_configured() -> bool:
     return _cfg() is not None
 
 
-def _send(to_email: str, subject: str, html: str, text: str) -> bool:
+def _send(to_email: str, subject: str, html: str, text: str,
+          headers: dict[str, str] | None = None) -> bool:
     """Fire-and-forget send. Returns True on success, False on any failure
     (with a printed reason). Never raises so callers can chain."""
     cfg = _cfg()
@@ -59,6 +60,8 @@ def _send(to_email: str, subject: str, html: str, text: str) -> bool:
         "htmlContent": html,
         "textContent": text,
     }
+    if headers:
+        payload["headers"] = headers
     try:
         r = requests.post(
             BREVO_API_URL,
@@ -1229,3 +1232,88 @@ def send_whatsapp_drop(*, day_label: str, text: str, link: str, picks: int,
     )
     html = _shell(f"<h2 style='margin:0 0 12px'>Today's WhatsApp drop</h2>{body}")
     return _send(to, subject, html, plain)
+
+
+def send_free_to_silver_offer(
+    *, to_email: str, first_name: str, silver_price: int, silver_list_price: int,
+    week_price: int | None, week_days: int, founding_open: bool,
+    unsubscribe_url: str, one_click_url: str,
+) -> bool:
+    """The one-off Free-to-Silver offer (nigeria/offers.py), Dec 2026.
+
+    Plan facts only: allowances and features from nigeria.config.TIERS,
+    prices passed in from nigeria.pricing at send time. No hit rate, no win
+    count: the Track Record link is the only performance statement. Every
+    copy carries an unsubscribe link and a one-click List-Unsubscribe
+    header, as the privacy notice promises for offer emails.
+    """
+    from nigeria.config import TIERS
+
+    free, silver = TIERS["Free"], TIERS["Silver"]
+    weekend = int(silver.get("weekend_picks_per_day") or silver["picks_per_day"])
+    hello = f"Hi {first_name}," if first_name else "Hi there,"
+    week_url = f"{SITE_URL}/subscribe/silver?plan=week"
+    month_url = f"{SITE_URL}/subscribe/silver"
+    record_url = f"{SITE_URL}/track-record"
+    naira = lambda n: f"₦{int(n):,}"  # noqa: E731
+
+    subject = (f"This weekend: {weekend} picks a day on Silver, "
+               f"or {free['picks_per_day']} on Free")
+    founding = founding_open and silver_list_price > silver_price
+    month_line = (
+        f"Silver monthly at {naira(silver_price)}/mo: the founding price, "
+        f"half the {naira(silver_list_price)} list price, and you keep it for as long as you stay subscribed."
+        if founding else f"Silver monthly at {naira(silver_price)}/mo."
+    )
+    items_html = "".join(
+        f'<li style="margin:6px 0;">{escape(f)}</li>' for f in silver["features"])
+    items_text = "\n".join(f"- {f}" for f in silver["features"])
+    button = ("display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;"
+              "text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px;")
+    week_html = (
+        f'<p style="margin:20px 0 4px;"><a href="{week_url}" style="{button}">'
+        f'Try Silver for {week_days} days · {naira(week_price)}</a></p>'
+        f'<p style="margin:0 0 12px;color:#9fb1ab;font-size:13px;">Paid once by transfer, USSD or card. '
+        f'It does not renew.</p>'
+    ) if week_price else ""
+    inner = f"""
+<h1 style="font-size:22px;margin:0 0 8px;color:#e8f0ee;font-weight:700;">{weekend} picks a day this weekend</h1>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">{escape(hello)}</p>
+<p style="margin:0 0 12px;color:#c8d5d0;line-height:1.5;">
+  You're on BankerAI Free, which shows {free['picks_per_day']} picks a day. On Saturdays and Sundays
+  Silver members get {weekend} a day, and {silver['picks_per_day']} a day midweek.
+</p>
+<p style="margin:0 0 6px;color:#e8f0ee;font-weight:600;">What Silver includes</p>
+<ul style="margin:0 0 8px;padding-left:18px;color:#c8d5d0;line-height:1.5;">{items_html}</ul>
+{week_html}
+<p style="margin:12px 0 0;color:#c8d5d0;line-height:1.5;">
+  <a href="{month_url}" style="color:#22c55e;font-weight:600;">{escape(month_line)}</a>
+</p>
+<p style="margin:16px 0 0;color:#c8d5d0;line-height:1.5;">
+  Every pick is recorded before kickoff and graded afterwards, wins and losses alike, on the
+  <a href="{record_url}" style="color:#22c55e;">public Track Record</a>.
+</p>
+<p style="margin:16px 0 0;color:#7a8e88;font-size:12px;line-height:1.6;">
+  BankerAI gives predictions and analysis. It is not a bookmaker and does not take bets.<br>
+  You're getting this because you have a BankerAI account.
+  <a href="{unsubscribe_url}" style="color:#7a8e88;text-decoration:underline;">Don't send me offers like this</a>.
+</p>
+"""
+    week_text = (f"Try Silver for {week_days} days for {naira(week_price)}, paid once, no renewal:\n{week_url}\n\n"
+                 if week_price else "")
+    text = (
+        f"{hello}\n\n"
+        f"You're on BankerAI Free, which shows {free['picks_per_day']} picks a day. On Saturdays and Sundays "
+        f"Silver members get {weekend} a day, and {silver['picks_per_day']} a day midweek.\n\n"
+        f"What Silver includes:\n{items_text}\n\n"
+        f"{week_text}"
+        f"{month_line}\n{month_url}\n\n"
+        f"Every pick is recorded before kickoff and graded afterwards, wins and losses alike: {record_url}\n\n"
+        "BankerAI is not a bookmaker and does not take bets. 18+. Play responsibly.\n\n"
+        f"Don't send me offers like this: {unsubscribe_url}\n\n— BankerAI"
+    )
+    headers = {
+        "List-Unsubscribe": f"<{one_click_url}>",
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    }
+    return _send(to_email, subject, _shell(inner), text, headers=headers)

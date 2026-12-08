@@ -5957,6 +5957,49 @@ def admin_send_finish_signup_reminders(
     return {"ok": True, **counts}
 
 
+@app.post("/offers/unsubscribe")
+@limiter.limit("30/minute")
+def offers_unsubscribe(request: Request, u: int, t: str) -> dict:
+    """Stop plan-offer emails (nigeria/offers.py) for one account.
+
+    Called by the /unsubscribe page's button and by mail clients' one-click
+    List-Unsubscribe (RFC 8058 POST). The link carries the account id and an
+    HMAC, never the address; a wrong token is a 403 and changes nothing.
+    Only offers stop: sign-in codes and payment receipts are not offers.
+    """
+    from nigeria.db import set_offers_opt_out
+    from nigeria.offers import token_ok
+
+    if not token_ok(u, t):
+        raise HTTPException(403, detail={"error": "invalid_link"})
+    email = set_offers_opt_out(u)
+    if email:
+        log_event(email=email, event_type="offers_unsubscribed", event_data="")
+    return {"ok": True}
+
+
+@app.post("/admin/send_free_to_silver")
+@limiter.limit("5/minute")
+def admin_send_free_to_silver(
+    request: Request,
+    dry_run: bool = True,
+    _admin: None = Depends(require_admin_token),
+) -> dict:
+    """The one-off Free-to-Silver offer email (nigeria/offers.py).
+
+    dry_run defaults to TRUE and writes nothing. Sending needs dry_run=false
+    and the owner's go-ahead. Sends once per account ever, holds back the
+    Brevo sign-in reserve, and returns counts only, never addresses.
+    """
+    from nigeria.offers import OffersUnavailable, run_free_to_silver_offer
+
+    try:
+        counts = run_free_to_silver_offer(dry_run=dry_run)
+    except OffersUnavailable as exc:
+        raise HTTPException(503, detail={"error": "offers_unconfigured"}) from exc
+    return {"ok": True, **counts}
+
+
 @app.post("/admin/run_data_retention")
 @limiter.limit("5/minute")
 def admin_run_data_retention(

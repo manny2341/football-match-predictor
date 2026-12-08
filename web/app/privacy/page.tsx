@@ -97,6 +97,18 @@ export default function PrivacyPage() {
           Notifications page.
         </p>
         <p>
+          <strong>Plan offers:</strong> if you have a BankerAI account, we may
+          occasionally email you about our paid plans, for example a price or
+          a trial offer. We send these rarely, only to recently active
+          accounts, and never more than once for the same offer. Every one
+          has a &quot;Don&apos;t send me offers like this&quot; link that stops
+          them for good, and you can also ask us at{" "}
+          <a href={supportMailto("Stop offer emails")}>{SUPPORT_EMAIL}</a>.
+          We record that you opted out so we never send another. Turning
+          offers off does not affect sign-in codes, payment receipts or
+          account notices, which are needed to run your account.
+        </p>
+        <p>
           We do <strong>not</strong> collect ID cards, BVN, bank account details,
           or precise geolocation. We do not store slip images after the requested
           audit is completed.
@@ -106,8 +118,9 @@ export default function PrivacyPage() {
       <Section id="how-we-use-it" title="How we use your data">
         <p>
           To deliver the Service, send transactional emails, send optional reminder
-          emails you requested, prevent fraud, personalise the signed-in experience,
-          and attribute referrals.
+          emails you requested, send occasional plan offers you can opt out of at
+          any time (see &quot;Plan offers&quot; above), prevent fraud, personalise the
+          signed-in experience, and attribute referrals.
         </p>
       </Section>
 
