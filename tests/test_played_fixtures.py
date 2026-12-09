@@ -339,3 +339,44 @@ def test_a_club_whose_two_feeds_name_it_differently_keeps_its_page(api, monkeypa
     # The result page answers on the preview's URL and the old one.
     assert pf.find_played("independiente-rivadavia-vs-banfield", now=NOW)["home_goals"] == 3
     assert pf.find_played("ind-rivadavia-vs-banfield", now=NOW)["home_goals"] == 3
+
+
+# ---- just after a deploy --------------------------------------------------------
+def test_a_miss_is_not_an_answer_while_results_reload_after_a_deploy(api, monkeypatch):
+    # 9 Dec 2026: a deploy put club/data back to the committed snapshot (the
+    # Argentine file ended 8 Nov) for the ~3 minutes startup took to download
+    # results again. Boca Juniors 2-0 Independiente Rivadavia (26 Nov) was
+    # "not found" meanwhile, and the web turns "not found" into a cached 404.
+    client, _, _ = api
+    _feed(monkeypatch, [("2026-11-10", "Sheffield Weds", "Plymouth", 2, 1)])
+    _intl_feed(monkeypatch, [])
+    monkeypatch.setattr(pf, "WINDOW_DAYS", 100_000)
+    pf.mark_results_refreshing()
+    try:
+        # A hit is still a hit.
+        hit = client.get("/fixtures/played?slug=sheffield-wednesday-vs-plymouth")
+        assert hit.status_code == 200 and hit.json()["found"] is True
+        assert client.get("/teams/results", params={"slug": "plymouth"}).json()["ready"] is True
+        # A miss says "not known yet", which the web never caches as a 404.
+        miss = client.get("/fixtures/played?slug=arsenal-vs-chelsea")
+        assert miss.status_code == 503 and miss.headers["retry-after"] == "120"
+        assert client.get("/teams/results", params={"slug": "arsenal"}).json()["ready"] is False
+        # A refresh that hangs cannot hold misses there for ever.
+        monkeypatch.setattr(pf, "RESULTS_REFRESH_GRACE_SEC", 0)
+        assert client.get("/fixtures/played?slug=arsenal-vs-chelsea").status_code == 200
+    finally:
+        pf.mark_results_current()
+    # Once the reload has finished, a miss is a definite "no such match" again.
+    assert client.get("/fixtures/played?slug=arsenal-vs-chelsea").json() == {"found": False, "match": None}
+    assert client.get("/teams/results", params={"slug": "arsenal"}).json()["ready"] is True
+
+
+def test_startup_marks_results_reloading_until_the_warm_thread_ends():
+    import inspect
+    from api import main
+    startup = inspect.getsource(main._startup)
+    # Marked before the warm thread starts, so no request lands in between.
+    assert startup.index("mark_results_refreshing()") < startup.index('warm_pick_caches("startup"')
+    warm = inspect.getsource(main.warm_pick_caches)
+    # Cleared in the thread's outermost finally: every exit path, failures too.
+    assert "mark_results_current()" in warm.split("finally:")[-1]

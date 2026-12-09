@@ -475,6 +475,11 @@ def warm_pick_caches(reason: str, refresh_fixtures: bool = False) -> None:
         except Exception as e:                      # noqa: BLE001 - never fatal
             print(f"! [warm] pool build failed (trigger={reason}): {e}")
         finally:
+            if refresh_fixtures:
+                # Every exit, including a pool build that raised before the
+                # re-download: misses are definite answers again from here.
+                from nigeria.played_fixtures import mark_results_current
+                mark_results_current()
             _WARMING.clear()
 
     threading.Thread(target=_run, daemon=True, name="warm-pool").start()
@@ -515,6 +520,12 @@ def _startup() -> None:
     # /leagues from the committed snapshot straight away; the warm thread
     # rebuilds it again once it has re-pulled the schedule.
     _rebuild_leagues_in_background()
+    # Until the warm thread has re-downloaded results over the committed
+    # snapshot, a played match it lacks is "not known yet", not "no such match"
+    # (nigeria/played_fixtures.py). Set before the thread starts, so no request
+    # can arrive in between.
+    from nigeria.played_fixtures import mark_results_refreshing
+    mark_results_refreshing()
     warm_pick_caches("startup", refresh_fixtures=True)
 
 
@@ -1024,12 +1035,17 @@ def fixtures_played(request: Request, slug: str) -> dict:
     s = (slug or "").strip().lower()
     if not s or len(s) > 200 or "-vs-" not in s:
         raise HTTPException(400, detail="invalid fixture slug")
-    from nigeria.played_fixtures import find_played
+    from nigeria.played_fixtures import find_played, results_refreshing
     try:
         match = find_played(s)
     except Exception as e:
         print(f"! [fixtures/played] lookup failed: {type(e).__name__}")
         raise HTTPException(502, detail="could not read results")
+    if not match and results_refreshing():
+        # Just deployed: the results on disk are the committed snapshot until
+        # startup's re-download finishes, so a miss is not yet an answer.
+        raise HTTPException(503, detail="results are reloading",
+                            headers={"Retry-After": "120"})
     return {"found": bool(match), "match": match}
 
 

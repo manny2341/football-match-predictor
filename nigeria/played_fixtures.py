@@ -31,6 +31,40 @@ from nigeria.results import latest_csv_for_league, load_results_frame
 
 #: How far back a played match keeps its page.
 WINDOW_DAYS = 120
+
+
+# ---- after a deploy: results not yet re-downloaded --------------------------
+# A deploy resets club/data to what is committed to git, which can be weeks
+# old: on 9 Dec 2026 the committed Argentine file ended on 8 Nov. Startup
+# re-downloads every league (api.main warm_pick_caches -> refresh_match_data,
+# ~3 minutes), but until it finishes a played match newer than the snapshot
+# is simply absent. Answering "no such match" then turned the page into a 404,
+# and Vercel kept that 404 for up to an hour (Search Console has read some).
+# While the re-download runs, a miss is "not known yet": the web renders an
+# uncached error and keeps serving its last good copy. A hit is still a hit.
+
+#: A re-download that has not finished by then is treated as done, so a hung
+#: refresh cannot hold every miss at "not known yet" indefinitely.
+RESULTS_REFRESH_GRACE_SEC = 15 * 60
+_results_refresh_started: float | None = None
+
+
+def mark_results_refreshing() -> None:
+    """Startup is about to re-download results over the committed snapshot."""
+    global _results_refresh_started
+    _results_refresh_started = time.monotonic()
+
+
+def mark_results_current() -> None:
+    """The re-download has finished (whether or not every league succeeded)."""
+    global _results_refresh_started
+    _results_refresh_started = None
+
+
+def results_refreshing() -> bool:
+    """True while a miss may only mean the results have not been re-downloaded."""
+    started = _results_refresh_started
+    return started is not None and time.monotonic() - started < RESULTS_REFRESH_GRACE_SEC
 _INTL_TTL_SEC = 3 * 3600
 
 
@@ -466,5 +500,5 @@ def team_results(team_slug: str, *, now: datetime | None = None) -> dict:
     club = club_team_results(team_slug, now=now)
     if club["name"]:
         return {"ready": True, "kind": "club", **club}
-    return {"ready": national["ready"], "kind": None, "name": None,
+    return {"ready": national["ready"] and not results_refreshing(), "kind": None, "name": None,
             "league": None, "league_name": None, "matches": []}
