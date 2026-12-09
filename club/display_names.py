@@ -77,6 +77,12 @@ SEARCH_NAMES: dict[str, str] = {
     "A. Lustenau": "Austria Lustenau",
     # Romania
     "Univ. Craiova": "Universitatea Craiova",
+    # Argentina. The fixture feed (ESPN) names this club in full and its
+    # pages were addressed that way; the results feed abbreviates it, so once
+    # its fixtures ran out /predictions/team/independiente-rivadavia found no
+    # results and 404'd (Search Console, 9 Dec 2026), and its result pages
+    # moved to ind-rivadavia-vs-... away from their preview URLs.
+    "Ind. Rivadavia": "Independiente Rivadavia",
     # Mexico
     "Atl. San Luis": "Atletico San Luis",
     # Brazil

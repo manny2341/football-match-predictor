@@ -322,3 +322,20 @@ def test_the_ledger_never_invents_a_result(api, monkeypatch):
     # Graded, but outside the 120-day window.
     _graded("RUS", "2026-05-01T15:00:00", "Krylya Sovetov", "Dynamo Moscow", 1, 0)
     assert pf.find_played("krylya-sovetov-vs-dynamo-moscow", now=NOW) is None
+
+
+def test_a_club_whose_two_feeds_name_it_differently_keeps_its_page(api, monkeypatch):
+    # 9 Dec 2026: ESPN's fixtures say "Independiente Rivadavia", the results
+    # feed "Ind. Rivadavia". Pages were addressed by the fixture name, so with
+    # no fixture left /predictions/team/independiente-rivadavia found no
+    # results and 404'd. The display name joins the two.
+    from club.display_names import display_name
+    _feed(monkeypatch, [("2026-11-03", "Ind. Rivadavia", "Banfield", 3, 1)])
+    monkeypatch.setattr(pf, "display_name", display_name)
+    for slug in ("independiente-rivadavia", "ind-rivadavia"):
+        out = pf.club_team_results(slug, now=NOW)
+        assert out["name"] == "Independiente Rivadavia"
+        assert out["matches"][0]["slug"] == "independiente-rivadavia-vs-banfield"   # the preview's URL
+    # The result page answers on the preview's URL and the old one.
+    assert pf.find_played("independiente-rivadavia-vs-banfield", now=NOW)["home_goals"] == 3
+    assert pf.find_played("ind-rivadavia-vs-banfield", now=NOW)["home_goals"] == 3
