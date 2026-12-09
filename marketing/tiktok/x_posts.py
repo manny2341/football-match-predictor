@@ -381,6 +381,16 @@ def shoot(folder: Path, html: str, seconds: float | None = None,
         "const p = await b.newPage({ viewport: { width: 1080, height: 1350 } });\n"
         f"await p.goto('file://' + {json.dumps(str(page))});\n"
         "await p.waitForLoadState('networkidle'); await p.evaluate(() => document.fonts.ready);\n"
+        # A one-word name wider than its side of the row can't wrap, so the
+        # row clipped it: the 8 Dec results card showed "Middlesbrougl".
+        # Shrink each too-wide name until it fits, and fail the run if one
+        # still can't, rather than ship a cut-off name.
+        "const clipped = await p.evaluate(() => { const bad = [];"
+        " for (const el of document.querySelectorAll('.nm')) {"
+        " let s = parseFloat(getComputedStyle(el).fontSize);"
+        " while (el.scrollWidth > el.clientWidth && s > 20) { s -= 1; el.style.fontSize = s + 'px'; }"
+        " if (el.scrollWidth > el.clientWidth) bad.push(el.textContent); } return bad; });\n"
+        "if (clipped.length) { console.error('team name cut off: ' + clipped.join(', ')); await b.close(); process.exit(4); }\n"
         "const over = await p.evaluate(() => { const w = document.querySelector('.wrap');"
         " return w ? w.scrollHeight - w.clientHeight : 0; });\n"
         "if (over > 0) { console.error('card overflows its frame by ' + over + 'px'); await b.close(); process.exit(3); }\n"
