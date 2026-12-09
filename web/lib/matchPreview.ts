@@ -130,9 +130,20 @@ function h2hSentences(i: PreviewInput, h?: PreviewH2H | null): string[] {
   return out;
 }
 
+/**
+ * "the Premier League" but "La Liga", "Serie A", "MLS": the preview read "in
+ * the La Liga" on every Spanish page. Competitions named without an article
+ * in English, plus qualifying rounds, take none.
+ */
+const NO_ARTICLE = /^(La Liga|Liga MX|Liga |Ligue |Serie |Bundesliga|2\. Bundesliga|Eredivisie|Primeira Liga|Segunda División|Allsvenskan|Eliteserien|Ekstraklasa|Veikkausliiga|SuperLiga|MLS|Brasileirão)|Qualifying/;
+
+export function competitionPhrase(name: string): string {
+  return NO_ARTICLE.test(name) ? name : `the ${name}`;
+}
+
 export function buildMatchPreview(i: PreviewInput): MatchPreview {
   const paragraphs: string[] = [];
-  paragraphs.push(`${i.home} host ${i.away}${i.leagueName ? ` in the ${i.leagueName}` : ""}${when(i.kickoff)}.`);
+  paragraphs.push(`${i.home} host ${i.away}${i.leagueName ? ` in ${competitionPhrase(i.leagueName)}` : ""}${when(i.kickoff)}.`);
   if (i.chances) paragraphs.push(modelSentences(i, i.chances).join(" "));
   const form = [formSentence(i.home, i.homeForm), formSentence(i.away, i.awayForm)].filter(Boolean) as string[];
   if (form.length) paragraphs.push(form.join(" "));

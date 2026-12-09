@@ -14,6 +14,7 @@ import { decisionHref } from "@/lib/decision";
 import { KickoffTime } from "@/components/KickoffTime";
 import { buildMatchPreview } from "@/lib/matchPreview";
 import { OG_IMAGES } from "@/lib/ogImage";
+import { fitTitle, leanPhrases } from "@/lib/searchTitle";
 
 /**
  * One page per fixture — the programmatic surface.
@@ -134,18 +135,19 @@ function shortDate(iso: string | null | undefined): string {
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Lagos" });
 }
 
-/** The model's most likely outcome, as a title phrase: "Arsenal 61%". */
-function lean(c: FixtureChances, home: string, away: string): string {
-  const rows: [string, number][] = [[home, c.p_home], ["Draw", c.p_draw], [away, c.p_away]];
-  const [label, p] = rows.reduce((a, b) => (b[1] > a[1] ? b : a));
-  return `${label} ${pct(p)}`;
-}
 
 function playedMetadata(m: PlayedFixture, slug: string): Metadata {
   const home = m.home_display || m.home;
   const away = m.away_display || m.away;
   const score = `${m.home_goals}–${m.away_goals}`;
-  const title = `${home} vs ${away} Prediction & Result (${shortDate(m.date)}): ${score}`;
+  const day = shortDate(m.date);
+  // Richest title that fits a results line (lib/searchTitle.ts).
+  const title = fitTitle([
+    `${home} vs ${away} Prediction & Result (${day}): ${score}`,
+    `${home} vs ${away} Prediction & Result: ${score}`,
+    `${home} vs ${away} Result (${day}): ${score}`,
+    `${home} vs ${away} Result: ${score}`,
+  ]);
   const picks = m.published_picks.filter((p) => p.result === "won" || p.result === "lost");
   const description = `Full time: ${home} ${score} ${away} (${m.league_name}). `
     + (picks.length
@@ -158,7 +160,7 @@ function playedMetadata(m: PlayedFixture, slug: string): Metadata {
   // asks to be indexed.
   const hasPick = m.published_picks.length > 0;
   return {
-    title,
+    title: { absolute: title },
     description,
     ...(hasPick ? {} : { robots: { index: false, follow: true } }),
     alternates: { canonical: `/predictions/${slug}` },
@@ -307,15 +309,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     : "";
   // The date and the model's lean in the title. Matches at positions 8-14
   // drew impressions and almost no clicks with the bare "X vs Y Prediction"
-  // (Scotland v North Macedonia: 73 impressions, 0 clicks at 11.9).
-  const title = `${n.home} vs ${n.away} Prediction${shortDate(fx.date) ? ` (${shortDate(fx.date)})` : ""}`
-    + (chances ? `: ${lean(chances, n.home, n.away)}` : "");
+  // (Scotland v North Macedonia: 73 impressions, 0 clicks at 11.9). They must
+  // also fit, or Google rewrites the title and drops both (lib/searchTitle.ts):
+  // the richest version that fits wins.
+  const base = `${n.home} vs ${n.away} Prediction`;
+  const day = shortDate(fx.date);
+  const dated = day ? `${base} (${day})` : base;
+  const leans = chances
+    ? leanPhrases({ home: chances.p_home, draw: chances.p_draw, away: chances.p_away }, n.home, n.away)
+    : null;
+  const title = fitTitle(leans
+    ? [`${dated}: ${leans.long}`, `${dated}: ${leans.short}`, `${base}: ${leans.long}`, `${base}: ${leans.short}`, dated, base]
+    : [dated, base]);
+  // The answer first: Google showed this page's body text instead, and the
+  // results above it all open on the favourite and its chance.
   const description =
-    `${n.home} vs ${n.away} ${when ? `(${when}${fx.league_name ? `, ${fx.league_name}` : ""}). ` : ""}`
+    `${n.home} vs ${n.away} prediction${when ? ` for ${when}` : ""}${fx.league_name ? ` (${fx.league_name})` : ""}. `
     + `${lead}Recent form, head-to-head record and a public track record that keeps the losses.`;
 
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: { canonical: `/predictions/${canonical}` },
     openGraph: { title: `${title} · BankerAI`, description, type: "article", images: OG_IMAGES },
@@ -348,6 +361,9 @@ function ChancesCard({ chances, home, away }: {
             <div className="flex items-baseline justify-between gap-3 text-body-sm">
               <span className={`min-w-0 break-words ${r.p === top ? "font-semibold text-ink-primary" : "text-ink-secondary"}`}>
                 {r.label}
+                {/* The bar's text runs together without it ("Athletic Bilbao
+                    win43%"), and Google quoted it like that in the snippet. */}
+                <span className="sr-only">: </span>
               </span>
               <span className="tabular-nums font-semibold text-ink-primary">{pct(r.p)}</span>
             </div>

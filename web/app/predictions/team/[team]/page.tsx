@@ -10,6 +10,7 @@ import { FixtureChanceList } from "@/components/predictions/FixtureChanceList";
 import { slugifyTeam } from "@/lib/fixtureSlug";
 import { OG_IMAGES } from "@/lib/ogImage";
 import { TEAM_PAGE_MIN_RESULTS } from "@/lib/teamPages";
+import { fitTitle, leanPhrases } from "@/lib/searchTitle";
 
 /**
  * One page per team: /predictions/team/arsenal.
@@ -107,13 +108,6 @@ function RecentResults({ name, slug, matches }: { name: string; slug: string; ma
   );
 }
 
-/** The model's most likely outcome, as the match page states it: "Viking 61%", "Draw 34%". */
-function leanPhrase(c: { home: number; draw: number; away: number }, home: string, away: string): string {
-  const rows: [string, number][] = [[home, c.home], ["Draw", c.draw], [away, c.away]];
-  const [label, p] = rows.reduce((a, b) => (b[1] > a[1] ? b : a));
-  return `${label} ${pct(p)}`;
-}
-
 function opponent(f: ListedFixture, slug: string) {
   return f.homeSlug === slug ? { name: f.away, venue: "home" } : { name: f.home, venue: "away" };
 }
@@ -146,7 +140,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const thin = list.complete
       && (results?.kind === "club" || (results?.matches.length ?? 0) < TEAM_PAGE_MIN_RESULTS);
     return {
-      title,
+      title: { absolute: title },
       description,
       alternates: { canonical: `/predictions/team/${team}` },
       openGraph: { title: `${title} · BankerAI`, description, type: "website", images: OG_IMAGES },
@@ -162,9 +156,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // "vs"/"at" plus the team's name first keeps this distinct from the match
   // page's own "Home vs Away Prediction" title, so the two do not compete.
   const when = new Date(next.t).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Lagos" });
-  const leanText = next.chances ? leanPhrase(next.chances, next.home, next.away) : null;
-  const title = `${name} Prediction: ${opp.venue === "home" ? "vs" : "at"} ${opp.name} (${when})`
-    + (leanText ? `, ${leanText}` : "");
+  const leans = next.chances ? leanPhrases(next.chances, next.home, next.away) : null;
+  const game = `${name} Prediction: ${opp.venue === "home" ? "vs" : "at"} ${opp.name}`;
+  // Richest title that fits a results line, or Google rewrites it and the
+  // fixture and lean go (lib/searchTitle.ts).
+  const title = fitTitle([
+    ...(leans ? [`${game} (${when}), ${leans.long}`, `${game} (${when}), ${leans.short}`] : []),
+    `${game} (${when})`,
+    game,
+    `${name} Prediction`,
+  ]);
   const matchup = `${next.home} vs ${next.away}`;
   const description =
     // An absolute date: Google keeps a snippet for days, so "tomorrow" goes
@@ -176,7 +177,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     + `${name}'s recent form, ${list.fixtures.length} upcoming fixture${list.fixtures.length === 1 ? "" : "s"} `
     + `and a public track record that keeps the losses.`;
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: { canonical: `/predictions/team/${team}` },
     openGraph: { title: `${title} · BankerAI`, description, type: "website", images: OG_IMAGES },
