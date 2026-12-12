@@ -19,6 +19,16 @@ const nextConfig = {
   experimental: {
     // Reduce cold-start on Vercel
   },
+  async redirects() {
+    return [
+      // The price cards read "₦1,500/month", and the page's embedded React
+      // data carries "/month" as a separate string. Googlebot took it for a
+      // relative link from /pricing, crawled bankerai.ng/month, got a 404 and
+      // failed Search Console's 404 validation on it (8 Dec 2026). The page
+      // has never existed: send anyone who lands there to the prices.
+      { source: "/month", destination: "/pricing", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {
