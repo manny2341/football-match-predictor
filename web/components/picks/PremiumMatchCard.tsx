@@ -225,8 +225,7 @@ function CompactPredictionRow({ pick }: { pick: PersonalizedPick }) {
           <p className="text-[10px] font-semibold uppercase tracking-widest text-ink-tertiary">{marketLabel || "Market"}</p>
           <p className="font-display text-body-sm font-bold leading-snug text-ds-accent">{selectionLabel}</p>
           <p className="mt-0.5 text-caption tabular-nums text-ink-secondary">
-            <strong className="text-ink-primary">{Math.round(pick.pick_prob * 100)}%</strong>
-            {" · fair "}{pick.fair_odds.toFixed(2)}
+            {"fair "}{pick.fair_odds.toFixed(2)}
             {pick.book_odds != null ? ` · book ${pick.book_odds.toFixed(2)}` : ""}
             {status !== "pending" && (
               <span className={`ml-2 rounded border px-1 py-0.5 font-bold ${statusView.className}`}>{statusView.label}</span>
@@ -234,6 +233,7 @@ function CompactPredictionRow({ pick }: { pick: PersonalizedPick }) {
           </p>
           <PickReading probability={pick.pick_prob} fairOdds={pick.fair_odds} compact className="mt-0.5" />
         </div>
+        <ChanceBadge probability={pick.pick_prob} />
         <SlipToggle pick={pick} compact />
       </div>
       <button
@@ -255,10 +255,31 @@ function CompactPredictionRow({ pick }: { pick: PersonalizedPick }) {
   );
 }
 
+/** The model's chance for one prediction, big and coloured by band. In the
+ *  compact list it was a small unlabelled "68%" inside a line of text, and
+ *  the owner asked for the confidence to be visible (14 Dec 2026). This is
+ *  pick_prob, the graded figure; the API's `confidence` field is a ranking
+ *  score (chance x market weight x date boost), not a percentage. */
+function ChanceBadge({ probability }: { probability: number }) {
+  const band = confidenceBand(probability);
+  const pct = Math.round(probability * 100);
+  return (
+    <div
+      role="img"
+      aria-label={`${pct}% estimated chance (${band.label})`}
+      className={`flex min-w-16 shrink-0 flex-col items-center rounded-md border px-2 py-1.5 ${band.bg} ${band.border}`}
+    >
+      <span className={`font-display text-h3 font-bold leading-none tabular-nums ${band.fg}`}>{pct}%</span>
+      <span className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-ink-secondary">{band.label}</span>
+    </div>
+  );
+}
+
 function PredictionRow({ pick, number, showAnalyse = true }: { pick: PersonalizedPick; number: number; showAnalyse?: boolean }) {
   const { market: marketLabel, selection: selectionLabel } = displayPickTerms(pick);
   const status = statusFor(pick);
   const statusView = statusPresentation(status);
+  const band = confidenceBand(pick.pick_prob);
 
   return (
     <section aria-label={`Prediction ${number}: ${marketLabel || "Market"} — ${selectionLabel}`} className="space-y-3">
@@ -270,7 +291,10 @@ function PredictionRow({ pick, number, showAnalyse = true }: { pick: Personalize
         <div className="col-span-2 min-w-0 sm:col-span-1">
           <div className="flex items-center justify-between gap-2 text-caption">
             <span className="text-ink-tertiary">Estimated chance</span>
-            <strong className="tabular-nums text-ink-primary">{Math.round(pick.pick_prob * 100)}%</strong>
+            <span className="flex items-center gap-2">
+              <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${band.fg} ${band.bg} ${band.border}`}>{band.label}</span>
+              <strong className="font-display text-body font-bold tabular-nums text-ink-primary">{Math.round(pick.pick_prob * 100)}%</strong>
+            </span>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-sm bg-outline-subtle" role="img" aria-label={`${Math.round(pick.pick_prob * 100)}% estimated chance`}>
             <div className="h-full bg-ds-accent" style={{ width: `${Math.max(0, Math.min(100, pick.pick_prob * 100))}%` }} />
