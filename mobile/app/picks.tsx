@@ -7,6 +7,24 @@ import { personalizePicks, type PersonalizedPick } from "@/lib/personalize";
 import { displayPickTerms } from "@/lib/marketTerms";
 import { authoritativeErrorMessage } from "@/lib/authoritativeRequest";
 import { AccountableDataNotice } from "@/components/AccountableDataNotice";
+import { chanceBand } from "@/lib/confidence";
+
+/** The pick's chance, big and coloured by band, as on the website's pick
+ *  cards. It was a small "@ 1.47 · 68%" line (owner, 14 Dec 2026). */
+function ChanceBadge({ probability }: { probability: number }) {
+  const band = chanceBand(probability);
+  const pct = Math.round(probability * 100);
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${pct}% estimated chance (${band.label})`}
+      style={[s.badge, { backgroundColor: band.bg, borderColor: band.border }]}
+    >
+      <Text style={[s.badgePct, { color: band.fg }]}>{pct}%</Text>
+      <Text style={s.badgeBand}>{band.label.toUpperCase()}</Text>
+    </View>
+  );
+}
 
 export default function Picks() {
   const [rawPicks, setRawPicks] = useState<Pick[]>([]);
@@ -74,15 +92,13 @@ export default function Picks() {
       {!error && picks.map((p, i) => (
         <View key={`${p.home}-${p.away}-${i}`} style={s.card}>
           <View style={s.row}>
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, paddingRight: 10 }}>
               <Text style={s.rank}>#{i + 1} · {p.flag} {p.league_name}</Text>
               <Text style={s.match}>{p.home} vs {p.away}</Text>
-            </View>
-            <View style={{ alignItems: "flex-end" }}>
-              <Text style={s.pickLabel}>Pick</Text>
               <Text style={s.pickTeam}>{displayPickTerms(p).selection}</Text>
-              <Text style={s.odds}>@ {p.fair_odds} · {Math.round(p.pick_prob * 100)}%</Text>
+              <Text style={s.odds}>fair {p.fair_odds.toFixed(2)}</Text>
             </View>
+            <ChanceBadge probability={p.pick_prob} />
           </View>
           {displayPickTerms(p).market && (
             <View style={s.marketChip}>
@@ -151,12 +167,18 @@ const s = StyleSheet.create({
   hitText: { color: "#f0c34a", fontSize: 12, fontWeight: "700" },
   card: { backgroundColor: "#161b22", borderColor: "#30363d",
           borderWidth: 1, borderRadius: 12, padding: 14 },
-  row: { flexDirection: "row" },
+  row: { flexDirection: "row", alignItems: "center" },
+  badge: {
+    minWidth: 72, alignItems: "center", borderWidth: 1, borderRadius: 8,
+    paddingHorizontal: 8, paddingVertical: 6,
+  },
+  badgePct: { fontSize: 22, fontWeight: "800", lineHeight: 24, fontVariant: ["tabular-nums"] },
+  badgeBand: { color: "#c9d1d9", fontSize: 10, fontWeight: "700", letterSpacing: 0.5, marginTop: 2 },
   rank: { color: "#8b949e", fontSize: 11 },
   match: { color: "#fff", fontSize: 16, fontWeight: "600", marginTop: 2 },
   pickLabel: { color: "#8b949e", fontSize: 11 },
-  pickTeam: { color: "#fff", fontSize: 14, fontWeight: "600" },
-  odds: { color: "#00b871", fontSize: 11 },
+  pickTeam: { color: "#00b871", fontSize: 14, fontWeight: "600", marginTop: 6 },
+  odds: { color: "#8b949e", fontSize: 12, marginTop: 2 },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 },
   chip: {
     backgroundColor: "rgba(0, 135, 81, 0.15)",
