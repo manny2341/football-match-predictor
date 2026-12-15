@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { api, type Pick } from "@/lib/api";
 import { loadPreferences, hasPreferences, RISK_BANDS, DEFAULT_PREFS, type UserPreferences } from "@/lib/preferences";
 import { personalizePicks, type PersonalizedPick } from "@/lib/personalize";
@@ -47,12 +47,23 @@ export default function Picks() {
   }, []);
 
   useEffect(() => {
-    loadPreferences().then(setPrefs);
-    hasPreferences().then(setHasPrefs);
     void loadPicks();
   }, [loadPicks]);
 
-  const picks: PersonalizedPick[] = personalizePicks(rawPicks, prefs, 10);
+  // Preferences are re-read every time this screen comes into view, not once
+  // on mount. Saving in Settings and coming back used to leave the old feed
+  // on screen until the app was restarted, because this screen stays mounted
+  // in the tab stack.
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      loadPreferences().then((next) => { if (alive) setPrefs(next); });
+      hasPreferences().then((has) => { if (alive) setHasPrefs(has); });
+      return () => { alive = false; };
+    }, []),
+  );
+
+  const picks: PersonalizedPick[] = personalizePicks(rawPicks, prefs, 10, { explainBand: hasPrefs });
   const band = RISK_BANDS[prefs.risk_tolerance];
 
   if (loading) return (
@@ -130,7 +141,7 @@ export default function Picks() {
       ))}
       {!error && picks.length === 0 && (
         <Text style={s.empty}>
-          No picks match your filters — broaden your risk tolerance or pick more leagues.
+          No upcoming picks right now. Check back later for the next match day.
         </Text>
       )}
     </ScrollView>
