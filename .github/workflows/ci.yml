@@ -42,7 +42,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r api/requirements.txt
-          python -m pip install pytest==8.4.2 httpx==0.28.1
+          # qrcode is for the X-card QR test (tests/test_x_cards.py), not the API,
+          # so it stays out of api/requirements.txt, which is what Railway installs.
+          python -m pip install pytest==8.4.2 httpx==0.28.1 qrcode==8.2
 
       - name: Run backend tests
         run: python -m pytest -q
