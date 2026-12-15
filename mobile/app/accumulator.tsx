@@ -6,7 +6,7 @@ import {
 import { api, type Pick } from "@/lib/api";
 import { loadPreferences, DEFAULT_PREFS, type UserPreferences } from "@/lib/preferences";
 import {
-  buildAccumulators, formatSlipForShare, type AccumulatorSlip,
+  buildAccumulators, formatSlipForShare, parseTargetOdds, targetReport, type AccumulatorSlip,
 } from "@/lib/accumulator";
 import { displayPickTerms } from "@/lib/marketTerms";
 import { authoritativeErrorMessage } from "@/lib/authoritativeRequest";
@@ -102,15 +102,26 @@ export default function Accumulator() {
     [livePool, dateFilter],
   );
 
+  const target = parseTargetOdds(customOdds);
   const slips: AccumulatorSlip[] = useMemo(() => {
     if (windowPool.length === 0) return [];
-    const target = parseFloat(customOdds) || undefined;
     return buildAccumulators(
       windowPool,
       { num_legs: numLegs, target_odds: target, risk: prefs.risk_tolerance },
       prefs,
     );
-  }, [windowPool, numLegs, customOdds, prefs]);
+  }, [windowPool, numLegs, target, prefs]);
+
+  // A target the slips do not reach has to be said out loud, as on the
+  // website. The app used to show slips 30% off the target with no word.
+  const missed = useMemo(
+    () => targetReport(
+      windowPool, slips,
+      { num_legs: numLegs, target_odds: target, risk: prefs.risk_tolerance },
+      LEG_OPTIONS, prefs,
+    ),
+    [windowPool, slips, numLegs, target, prefs],
+  );
 
   async function share(slip: AccumulatorSlip) {
     try {
@@ -183,6 +194,12 @@ export default function Accumulator() {
         placeholderTextColor="#666"
         style={s.input}
       />
+      {target ? (
+        <Text style={s.inputHint}>
+          Each pick has one fixed price, so few totals are possible. We build the closest
+          slip today's picks allow.
+        </Text>
+      ) : null}
 
       {/* Slips */}
       <View style={{ height: 12 }} />
@@ -203,6 +220,37 @@ export default function Accumulator() {
           {dateCounts[dateFilter] === 1 ? "match" : "matches"} in this window.
           Try fewer legs or a wider window.
         </Text>
+      )}
+
+      {!error && missed && target && (
+        <View style={s.notice} accessibilityRole="alert">
+          <Text style={s.noticeTitle}>
+            No {numLegs}-leg slip reaches {Number(target.toFixed(2))}× today
+          </Text>
+          <Text style={s.noticeBody}>
+            The closest is <Text style={s.noticeStrong}>{missed.closest.toFixed(2)}×</Text>.{" "}
+            {missed.suggestedLegs ? (
+              <>
+                <Text style={s.noticeStrong}>{missed.suggestedLegs} legs</Text> can reach it from
+                this window's picks.
+              </>
+            ) : (
+              <>
+                No leg count reaches {Number(target.toFixed(2))}× from this window's picks. Try
+                a {missed.closest < target ? "lower target or a wider window" : "higher target"}.
+              </>
+            )}
+          </Text>
+          {missed.suggestedLegs ? (
+            <Pressable
+              onPress={() => { if (missed.suggestedLegs) setNumLegs(missed.suggestedLegs); }}
+              accessibilityRole="button"
+              style={s.noticeBtn}
+            >
+              <Text style={s.noticeBtnText}>Use {missed.suggestedLegs} legs</Text>
+            </Pressable>
+          ) : null}
+        </View>
       )}
 
       {slips.map((slip, i) => (
@@ -294,6 +342,19 @@ const s = StyleSheet.create({
     backgroundColor: "#0d1117", borderColor: "#30363d", borderWidth: 1,
     borderRadius: 8, padding: 12, color: "#fff", fontSize: 14,
   },
+  inputHint: { color: "#6e7681", fontSize: 11, marginTop: 6, lineHeight: 15 },
+  notice: {
+    borderColor: "rgba(245,158,11,0.4)", borderWidth: 1, borderRadius: 10,
+    backgroundColor: "#161b22", padding: 14, marginBottom: 14,
+  },
+  noticeTitle: { color: "#fff", fontSize: 15, fontWeight: "700" },
+  noticeBody: { color: "#c9d1d9", fontSize: 13, marginTop: 4, lineHeight: 18 },
+  noticeStrong: { color: "#fff", fontWeight: "700" },
+  noticeBtn: {
+    alignSelf: "flex-start", marginTop: 10, borderColor: "#008751", borderWidth: 1,
+    borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6,
+  },
+  noticeBtnText: { color: "#00b871", fontSize: 13, fontWeight: "600" },
   empty: {
     color: "#8b949e", textAlign: "center", padding: 20,
     backgroundColor: "#161b22", borderColor: "#30363d", borderWidth: 1,

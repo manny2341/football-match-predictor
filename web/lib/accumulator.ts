@@ -24,6 +24,9 @@
 import type { Pick } from "@/lib/api";
 import { marketFamily } from "../../shared/markets";
 import { slipChance } from "../../shared/accumulatorChance";
+import {
+  pickLegsTowardTarget as pickLegsTowardSharedTarget, targetMissRatio, TARGET_TOLERANCE,
+} from "../../shared/accumulatorTarget";
 import { preferenceMarket, type UserPreferences, type RiskTolerance, type Market } from "@/lib/preferences";
 import { describePick } from "@/lib/pickLabel";
 
@@ -274,51 +277,17 @@ function pickLegsTowardTarget(
   anchors: Pick[] = [],
   prefs?: UserPreferences,
 ): Pick[] {
-  const legs: Pick[] = [];
-  const usedMatch = new Set<string>();
-  const marketCount: Record<string, number> = {};
-  const leagueCount: Record<string, number> = {};
-  const take = (p: Pick) => {
-    legs.push(p);
-    usedMatch.add(accumulatorFixtureKey(p));
-    const fam = marketFamily(p.market);
-    marketCount[fam] = (marketCount[fam] || 0) + 1;
-    leagueCount[p.league] = (leagueCount[p.league] || 0) + 1;
-  };
-  for (const anchor of anchors) {
-    if (legs.length >= numLegs || usedMatch.has(accumulatorFixtureKey(anchor))) continue;
-    take(anchor);
-  }
-
-  while (legs.length < numLegs) {
-    const product = legs.reduce((acc, l) => acc * l.fair_odds, 1);
-    const desired = Math.pow(targetTotal / product, 1 / (numLegs - legs.length));
-    let best: Pick | null = null;
-    let bestScore = Infinity;
-    for (const p of pool) {
-      if (legs.includes(p)) continue;
-      if (p.pick_prob < floor || p.fair_odds < minOdds || p.fair_odds > maxOdds) continue;
-      if (usedMatch.has(accumulatorFixtureKey(p))) continue;
-      if ((marketCount[marketFamily(p.market)] || 0) >= MAX_PER_MARKET) continue;
-      if ((leagueCount[p.league] || 0) >= MAX_PER_LEAGUE) continue;
-      // Distance in log-odds, so 1.5 vs 2.0 and 3.0 vs 4.0 count the same.
-      // A small preference term breaks near-ties toward the likelier leg.
-      const score = Math.abs(Math.log(p.fair_odds / desired)) - 0.05 * accumulatorPreferenceScore(p, prefs);
-      if (score < bestScore) { bestScore = score; best = p; }
-    }
-    if (!best) break;
-    take(best);
-  }
-  return legs;
+  return pickLegsTowardSharedTarget(pool, numLegs, targetTotal, {
+    fixtureKey: accumulatorFixtureKey,
+    eligible: (p) => p.pick_prob >= floor && p.fair_odds >= minOdds && p.fair_odds <= maxOdds,
+    bonus: (p) => accumulatorPreferenceScore(p, prefs),
+    anchors,
+    maxPerMarket: MAX_PER_MARKET,
+    maxPerLeague: MAX_PER_LEAGUE,
+  });
 }
 
-/** How close a slip came to a target, as a ratio (1 = exactly on it). */
-export function targetMissRatio(totalOdds: number, targetTotal: number): number {
-  return totalOdds >= targetTotal ? totalOdds / targetTotal : targetTotal / totalOdds;
-}
-
-/** A slip within 15% of the target counts as on target. */
-export const TARGET_TOLERANCE = 1.15;
+export { targetMissRatio, TARGET_TOLERANCE };
 
 /** Build one candidate slip using a tier's per-leg odds band + prob floor.
  *  If `anchor` is provided it becomes the first leg (used by v3 anchor rotation). */
