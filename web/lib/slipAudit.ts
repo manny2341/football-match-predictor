@@ -15,6 +15,7 @@
  */
 import type { Pick } from "@/lib/api";
 import { marketFamily } from "../../shared/markets";
+import { correlationPenalty, slipChance } from "../../shared/accumulatorChance";
 
 export type DangerLevel = "safe" | "watch" | "danger";
 
@@ -55,38 +56,14 @@ function scoreLevel(score: number): DangerLevel {
   return "safe";
 }
 
-/** Multiplies leg probabilities and applies the same league/market
- *  correlation shave as the accumulator engine. Used to preview the
- *  impact of dropping legs. */
+/** The slip chance after dropping legs, computed exactly as the
+ *  accumulator engine computes it (shared/accumulatorChance.ts). */
 function adjustedProbFor(legs: Pick[]): number {
-  if (legs.length === 0) return 0;
-  const naive = legs.reduce((p, l) => p * l.pick_prob, 1);
-  if (legs.length === 1) return naive;
-  const leagueCounts = new Map<string, number>();
-  const marketCounts = new Map<string, number>();
-  for (const l of legs) {
-    leagueCounts.set(l.league, (leagueCounts.get(l.league) || 0) + 1);
-    marketCounts.set(marketFamily(l.market), (marketCounts.get(marketFamily(l.market)) || 0) + 1);
-  }
-  let penalty = 0;
-  for (const c of leagueCounts.values()) if (c > 1) penalty += 0.05 * (c - 1);
-  for (const c of marketCounts.values()) if (c > 1) penalty += 0.03 * (c - 1);
-  penalty = Math.min(0.30, penalty);
-  return naive * (1 - penalty);
+  return legs.length === 0 ? 0 : slipChance(legs).prob;
 }
 
 function correlationPenaltyFor(legs: Pick[]): number {
-  if (legs.length <= 1) return 0;
-  const leagueCounts = new Map<string, number>();
-  const marketCounts = new Map<string, number>();
-  for (const l of legs) {
-    leagueCounts.set(l.league, (leagueCounts.get(l.league) || 0) + 1);
-    marketCounts.set(marketFamily(l.market), (marketCounts.get(marketFamily(l.market)) || 0) + 1);
-  }
-  let penalty = 0;
-  for (const c of leagueCounts.values()) if (c > 1) penalty += 0.05 * (c - 1);
-  for (const c of marketCounts.values()) if (c > 1) penalty += 0.03 * (c - 1);
-  return Math.min(0.30, penalty);
+  return correlationPenalty(legs);
 }
 
 /** Main entrypoint: score every leg + compute an overall verdict + suggest

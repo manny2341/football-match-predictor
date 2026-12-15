@@ -23,6 +23,7 @@
  */
 import type { Pick } from "@/lib/api";
 import { marketFamily } from "../../shared/markets";
+import { slipChance } from "../../shared/accumulatorChance";
 import { preferenceMarket, type UserPreferences, type RiskTolerance, type Market } from "@/lib/preferences";
 import { describePick } from "@/lib/pickLabel";
 
@@ -148,32 +149,16 @@ const MAX_PER_MARKET = 10;
 // concentrated in a few strong leagues (EPL + La Liga + Serie A dominance).
 const MAX_PER_LEAGUE = 5;
 
-/** Naïve independent-legs probability. Overstates hit chance in the real world. */
+/** Plain product of the published chances. Overstates the real hit rate. */
 function naiveProb(legs: Pick[]): number {
-  return legs.reduce((p, l) => p * l.pick_prob, 1);
+  return slipChance(legs).naive;
 }
 
-/** Correlation-adjusted hit chance. Legs sharing a league or market family are
- *  NOT independent (same referee, same weather, correlated goal environments).
- *  We shave 5% per additional shared league and 3% per additional shared market
- *  family — an empirical estimate that lines up with published research on
- *  bookmaker acca overrounds. */
+/** The slip's hit chance: calibrated legs, then the correlation discount.
+ *  See shared/accumulatorChance.ts for the backtest behind both. */
 function adjustedProb(legs: Pick[]): { prob: number; penalty: number } {
-  const naive = naiveProb(legs);
-  if (legs.length <= 1) return { prob: naive, penalty: 0 };
-
-  const leagueCounts = new Map<string, number>();
-  const marketCounts = new Map<string, number>();
-  for (const l of legs) {
-    leagueCounts.set(l.league, (leagueCounts.get(l.league) || 0) + 1);
-    marketCounts.set(marketFamily(l.market), (marketCounts.get(marketFamily(l.market)) || 0) + 1);
-  }
-  let penalty = 0;
-  for (const c of leagueCounts.values()) if (c > 1) penalty += 0.05 * (c - 1);
-  for (const c of marketCounts.values()) if (c > 1) penalty += 0.03 * (c - 1);
-
-  penalty = Math.min(0.30, penalty);   // cap correlation discount at 30%
-  return { prob: naive * (1 - penalty), penalty };
+  const { prob, penalty } = slipChance(legs);
+  return { prob, penalty };
 }
 
 /** Summarise selections a reader chose themselves. Invalid or duplicate-match

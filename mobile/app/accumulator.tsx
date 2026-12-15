@@ -11,6 +11,9 @@ import {
 import { displayPickTerms } from "@/lib/marketTerms";
 import { authoritativeErrorMessage } from "@/lib/authoritativeRequest";
 import { AccountableDataNotice } from "@/components/AccountableDataNotice";
+import { ChanceBadge } from "@/components/ChanceBadge";
+import { chanceBand } from "@/lib/confidence";
+import { slipAdjustmentNote } from "../../shared/accumulatorChance";
 import {
   fixtureDateFilterLabel, formatKickoff, hasKickedOff, matchesFixtureDateFilter,
   type FixtureDateFilter,
@@ -24,6 +27,32 @@ const DATE_OPTIONS: { key: FixtureDateFilter; name: string }[] = [
   { key: "weekend", name: "Weekend" },
   { key: "all", name: "All" },
 ];
+
+function SlipChanceBlock({ slip }: { slip: AccumulatorSlip }) {
+  const band = chanceBand(slip.combined_prob);
+  const pct = Math.round(slip.combined_prob * 100);
+  const note = slipAdjustmentNote({
+    prob: slip.combined_prob,
+    naive: slip.combined_prob_naive,
+    penalty: slip.correlation_penalty,
+    calibrated: slip.legs.every((leg) => typeof leg.calibrated_prob === "number"),
+  });
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${pct}% chance all ${slip.legs.length} legs land (${band.label})`}
+      style={[s.chanceBlock, { borderColor: band.border, backgroundColor: band.bg }]}
+    >
+      <Text style={s.chanceLabel}>Chance all {slip.legs.length} legs land</Text>
+      <View style={s.chanceRow}>
+        <Text style={[s.chancePct, { color: band.fg }]}>{pct}%</Text>
+        <Text style={[s.chanceBand, { color: band.fg, borderColor: band.border }]}>{band.label.toUpperCase()}</Text>
+      </View>
+      <Text style={s.chanceLoses}>so it loses about {100 - pct} times in 100</Text>
+      {note && <Text style={s.chanceNote}>{note}</Text>}
+    </View>
+  );
+}
 
 export default function Accumulator() {
   const [pool, setPool] = useState<Pick[]>([]);
@@ -195,11 +224,12 @@ export default function Accumulator() {
             </View>
           </View>
 
+          {/* The chance of the slip landing, at the same weight as the
+              payout above and coloured by band, with the losses spelled out.
+              It used to be a 13px chip beside "Bookmaker pays". */}
+          <SlipChanceBlock slip={slip} />
+
           <View style={s.chipRow}>
-            <View style={s.chip}>
-              <Text style={s.chipLabel}>Hit chance</Text>
-              <Text style={s.chipValue}>{Math.round(slip.combined_prob * 100)}%</Text>
-            </View>
             {/* No EV chip: total_odds is the product of the model's own fair
                 odds, so "EV" against it is always 0 and says nothing about a
                 real price. Same fix as the web builder, 24 Nov 2026. */}
@@ -224,9 +254,9 @@ export default function Accumulator() {
                   </View>
                 )}
               </View>
-              <View style={{ alignItems: "flex-end" }}>
+              <View style={{ alignItems: "flex-end", gap: 4 }}>
+                <ChanceBadge probability={leg.pick_prob} size="small" />
                 <Text style={s.legOdds}>Fair {leg.fair_odds.toFixed(2)}</Text>
-                <Text style={s.legProb}>{Math.round(leg.pick_prob * 100)}%</Text>
               </View>
             </View>
           ))}
@@ -238,7 +268,7 @@ export default function Accumulator() {
       ))}
 
       <Text style={s.disclaimer}>
-        Accumulator odds assume independent legs. Not financial advice · 18+.
+        Each slip's chance uses how often picks at its legs' chances have actually landed, and discounts legs that share a league or market. Estimates, not promises · 18+.
       </Text>
     </ScrollView>
   );
@@ -301,7 +331,13 @@ const s = StyleSheet.create({
   },
   legMarketText: { color: "#8b949e", fontSize: 9, letterSpacing: 1, textTransform: "uppercase" },
   legOdds: { color: "#00b871", fontSize: 13, fontWeight: "700" },
-  legProb: { color: "#8b949e", fontSize: 11 },
+  chanceBlock: { borderWidth: 1, borderRadius: 10, padding: 12, marginTop: 12 },
+  chanceLabel: { color: "#8b949e", fontSize: 10, textTransform: "uppercase", letterSpacing: 1 },
+  chanceRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
+  chancePct: { fontSize: 30, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  chanceBand: { fontSize: 10, fontWeight: "700", letterSpacing: 0.5, borderWidth: 1, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1, overflow: "hidden" },
+  chanceLoses: { color: "#c9d1d9", fontSize: 12, marginTop: 2 },
+  chanceNote: { color: "#8b949e", fontSize: 11, marginTop: 6, lineHeight: 15 },
   shareBtn: {
     backgroundColor: "#008751", padding: 12, borderRadius: 8,
     alignItems: "center", marginTop: 12,

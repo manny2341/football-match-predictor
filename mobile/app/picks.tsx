@@ -7,25 +7,10 @@ import { personalizePicks, type PersonalizedPick } from "@/lib/personalize";
 import { displayPickTerms } from "@/lib/marketTerms";
 import { authoritativeErrorMessage } from "@/lib/authoritativeRequest";
 import { AccountableDataNotice } from "@/components/AccountableDataNotice";
-import { chanceBand } from "@/lib/confidence";
+import { ChanceBadge } from "@/components/ChanceBadge";
 
 /** The pick's chance, big and coloured by band, as on the website's pick
  *  cards. It was a small "@ 1.47 · 68%" line (owner, 14 Dec 2026). */
-function ChanceBadge({ probability }: { probability: number }) {
-  const band = chanceBand(probability);
-  const pct = Math.round(probability * 100);
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${pct}% estimated chance (${band.label})`}
-      style={[s.badge, { backgroundColor: band.bg, borderColor: band.border }]}
-    >
-      <Text style={[s.badgePct, { color: band.fg }]}>{pct}%</Text>
-      <Text style={s.badgeBand}>{band.label.toUpperCase()}</Text>
-    </View>
-  );
-}
-
 export default function Picks() {
   const [rawPicks, setRawPicks] = useState<Pick[]>([]);
   const [loading, setLoading] = useState(true);
@@ -179,12 +164,6 @@ const s = StyleSheet.create({
   card: { backgroundColor: "#161b22", borderColor: "#30363d",
           borderWidth: 1, borderRadius: 12, padding: 14 },
   row: { flexDirection: "row", alignItems: "center" },
-  badge: {
-    minWidth: 72, alignItems: "center", borderWidth: 1, borderRadius: 8,
-    paddingHorizontal: 8, paddingVertical: 6,
-  },
-  badgePct: { fontSize: 22, fontWeight: "800", lineHeight: 24, fontVariant: ["tabular-nums"] },
-  badgeBand: { color: "#c9d1d9", fontSize: 10, fontWeight: "700", letterSpacing: 0.5, marginTop: 2 },
   rank: { color: "#8b949e", fontSize: 11 },
   match: { color: "#fff", fontSize: 16, fontWeight: "600", marginTop: 2 },
   pickLabel: { color: "#8b949e", fontSize: 11 },

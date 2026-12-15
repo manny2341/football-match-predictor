@@ -1,5 +1,7 @@
 "use client";
 
+import { ChanceBadge } from "@/components/picks/ChanceBadge";
+import { SlipChance } from "@/components/accumulator/SlipChance";
 import { Check, Copy, MessageCircle, Search, Trash2 } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import type { Pick } from "@/lib/api";
@@ -333,8 +335,9 @@ export function ManualAccumulatorBuilder({
                     <div className="min-w-0 flex-1">
                       <div className="text-caption text-ink-tertiary break-words">{pick.home} v {pick.away}</div>
                       <div className="text-body-sm font-semibold text-ink-primary break-words">{displayPickTerms(pick).selection}</div>
-                      <div className="text-caption text-ink-tertiary">{Math.round(pick.pick_prob * 100)}% · fair odds {pick.fair_odds.toFixed(2)}</div>
+                      <div className="text-caption text-ink-tertiary tabular-nums">Fair odds {pick.fair_odds.toFixed(2)}</div>
                     </div>
+                    <ChanceBadge probability={pick.pick_prob} size="small" />
                     <Button type="button" size="sm" variant="ghost" aria-label={`Remove ${displayPickTerms(pick).selection} from ${pick.home} v ${pick.away}`} onClick={() => removePick(pick)}>
                       Remove
                     </Button>
@@ -345,14 +348,16 @@ export function ManualAccumulatorBuilder({
           )}
 
           {summary && (
-            <div className="grid grid-cols-2 gap-2" aria-live="polite">
+            <div className="space-y-2" aria-live="polite">
+              <SlipChance
+                legs={summary.legs}
+                prob={summary.combined_prob}
+                naive={summary.combined_prob_naive}
+                penalty={summary.correlation_penalty}
+              />
               <div className="rounded-ds-md border border-ds-border p-3">
                 <div className="text-caption text-ink-tertiary">Combined model fair odds</div>
                 <div className="text-body-lg font-bold text-ink-primary tabular-nums">{summary.combined_fair_odds.toFixed(2)}</div>
-              </div>
-              <div className="rounded-ds-md border border-ds-border p-3">
-                <div className="text-caption text-ink-tertiary">Adjusted estimated chance</div>
-                <div className="text-body-lg font-bold text-ds-accent tabular-nums">{(summary.combined_prob * 100).toPrecision(2)}%</div>
               </div>
             </div>
           )}

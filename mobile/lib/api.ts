@@ -169,6 +169,9 @@ export interface Pick {
   market?: string;
   selection?: string;
   pick_prob: number; fair_odds: number; book_odds: number | null;
+  /** How often picks at this chance have landed (settled picks). Accumulators
+   *  multiply this; pick_prob stays the published figure. */
+  calibrated_prob?: number | null;
   edge: number; confidence: number;
   expected_score: { home: number; away: number };
   actual_score: { home: number; away: number } | null;

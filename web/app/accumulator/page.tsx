@@ -33,6 +33,8 @@ import { ScrollChips } from "@/components/ui";
 import { displayPickTerms } from "@/lib/pickLabel";
 import { CinematicPageShell } from "@/components/CinematicPageShell";
 import { PickReading } from "@/components/picks/PickReading";
+import { ChanceBadge } from "@/components/picks/ChanceBadge";
+import { SlipChance } from "@/components/accumulator/SlipChance";
 
 const LEG_OPTIONS = [2, 3, 5, 7, 10];
 
@@ -897,21 +899,12 @@ export default function AccumulatorPage() {
                 Option {i + 1} · {slip.label}
               </div>
               <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border border-outline-strong bg-surface-base/60 p-3">
-                  <div className="text-ink-tertiary text-caption uppercase tracking-widest">
-                    Chance all {slip.legs.length} legs land
-                  </div>
-                  <div className={`font-display text-h1 font-bold mt-1 tabular-nums ${
-                    slip.combined_prob < 0.25 ? "text-danger"
-                      : slip.combined_prob < 0.5 ? "text-ds-warn"
-                      : "text-ink-primary"
-                  }`}>
-                    {Math.round(slip.combined_prob * 100)}%
-                  </div>
-                  <div className="text-caption text-ink-tertiary mt-1">
-                    so it loses about {Math.round((1 - slip.combined_prob) * 100)} times in 100
-                  </div>
-                </div>
+                <SlipChance
+                  legs={slip.legs}
+                  prob={slip.combined_prob}
+                  naive={slip.combined_prob_naive}
+                  penalty={slip.correlation_penalty}
+                />
                 <div className="rounded-xl border border-outline-subtle p-3">
                   {/* total_odds multiplies each leg's FAIR odds (1 / the
                       model's chance), not a bookmaker's prices. A bookmaker
@@ -974,9 +967,11 @@ export default function AccumulatorPage() {
                           {displayPickTerms(leg).selection}
                         </div>
                       </div>
-                      <div className="text-right shrink-0">
-                        <div className="text-ds-warn font-bold tabular-nums"><span className="text-caption font-semibold">Fair </span>{leg.fair_odds.toFixed(2)}</div>
-                        <div className="text-ink-tertiary text-caption">{Math.round(leg.pick_prob * 100)}%</div>
+                      {/* The chance leads, as a band badge like the pick
+                          cards; it was small grey text under the fair odds. */}
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <ChanceBadge probability={leg.pick_prob} size="small" />
+                        <div className="text-ink-tertiary text-caption tabular-nums">Fair {leg.fair_odds.toFixed(2)}</div>
                       </div>
                     </div>
                     {/* Lock and Replace shape the slip, so they stay. The
@@ -1437,11 +1432,14 @@ function DiamondLabSection({
               </div>
               <div className="text-body-sm text-ink-secondary mt-1">{slip.label}</div>
             </div>
-            <div className="sm:text-right">
-              <div className="text-caption text-ink-tertiary uppercase tracking-widest">Adjusted estimated chance</div>
-              <div className="font-display text-h1 font-bold tabular-nums text-ds-accent">{(slip.combined_prob * 100).toPrecision(2)}%</div>
-            </div>
           </div>
+
+          <SlipChance
+            legs={slip.legs}
+            prob={slip.combined_prob}
+            naive={slip.combined_prob_naive}
+            penalty={slip.correlation_penalty}
+          />
 
           <div className="flex flex-wrap gap-3">
             <Chip label="Combined model fair odds" value={slip.total_odds.toFixed(2)} />
@@ -1461,13 +1459,16 @@ function DiamondLabSection({
                     {displayPickTerms(leg).market && <span>· {displayPickTerms(leg).market}</span>}
                   </div>
                   <div className="text-body-sm font-semibold text-ink-primary break-words">{displayPickTerms(leg).selection}</div>
-                  <div className="text-caption text-ink-tertiary mt-0.5">
-                    {Math.round(leg.pick_prob * 100)}% estimated chance · model fair odds {leg.fair_odds.toFixed(2)}
+                  <div className="text-caption text-ink-tertiary mt-0.5 tabular-nums">
+                    Model fair odds {leg.fair_odds.toFixed(2)}
                   </div>
                 </div>
-                <Button type="button" variant="ghost" size="sm" icon={RefreshCw} onClick={() => void replaceLeg(leg)} disabled={loading}>
+                <div className="flex items-center gap-2">
+                  <ChanceBadge probability={leg.pick_prob} size="small" />
+                  <Button type="button" variant="ghost" size="sm" icon={RefreshCw} onClick={() => void replaceLeg(leg)} disabled={loading}>
                   Replace
-                </Button>
+                  </Button>
+                </div>
               </div>
             ))}
           </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ChanceBadge } from "@/components/picks/ChanceBadge";
 import type { PersonalizedPick } from "@/lib/personalize";
 import type { Pick } from "@/lib/api";
 import { deriveReasons } from "@/lib/reasons";
@@ -251,26 +252,6 @@ function CompactPredictionRow({ pick }: { pick: PersonalizedPick }) {
           <PredictionExtras pick={pick} showAnalyse={false} showSlip={false} />
         </div>
       )}
-    </div>
-  );
-}
-
-/** The model's chance for one prediction, big and coloured by band. In the
- *  compact list it was a small unlabelled "68%" inside a line of text, and
- *  the owner asked for the confidence to be visible (14 Dec 2026). This is
- *  pick_prob, the graded figure; the API's `confidence` field is a ranking
- *  score (chance x market weight x date boost), not a percentage. */
-function ChanceBadge({ probability }: { probability: number }) {
-  const band = confidenceBand(probability);
-  const pct = Math.round(probability * 100);
-  return (
-    <div
-      role="img"
-      aria-label={`${pct}% estimated chance (${band.label})`}
-      className={`flex min-w-16 shrink-0 flex-col items-center rounded-md border px-2 py-1.5 ${band.bg} ${band.border}`}
-    >
-      <span className={`font-display text-h3 font-bold leading-none tabular-nums ${band.fg}`}>{pct}%</span>
-      <span className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-ink-secondary">{band.label}</span>
     </div>
   );
 }

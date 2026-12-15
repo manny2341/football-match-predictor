@@ -3410,6 +3410,31 @@ def recent_picks(limit: int = 100, graded_only: bool = True) -> list[dict]:
         return [(r._d if IS_POSTGRES else dict(r)) for r in rows]
 
 
+def settled_pick_outcomes() -> list[tuple[float, int]]:
+    """(pick_prob, correct) for every graded, unvoided pick.
+
+    The raw material for nigeria.calibration: how often picks published at a
+    given estimated chance actually landed. Graded rows only, so the figure is
+    built from settled picks and nothing else. Binned in Python, not SQL,
+    because CAST(x AS INTEGER) truncates in SQLite and rounds in Postgres.
+    """
+    ensure_schema()
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT pick_prob, correct FROM picks_history "
+            "WHERE correct IS NOT NULL AND COALESCE(voided, 0) = 0 "
+            "AND pick_prob IS NOT NULL"
+        ).fetchall()
+    out: list[tuple[float, int]] = []
+    for r in rows:
+        d = r._d if IS_POSTGRES else dict(r)
+        try:
+            out.append((float(d["pick_prob"]), 1 if int(d["correct"]) else 0))
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
 # ---- Saved picks ----------------------------------------------------------
 def save_pick_for(*, email: str, match_date: str, league: str, home: str,
                   away: str, pick_label: str) -> dict:

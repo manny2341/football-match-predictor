@@ -6,11 +6,17 @@ import type { Pick } from "@/lib/api";
 import type { UserPreferences, RiskTolerance } from "@/lib/preferences";
 import { displayPickTerms } from "@/lib/marketTerms";
 import { marketFamily } from "../../shared/markets";
+import { slipChance } from "../../shared/accumulatorChance";
 
 export interface AccumulatorSlip {
   legs: Pick[];
   total_odds: number;
+  /** Chance all legs land: calibrated legs, then the correlation discount
+   *  (shared/accumulatorChance.ts, the same calculation as the website). */
   combined_prob: number;
+  /** Plain product of the published chances, shown for comparison. */
+  combined_prob_naive: number;
+  correlation_penalty: number;
   label: string;
 }
 
@@ -23,10 +29,13 @@ export interface AccumulatorInput {
 const MAX_PER_MARKET = 2;
 const MAX_PER_LEAGUE = 3;
 
-function combineProbs(legs: Pick[]): { odds: number; prob: number } {
-  let odds = 1, prob = 1;
-  for (const l of legs) { odds *= l.fair_odds; prob *= l.pick_prob; }
-  return { odds, prob };
+// This used to multiply the published chances and stop there: no
+// correlation discount, no calibration. On held-out days that read 3-6
+// points above how often such slips actually won.
+function combineProbs(legs: Pick[]): { odds: number; prob: number; naive: number; penalty: number } {
+  const odds = legs.reduce((acc, l) => acc * l.fair_odds, 1);
+  const { prob, naive, penalty } = slipChance(legs);
+  return { odds, prob, naive, penalty };
 }
 
 function pickLegs(pool: Pick[], numLegs: number, min: number, max: number): Pick[] {
@@ -61,11 +70,13 @@ function buildOne(pool: Pick[], numLegs: number, targetTotal: number, label: str
   const max = gm * 1.50;
   const legs = pickLegs(pool, numLegs, min, max);
   if (legs.length < numLegs) return null;
-  const { odds, prob } = combineProbs(legs);
+  const { odds, prob, naive, penalty } = combineProbs(legs);
   return {
     legs,
     total_odds: Math.round(odds * 100) / 100,
     combined_prob: prob,
+    combined_prob_naive: naive,
+    correlation_penalty: Math.round(penalty * 1000) / 1000,
     label,
   };
 }

@@ -93,6 +93,7 @@ from nigeria.email import (
     send_subscription_payment_failed as email_subscription_payment_failed,
 )
 from nigeria.h2h import team_form, head_to_head
+from nigeria.calibration import calibrated as _calibrated_prob, current_table as _calibration_table
 from nigeria.preferences import (
     filter_pick_preferences, normalize_preferences, preferences_from_user,
 )
@@ -2504,6 +2505,7 @@ def picks(
         if isinstance(v, (list, tuple)) and len(v) >= 2: return {"home": v[0], "away": v[1]}
         return None
 
+    calibration = _calibration_table()
     return {
         "tier":       tier,
         "tier_label": TIER_LABEL.get(tier, tier.title()),
@@ -2541,6 +2543,12 @@ def picks(
                 "market": p.get("market", "1X2"),
                 "selection": p.get("selection"),
                 "pick_prob": p["pick_prob"],
+                # What picks at this chance have actually landed (settled
+                # picks only). For multiplying legs; pick_prob stays the
+                # published, graded figure. None when the ledger is unreadable.
+                "calibrated_prob": (
+                    _calibrated_prob(p["pick_prob"], calibration) if calibration else None
+                ),
                 "fair_odds": p["fair_odds"], "book_odds": p.get("book_odds"),
                 "edge": p["edge"],
                 "confidence": p["confidence"],
@@ -2932,6 +2940,7 @@ def picks_pool(
             ),
         }
 
+    calibration = _calibration_table()
     return {
         "tier":       tier,
         "tier_label": TIER_LABEL.get(tier, tier.title()),
@@ -2949,7 +2958,11 @@ def picks_pool(
                 "pick_team": p["pick_team"], "pick_label": p["pick_label"],
                 "market": p.get("market", "1X2"),
                 "selection": p.get("selection"),
-                "pick_prob": p["pick_prob"], "fair_odds": p["fair_odds"],
+                "pick_prob": p["pick_prob"],
+                "calibrated_prob": (
+                    _calibrated_prob(p["pick_prob"], calibration) if calibration else None
+                ),
+                "fair_odds": p["fair_odds"],
                 "book_odds": p.get("book_odds"),
                 "edge": p["edge"], "confidence": p["confidence"],
                 "expected_score": {"home": p["expected_score"]["home"] if isinstance(p["expected_score"], dict) else p["expected_score"][0],

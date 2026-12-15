@@ -65,6 +65,29 @@ test.describe("Manual accumulator logic", () => {
     expect(summary!.correlation_penalty).toBe(0);
   });
 
+  test("slip chance multiplies settled hit rates, not the published chances", () => {
+    // Picks listed at 70% and 60% that have landed 66% and 57% of the time.
+    // The published chances stay on the legs; the slip uses the record.
+    const legs = [
+      pick({ calibrated_prob: 0.66 }),
+      pick({
+        fixture_id: "fixture-2", league: "SP1", home: "Barcelona", away: "Sevilla",
+        market: "BTTS", pick_label: "BTTS_Y", pick_prob: 0.6, fair_odds: 2, calibrated_prob: 0.57,
+      }),
+    ];
+    const summary = summarizeManualAccumulator(legs)!;
+    expect(summary.combined_prob_naive).toBeCloseTo(0.42, 8);
+    expect(summary.combined_prob).toBeCloseTo(0.66 * 0.57, 8);
+    expect(summary.legs[0].pick_prob).toBe(0.7);
+
+    const slip = buildAccumulatorTiers(
+      [legs[0], legs[1], pick({ fixture_id: "fixture-3", league: "D1", home: "Bayern", away: "Mainz", pick_prob: 0.68, fair_odds: 1.47, calibrated_prob: 0.65 })],
+      { num_legs: 2, risk: "balanced" },
+    ).balanced[0];
+    const expected = slip.legs.reduce((acc, leg) => acc * (leg.calibrated_prob ?? leg.pick_prob), 1) * (1 - slip.correlation_penalty);
+    expect(slip.combined_prob).toBeCloseTo(expected, 3);
+  });
+
   test("rejects two selections from the same fixture", () => {
     const result = summarizeManualAccumulator([
       pick(),
