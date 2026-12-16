@@ -19,6 +19,7 @@ import pandas as pd
 from sklearn.metrics import accuracy_score, classification_report, f1_score, log_loss, mean_absolute_error
 import xgboost as xgb
 
+from club.build_features import TEAM_STATE_FILE
 from club.leagues import all_codes, league_data_dir, league_info, league_models_dir
 
 warnings.filterwarnings("ignore", category=UserWarning)
@@ -197,6 +198,93 @@ def bookmaker_metrics(test):
         return {"note": "no B365 in test"}
     probs = sub[BOOK_COLS].values
     return {**eval_probs(probs, sub["target"].values), "n": int(len(sub))}
+
+
+def _last_row_snapshot(df: pd.DataFrame) -> tuple[dict, dict, dict, dict]:
+    """Fallback snapshot: each team's values from its last training row.
+
+    Those are PRE-match values, so this omits every team's most recent
+    result. Used only when build_features has not written the team state."""
+    elo_latest, att_latest, def_latest = {}, {}, {}
+    form_latest: dict = {}
+    for row in df.sort_values("Date").itertuples(index=False):
+        elo_latest[row.HomeTeam] = row.home_elo
+        elo_latest[row.AwayTeam] = row.away_elo
+        att_latest[row.HomeTeam] = row.home_att
+        att_latest[row.AwayTeam] = row.away_att
+        def_latest[row.HomeTeam] = row.home_def
+        def_latest[row.AwayTeam] = row.away_def
+        form_latest[row.HomeTeam] = {
+            "gf5": row.home_gf_last5, "ga5": row.home_ga_last5, "pts5": row.home_pts_last5,
+            "gf10": row.home_gf_last10, "ga10": row.home_ga_last10, "pts10": row.home_pts_last10,
+            "sot5": getattr(row, "home_sot_last5", 4.0),
+            "sot_opp5": getattr(row, "home_sot_opp_last5", 4.0),
+            "xg5":   getattr(row, "home_xg_last5",   float(row.home_gf_last5)),
+            "xga5":  getattr(row, "home_xga_last5",  float(row.home_ga_last5)),
+            "xg10":  getattr(row, "home_xg_last10",  float(row.home_gf_last10)),
+            "xga10": getattr(row, "home_xga_last10", float(row.home_ga_last10)),
+            "form_deriv": row.home_form_deriv,
+            "streak_unbeaten": row.home_streak_unbeaten,
+            "streak_wins": row.home_streak_wins,
+            "matches_21d": row.home_matches_21d,
+        }
+        form_latest[row.AwayTeam] = {
+            "gf5": row.away_gf_last5, "ga5": row.away_ga_last5, "pts5": row.away_pts_last5,
+            "gf10": row.away_gf_last10, "ga10": row.away_ga_last10, "pts10": row.away_pts_last10,
+            "sot5": getattr(row, "away_sot_last5", 4.0),
+            "sot_opp5": getattr(row, "away_sot_opp_last5", 4.0),
+            "xg5":   getattr(row, "away_xg_last5",   float(row.away_gf_last5)),
+            "xga5":  getattr(row, "away_xga_last5",  float(row.away_ga_last5)),
+            "xg10":  getattr(row, "away_xg_last10",  float(row.away_gf_last10)),
+            "xga10": getattr(row, "away_xga_last10", float(row.away_ga_last10)),
+            "form_deriv": row.away_form_deriv,
+            "streak_unbeaten": row.away_streak_unbeaten,
+            "streak_wins": row.away_streak_wins,
+            "matches_21d": row.away_matches_21d,
+        }
+    return elo_latest, att_latest, def_latest, form_latest
+
+
+def team_snapshot(df: pd.DataFrame, data_dir: Path) -> tuple[dict, dict, dict, dict]:
+    """Elo, attack, defence and form going into each team's next match.
+
+    Read from the team state build_features writes beside processed.parquet
+    (next_match_state), limited to the teams in the training frame so the
+    model's known-team list is unchanged."""
+    path = data_dir / TEAM_STATE_FILE
+    teams = set(df["HomeTeam"]) | set(df["AwayTeam"])
+    built_through = str(pd.Timestamp(df["Date"].max()).date())
+    state = None
+    if path.exists():
+        with open(path) as fh:
+            state = json.load(fh)
+        if state.get("last_date") != built_through:
+            print(f"  ! {TEAM_STATE_FILE} runs to {state.get('last_date')} but the "
+                  f"training data to {built_through}; not using it")
+            state = None
+    else:
+        print(f"  ! {TEAM_STATE_FILE} missing; run build_features")
+    if state is None:
+        print("  ! team snapshot falls back to each team's last pre-match row "
+              "(omits its latest result)")
+        return _last_row_snapshot(df)
+
+    missing = sorted(t for t in teams if t not in state["elo"] or t not in state["form"])
+    if missing:
+        print(f"  ! {len(missing)} team(s) not in {TEAM_STATE_FILE}; "
+              f"using their last pre-match row: {', '.join(missing[:5])}")
+        fallback = _last_row_snapshot(df)
+    out: tuple[dict, dict, dict, dict] = ({}, {}, {}, {})
+    for t in sorted(teams):
+        if t in missing:
+            for i in range(4):
+                out[i][t] = fallback[i][t]
+            continue
+        out[0][t] = state["elo"][t]
+        out[1][t] = state["att"][t]
+        out[2][t] = state["def"][t]
+        out[3][t] = state["form"][t]
+    return out
 
 
 def train_league(code: str) -> bool:
@@ -386,43 +474,7 @@ def train_league(code: str) -> bool:
             calibrator = None
 
     # Team-state snapshot
-    elo_latest, att_latest, def_latest = {}, {}, {}
-    form_latest: dict = {}
-    for row in df.sort_values("Date").itertuples(index=False):
-        elo_latest[row.HomeTeam] = row.home_elo
-        elo_latest[row.AwayTeam] = row.away_elo
-        att_latest[row.HomeTeam] = row.home_att
-        att_latest[row.AwayTeam] = row.away_att
-        def_latest[row.HomeTeam] = row.home_def
-        def_latest[row.AwayTeam] = row.away_def
-        form_latest[row.HomeTeam] = {
-            "gf5": row.home_gf_last5, "ga5": row.home_ga_last5, "pts5": row.home_pts_last5,
-            "gf10": row.home_gf_last10, "ga10": row.home_ga_last10, "pts10": row.home_pts_last10,
-            "sot5": getattr(row, "home_sot_last5", 4.0),
-            "sot_opp5": getattr(row, "home_sot_opp_last5", 4.0),
-            "xg5":   getattr(row, "home_xg_last5",   float(row.home_gf_last5)),
-            "xga5":  getattr(row, "home_xga_last5",  float(row.home_ga_last5)),
-            "xg10":  getattr(row, "home_xg_last10",  float(row.home_gf_last10)),
-            "xga10": getattr(row, "home_xga_last10", float(row.home_ga_last10)),
-            "form_deriv": row.home_form_deriv,
-            "streak_unbeaten": row.home_streak_unbeaten,
-            "streak_wins": row.home_streak_wins,
-            "matches_21d": row.home_matches_21d,
-        }
-        form_latest[row.AwayTeam] = {
-            "gf5": row.away_gf_last5, "ga5": row.away_ga_last5, "pts5": row.away_pts_last5,
-            "gf10": row.away_gf_last10, "ga10": row.away_ga_last10, "pts10": row.away_pts_last10,
-            "sot5": getattr(row, "away_sot_last5", 4.0),
-            "sot_opp5": getattr(row, "away_sot_opp_last5", 4.0),
-            "xg5":   getattr(row, "away_xg_last5",   float(row.away_gf_last5)),
-            "xga5":  getattr(row, "away_xga_last5",  float(row.away_ga_last5)),
-            "xg10":  getattr(row, "away_xg_last10",  float(row.away_gf_last10)),
-            "xga10": getattr(row, "away_xga_last10", float(row.away_ga_last10)),
-            "form_deriv": row.away_form_deriv,
-            "streak_unbeaten": row.away_streak_unbeaten,
-            "streak_wins": row.away_streak_wins,
-            "matches_21d": row.away_matches_21d,
-        }
+    elo_latest, att_latest, def_latest, form_latest = team_snapshot(df, data_dir)
 
     artifacts = {
         "ensemble": {"models": [xgb_clf, lgb_clf], "weights": [w_xgb, 1 - w_xgb],

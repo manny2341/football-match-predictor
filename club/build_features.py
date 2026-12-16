@@ -402,6 +402,10 @@ def add_attack_defence(df: pd.DataFrame) -> pd.DataFrame:
     df["def_diff"] = df["home_def"] - df["away_def"]
     df["exp_goals_home"] = exp_h_pre
     df["exp_goals_away"] = exp_a_pre
+    # As add_elo does for Elo: the ratings after the last match, for the
+    # team-state snapshot (next_match_state).
+    df.attrs["final_att"] = dict(att)
+    df.attrs["final_def"] = dict(dfn)
     return df
 
 
@@ -533,6 +537,68 @@ def merge_team_features(df: pd.DataFrame, log: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+TEAM_STATE_FILE = "team_state.json"
+
+# team-log column -> key in the model's form snapshot (what club.predict._row reads)
+_STATE_FORM_KEYS = {
+    "gf_last5": "gf5", "ga_last5": "ga5", "pts_last5": "pts5",
+    "gf_last10": "gf10", "ga_last10": "ga10", "pts_last10": "pts10",
+    "sot_last5": "sot5", "sot_opp_last5": "sot_opp5",
+    "xg_last5": "xg5", "xga_last5": "xga5", "xg_last10": "xg10", "xga_last10": "xga10",
+    "form_deriv": "form_deriv",
+    "streak_unbeaten": "streak_unbeaten", "streak_wins": "streak_wins",
+    "matches_21d": "matches_21d",
+}
+_STATE_INT_KEYS = {"streak_unbeaten", "streak_wins", "matches_21d"}
+
+
+def next_match_state(raw: pd.DataFrame, league: str | None = None,
+                     prior_registry: dict | None = None) -> dict:
+    """Every team's state going into its NEXT match: what a future fixture's
+    pre-match feature row would hold.
+
+    Training rows hold pre-match values, so a team's last row describes it
+    before its most recent result. The model snapshot used to be read from
+    that row and so always left the latest match out. Here Elo and
+    attack/defence are taken after the last update, and form is computed by
+    the same team log on one synthetic future fixture per team, so every
+    window, streak and 21-day count is defined exactly as in training.
+    """
+    elos = add_elo(raw.copy(), league=league,
+                   prior_registry=prior_registry).attrs["final_elos"]
+    ad = add_attack_defence(raw.copy()).attrs
+    att, dfn = ad["final_att"], ad["final_def"]
+
+    last_date = raw["Date"].max()
+    next_date = last_date + pd.Timedelta(days=1)
+    teams = sorted(set(raw["HomeTeam"]) | set(raw["AwayTeam"]))
+    future = pd.DataFrame({
+        "Date": [next_date] * len(teams),
+        "HomeTeam": teams,
+        # One placeholder opponent per team, so no team-log key repeats.
+        "AwayTeam": [f"__next__{t}" for t in teams],
+    })
+    log = build_team_log(pd.concat([raw, future], ignore_index=True))
+    rows = log[(log["Date"] == next_date) & log["team"].isin(teams)]
+
+    form: dict[str, dict] = {}
+    for rec in rows.to_dict("records"):
+        f = {}
+        for col, key in _STATE_FORM_KEYS.items():
+            if col not in rec:
+                continue          # league without shots data: predict uses its default
+            v = rec[col]
+            f[key] = int(v) if key in _STATE_INT_KEYS else float(v)
+        form[rec["team"]] = f
+    return {
+        "last_date": str(last_date.date()),
+        "elo": {t: float(elos[t]) for t in teams},
+        "att": {t: float(att[t]) for t in teams},
+        "def": {t: float(dfn[t]) for t in teams},
+        "form": form,
+    }
+
+
 def add_h2h(df: pd.DataFrame, n: int = 5) -> pd.DataFrame:
     h2h_vals: list[float] = []
     history: dict[tuple, list[dict]] = {}
@@ -585,6 +651,7 @@ def build_league(code: str, prior_registry: dict | None = None) -> None:
             if resolve_prior_elo(t, code, prior_registry) is not None
         )
         print(f"  {prior_hits} team(s) inherit cross-league Elo priors (cold-start fix)")
+    state = next_match_state(df, league=code, prior_registry=prior_registry)
     df = add_elo(df, league=code, prior_registry=prior_registry)
     df = add_attack_defence(df)
     log = build_team_log(df)
@@ -655,6 +722,10 @@ def build_league(code: str, prior_registry: dict | None = None) -> None:
     keep = [c for c in keep if c in df.columns]
     df = df[keep].dropna(subset=["home_pts_last5", "away_pts_last5"]).reset_index(drop=True)
     df.to_parquet(out, index=False)
+    # Written with the parquet so the two always describe the same history;
+    # club.train reads it for the model's team snapshot.
+    with open(data_dir / TEAM_STATE_FILE, "w") as fh:
+        json.dump(state, fh, indent=0, sort_keys=True)
     print(f"  → saved {out.name} ({len(df):,} rows, {len(keep)} cols)  ·  "
           f"H={(df['target']==0).mean():.1%} D={(df['target']==1).mean():.1%} "
           f"A={(df['target']==2).mean():.1%}")
