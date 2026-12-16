@@ -1023,6 +1023,45 @@ def banker_of_the_day(request: Request) -> dict:
             "history": [r for r in shaped if r["day"] != today]}
 
 
+def _open_match() -> dict | None:
+    """Today's open match (nigeria/open_match.py): one domestic fixture from
+    the public slate whose full market grid any visitor may see."""
+    from nigeria import open_match
+    public_limit = TIER_PICK_LIMIT["waitlist"]
+    return open_match.current(
+        lambda: _one_per_fixture(_upcoming_slate_rows(minimum_n=public_limit))[:public_limit],
+        lambda code: code in LEAGUES,
+    )
+
+
+def _is_open_match(league: str, home: str, away: str) -> bool:
+    om = _open_match()
+    return bool(om) and (_fixture_usage_key(str(om["league"]), str(om["home"]), str(om["away"]))
+                         == _fixture_usage_key(league, home, away))
+
+
+@app.get("/predict/open-match")
+@limiter.limit("120/minute")
+def predict_open_match(request: Request) -> dict:
+    """Which match free readers can open with every market showing today.
+
+    `match: null` is a real answer (no domestic fixture on the public slate),
+    and the clients then show only the locked preview."""
+    from club.display_names import display_name
+    om = _open_match()
+    if not om:
+        return {"match": None}
+    meta = LEAGUES.get(om["league"], {})
+    when = om.get("date")
+    return {"match": {
+        "league": om["league"], "league_name": meta.get("name", om["league"]),
+        "flag": meta.get("flag", ""),
+        "home": om["home"], "away": om["away"],
+        "home_display": display_name(om["home"]), "away_display": display_name(om["away"]),
+        "date": when.isoformat() if hasattr(when, "isoformat") else (str(when) if when else None),
+    }}
+
+
 @app.get("/fixtures/played")
 @limiter.limit("120/minute")
 def fixtures_played(request: Request, slug: str) -> dict:
@@ -1556,7 +1595,12 @@ def predict(request: Request, req: PredictRequest,
         identity=counter_key, fixture_key=fixture_key, scope_key=scope_key,
     )
     used_today = int(usage["used"])
-    if daily_limit is not None and used_today >= daily_limit and not usage["already_counted"]:
+    # Today's open match shows every market to anyone and costs no allowance:
+    # it exists so a free reader can see what the paid grid holds, and that
+    # must not be the analysis that walls them out of the match they wanted.
+    is_open = not is_paid and _is_open_match(req.league, req.home, req.away)
+    if (daily_limit is not None and used_today >= daily_limit
+            and not usage["already_counted"] and not is_open):
         # The wall is an analytics event once per identity/day, not once per
         # frustrated retry.
         if not count_events_today(email=counter_key, event_type="predict_limit_hit"):
@@ -1635,12 +1679,16 @@ def predict(request: Request, req: PredictRequest,
     # matchup or server failure never spends the user's allowance. During the
     # grandfather window we still record unique fixtures so the usage history
     # remains truthful, but there is no enforced cap.
-    claimed = claim_prediction_usage(
-        identity=counter_key,
-        fixture_key=fixture_key,
-        daily_limit=daily_limit if daily_limit is not None else 2_147_483_647,
-        scope_key=scope_key,
-    )
+    if is_open:
+        claimed = {"ok": True, "used": used_today,
+                   "already_counted": bool(usage["already_counted"])}
+    else:
+        claimed = claim_prediction_usage(
+            identity=counter_key,
+            fixture_key=fixture_key,
+            daily_limit=daily_limit if daily_limit is not None else 2_147_483_647,
+            scope_key=scope_key,
+        )
     if not claimed["ok"]:
         raise HTTPException(
             status_code=401 if anon else 429,
@@ -1653,7 +1701,8 @@ def predict(request: Request, req: PredictRequest,
     used_today = int(claimed["used"])
     if not claimed["already_counted"]:
         log_event(email=counter_key, event_type="predict_call",
-                  event_data=json.dumps({"league": req.league, "home": req.home, "away": req.away}))
+                  event_data=json.dumps({"league": req.league, "home": req.home, "away": req.away,
+                                         **({"open_match": True} if is_open else {})}))
         if verified:
             # A friend's first signed-in check is what earns their inviter a
             # referral reward (nigeria/referral_rewards.py). After the
@@ -1736,6 +1785,8 @@ def predict(request: Request, req: PredictRequest,
         # priced from its record one division down. Must be shown: these
         # numbers are indistinguishable from a grounded prediction and aren't.
         "provisional_teams": r.get("provisional_teams") or [],
+        # Today's open match: the full grid below is sent to everyone.
+        "open_match": is_open,
     }
 
     # ---- Paid users get the full 40+ market grid; free users get 1X2 only ----
@@ -1747,7 +1798,7 @@ def predict(request: Request, req: PredictRequest,
     # signed-in prediction of a European tie raised KeyError: 'draw_at_90' and
     # returned 500. Guarding the assignment further down was not enough: the
     # dict is built here, and it raised before it could be discarded.
-    if is_paid and not r.get("elo_only"):
+    if (is_paid or is_open) and not r.get("elo_only"):
         markets = {
             "btts_yes": r["btts_yes"], "btts_no": r["btts_no"],
             "over_1_5": r["over_1_5"], "under_1_5": r["under_1_5"],

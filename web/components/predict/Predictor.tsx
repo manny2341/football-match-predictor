@@ -4,7 +4,7 @@ import { AlertTriangle, BarChart3, Check, ChevronDown, Goal, Lock, Plus, Stethos
 import { Children, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { api, ApiUnreachableError, PredictLimitReachedError, PredictLoginRequiredError, type League, type Prediction,
-         type Fixture, type FixtureList, type TeamForm, type H2H } from "@/lib/api";
+         type Fixture, type FixtureList, type TeamForm, type H2H, type OpenMatch } from "@/lib/api";
 import { eloFor, type EloPair } from "@/lib/elo";
 import { FixturePicker, SelectedFixtureBar } from "@/components/predict/FixturePicker";
 import { PredictionDisplay } from "@/components/predict/PredictionDisplay";
@@ -22,6 +22,7 @@ import { planFrom, formatMonthly, formatNaira, weekPassFrom } from "@/lib/pricin
 import { usePricing } from "@/lib/usePricing";
 import { DecisionPanel } from "@/components/DecisionPanel";
 import { ScoreBreakdown, ScoreBreakdownLocked } from "@/components/predict/ScoreBreakdown";
+import { LockedMarketsPreview } from "@/components/predict/LockedMarketsPreview";
 import { ReferralNudge } from "@/components/referral/ReferralNudge";
 import { SignupAtLimit } from "@/components/predict/SignupAtLimit";
 import { FollowResult } from "@/components/predict/FollowResult";
@@ -64,6 +65,13 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
   const { user } = useSession();
   const [leagues, setLeagues] = useState<League[]>([]);
   const pricing = usePricing();
+  // Today's open match: one fixture whose every market a free reader sees.
+  const [openMatch, setOpenMatch] = useState<OpenMatch | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    api.openMatch().then((m) => { if (!cancelled) setOpenMatch(m); });
+    return () => { cancelled = true; };
+  }, []);
   const [league, setLeague] = useState("E0");
   const [teams, setTeams] = useState<string[]>([]);
   const [home, setHome] = useState("");
@@ -906,26 +914,27 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
 
           {/* Full market list — Silver+ only. Free tier gets a locked teaser. */}
           {pred.markets_locked ? (
-            <section className="card p-8 border-2 border-dashed border-ng-green/40 bg-gradient-glow text-center space-y-3 animate-slide-up">
-              <div className="text-4xl"><Lock size={16} strokeWidth={2} aria-hidden="true" /></div>
-              <h2 className="font-display text-h2 font-bold text-ink-primary">
-                40+ markets unlocked with Silver
-              </h2>
-              <p className="text-ink-secondary text-body-sm max-w-md mx-auto">
-                Free tier shows the 1X2 (match result) probabilities above.
-                Upgrade to Silver for the full grid: BTTS, Over/Under 0.5–5.5,
-                European + Asian handicaps, halftime markets, correct scores,
-                first-goal + lead-by-N markets.
-              </p>
-              <Link
-                href="/subscribe/silver"
-                className="inline-flex min-h-11 items-center bg-gradient-brand text-white font-semibold px-5 rounded-lg shadow-glow-brand hover:brightness-110 transition-all"
-              >
-                Unlock all markets · {pricing.available === false ? "See current price" : formatMonthly(planFrom(pricing, "silver").price)}
-              </Link>
-            </section>
+            <LockedMarketsPreview
+              home={pred.home}
+              away={pred.away}
+              openMatch={openMatch}
+              isOpenMatch={Boolean(openMatch && openMatch.league === pred.league
+                && openMatch.home === pred.home && openMatch.away === pred.away)}
+              priceLabel={pricing.available === false ? "See current price" : formatMonthly(planFrom(pricing, "silver").price)}
+            />
           ) : (
+            <>
+            {pred.open_match && (
+              <div className="card border border-ng-green/40 p-4 text-body-sm text-ink-secondary" role="note">
+                <b className="text-ink-primary">Today&apos;s open match.</b> Every market below is showing
+                free, and this match doesn&apos;t use your daily checks. Silver shows this for every match.{" "}
+                <Link href="/subscribe/silver" className="font-semibold text-ng-green underline-offset-2 hover:underline">
+                  Unlock all markets · {pricing.available === false ? "See current price" : formatMonthly(planFrom(pricing, "silver").price)}
+                </Link>
+              </div>
+            )}
             <MarketGrid pred={pred} date={fixture?.date} leagueName={selectedMeta?.name || league} />
+            </>
           )}
         </div>
       )}

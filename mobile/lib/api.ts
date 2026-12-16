@@ -189,6 +189,17 @@ export interface Leaderboard {
 export type PublishedPickHistory = PublishedHistoryEnvelope<Pick>;
 
 // ---- Public API ------------------------------------------------------------
+export interface OpenMatch {
+  league: string;
+  league_name: string;
+  flag: string;
+  home: string;
+  away: string;
+  home_display: string;
+  away_display: string;
+  date: string | null;
+}
+
 export const api = {
   leagues:     () => apiOrFallback<League[]>("/leagues", leagues as League[]),
 
@@ -235,6 +246,20 @@ export const api = {
                    league: payload.league,
                    is_sample: true,
                  };
+               },
+
+  /** Today's open match: one fixture whose every market a free reader can
+   *  see. Null when there is none or the API cannot be reached; the locked
+   *  preview then stands on its own. */
+  openMatch:   async (): Promise<OpenMatch | null> => {
+                 try {
+                   const r = await fetch(`${API_BASE}/predict/open-match`);
+                   if (!r.ok) return null;
+                   const body = await r.json() as { match: OpenMatch | null };
+                   return body.match ?? null;
+                 } catch {
+                   return null;
+                 }
                },
 
   picksPool:   async () => {

@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
-import { api, type League } from "@/lib/api";
+import { api, type League, type OpenMatch } from "@/lib/api";
+import { HIDDEN_CHANCE, lockedMarketPreview } from "../../shared/marketPreview";
 import { useSession } from "@/lib/session";
 
 export default function Predict() {
@@ -13,8 +14,14 @@ export default function Predict() {
   const [pred, setPred] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [predError, setPredError] = useState<string | null>(null);
+  // Today's open match: one fixture whose every market a free reader sees.
+  const [openMatch, setOpenMatch] = useState<OpenMatch | null>(null);
+  // Set while switching league to open that match; the team list for the new
+  // league has to arrive before its two teams can be selected.
+  const pendingOpen = useRef<OpenMatch | null>(null);
 
   useEffect(() => { api.leagues().then(setLeagues).catch(() => {}); }, []);
+  useEffect(() => { api.openMatch().then(setOpenMatch); }, []);
   useEffect(() => {
     const meta = leagues.find((l) => l.code === league);
     if (meta?.coming_soon) {
@@ -23,6 +30,14 @@ export default function Predict() {
     }
     api.teams(league).then((t) => {
       setTeams(t);
+      const want = pendingOpen.current;
+      pendingOpen.current = null;
+      if (want && want.league === league && t.includes(want.home) && t.includes(want.away)) {
+        setHome(want.home);
+        setAway(want.away);
+        void predict(want.home, want.away, want.league);
+        return;
+      }
       setHome(t[0] || "");
       setAway(t[1] || "");
     }).catch(() => setTeams([]));
@@ -31,17 +46,28 @@ export default function Predict() {
   const selectedMeta = leagues.find((l) => l.code === league);
   const isComingSoon = !!selectedMeta?.coming_soon;
 
-  async function predict() {
-    if (home === away || isComingSoon) return;
+  async function predict(h = home, a = away, lg = league) {
+    if (h === a || (lg === league && isComingSoon)) return;
     setLoading(true); setPred(null); setPredError(null);
     try {
-      const r = await api.predict({ league, home, away });
+      const r = await api.predict({ league: lg, home: h, away: a });
       setPred(r);
     } catch (e) {
       // There was no catch at all: a rejected request left the screen on its
       // previous state with the spinner gone and nothing explaining why.
       setPredError(e instanceof Error ? e.message : "Prediction failed.");
     } finally { setLoading(false); }
+  }
+
+  function openTheMatch(om: OpenMatch) {
+    if (om.league === league && teams.includes(om.home) && teams.includes(om.away)) {
+      setHome(om.home);
+      setAway(om.away);
+      void predict(om.home, om.away, om.league);
+      return;
+    }
+    pendingOpen.current = om;
+    setLeague(om.league);
   }
 
   return (
@@ -73,7 +99,7 @@ export default function Predict() {
           <Text style={s.label}>Away team</Text>
           <TeamPicker teams={teams} value={away} onChange={setAway} />
 
-          <Pressable style={s.cta} onPress={predict}>
+          <Pressable style={s.cta} onPress={() => { void predict(); }}>
             <Text style={s.ctaText}>{loading ? "…" : "Predict"}</Text>
           </Pressable>
         </>
@@ -125,7 +151,17 @@ export default function Predict() {
             </Text>
           </View>
 
-          <FullMarkets pred={pred} home={home} away={away} />
+          {pred.open_match && (
+            <View style={s.openNote}>
+              <Text style={s.openNoteText}>
+                <Text style={s.openNoteStrong}>Today's open match.</Text> Every market below is
+                showing free, and this match doesn't use your daily checks. Paid plans show this
+                for every match.
+              </Text>
+            </View>
+          )}
+          <FullMarkets pred={pred} home={home} away={away}
+            openMatch={openMatch} onOpenMatch={openTheMatch} />
         </View>
       )}
     </ScrollView>
@@ -133,13 +169,21 @@ export default function Predict() {
 }
 
 /* Full bookmaker-style market grid — mirrors web/app/predict/page.tsx */
-function FullMarkets({ pred, home, away }: { pred: any; home: string; away: string }) {
+function FullMarkets({ pred, home, away, openMatch, onOpenMatch }: {
+  pred: any; home: string; away: string;
+  openMatch: OpenMatch | null; onOpenMatch: (om: OpenMatch) => void;
+}) {
   const m = pred.markets;
   const H = home, A = away;
   // The API sends the market list to paid accounts only, so a signed-out or
   // free answer arrives without `markets`. Reading m.btts_yes off that threw
   // and took the whole Predict screen down on every live prediction.
-  if (!m) return <LockedMarkets />;
+  // A European or international tie is priced on Elo: it has no goals
+  // markets at any price, so there is nothing to preview.
+  if (!m) return pred.elo_only ? null : (
+    <LockedMarkets home={home} away={away} league={pred.league}
+      openMatch={openMatch} onOpenMatch={onOpenMatch} />
+  );
 
   const sections: { title: string; options: { name: string; p: number }[]; highlight?: boolean }[] = [
     { title: "Full-time result (1X2)", highlight: true, options: [
@@ -317,16 +361,58 @@ function FullMarkets({ pred, home, away }: { pred: any; home: string; away: stri
   );
 }
 
-/** Shown when the API sent no market list: sign in, or a paid plan. */
-function LockedMarkets() {
+/** Shown when the API sent no market list: sign in, or a paid plan.
+ *  It used to be one line naming the markets ("Both teams to score,
+ *  Over/Under…"), which tells a reader who does not know those terms
+ *  nothing. Now each market is laid out with a plain line on what it means
+ *  and the chance hidden, and today's open match is one tap away with every
+ *  number showing. Same content as the website (shared/marketPreview.ts). */
+function LockedMarkets({ home, away, league, openMatch, onOpenMatch }: {
+  home: string; away: string; league: string;
+  openMatch: OpenMatch | null; onOpenMatch: (om: OpenMatch) => void;
+}) {
   const { session } = useSession();
+  const markets = lockedMarketPreview(home, away);
+  const showingOpen = !!openMatch && openMatch.league === league
+    && openMatch.home === home && openMatch.away === away;
   return (
     <View style={[s.marketCard, { marginTop: 10, gap: 10 }]}>
-      <Text style={s.marketTitle}>More markets</Text>
+      <Text style={s.marketTitle}>Every market for this match</Text>
       <Text style={s.marketGuide}>
-        Both teams to score, Over/Under, result &amp; goals combos and the other markets
-        come with a paid plan.
-        {session ? " Plans are managed on bankerai.ng." : " Already a member? Sign in to see them here."}
+        Free shows the match result above. A paid plan shows a chance and fair odds for each
+        selection below, on every match.
+      </Text>
+      {openMatch && !showingOpen && (
+        <View style={s.openBox}>
+          <Text style={s.openNoteText}>
+            <Text style={s.openNoteStrong}>See it with the numbers:</Text> today's open match is{" "}
+            <Text style={s.openNoteStrong}>{openMatch.home_display} v {openMatch.away_display}</Text>
+            {openMatch.league_name ? ` (${openMatch.flag} ${openMatch.league_name})` : ""}. Every market
+            shows on it, free, and it doesn't use your daily checks.
+          </Text>
+          <Pressable style={s.openBtn} accessibilityRole="button" onPress={() => onOpenMatch(openMatch)}>
+            <Text style={s.openBtnText}>Open {openMatch.home_display} v {openMatch.away_display}</Text>
+          </Pressable>
+        </View>
+      )}
+      {markets.map((market) => (
+        <View key={market.title} style={s.previewCard}>
+          <Text style={s.marketTitle}>{market.title}</Text>
+          <Text style={s.previewExplain}>{market.explain}</Text>
+          <View style={s.previewRow}>
+            {market.options.map((option) => (
+              <View key={option} style={s.previewChip} accessibilityLabel={`${option}, chance hidden`}>
+                <Text style={s.previewChipText}>{option}</Text>
+                <Text style={s.previewHidden}>{HIDDEN_CHANCE}</Text>
+              </View>
+            ))}
+          </View>
+          {market.more && <Text style={s.previewMore}>{market.more}</Text>}
+        </View>
+      ))}
+      <Text style={s.previewMore}>Some markets depend on the league's data, so a few matches show fewer.</Text>
+      <Text style={s.marketGuide}>
+        {session ? "Plans are managed on bankerai.ng." : "Already a member? Sign in to see them here."}
       </Text>
       <Pressable
         style={s.cta}
@@ -432,6 +518,35 @@ const s = StyleSheet.create({
   scoreLabel: { color: "#8b949e", fontSize: 12 },
   scoreValue: { color: "#fff", fontSize: 16, fontWeight: "600", marginTop: 4 },
   section: { color: "#fff", fontSize: 16, fontWeight: "700", marginTop: 8 },
+  openNote: {
+    backgroundColor: "rgba(0, 135, 81, 0.10)", borderColor: "rgba(0, 135, 81, 0.5)",
+    borderWidth: 1, borderRadius: 10, padding: 12,
+  },
+  openNoteText: { color: "#c9d1d9", fontSize: 13, lineHeight: 18 },
+  openNoteStrong: { color: "#fff", fontWeight: "700" },
+  openBox: {
+    backgroundColor: "#0d1117", borderColor: "rgba(0, 135, 81, 0.5)",
+    borderWidth: 1, borderRadius: 8, padding: 12, gap: 10,
+  },
+  openBtn: {
+    alignSelf: "flex-start", borderColor: "#008751", borderWidth: 1,
+    borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8,
+  },
+  openBtnText: { color: "#00b871", fontWeight: "600", fontSize: 13 },
+  previewCard: {
+    backgroundColor: "#0d1117", borderColor: "#30363d", borderWidth: 1,
+    borderRadius: 8, padding: 10,
+  },
+  previewExplain: { color: "#8b949e", fontSize: 12, lineHeight: 17, marginTop: -4 },
+  previewRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },
+  previewChip: {
+    flexDirection: "row", alignItems: "center", gap: 6,
+    borderColor: "#30363d", borderWidth: 1, borderRadius: 6,
+    paddingHorizontal: 8, paddingVertical: 5,
+  },
+  previewChipText: { color: "#c9d1d9", fontSize: 12 },
+  previewHidden: { color: "#6e7681", fontSize: 12, fontWeight: "700" },
+  previewMore: { color: "#6e7681", fontSize: 11, marginTop: 6 },
   marketCard: {
     backgroundColor: "#161b22", borderColor: "#30363d", borderWidth: 1,
     borderRadius: 8, padding: 12,

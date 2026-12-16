@@ -55,6 +55,9 @@ def api(tmp_path, monkeypatch):
     monkeypatch.setattr(m, "_LEAGUES_CACHE", None)
     monkeypatch.setattr(m, "_CHANCES_CACHE", {})
     monkeypatch.setattr(m, "verified_email", lambda auth: None)
+    # Today's open match would otherwise come from whatever the slate holds,
+    # so one fixture in a test could quietly unlock. Tests opt in.
+    monkeypatch.setattr(m, "_open_match", lambda: None)
 
     def sign_in(email: str | None):
         monkeypatch.setattr(m, "verified_email", lambda auth: email)

@@ -416,6 +416,8 @@ export interface Prediction {
   neutral_site?: boolean;
   markets?: PredictionMarkets;         // Silver+ only
   markets_locked?: boolean;             // True when the caller is Free tier
+  /** Today's open match: the full grid is sent to every reader. */
+  open_match?: boolean;
   /** Diamond only: the full correct-score breakdown, from the same grid as
    *  top_scores. Absent below Diamond, where score_breakdown_locked is set. */
   score_breakdown?: ScoreBreakdown;
@@ -721,6 +723,17 @@ export interface NotificationPreferences {
 }
 
 // ---- Endpoints -------------------------------------------------------------
+export interface OpenMatch {
+  league: string;
+  league_name: string;
+  flag: string;
+  home: string;
+  away: string;
+  home_display: string;
+  away_display: string;
+  date: string | null;
+}
+
 export const api = {
   preferences: async (): Promise<PreferencesEnvelope> => {
                  const r = await fetch(`${API_BASE}/preferences`, {
@@ -797,6 +810,22 @@ export const api = {
                    throw new Error(body?.detail || `Could not load league table (${r.status}).`);
                  }
                  return await r.json() as StandingsEnvelope;
+               },
+
+  /** Today's open match: one fixture whose every market a free reader can
+   *  see. Null when there is none today or the API cannot be reached; the
+   *  locked preview then stands on its own. */
+  openMatch:   async (): Promise<OpenMatch | null> => {
+                 try {
+                   const r = await fetch(`${API_BASE}/predict/open-match`, {
+                     signal: AbortSignal.timeout(8_000),
+                   });
+                   if (!r.ok) return null;
+                   const body = await r.json() as { match: OpenMatch | null };
+                   return body.match ?? null;
+                 } catch {
+                   return null;
+                 }
                },
 
   teams:       (league: string) =>
