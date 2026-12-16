@@ -639,7 +639,10 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           </Button>
           {!error && (
             <p className="text-center text-ds-xs text-ds-subtle">
-              Opening a match uses one of today&apos;s checks. Reopening one you have already checked today is free.
+              {openMatch && !["silver", "gold", "diamond"].includes(String(meQuota?.tier ?? "").toLowerCase())
+                && league === openMatch.league && fixture.home === openMatch.home && fixture.away === openMatch.away
+                ? <>Today&apos;s open match: it&apos;s free to open and shows every market.</>
+                : <>Opening a match uses one of today&apos;s checks. Reopening one you have already checked today is free.</>}
             </p>
           )}
         </div>
