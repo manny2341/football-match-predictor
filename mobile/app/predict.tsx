@@ -1,5 +1,8 @@
-import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View,
+  type LayoutChangeEvent, type ScrollViewInstance,
+} from "react-native";
 import { router } from "expo-router";
 import { api, type League, type OpenMatch } from "@/lib/api";
 import { HIDDEN_CHANCE, lockedMarketPreview } from "../../shared/marketPreview";
@@ -73,9 +76,9 @@ export default function Predict() {
   return (
     <ScrollView contentContainerStyle={s.container}>
       <Text style={s.label}>League</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.pillRow}>
-        {leagues.map((l) => (
-          <Pressable key={l.code}
+      <PillScroll selected={league}>
+        {(register) => leagues.map((l) => (
+          <Pressable key={l.code} onLayout={register(l.code)}
             onPress={() => setLeague(l.code)}
             style={[s.pill, league === l.code && s.pillActive, l.coming_soon && s.pillMuted]}>
             <Text style={[
@@ -84,7 +87,7 @@ export default function Predict() {
             ]}>{l.flag} {l.name}{l.coming_soon ? " 🚧" : ""}</Text>
           </Pressable>
         ))}
-      </ScrollView>
+      </PillScroll>
 
       {isComingSoon ? (
         <View style={s.comingSoonBanner}>
@@ -452,17 +455,50 @@ function MarketSection({ title, options, highlight }:
   );
 }
 
+/** A horizontal row of pills that keeps the selected one in view. When the
+ *  open-match button switched to Ekstraklasa, the league and both teams were
+ *  selected but sat off-screen to the right, so the rows looked unpicked. */
+function PillScroll({ selected, children }: {
+  selected: string;
+  children: (register: (key: string) => (e: LayoutChangeEvent) => void) => ReactNode;
+}) {
+  const ref = useRef<ScrollViewInstance>(null);
+  const positions = useRef<Record<string, { x: number; w: number }>>({});
+  const viewport = useRef({ x: 0, w: 0 });
+  const reveal = useCallback(() => {
+    const p = positions.current[selected];
+    if (!p || !ref.current) return;
+    const { x, w } = viewport.current;
+    if (w === 0) return;                                    // row not measured yet
+    if (p.x >= x && p.x + p.w <= x + w) return;             // already visible
+    ref.current.scrollTo({ x: Math.max(0, p.x - 16), animated: true });
+  }, [selected]);
+  useEffect(reveal, [reveal]);
+  const register = (key: string) => (e: LayoutChangeEvent) => {
+    positions.current[key] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width };
+    if (key === selected) reveal();
+  };
+  return (
+    <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false}
+      contentContainerStyle={s.pillRow} scrollEventThrottle={32}
+      onLayout={(e) => { viewport.current.w = e.nativeEvent.layout.width; reveal(); }}
+      onScroll={(e) => { viewport.current.x = e.nativeEvent.contentOffset.x; }}>
+      {children(register)}
+    </ScrollView>
+  );
+}
+
 function TeamPicker({ teams, value, onChange }:
   { teams: string[]; value: string; onChange: (v: string) => void }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.pillRow}>
-      {teams.map((t) => (
-        <Pressable key={t} onPress={() => onChange(t)}
+    <PillScroll selected={value}>
+      {(register) => teams.map((t) => (
+        <Pressable key={t} onLayout={register(t)} onPress={() => onChange(t)}
           style={[s.pill, value === t && s.pillActive]}>
           <Text style={value === t ? s.pillTextActive : s.pillText}>{t}</Text>
         </Pressable>
       ))}
-    </ScrollView>
+    </PillScroll>
   );
 }
 
