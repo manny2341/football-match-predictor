@@ -8,27 +8,27 @@
     "n": 355
   },
   "xgb": {
-    "accuracy": 0.5098591549295775,
-    "log_loss": 0.9984083290333263,
-    "f1_macro": 0.39632664733036477
+    "accuracy": 0.5183098591549296,
+    "log_loss": 0.995738719348137,
+    "f1_macro": 0.39805038594663955
   },
   "lgb": {
-    "accuracy": 0.5183098591549296,
-    "log_loss": 1.0067287018204663,
-    "f1_macro": 0.43564105558108696
+    "accuracy": 0.5267605633802817,
+    "log_loss": 1.0048203751537013,
+    "f1_macro": 0.43685128226821196
   },
   "blend": {
-    "accuracy": 0.5098591549295775,
-    "log_loss": 1.0016649632633128,
-    "f1_macro": 0.4033993108903679
+    "accuracy": 0.5126760563380282,
+    "log_loss": 0.996688851487168,
+    "f1_macro": 0.3994723106351013
   },
   "poisson": {
-    "mae_home_goals": 0.9562006592750549,
-    "mae_away_goals": 0.9481269717216492
+    "mae_home_goals": 0.9503172039985657,
+    "mae_away_goals": 0.942745566368103
   },
   "aux_poisson": {},
-  "blend_weight_xgb": 0.35000000000000003,
-  "optimal_draw_boost": 1.85,
+  "blend_weight_xgb": 0.7000000000000001,
+  "optimal_draw_boost": 1.9500000000000002,
   "dixon_coles_rho": -0.05000000000000002,
   "calibrated": false,
   "test_seasons": [

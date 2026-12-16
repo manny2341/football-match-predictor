@@ -2,40 +2,40 @@
   "league_code": "DNK",
   "league_name": "Danish Superliga",
   "bookmaker_baseline": {
-    "accuracy": 0.5345454545454545,
-    "log_loss": 1.0084589491222404,
-    "f1_macro": 0.4003406439850548,
-    "n": 275
+    "accuracy": 0.5324232081911263,
+    "log_loss": 1.0116727865877377,
+    "f1_macro": 0.40079174022361314,
+    "n": 293
   },
   "xgb": {
-    "accuracy": 0.5163636363636364,
-    "log_loss": 1.0249556439509784,
-    "f1_macro": 0.3882772097900431
+    "accuracy": 0.5255972696245734,
+    "log_loss": 1.033579252831372,
+    "f1_macro": 0.39415824105280056
   },
   "lgb": {
-    "accuracy": 0.509090909090909,
-    "log_loss": 1.0310045536647585,
-    "f1_macro": 0.4059726608423042
+    "accuracy": 0.5221843003412969,
+    "log_loss": 1.0322264553500586,
+    "f1_macro": 0.4081277490916045
   },
   "blend": {
-    "accuracy": 0.5163636363636364,
-    "log_loss": 1.0249556439509784,
-    "f1_macro": 0.3882772097900431
+    "accuracy": 0.5255972696245734,
+    "log_loss": 1.033579252831372,
+    "f1_macro": 0.39415824105280056
   },
   "poisson": {
-    "mae_home_goals": 1.0166300535202026,
-    "mae_away_goals": 0.9348816871643066
+    "mae_home_goals": 1.0167032480239868,
+    "mae_away_goals": 0.9335402250289917
   },
   "aux_poisson": {},
   "blend_weight_xgb": 1.0,
-  "optimal_draw_boost": 1.7000000000000002,
+  "optimal_draw_boost": 1.5,
   "dixon_coles_rho": -0.05000000000000002,
-  "calibrated": false,
+  "calibrated": true,
   "test_seasons": [
     "2025/2026",
     "2026/2027"
   ],
-  "test_n": 275,
-  "training_data_cutoff": "2026-11-08T00:00:00",
-  "training_rows": 3021
+  "test_n": 293,
+  "training_data_cutoff": "2026-12-07T00:00:00",
+  "training_rows": 3039
 }

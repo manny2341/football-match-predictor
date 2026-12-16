@@ -1,0 +1,1546 @@
+{
+  "aggregate": {
+    "candidate": {
+      "accuracy": 0.49605770843818153,
+      "brier": 0.609986676531304,
+      "ece": 0.007265960719095732,
+      "log_loss": 1.0190543644385786,
+      "n": 17883
+    },
+    "candidate_markets": {
+      "accuracy": 0.637980204663647,
+      "brier": 0.21981611893565542,
+      "ece": 0.00575549768545356,
+      "log_loss": 0.6296532369760927,
+      "n": 71532
+    },
+    "champion": {
+      "accuracy": 0.495330761057988,
+      "brier": 0.609473158700824,
+      "ece": 0.010824686483244292,
+      "log_loss": 1.0181459931295072,
+      "n": 17883
+    },
+    "champion_markets": {
+      "accuracy": 0.6376446904881731,
+      "brier": 0.21984534254197444,
+      "ece": 0.006415137555093069,
+      "log_loss": 0.6297034047417824,
+      "n": 71532
+    }
+  },
+  "deltas": {
+    "accuracy": 0.0007269473801935211,
+    "brier": 0.000513517830480037,
+    "ece": -0.00355872576414856,
+    "log_loss": 0.0009083713090713985
+  },
+  "evaluation": "paired out-of-time final-two-season holdout",
+  "failures": [],
+  "fresher_data_leagues": [
+    "ARG",
+    "AUT",
+    "B1",
+    "BRA",
+    "D1",
+    "D2",
+    "DNK",
+    "E0",
+    "E1",
+    "E2",
+    "E3",
+    "EC",
+    "F1",
+    "F2",
+    "I1",
+    "I2",
+    "JPN",
+    "MEX",
+    "MLS",
+    "N1",
+    "NOR",
+    "P1",
+    "POL",
+    "ROU",
+    "SC0",
+    "SC1",
+    "SC2",
+    "SC3",
+    "SP1",
+    "SP2",
+    "SWE",
+    "SWZ",
+    "T1"
+  ],
+  "generated_at": "2026-12-16T09:22:31.756905+00:00",
+  "leagues": {
+    "ARG": {
+      "candidate": {
+        "accuracy": 0.4296951819075713,
+        "brier": 0.6428344563986348,
+        "ece": 0.04832923152273084,
+        "log_loss": 1.0656630729895087,
+        "n": 1017
+      },
+      "candidate_markets": {
+        "accuracy": 0.6683874139626352,
+        "brier": 0.21042030751418508,
+        "ece": 0.017399160325265832,
+        "log_loss": 0.6076758950244112,
+        "n": 4068
+      },
+      "candidate_training_data_cutoff": "2026-12-12T00:00:00",
+      "champion": {
+        "accuracy": 0.4365781710914454,
+        "brier": 0.6393457119072451,
+        "ece": 0.0372497473587363,
+        "log_loss": 1.0606182922434495,
+        "n": 1017
+      },
+      "champion_markets": {
+        "accuracy": 0.6701081612586037,
+        "brier": 0.21015826771302987,
+        "ece": 0.022451238725477534,
+        "log_loss": 0.6069149591475899,
+        "n": 4068
+      },
+      "champion_training_data_cutoff": "2026-11-08T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-12T00:00:00",
+      "eligible_fixtures": 1017,
+      "errors": [],
+      "league_name": "Argentine Primera Divisi\u00f3n",
+      "test_seasons": [
+        "2025",
+        "2026"
+      ]
+    },
+    "AUT": {
+      "candidate": {
+        "accuracy": 0.4861111111111111,
+        "brier": 0.6242216504402402,
+        "ece": 0.028387846839096835,
+        "log_loss": 1.0397302277344105,
+        "n": 288
+      },
+      "candidate_markets": {
+        "accuracy": 0.6484375,
+        "brier": 0.21704076007315878,
+        "ece": 0.006253864718637928,
+        "log_loss": 0.6233782140124238,
+        "n": 1152
+      },
+      "candidate_training_data_cutoff": "2026-12-13T00:00:00",
+      "champion": {
+        "accuracy": 0.4722222222222222,
+        "brier": 0.626350769742735,
+        "ece": 0.06305580700023304,
+        "log_loss": 1.0452244868472438,
+        "n": 288
+      },
+      "champion_markets": {
+        "accuracy": 0.6345486111111112,
+        "brier": 0.2171880472955243,
+        "ece": 0.016075587781388238,
+        "log_loss": 0.6236447465595178,
+        "n": 1152
+      },
+      "champion_training_data_cutoff": "2026-11-08T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-13T00:00:00",
+      "eligible_fixtures": 288,
+      "errors": [],
+      "league_name": "Austrian Bundesliga",
+      "test_seasons": [
+        "2025/2026",
+        "2026/2027"
+      ]
+    },
+    "B1": {
+      "candidate": {
+        "accuracy": 0.4976958525345622,
+        "brier": 0.6094331441690765,
+        "ece": 0.030416759623527925,
+        "log_loss": 1.018726662280567,
+        "n": 434
+      },
+      "candidate_markets": {
+        "accuracy": 0.6273041474654378,
+        "brier": 0.22246923432534593,
+        "ece": 0.02743097658397652,
+        "log_loss": 0.6360408187453771,
+        "n": 1736
+      },
+      "candidate_training_data_cutoff": "2026-12-13T00:00:00",
+      "champion": {
+        "accuracy": 0.5023041474654378,
+        "brier": 0.6056801732495266,
+        "ece": 0.0228052508721154,
+        "log_loss": 1.012268877268473,
+        "n": 434
+      },
+      "champion_markets": {
+        "accuracy": 0.6267281105990783,
+        "brier": 0.22285633234247765,
+        "ece": 0.021836163819850877,
+        "log_loss": 0.6369611798042978,
+        "n": 1736
+      },
+      "champion_training_data_cutoff": "2026-11-08T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-13T00:00:00",
+      "eligible_fixtures": 434,
+      "errors": [],
+      "league_name": "Belgian Pro League",
+      "test_seasons": [
+        "2025-2026",
+        "2026-2027"
+      ]
+    },
+    "BRA": {
+      "candidate": {
+        "accuracy": 0.5316622691292876,
+        "brier": 0.5901925284769972,
+        "ece": 0.02693681328138523,
+        "log_loss": 0.9890221531723313,
+        "n": 758
+      },
+      "candidate_markets": {
+        "accuracy": 0.6348944591029023,
+        "brier": 0.22248898723409624,
+        "ece": 0.02038363904142562,
+        "log_loss": 0.6364097069071991,
+        "n": 3032
+      },
+      "candidate_training_data_cutoff": "2026-12-03T00:00:00",
+      "champion": {
+        "accuracy": 0.5263852242744064,
+        "brier": 0.58915786787269,
+        "ece": 0.022453019552508505,
+        "log_loss": 0.9872622427646129,
+        "n": 758
+      },
+      "champion_markets": {
+        "accuracy": 0.633575197889182,
+        "brier": 0.22287637285485673,
+        "ece": 0.021396534156112406,
+        "log_loss": 0.6373955847716439,
+        "n": 3032
+      },
+      "champion_training_data_cutoff": "2026-11-14T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-03T00:00:00",
+      "eligible_fixtures": 758,
+      "errors": [],
+      "league_name": "Brasileir\u00e3o S\u00e9rie A",
+      "test_seasons": [
+        "2025",
+        "2026"
+      ]
+    },
+    "D1": {
+      "candidate": {
+        "accuracy": 0.5521327014218009,
+        "brier": 0.5771223030492446,
+        "ece": 0.05135401977464487,
+        "log_loss": 0.9738351568827661,
+        "n": 422
+      },
+      "candidate_markets": {
+        "accuracy": 0.6635071090047393,
+        "brier": 0.21177451200479655,
+        "ece": 0.006800504875686446,
+        "log_loss": 0.6108431354846113,
+        "n": 1688
+      },
+      "candidate_training_data_cutoff": "2026-12-13T00:00:00",
+      "champion": {
+        "accuracy": 0.556872037914692,
+        "brier": 0.5773527314510183,
+        "ece": 0.05239810353206795,
+        "log_loss": 0.9742085467672648,
+        "n": 422
+      },
+      "champion_markets": {
+        "accuracy": 0.6670616113744076,
+        "brier": 0.2107144757674339,
+        "ece": 0.0073785536039255705,
+        "log_loss": 0.6084919009500328,
+        "n": 1688
+      },
+      "champion_training_data_cutoff": "2026-11-08T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-13T00:00:00",
+      "eligible_fixtures": 422,
+      "errors": [],
+      "league_name": "Bundesliga",
+      "test_seasons": [
+        "2025-2026",
+        "2026-2027"
+      ]
+    },
+    "D2": {
+      "candidate": {
+        "accuracy": 0.4920273348519362,
+        "brier": 0.6259623620130933,
+        "ece": 0.08893555906466326,
+        "log_loss": 1.041151559706435,
+        "n": 439
+      },
+      "candidate_markets": {
+        "accuracy": 0.657744874715262,
+        "brier": 0.21655459729505003,
+        "ece": 0.009563666304524055,
+        "log_loss": 0.6229270401906795,
+        "n": 1756
+      },
+      "candidate_training_data_cutoff": "2026-12-13T00:00:00",
+      "champion": {
+        "accuracy": 0.49658314350797267,
+        "brier": 0.6253321892958003,
+        "ece": 0.06849169512949901,
+        "log_loss": 1.0400431219622448,
+        "n": 439
+      },
+      "champion_markets": {
+        "accuracy": 0.657744874715262,
+        "brier": 0.21666802445857766,
+        "ece": 0.011088602087173997,
+        "log_loss": 0.6230751698691174,
+        "n": 1756
+      },
+      "champion_training_data_cutoff": "2026-11-08T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-13T00:00:00",
+      "eligible_fixtures": 439,
+      "errors": [],
+      "league_name": "2. Bundesliga",
+      "test_seasons": [
+        "2025-2026",
+        "2026-2027"
+      ]
+    },
+    "DNK": {
+      "candidate": {
+        "accuracy": 0.5255972696245734,
+        "brier": 0.6171691277385576,
+        "ece": 0.053158326176136715,
+        "log_loss": 1.0326151099874041,
+        "n": 293
+      },
+      "candidate_markets": {
+        "accuracy": 0.6373720136518771,
+        "brier": 0.21844569606197312,
+        "ece": 0.017384258145907914,
+        "log_loss": 0.625878339642126,
+        "n": 1172
+      },
+      "candidate_training_data_cutoff": "2026-12-07T00:00:00",
+      "champion": {
+        "accuracy": 0.5119453924914675,
+        "brier": 0.6148337650689978,
+        "ece": 0.03547356051389671,
+        "log_loss": 1.0272914010026173,
+        "n": 293
+      },
+      "champion_markets": {
+        "accuracy": 0.6416382252559727,
+        "brier": 0.21765505566308746,
+        "ece": 0.018605698612942534,
+        "log_loss": 0.6241584455881586,
+        "n": 1172
+      },
+      "champion_training_data_cutoff": "2026-11-08T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-07T00:00:00",
+      "eligible_fixtures": 293,
+      "errors": [],
+      "league_name": "Danish Superliga",
+      "test_seasons": [
+        "2025/2026",
+        "2026/2027"
+      ]
+    },
+    "E0": {
+      "candidate": {
+        "accuracy": 0.4839319470699433,
+        "brier": 0.6227455333743619,
+        "ece": 0.04661911808469119,
+        "log_loss": 1.0369752388192328,
+        "n": 529
+      },
+      "candidate_markets": {
+        "accuracy": 0.638468809073724,
+        "brier": 0.21819500247330367,
+        "ece": 0.009115780682864765,
+        "log_loss": 0.6257904106133639,
+        "n": 2116
+      },
+      "candidate_training_data_cutoff": "2026-12-14T00:00:00",
+      "champion": {
+        "accuracy": 0.4763705103969754,
+        "brier": 0.6244389064654646,
+        "ece": 0.040204351046659786,
+        "log_loss": 1.0396155684565862,
+        "n": 529
+      },
+      "champion_markets": {
+        "accuracy": 0.6375236294896031,
+        "brier": 0.2181909477533853,
+        "ece": 0.0076505684882699305,
+        "log_loss": 0.6258291719140731,
+        "n": 2116
+      },
+      "champion_training_data_cutoff": "2026-11-08T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-14T00:00:00",
+      "eligible_fixtures": 529,
+      "errors": [],
+      "league_name": "Premier League",
+      "test_seasons": [
+        "2025-2026",
+        "2026-2027"
+      ]
+    },
+    "E1": {
+      "candidate": {
+        "accuracy": 0.46691635455680397,
+        "brier": 0.6393073978784937,
+        "ece": 0.03712146088245369,
+        "log_loss": 1.0590233675425196,
+        "n": 801
+      },
+      "candidate_markets": {
+        "accuracy": 0.6260923845193508,
+        "brier": 0.22037656295862654,
+        "ece": 0.014444239408152267,
+        "log_loss": 0.6311082597278123,
+        "n": 3204
+      },
+      "candidate_training_data_cutoff": "2026-12-13T00:00:00",
+      "champion": {
+        "accuracy": 0.46441947565543074,
+        "brier": 0.6388231600146539,
+        "ece": 0.03925817624459997,
+        "log_loss": 1.0583028680748894,
+        "n": 801
+      },
+      "champion_markets": {
+        "accuracy": 0.6273408239700374,
+        "brier": 0.2205897976013916,
+        "ece": 0.014890137811440291,
+        "log_loss": 0.6314845798396801,
+        "n": 3204
+      },
+      "champion_training_data_cutoff": "2026-11-07T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-13T00:00:00",
+      "eligible_fixtures": 801,
+      "errors": [],
+      "league_name": "EFL Championship",
+      "test_seasons": [
+        "2025-2026",
+        "2026-2027"
+      ]
+    },
+    "E2": {
+      "candidate": {
+        "accuracy": 0.46797385620915033,
+        "brier": 0.6185191893926926,
+        "ece": 0.04579744787080605,
+        "log_loss": 1.0318175136896515,
+        "n": 765
+      },
+      "candidate_markets": {
+        "accuracy": 0.619281045751634,
+        "brier": 0.22329569104533806,
+        "ece": 0.015071606775426623,
+        "log_loss": 0.6374752890911365,
+        "n": 3060
+      },
+      "candidate_training_data_cutoff": "2026-12-12T00:00:00",
+      "champion": {
+        "accuracy": 0.46797385620915033,
+        "brier": 0.6190697865386988,
+        "ece": 0.04271485665265248,
+        "log_loss": 1.0331145183807982,
+        "n": 765
+      },
+      "champion_markets": {
+        "accuracy": 0.619281045751634,
+        "brier": 0.22327798676737884,
+        "ece": 0.015714011886066546,
+        "log_loss": 0.6374583076086335,
+        "n": 3060
+      },
+      "champion_training_data_cutoff": "2026-11-14T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-12T00:00:00",
+      "eligible_fixtures": 765,
+      "errors": [],
+      "league_name": "EFL League One",
+      "test_seasons": [
+        "2025-2026",
+        "2026-2027"
+      ]
+    },
+    "E3": {
+      "candidate": {
+        "accuracy": 0.4896907216494845,
+        "brier": 0.6322878342708296,
+        "ece": 0.050770733851132926,
+        "log_loss": 1.0497716641342838,
+        "n": 776
+      },
+      "candidate_markets": {
+        "accuracy": 0.6188788659793815,
+        "brier": 0.22575099229041865,
+        "ece": 0.024556107611758186,
+        "log_loss": 0.6432760233782365,
+        "n": 3104
+      },
+      "candidate_training_data_cutoff": "2026-12-12T00:00:00",
+      "champion": {
+        "accuracy": 0.4884020618556701,
+        "brier": 0.6330979689030547,
+        "ece": 0.044913072446265155,
+        "log_loss": 1.0508935718780912,
+        "n": 776
+      },
+      "champion_markets": {
+        "accuracy": 0.6179123711340206,
+        "brier": 0.2258703851084862,
+        "ece": 0.02802005578718378,
+        "log_loss": 0.6434920916046291,
+        "n": 3104
+      },
+      "champion_training_data_cutoff": "2026-11-14T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-12T00:00:00",
+      "eligible_fixtures": 776,
+      "errors": [],
+      "league_name": "EFL League Two",
+      "test_seasons": [
+        "2025-2026",
+        "2026-2027"
+      ]
+    },
+    "EC": {
+      "candidate": {
+        "accuracy": 0.529338327091136,
+        "brier": 0.5972346480596394,
+        "ece": 0.041316693105751014,
+        "log_loss": 1.000540075175282,
+        "n": 801
+      },
+      "candidate_markets": {
+        "accuracy": 0.6632334581772784,
+        "brier": 0.2132797198886963,
+        "ece": 0.02410305857382613,
+        "log_loss": 0.6151316666266069,
+        "n": 3204
+      },
+      "candidate_training_data_cutoff": "2026-12-09T00:00:00",
+      "champion": {
+        "accuracy": 0.5230961298377028,
+        "brier": 0.5972639594481686,
+        "ece": 0.032272639387663664,
+        "log_loss": 1.0005223248743713,
+        "n": 801
+      },
+      "champion_markets": {
+        "accuracy": 0.6563670411985019,
+        "brier": 0.21420540811221755,
+        "ece": 0.01640482813712719,
+        "log_loss": 0.6171351228363151,
+        "n": 3204
+      },
+      "champion_training_data_cutoff": "2026-11-14T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-09T00:00:00",
+      "eligible_fixtures": 801,
+      "errors": [],
+      "league_name": "National League",
+      "test_seasons": [
+        "2025-2026",
+        "2026-2027"
+      ]
+    },
+    "F1": {
+      "candidate": {
+        "accuracy": 0.5232558139534884,
+        "brier": 0.5833593116222638,
+        "ece": 0.03100417373099187,
+        "log_loss": 0.979082555037524,
+        "n": 430
+      },
+      "candidate_markets": {
+        "accuracy": 0.6267441860465116,
+        "brier": 0.22525870852108593,
+        "ece": 0.015395366675020913,
+        "log_loss": 0.6422647068940438,
+        "n": 1720
+      },
+      "candidate_training_data_cutoff": "2026-12-13T00:00:00",
+      "champion": {
+        "accuracy": 0.5232558139534884,
+        "brier": 0.584475068672202,
+        "ece": 0.035144570088930016,
+        "log_loss": 0.9811696421310436,
+        "n": 430
+      },
+      "champion_markets": {
+        "accuracy": 0.6244186046511628,
+        "brier": 0.2257490578659626,
+        "ece": 0.016981367430299946,
+        "log_loss": 0.6434505117304693,
+        "n": 1720
+      },
+      "champion_training_data_cutoff": "2026-11-08T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-13T00:00:00",
+      "eligible_fixtures": 430,
+      "errors": [],
+      "league_name": "Ligue 1",
+      "test_seasons": [
+        "2025-2026",
+        "2026-2027"
+      ]
+    },
+    "F2": {
+      "candidate": {
+        "accuracy": 0.43478260869565216,
+        "brier": 0.6404242803456404,
+        "ece": 0.03999952084364004,
+        "log_loss": 1.0609634902896445,
+        "n": 437
+      },
+      "candidate_markets": {
+        "accuracy": 0.6069794050343249,
+        "brier": 0.2311367709654145,
+        "ece": 0.03725206473815421,
+        "log_loss": 0.6545189954081447,
+        "n": 1748
+      },
+      "candidate_training_data_cutoff": "2026-12-14T00:00:00",
+      "champion": {
+        "accuracy": 0.43249427917620137,
+        "brier": 0.6413309150622937,
+        "ece": 0.04816537908674789,
+        "log_loss": 1.0623856741091295,
+        "n": 437
+      },
+      "champion_markets": {
+        "accuracy": 0.5983981693363845,
+        "brier": 0.23049134813871566,
+        "ece": 0.04758064644279285,
+        "log_loss": 0.6531151286980517,
+        "n": 1748
+      },
+      "champion_training_data_cutoff": "2026-11-07T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-14T00:00:00",
+      "eligible_fixtures": 437,
+      "errors": [],
+      "league_name": "Ligue 2",
+      "test_seasons": [
+        "2025-2026",
+        "2026-2027"
+      ]
+    },
+    "FIN": {
+      "candidate": {
+        "accuracy": 0.5126760563380282,
+        "brier": 0.594118981002997,
+        "ece": 0.031092394797649154,
+        "log_loss": 0.9966888514871682,
+        "n": 355
+      },
+      "candidate_markets": {
+        "accuracy": 0.6098591549295774,
+        "brier": 0.22822720339735095,
+        "ece": 0.030654602504822392,
+        "log_loss": 0.6486104630386742,
+        "n": 1420
+      },
+      "candidate_training_data_cutoff": "2026-11-08T00:00:00",
+      "champion": {
+        "accuracy": 0.5098591549295775,
+        "brier": 0.5971114667037791,
+        "ece": 0.03193886022855954,
+        "log_loss": 1.0016649633726034,
+        "n": 355
+      },
+      "champion_markets": {
+        "accuracy": 0.6049295774647887,
+        "brier": 0.23015586250140477,
+        "ece": 0.03617073307587902,
+        "log_loss": 0.652959228752317,
+        "n": 1420
+      },
+      "champion_training_data_cutoff": "2026-11-08T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-11-08T00:00:00",
+      "eligible_fixtures": 355,
+      "errors": [],
+      "league_name": "Veikkausliiga",
+      "test_seasons": [
+        "2025",
+        "2026"
+      ]
+    },
+    "I1": {
+      "candidate": {
+        "accuracy": 0.5595463137996219,
+        "brier": 0.5796965458747233,
+        "ece": 0.03386192777762041,
+        "log_loss": 0.9815294419562121,
+        "n": 529
+      },
+      "candidate_markets": {
+        "accuracy": 0.6323251417769377,
+        "brier": 0.21892478046994246,
+        "ece": 0.01397728526171096,
+        "log_loss": 0.6277810607947252,
+        "n": 2116
+      },
+      "candidate_training_data_cutoff": "2026-12-14T00:00:00",
+      "champion": {
+        "accuracy": 0.5614366729678639,
+        "brier": 0.5771119241433889,
+        "ece": 0.030920567832506934,
+        "log_loss": 0.9770883284842609,
+        "n": 529
+      },
+      "champion_markets": {
+        "accuracy": 0.6238185255198487,
+        "brier": 0.21933948240785156,
+        "ece": 0.01969869100436542,
+        "log_loss": 0.6286440558756431,
+        "n": 2116
+      },
+      "champion_training_data_cutoff": "2026-11-08T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-14T00:00:00",
+      "eligible_fixtures": 529,
+      "errors": [],
+      "league_name": "Serie A",
+      "test_seasons": [
+        "2025-2026",
+        "2026-2027"
+      ]
+    },
+    "I2": {
+      "candidate": {
+        "accuracy": 0.4553734061930783,
+        "brier": 0.6234172109083777,
+        "ece": 0.022128400500919094,
+        "log_loss": 1.0350818101313883,
+        "n": 549
+      },
+      "candidate_markets": {
+        "accuracy": 0.6338797814207651,
+        "brier": 0.2226859507922262,
+        "ece": 0.020163950810207328,
+        "log_loss": 0.6369969029739794,
+        "n": 2196
+      },
+      "candidate_training_data_cutoff": "2026-12-13T00:00:00",
+      "champion": {
+        "accuracy": 0.46994535519125685,
+        "brier": 0.6216601732237937,
+        "ece": 0.03683179041269998,
+        "log_loss": 1.0339882451805384,
+        "n": 549
+      },
+      "champion_markets": {
+        "accuracy": 0.6265938069216758,
+        "brier": 0.22189421719451388,
+        "ece": 0.023724033199445896,
+        "log_loss": 0.6350612434662635,
+        "n": 2196
+      },
+      "champion_training_data_cutoff": "2026-11-08T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-13T00:00:00",
+      "eligible_fixtures": 549,
+      "errors": [],
+      "league_name": "Serie B",
+      "test_seasons": [
+        "2025-2026",
+        "2026-2027"
+      ]
+    },
+    "JPN": {
+      "candidate": {
+        "accuracy": 0.4920353982300885,
+        "brier": 0.6286502888854677,
+        "ece": 0.07534942200295934,
+        "log_loss": 1.0462918635475915,
+        "n": 565
+      },
+      "candidate_markets": {
+        "accuracy": 0.6119469026548673,
+        "brier": 0.226955559438567,
+        "ece": 0.01865582001748723,
+        "log_loss": 0.6454535850486095,
+        "n": 2260
+      },
+      "candidate_training_data_cutoff": "2026-12-13T00:00:00",
+      "champion": {
+        "accuracy": 0.4902654867256637,
+        "brier": 0.6284898619613813,
+        "ece": 0.05903890481595723,
+        "log_loss": 1.046008778244725,
+        "n": 565
+      },
+      "champion_markets": {
+        "accuracy": 0.6123893805309735,
+        "brier": 0.2264589397451324,
+        "ece": 0.0186389040635514,
+        "log_loss": 0.6443306577457996,
+        "n": 2260
+      },
+      "champion_training_data_cutoff": "2026-11-08T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-13T00:00:00",
+      "eligible_fixtures": 565,
+      "errors": [],
+      "league_name": "J1 League",
+      "test_seasons": [
+        "2025",
+        "2026/2027"
+      ]
+    },
+    "MEX": {
+      "candidate": {
+        "accuracy": 0.5089463220675944,
+        "brier": 0.6052740729964501,
+        "ece": 0.046815478984712236,
+        "log_loss": 1.0126590537594304,
+        "n": 503
+      },
+      "candidate_markets": {
+        "accuracy": 0.6133200795228628,
+        "brier": 0.2251348368888348,
+        "ece": 0.03156053184457269,
+        "log_loss": 0.6410316592799059,
+        "n": 2012
+      },
+      "candidate_training_data_cutoff": "2026-12-14T00:00:00",
+      "champion": {
+        "accuracy": 0.5049701789264414,
+        "brier": 0.6075355499607946,
+        "ece": 0.05045780134687471,
+        "log_loss": 1.015892186104242,
+        "n": 503
+      },
+      "champion_markets": {
+        "accuracy": 0.6192842942345924,
+        "brier": 0.22406783484338583,
+        "ece": 0.021026100831599382,
+        "log_loss": 0.6388618816226612,
+        "n": 2012
+      },
+      "champion_training_data_cutoff": "2026-11-14T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-14T00:00:00",
+      "eligible_fixtures": 503,
+      "errors": [],
+      "league_name": "Liga MX",
+      "test_seasons": [
+        "2025/2026",
+        "2026/2027"
+      ]
+    },
+    "MLS": {
+      "candidate": {
+        "accuracy": 0.4767657992565056,
+        "brier": 0.6209575134628054,
+        "ece": 0.0289617030560902,
+        "log_loss": 1.0345241277361756,
+        "n": 1076
+      },
+      "candidate_markets": {
+        "accuracy": 0.6575278810408922,
+        "brier": 0.21803168914742158,
+        "ece": 0.026360712158407365,
+        "log_loss": 0.625650449248402,
+        "n": 4304
+      },
+      "candidate_training_data_cutoff": "2026-12-13T00:00:00",
+      "champion": {
+        "accuracy": 0.4795539033457249,
+        "brier": 0.6224697956271523,
+        "ece": 0.025686142879537157,
+        "log_loss": 1.0367505709781408,
+        "n": 1076
+      },
+      "champion_markets": {
+        "accuracy": 0.6565985130111525,
+        "brier": 0.21781766804760624,
+        "ece": 0.026430853425394068,
+        "log_loss": 0.6250451337933857,
+        "n": 4304
+      },
+      "champion_training_data_cutoff": "2026-11-08T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-13T00:00:00",
+      "eligible_fixtures": 1076,
+      "errors": [],
+      "league_name": "MLS",
+      "test_seasons": [
+        "2025",
+        "2026"
+      ]
+    },
+    "N1": {
+      "candidate": {
+        "accuracy": 0.5302013422818792,
+        "brier": 0.5952413416866077,
+        "ece": 0.04425002091262037,
+        "log_loss": 1.0017702317535853,
+        "n": 447
+      },
+      "candidate_markets": {
+        "accuracy": 0.6728187919463087,
+        "brier": 0.2104921644599377,
+        "ece": 0.03248467523964853,
+        "log_loss": 0.6073684961245093,
+        "n": 1788
+      },
+      "candidate_training_data_cutoff": "2026-12-13T00:00:00",
+      "champion": {
+        "accuracy": 0.5190156599552572,
+        "brier": 0.5895449306054074,
+        "ece": 0.04767059116688359,
+        "log_loss": 0.99119842426744,
+        "n": 447
+      },
+      "champion_markets": {
+        "accuracy": 0.6778523489932886,
+        "brier": 0.20940490797249284,
+        "ece": 0.029503318998498645,
+        "log_loss": 0.6049623885022424,
+        "n": 1788
+      },
+      "champion_training_data_cutoff": "2026-11-08T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-13T00:00:00",
+      "eligible_fixtures": 447,
+      "errors": [],
+      "league_name": "Eredivisie",
+      "test_seasons": [
+        "2025-2026",
+        "2026-2027"
+      ]
+    },
+    "NOR": {
+      "candidate": {
+        "accuracy": 0.5448851774530271,
+        "brier": 0.5639234341569309,
+        "ece": 0.06739177136782419,
+        "log_loss": 0.9549856509972365,
+        "n": 479
+      },
+      "candidate_markets": {
+        "accuracy": 0.6576200417536534,
+        "brier": 0.21300481620753836,
+        "ece": 0.015395762596475274,
+        "log_loss": 0.613554620305658,
+        "n": 1916
+      },
+      "candidate_training_data_cutoff": "2026-12-13T00:00:00",
+      "champion": {
+        "accuracy": 0.55741127348643,
+        "brier": 0.5539735460861231,
+        "ece": 0.03187950364902859,
+        "log_loss": 0.9396959239294532,
+        "n": 479
+      },
+      "champion_markets": {
+        "accuracy": 0.6591858037578288,
+        "brier": 0.21236872231610043,
+        "ece": 0.013513086460529549,
+        "log_loss": 0.6119635294463933,
+        "n": 1916
+      },
+      "champion_training_data_cutoff": "2026-11-09T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-13T00:00:00",
+      "eligible_fixtures": 479,
+      "errors": [],
+      "league_name": "Eliteserien",
+      "test_seasons": [
+        "2025",
+        "2026"
+      ]
+    },
+    "P1": {
+      "candidate": {
+        "accuracy": 0.5571095571095571,
+        "brier": 0.5442343585184876,
+        "ece": 0.04216521294075544,
+        "log_loss": 0.9223318301230733,
+        "n": 429
+      },
+      "candidate_markets": {
+        "accuracy": 0.6217948717948718,
+        "brier": 0.2248911073857556,
+        "ece": 0.03100335978970152,
+        "log_loss": 0.6408388271203073,
+        "n": 1716
+      },
+      "candidate_training_data_cutoff": "2026-12-14T00:00:00",
+      "champion": {
+        "accuracy": 0.5571095571095571,
+        "brier": 0.5438234153598807,
+        "ece": 0.0491295417284727,
+        "log_loss": 0.9214506071949718,
+        "n": 429
+      },
+      "champion_markets": {
+        "accuracy": 0.6287878787878788,
+        "brier": 0.22468273638868563,
+        "ece": 0.01584508412555377,
+        "log_loss": 0.6404314378561051,
+        "n": 1716
+      },
+      "champion_training_data_cutoff": "2026-11-08T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-14T00:00:00",
+      "eligible_fixtures": 429,
+      "errors": [],
+      "league_name": "Primeira Liga",
+      "test_seasons": [
+        "2025-2026",
+        "2026-2027"
+      ]
+    },
+    "POL": {
+      "candidate": {
+        "accuracy": 0.46021505376344085,
+        "brier": 0.6397777351745194,
+        "ece": 0.019821466822527757,
+        "log_loss": 1.0639152524209659,
+        "n": 465
+      },
+      "candidate_markets": {
+        "accuracy": 0.6306451612903226,
+        "brier": 0.221370387294284,
+        "ece": 0.008275235648890046,
+        "log_loss": 0.63352478386739,
+        "n": 1860
+      },
+      "candidate_training_data_cutoff": "2026-12-14T00:00:00",
+      "champion": {
+        "accuracy": 0.46236559139784944,
+        "brier": 0.6391126618194273,
+        "ece": 0.03874543640475434,
+        "log_loss": 1.0621686734993594,
+        "n": 465
+      },
+      "champion_markets": {
+        "accuracy": 0.624731182795699,
+        "brier": 0.22266229790482991,
+        "ece": 0.013312733754320337,
+        "log_loss": 0.6364118026433089,
+        "n": 1860
+      },
+      "champion_training_data_cutoff": "2026-11-08T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-14T00:00:00",
+      "eligible_fixtures": 465,
+      "errors": [],
+      "league_name": "Ekstraklasa",
+      "test_seasons": [
+        "2025/2026",
+        "2026/2027"
+      ]
+    },
+    "ROU": {
+      "candidate": {
+        "accuracy": 0.5138592750533049,
+        "brier": 0.5974383995120806,
+        "ece": 0.05862014507179831,
+        "log_loss": 0.9987812630944553,
+        "n": 469
+      },
+      "candidate_markets": {
+        "accuracy": 0.6226012793176973,
+        "brier": 0.22655008998736645,
+        "ece": 0.023610404101357837,
+        "log_loss": 0.6451416302537876,
+        "n": 1876
+      },
+      "candidate_training_data_cutoff": "2026-12-14T00:00:00",
+      "champion": {
+        "accuracy": 0.511727078891258,
+        "brier": 0.5985947578217808,
+        "ece": 0.051263177499838886,
+        "log_loss": 1.0008873700827632,
+        "n": 469
+      },
+      "champion_markets": {
+        "accuracy": 0.6236673773987207,
+        "brier": 0.22600226979207477,
+        "ece": 0.022079767942419882,
+        "log_loss": 0.6438465173125056,
+        "n": 1876
+      },
+      "champion_training_data_cutoff": "2026-11-09T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-14T00:00:00",
+      "eligible_fixtures": 469,
+      "errors": [],
+      "league_name": "SuperLiga Romaniei",
+      "test_seasons": [
+        "2025/2026",
+        "2026/2027"
+      ]
+    },
+    "RUS": {
+      "candidate": {
+        "accuracy": 0.52734375,
+        "brier": 0.5913471633499126,
+        "ece": 0.029637963622728882,
+        "log_loss": 0.9923850582590232,
+        "n": 256
+      },
+      "candidate_markets": {
+        "accuracy": 0.662109375,
+        "brier": 0.2149149943224126,
+        "ece": 0.022979297374908444,
+        "log_loss": 0.6194225586952298,
+        "n": 1024
+      },
+      "candidate_training_data_cutoff": "2026-08-02T00:00:00",
+      "champion": {
+        "accuracy": 0.55078125,
+        "brier": 0.585274530126864,
+        "ece": 0.0515865963330568,
+        "log_loss": 0.9835697151876549,
+        "n": 256
+      },
+      "champion_markets": {
+        "accuracy": 0.654296875,
+        "brier": 0.21570503812712122,
+        "ece": 0.015617532996778411,
+        "log_loss": 0.6211725602301505,
+        "n": 1024
+      },
+      "champion_training_data_cutoff": "2026-08-02T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-08-02T00:00:00",
+      "eligible_fixtures": 256,
+      "errors": [],
+      "league_name": "Russian Premier League",
+      "test_seasons": [
+        "2025/2026",
+        "2026/2027"
+      ]
+    },
+    "SC0": {
+      "candidate": {
+        "accuracy": 0.49698795180722893,
+        "brier": 0.5821879762082858,
+        "ece": 0.05134046287831074,
+        "log_loss": 0.9774448589348275,
+        "n": 332
+      },
+      "candidate_markets": {
+        "accuracy": 0.6295180722891566,
+        "brier": 0.22055878615877353,
+        "ece": 0.02139240915694413,
+        "log_loss": 0.631992620793207,
+        "n": 1328
+      },
+      "candidate_training_data_cutoff": "2026-12-13T00:00:00",
+      "champion": {
+        "accuracy": 0.49698795180722893,
+        "brier": 0.5795179514846489,
+        "ece": 0.0569918500371726,
+        "log_loss": 0.9744009788069696,
+        "n": 332
+      },
+      "champion_markets": {
+        "accuracy": 0.634789156626506,
+        "brier": 0.22103547403570173,
+        "ece": 0.010286268653728609,
+        "log_loss": 0.6328276132536405,
+        "n": 1328
+      },
+      "champion_training_data_cutoff": "2026-11-08T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-13T00:00:00",
+      "eligible_fixtures": 332,
+      "errors": [],
+      "league_name": "Scottish Premiership",
+      "test_seasons": [
+        "2025-2026",
+        "2026-2027"
+      ]
+    },
+    "SC1": {
+      "candidate": {
+        "accuracy": 0.4473684210526316,
+        "brier": 0.6420249730386217,
+        "ece": 0.04563652057714824,
+        "log_loss": 1.0661752152349329,
+        "n": 266
+      },
+      "candidate_markets": {
+        "accuracy": 0.6109022556390977,
+        "brier": 0.2283494170482323,
+        "ece": 0.04858598154919041,
+        "log_loss": 0.6497231530884421,
+        "n": 1064
+      },
+      "candidate_training_data_cutoff": "2026-12-12T00:00:00",
+      "champion": {
+        "accuracy": 0.4473684210526316,
+        "brier": 0.6447139293203774,
+        "ece": 0.06045669277453248,
+        "log_loss": 1.0704322470155114,
+        "n": 266
+      },
+      "champion_markets": {
+        "accuracy": 0.6193609022556391,
+        "brier": 0.23005133340867914,
+        "ece": 0.026789181006816338,
+        "log_loss": 0.6541494288786689,
+        "n": 1064
+      },
+      "champion_training_data_cutoff": "2026-11-14T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-12T00:00:00",
+      "eligible_fixtures": 266,
+      "errors": [],
+      "league_name": "Scottish Championship",
+      "test_seasons": [
+        "2025-2026",
+        "2026-2027"
+      ]
+    },
+    "SC2": {
+      "candidate": {
+        "accuracy": 0.5056179775280899,
+        "brier": 0.6184084001095842,
+        "ece": 0.08215879025475314,
+        "log_loss": 1.0329385043221617,
+        "n": 267
+      },
+      "candidate_markets": {
+        "accuracy": 0.6376404494382022,
+        "brier": 0.21913651082127533,
+        "ece": 0.04061987534287127,
+        "log_loss": 0.6282072724781097,
+        "n": 1068
+      },
+      "candidate_training_data_cutoff": "2026-12-12T00:00:00",
+      "champion": {
+        "accuracy": 0.5056179775280899,
+        "brier": 0.6177432950937208,
+        "ece": 0.05765021215232558,
+        "log_loss": 1.0319388517909625,
+        "n": 267
+      },
+      "champion_markets": {
+        "accuracy": 0.6376404494382022,
+        "brier": 0.22073686978279314,
+        "ece": 0.026128162078483237,
+        "log_loss": 0.631808608422777,
+        "n": 1068
+      },
+      "champion_training_data_cutoff": "2026-11-14T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-12T00:00:00",
+      "eligible_fixtures": 267,
+      "errors": [],
+      "league_name": "Scottish League One",
+      "test_seasons": [
+        "2025-2026",
+        "2026-2027"
+      ]
+    },
+    "SC3": {
+      "candidate": {
+        "accuracy": 0.4312977099236641,
+        "brier": 0.6517961838020704,
+        "ece": 0.06802198801693861,
+        "log_loss": 1.0823651101050045,
+        "n": 262
+      },
+      "candidate_markets": {
+        "accuracy": 0.6583969465648855,
+        "brier": 0.21676752100251975,
+        "ece": 0.04218713640758036,
+        "log_loss": 0.6232295857359076,
+        "n": 1048
+      },
+      "candidate_training_data_cutoff": "2026-12-12T00:00:00",
+      "champion": {
+        "accuracy": 0.4312977099236641,
+        "brier": 0.6476073599164047,
+        "ece": 0.07547325066908797,
+        "log_loss": 1.0767053508825661,
+        "n": 262
+      },
+      "champion_markets": {
+        "accuracy": 0.6669847328244275,
+        "brier": 0.2161897179728816,
+        "ece": 0.03808154210784557,
+        "log_loss": 0.6219226744863101,
+        "n": 1048
+      },
+      "champion_training_data_cutoff": "2026-11-14T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-12T00:00:00",
+      "eligible_fixtures": 262,
+      "errors": [],
+      "league_name": "Scottish League Two",
+      "test_seasons": [
+        "2025-2026",
+        "2026-2027"
+      ]
+    },
+    "SP1": {
+      "candidate": {
+        "accuracy": 0.5481481481481482,
+        "brier": 0.5737658469929543,
+        "ece": 0.0347950917773123,
+        "log_loss": 0.9692922173976538,
+        "n": 540
+      },
+      "candidate_markets": {
+        "accuracy": 0.6486111111111111,
+        "brier": 0.21278571778902802,
+        "ece": 0.015793823221533533,
+        "log_loss": 0.6135661590504987,
+        "n": 2160
+      },
+      "candidate_training_data_cutoff": "2026-12-14T00:00:00",
+      "champion": {
+        "accuracy": 0.5481481481481482,
+        "brier": 0.5730649439434097,
+        "ece": 0.02059061174039489,
+        "log_loss": 0.9677637906484161,
+        "n": 540
+      },
+      "champion_markets": {
+        "accuracy": 0.6509259259259259,
+        "brier": 0.21221765094405717,
+        "ece": 0.018684961120746583,
+        "log_loss": 0.6122478974849594,
+        "n": 2160
+      },
+      "champion_training_data_cutoff": "2026-11-08T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-14T00:00:00",
+      "eligible_fixtures": 540,
+      "errors": [],
+      "league_name": "La Liga",
+      "test_seasons": [
+        "2025-2026",
+        "2026-2027"
+      ]
+    },
+    "SP2": {
+      "candidate": {
+        "accuracy": 0.4596651445966514,
+        "brier": 0.6272424245813483,
+        "ece": 0.02387590257081082,
+        "log_loss": 1.043001170589517,
+        "n": 657
+      },
+      "candidate_markets": {
+        "accuracy": 0.6027397260273972,
+        "brier": 0.22822114363577498,
+        "ece": 0.04980419537506052,
+        "log_loss": 0.6486020719745434,
+        "n": 2628
+      },
+      "candidate_training_data_cutoff": "2026-12-14T00:00:00",
+      "champion": {
+        "accuracy": 0.4611872146118721,
+        "brier": 0.6289643084567527,
+        "ece": 0.03351726615447065,
+        "log_loss": 1.0457447694525748,
+        "n": 657
+      },
+      "champion_markets": {
+        "accuracy": 0.6061643835616438,
+        "brier": 0.22857598592725026,
+        "ece": 0.04598204282506203,
+        "log_loss": 0.6494496487777123,
+        "n": 2628
+      },
+      "champion_training_data_cutoff": "2026-11-16T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-14T00:00:00",
+      "eligible_fixtures": 657,
+      "errors": [],
+      "league_name": "Segunda Divisi\u00f3n",
+      "test_seasons": [
+        "2025-2026",
+        "2026-2027"
+      ]
+    },
+    "SWE": {
+      "candidate": {
+        "accuracy": 0.5052192066805845,
+        "brier": 0.6047494501535529,
+        "ece": 0.03905024478267826,
+        "log_loss": 1.0142846906482157,
+        "n": 479
+      },
+      "candidate_markets": {
+        "accuracy": 0.6315240083507306,
+        "brier": 0.2205882180972653,
+        "ece": 0.01188601663750165,
+        "log_loss": 0.6312584337162386,
+        "n": 1916
+      },
+      "candidate_training_data_cutoff": "2026-11-29T00:00:00",
+      "champion": {
+        "accuracy": 0.5010438413361169,
+        "brier": 0.6018015799729561,
+        "ece": 0.03682806664817269,
+        "log_loss": 1.0087227042330025,
+        "n": 479
+      },
+      "champion_markets": {
+        "accuracy": 0.6367432150313153,
+        "brier": 0.2204649314617088,
+        "ece": 0.007677685711299471,
+        "log_loss": 0.6309627792462681,
+        "n": 1916
+      },
+      "champion_training_data_cutoff": "2026-11-08T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-11-29T00:00:00",
+      "eligible_fixtures": 479,
+      "errors": [],
+      "league_name": "Allsvenskan",
+      "test_seasons": [
+        "2025",
+        "2026"
+      ]
+    },
+    "SWZ": {
+      "candidate": {
+        "accuracy": 0.45454545454545453,
+        "brier": 0.6234905021661925,
+        "ece": 0.05198526864239202,
+        "log_loss": 1.0374828476902993,
+        "n": 330
+      },
+      "candidate_markets": {
+        "accuracy": 0.6856060606060606,
+        "brier": 0.2073843344674253,
+        "ece": 0.0347187042589293,
+        "log_loss": 0.6017550779205447,
+        "n": 1320
+      },
+      "candidate_training_data_cutoff": "2026-12-13T00:00:00",
+      "champion": {
+        "accuracy": 0.4212121212121212,
+        "brier": 0.6336423016495387,
+        "ece": 0.09386329843633155,
+        "log_loss": 1.05006193872546,
+        "n": 330
+      },
+      "champion_markets": {
+        "accuracy": 0.6909090909090909,
+        "brier": 0.20760300082482758,
+        "ece": 0.0380290177107898,
+        "log_loss": 0.6023520804676077,
+        "n": 1320
+      },
+      "champion_training_data_cutoff": "2026-11-08T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-13T00:00:00",
+      "eligible_fixtures": 330,
+      "errors": [],
+      "league_name": "Swiss Super League",
+      "test_seasons": [
+        "2025/2026",
+        "2026/2027"
+      ]
+    },
+    "T1": {
+      "candidate": {
+        "accuracy": 0.5502283105022832,
+        "brier": 0.5609774142301817,
+        "ece": 0.03480246968861642,
+        "log_loss": 0.944744628183204,
+        "n": 438
+      },
+      "candidate_markets": {
+        "accuracy": 0.6552511415525114,
+        "brier": 0.21459350289668838,
+        "ece": 0.014944601065787736,
+        "log_loss": 0.6179397411689924,
+        "n": 1752
+      },
+      "candidate_training_data_cutoff": "2026-12-14T00:00:00",
+      "champion": {
+        "accuracy": 0.541095890410959,
+        "brier": 0.5626487722803273,
+        "ece": 0.04325626283779405,
+        "log_loss": 0.9450547663824557,
+        "n": 438
+      },
+      "champion_markets": {
+        "accuracy": 0.6495433789954338,
+        "brier": 0.21478083610503984,
+        "ece": 0.01004172221758923,
+        "log_loss": 0.6183863311444184,
+        "n": 1752
+      },
+      "champion_training_data_cutoff": "2026-11-08T00:00:00",
+      "coverage": 1.0,
+      "data_cutoff": "2026-12-14T00:00:00",
+      "eligible_fixtures": 438,
+      "errors": [],
+      "league_name": "Turkish S\u00fcper Lig",
+      "test_seasons": [
+        "2025-2026",
+        "2026-2027"
+      ]
+    }
+  },
+  "market_deltas": {
+    "accuracy": 0.0003355141754739499,
+    "brier": -2.922360631901766e-05,
+    "ece": -0.0006596398696395089,
+    "log_loss": -5.016776568977921e-05
+  },
+  "promotion": {
+    "basis": "refresh on newer settled results in 33 league(s), no worse than the champion within every regression guard",
+    "passed": true,
+    "reasons": [],
+    "thresholds": {
+      "max_accuracy_drop": 0.005,
+      "max_brier_regression": 0.001,
+      "max_ece_regression": 0.01,
+      "max_league_log_loss_regression": 0.03,
+      "max_log_loss_regression": 0.002,
+      "max_market_accuracy_drop": 0.005,
+      "max_market_brier_regression": 0.002,
+      "max_market_ece_regression": 0.01,
+      "max_market_log_loss_regression": 0.003,
+      "min_accuracy_gain": 0.0025,
+      "min_brier_gain": 0.0005,
+      "min_coverage": 0.99,
+      "min_ece_gain": 0.005,
+      "min_fixtures": 1000,
+      "min_league_sample_for_guard": 100,
+      "min_leagues": 20,
+      "min_log_loss_gain": 0.001,
+      "min_market_brier_gain": 0.0005,
+      "min_market_log_loss_gain": 0.001
+    }
+  },
+  "schema_version": "bankerai-model-learning-v1"
+}

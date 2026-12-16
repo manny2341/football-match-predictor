@@ -2,59 +2,59 @@
   "league_code": "E1",
   "league_name": "EFL Championship",
   "bookmaker_baseline": {
-    "accuracy": 0.4663923182441701,
-    "log_loss": 1.0417858342479496,
-    "f1_macro": 0.33980043630355367,
-    "n": 729
+    "accuracy": 0.4631710362047441,
+    "log_loss": 1.043768757058916,
+    "f1_macro": 0.33874509930264546,
+    "n": 801
   },
   "xgb": {
-    "accuracy": 0.47050754458161864,
-    "log_loss": 1.0551787532268457,
-    "f1_macro": 0.34860459730183546
+    "accuracy": 0.4656679151061174,
+    "log_loss": 1.0590397642151805,
+    "f1_macro": 0.3488781311744305
   },
   "lgb": {
-    "accuracy": 0.4609053497942387,
-    "log_loss": 1.06110016936917,
-    "f1_macro": 0.36302341173430336
+    "accuracy": 0.4731585518102372,
+    "log_loss": 1.0635251226240696,
+    "f1_macro": 0.3581114804498354
   },
   "blend": {
-    "accuracy": 0.47050754458161864,
-    "log_loss": 1.0551787532268457,
-    "f1_macro": 0.34860459730183546
+    "accuracy": 0.46691635455680397,
+    "log_loss": 1.0590233675425196,
+    "f1_macro": 0.3516830526525425
   },
   "poisson": {
-    "mae_home_goals": 0.9108026005603649,
-    "mae_away_goals": 0.8014964056603703
+    "mae_home_goals": 0.9079505540011974,
+    "mae_away_goals": 0.799776217166553
   },
   "aux_poisson": {
     "poisson_ht_home": {
-      "mae": 0.6844618585783431
+      "mae": 0.6859012038520212
     },
     "poisson_ht_away": {
-      "mae": 0.6351108610302987
+      "mae": 0.6268357811274748
     },
     "poisson_corners_h": {
-      "mae": 2.3138620228760853
+      "mae": 2.3369307821609553
     },
     "poisson_corners_a": {
-      "mae": 1.937393219546199
+      "mae": 1.9490242254421506
     },
     "poisson_cards_h": {
-      "mae": 1.04504568504862
+      "mae": 1.0453710707832364
     },
     "poisson_cards_a": {
-      "mae": 1.0357652101333576
+      "mae": 1.0367300691973702
     }
   },
-  "blend_weight_xgb": 1.0,
-  "optimal_draw_boost": 1.5,
+  "blend_weight_xgb": 0.8500000000000001,
+  "optimal_draw_boost": 2.1500000000000004,
   "dixon_coles_rho": -0.020000000000000018,
   "calibrated": false,
   "test_seasons": [
     "2025-2026",
     "2026-2027"
   ],
-  "test_n": 729,
-  "training_data_cutoff": "2026-11-07T00:00:00",
-  "training_rows": 6765
+  "test_n": 801,
+  "training_data_cutoff": "2026-12-13T00:00:00",
+  "training_rows": 6837
 }

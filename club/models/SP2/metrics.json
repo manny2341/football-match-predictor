@@ -2,51 +2,51 @@
   "league_code": "SP2",
   "league_name": "Segunda Divisi\u00f3n",
   "bookmaker_baseline": {
-    "accuracy": 0.4975369458128079,
-    "log_loss": 1.0237848257665456,
-    "f1_macro": 0.3478927956595163,
-    "n": 609
+    "accuracy": 0.5,
+    "log_loss": 1.0201382773723122,
+    "f1_macro": 0.34979907120791404,
+    "n": 656
   },
   "xgb": {
-    "accuracy": 0.45737704918032784,
-    "log_loss": 1.0501132534864843,
-    "f1_macro": 0.3458299657196739
+    "accuracy": 0.4596651445966514,
+    "log_loss": 1.0427404891438559,
+    "f1_macro": 0.3394163284724155
   },
   "lgb": {
-    "accuracy": 0.44098360655737706,
-    "log_loss": 1.0513270279181675,
-    "f1_macro": 0.3306352569587761
+    "accuracy": 0.4383561643835616,
+    "log_loss": 1.0531601600499099,
+    "f1_macro": 0.30658565542286476
   },
   "blend": {
-    "accuracy": 0.45737704918032784,
-    "log_loss": 1.0501132534864843,
-    "f1_macro": 0.3458299657196739
+    "accuracy": 0.4596651445966514,
+    "log_loss": 1.043001170589517,
+    "f1_macro": 0.3387393250034738
   },
   "poisson": {
-    "mae_home_goals": 0.9358421564102173,
-    "mae_away_goals": 0.8076305389404297
+    "mae_home_goals": 0.939911425113678,
+    "mae_away_goals": 0.817646861076355
   },
   "aux_poisson": {
     "poisson_ht_home": {
-      "mae": 0.6947161810319932
+      "mae": 0.6881578086082976
     },
     "poisson_ht_away": {
-      "mae": 0.5910965217674364
+      "mae": 0.5887641288918447
     },
     "poisson_corners_h": {
-      "mae": 2.23720317277752
+      "mae": 2.2204580626349832
     },
     "poisson_corners_a": {
-      "mae": 1.929253852171976
+      "mae": 1.9285888425109956
     },
     "poisson_cards_h": {
-      "mae": 1.236592622858579
+      "mae": 1.2534717609893242
     },
     "poisson_cards_a": {
-      "mae": 1.2164154154355409
+      "mae": 1.210779404168441
     }
   },
-  "blend_weight_xgb": 1.0,
+  "blend_weight_xgb": 0.9500000000000001,
   "optimal_draw_boost": 1.25,
   "dixon_coles_rho": -0.07,
   "calibrated": false,
@@ -54,7 +54,7 @@
     "2025-2026",
     "2026-2027"
   ],
-  "test_n": 610,
-  "training_data_cutoff": "2026-11-16T00:00:00",
-  "training_rows": 5647
+  "test_n": 657,
+  "training_data_cutoff": "2026-12-14T00:00:00",
+  "training_rows": 5694
 }

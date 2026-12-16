@@ -2,40 +2,40 @@
   "league_code": "SWE",
   "league_name": "Allsvenskan",
   "bookmaker_baseline": {
-    "accuracy": 0.5248380129589633,
-    "log_loss": 0.9961374683227845,
-    "f1_macro": 0.3897076023391813,
-    "n": 463
+    "accuracy": 0.524008350730689,
+    "log_loss": 0.9986086681552169,
+    "f1_macro": 0.3885019550342131,
+    "n": 479
   },
   "xgb": {
-    "accuracy": 0.5010799136069114,
-    "log_loss": 1.0073839905910769,
-    "f1_macro": 0.3735065868357021
+    "accuracy": 0.5093945720250522,
+    "log_loss": 1.0144195477083615,
+    "f1_macro": 0.39109353418786874
   },
   "lgb": {
-    "accuracy": 0.48812095032397407,
-    "log_loss": 1.018421887759556,
-    "f1_macro": 0.3724643040575244
+    "accuracy": 0.49478079331941544,
+    "log_loss": 1.0182394242685933,
+    "f1_macro": 0.38301553672316385
   },
   "blend": {
-    "accuracy": 0.5010799136069114,
-    "log_loss": 1.0073839905910769,
-    "f1_macro": 0.3735065868357021
+    "accuracy": 0.5052192066805845,
+    "log_loss": 1.0142846906482157,
+    "f1_macro": 0.38879912553375356
   },
   "poisson": {
-    "mae_home_goals": 1.0130517482757568,
-    "mae_away_goals": 0.9206738471984863
+    "mae_home_goals": 1.0096012353897095,
+    "mae_away_goals": 0.9178065657615662
   },
   "aux_poisson": {},
-  "blend_weight_xgb": 1.0,
-  "optimal_draw_boost": 1.4,
+  "blend_weight_xgb": 0.65,
+  "optimal_draw_boost": 1.5,
   "dixon_coles_rho": -0.07,
   "calibrated": false,
   "test_seasons": [
     "2025",
     "2026"
   ],
-  "test_n": 463,
-  "training_data_cutoff": "2026-11-08T00:00:00",
-  "training_rows": 3581
+  "test_n": 479,
+  "training_data_cutoff": "2026-11-29T00:00:00",
+  "training_rows": 3597
 }

@@ -2,59 +2,59 @@
   "league_code": "SC2",
   "league_name": "Scottish League One",
   "bookmaker_baseline": {
-    "accuracy": 0.5158730158730159,
-    "log_loss": 0.9878423712653439,
-    "f1_macro": 0.37987295509919944,
-    "n": 252
+    "accuracy": 0.5168539325842697,
+    "log_loss": 0.9832928260694317,
+    "f1_macro": 0.38344988344988346,
+    "n": 267
   },
   "xgb": {
-    "accuracy": 0.5079365079365079,
-    "log_loss": 1.029750699202644,
-    "f1_macro": 0.3605490983880997
+    "accuracy": 0.49812734082397003,
+    "log_loss": 1.0314168490921343,
+    "f1_macro": 0.35733557587862225
   },
   "lgb": {
-    "accuracy": 0.47619047619047616,
-    "log_loss": 1.050948664498864,
-    "f1_macro": 0.31852617079889806
+    "accuracy": 0.50187265917603,
+    "log_loss": 1.0395891338826042,
+    "f1_macro": 0.3586187214611872
   },
   "blend": {
-    "accuracy": 0.503968253968254,
-    "log_loss": 1.032176257598101,
-    "f1_macro": 0.3560315021129466
+    "accuracy": 0.5056179775280899,
+    "log_loss": 1.0329385043221617,
+    "f1_macro": 0.3621620477208731
   },
   "poisson": {
-    "mae_home_goals": 1.0720020532608032,
-    "mae_away_goals": 0.9105157852172852
+    "mae_home_goals": 1.0451335906982422,
+    "mae_away_goals": 0.9069207906723022
   },
   "aux_poisson": {
     "poisson_ht_home": {
-      "mae": 0.6531362794339657
+      "mae": 0.6548860454827212
     },
     "poisson_ht_away": {
-      "mae": 0.6091742851431408
+      "mae": 0.6024207826634025
     },
     "poisson_corners_h": {
-      "mae": 2.244659877958752
+      "mae": 2.269272754254859
     },
     "poisson_corners_a": {
-      "mae": 2.0068090624279447
+      "mae": 2.0269356354345542
     },
     "poisson_cards_h": {
-      "mae": 1.1836636194161005
+      "mae": 1.1587523905079016
     },
     "poisson_cards_a": {
-      "mae": 1.185944463052447
+      "mae": 1.1764606246341034
     }
   },
-  "blend_weight_xgb": 0.8500000000000001,
-  "optimal_draw_boost": 2.05,
+  "blend_weight_xgb": 0.75,
+  "optimal_draw_boost": 1.8,
   "dixon_coles_rho": 0.03,
   "calibrated": false,
   "test_seasons": [
     "2025-2026",
     "2026-2027"
   ],
-  "test_n": 252,
-  "training_data_cutoff": "2026-11-14T00:00:00",
-  "training_rows": 2096
+  "test_n": 267,
+  "training_data_cutoff": "2026-12-12T00:00:00",
+  "training_rows": 2111
 }
