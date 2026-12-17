@@ -936,6 +936,16 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
                 </Link>
               </div>
             )}
+            {pred.first_look && !pred.open_match && (
+              <div className="card border border-ng-green/40 p-4 text-body-sm text-ink-secondary" role="note">
+                <b className="text-ink-primary">Your first match, fully open.</b> Every market below is
+                showing free so you can see what a paid plan gives you. From your next match they come
+                with Silver.{" "}
+                <Link href="/subscribe/silver" className="font-semibold text-ng-green underline-offset-2 hover:underline">
+                  Unlock all markets · {pricing.available === false ? "See current price" : formatMonthly(planFrom(pricing, "silver").price)}
+                </Link>
+              </div>
+            )}
             <MarketGrid pred={pred} date={fixture?.date} leagueName={selectedMeta?.name || league} />
             </>
           )}

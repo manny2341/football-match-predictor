@@ -58,6 +58,9 @@ def api(tmp_path, monkeypatch):
     # Today's open match would otherwise come from whatever the slate holds,
     # so one fixture in a test could quietly unlock. Tests opt in.
     monkeypatch.setattr(m, "_open_match", lambda: None)
+    # Likewise a new visitor's first match shows every market, which would
+    # unlock the first /predict of every test. Tests opt in.
+    monkeypatch.setattr(m, "_first_look", lambda identity, fixture_key: False)
 
     def sign_in(email: str | None):
         monkeypatch.setattr(m, "verified_email", lambda auth: email)

@@ -418,6 +418,9 @@ export interface Prediction {
   markets_locked?: boolean;             // True when the caller is Free tier
   /** Today's open match: the full grid is sent to every reader. */
   open_match?: boolean;
+  /** The caller's first match: the full grid is sent once, so a new
+   *  visitor sees what a paid plan holds. Decided by the server. */
+  first_look?: boolean;
   /** Diamond only: the full correct-score breakdown, from the same grid as
    *  top_scores. Absent below Diamond, where score_breakdown_locked is set. */
   score_breakdown?: ScoreBreakdown;

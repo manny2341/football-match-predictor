@@ -507,6 +507,15 @@ CREATE TABLE IF NOT EXISTS prediction_usage_scope_fixtures (
     created_at      TEXT NOT NULL,
     PRIMARY KEY (identity, usage_date, scope_key, fixture_key)
 );
+-- First look: the one match a new visitor sees with every market showing.
+-- One row per identity, written the first time it opens a match that has
+-- markets. An empty fixture_key means the identity had checked matches
+-- before this existed, so it was never a first visit.
+CREATE TABLE IF NOT EXISTS first_look_matches (
+    identity        TEXT PRIMARY KEY,
+    fixture_key     TEXT NOT NULL,
+    created_at      TEXT NOT NULL
+);
 
 CREATE TABLE IF NOT EXISTS payment_intents (
     reference       TEXT PRIMARY KEY,
@@ -1058,6 +1067,15 @@ CREATE TABLE IF NOT EXISTS prediction_usage_scope_fixtures (
     fixture_key     TEXT NOT NULL,
     created_at      TEXT NOT NULL,
     PRIMARY KEY (identity, usage_date, scope_key, fixture_key)
+);
+-- First look: the one match a new visitor sees with every market showing.
+-- One row per identity, written the first time it opens a match that has
+-- markets. An empty fixture_key means the identity had checked matches
+-- before this existed, so it was never a first visit.
+CREATE TABLE IF NOT EXISTS first_look_matches (
+    identity        TEXT PRIMARY KEY,
+    fixture_key     TEXT NOT NULL,
+    created_at      TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS payment_intents (
@@ -4406,6 +4424,47 @@ def claim_prediction_usage(*, identity: str, fixture_key: str, daily_limit: int,
             "usage_date": day, "scope_key": None}
 
 
+def claim_first_look(*, identity: str, fixture_key: str) -> bool:
+    """Whether this identity sees every market on this fixture as its first look.
+
+    The first match a new visitor opens (one with markets to show) is theirs
+    to see in full, so they know what a paid plan holds before paying. The
+    claim is written once per identity and never moves: reopening that match
+    shows it in full again, and no other match ever does. An identity that
+    had already checked a different match before its first claim was not a
+    first visit, and is recorded with an empty fixture so the question is
+    answered once.
+    """
+    ensure_schema()
+    who = identity.strip().lower()
+    if not who or not fixture_key:
+        return False
+    ts = now_iso()
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT fixture_key FROM first_look_matches WHERE identity = ?", (who,),
+        ).fetchone()
+        if row is None:
+            earlier = c.execute(
+                "SELECT 1 FROM prediction_usage_fixtures "
+                "WHERE identity = ? AND fixture_key <> ? LIMIT 1", (who, fixture_key),
+            ).fetchone() or c.execute(
+                "SELECT 1 FROM prediction_usage_scope_fixtures "
+                "WHERE identity = ? AND fixture_key <> ? LIMIT 1", (who, fixture_key),
+            ).fetchone()
+            # Two first requests at once: ON CONFLICT keeps whichever landed
+            # first, and both read that row back below.
+            c.execute(
+                "INSERT INTO first_look_matches (identity, fixture_key, created_at) "
+                "VALUES (?,?,?) ON CONFLICT(identity) DO NOTHING",
+                (who, "" if earlier else fixture_key, ts),
+            )
+            row = c.execute(
+                "SELECT fixture_key FROM first_look_matches WHERE identity = ?", (who,),
+            ).fetchone()
+    return bool(row) and str(row["fixture_key"]) == fixture_key
+
+
 def event_counts(days: int = 14) -> dict[str, int]:
     ensure_schema()
     with get_conn() as c:
@@ -4734,6 +4793,7 @@ def delete_user_account(email: str) -> dict:
         c.execute("DELETE FROM prediction_usage_days WHERE identity = ?", (addr,))
         c.execute("DELETE FROM prediction_usage_scope_fixtures WHERE identity = ?", (addr,))
         c.execute("DELETE FROM prediction_usage_scope_days WHERE identity = ?", (addr,))
+        c.execute("DELETE FROM first_look_matches WHERE identity = ?", (addr,))
         c.execute("DELETE FROM event_quota_days WHERE identity = ?", (addr,))
         c.execute("DELETE FROM notification_deliveries WHERE user_email = ?", (addr,))
         c.execute("DELETE FROM match_followups WHERE email = ?", (addr,))

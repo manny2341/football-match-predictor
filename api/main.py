@@ -1040,6 +1040,18 @@ def _is_open_match(league: str, home: str, away: str) -> bool:
                          == _fixture_usage_key(league, home, away))
 
 
+def _first_look(identity: str, fixture_key: str) -> bool:
+    """Whether this caller sees every market on this fixture as their first
+    look (nigeria/db.py claim_first_look). A failure to read or write the
+    claim means no first look, never an error on the predictor."""
+    from nigeria.db import claim_first_look
+    try:
+        return claim_first_look(identity=identity, fixture_key=fixture_key)
+    except Exception as e:
+        print(f"! [predict] first look failed: {type(e).__name__}")
+        return False
+
+
 @app.get("/predict/open-match")
 @limiter.limit("120/minute")
 def predict_open_match(request: Request) -> dict:
@@ -1699,10 +1711,19 @@ def predict(request: Request, req: PredictRequest,
             ),
         )
     used_today = int(claimed["used"])
+    # First look: the first match a new visitor opens shows every market, so
+    # they can see what a paid plan holds before they decide. The server
+    # decides it from the caller's own history, once per identity, and only
+    # on a match that has markets to show (an Elo-priced tie has none, so it
+    # does not use the first look up). It is an ordinary check otherwise:
+    # it counts against the allowance like any other match.
+    first_look = (not is_paid and not is_open and not r.get("elo_only")
+                  and _first_look(counter_key, fixture_key))
     if not claimed["already_counted"]:
         log_event(email=counter_key, event_type="predict_call",
                   event_data=json.dumps({"league": req.league, "home": req.home, "away": req.away,
-                                         **({"open_match": True} if is_open else {})}))
+                                         **({"open_match": True} if is_open else {}),
+                                         **({"first_look": True} if first_look else {})}))
         if verified:
             # A friend's first signed-in check is what earns their inviter a
             # referral reward (nigeria/referral_rewards.py). After the
@@ -1787,6 +1808,8 @@ def predict(request: Request, req: PredictRequest,
         "provisional_teams": r.get("provisional_teams") or [],
         # Today's open match: the full grid below is sent to everyone.
         "open_match": is_open,
+        # This caller's first match: the full grid below is sent once.
+        "first_look": first_look,
     }
 
     # ---- Paid users get the full 40+ market grid; free users get 1X2 only ----
@@ -1798,7 +1821,7 @@ def predict(request: Request, req: PredictRequest,
     # signed-in prediction of a European tie raised KeyError: 'draw_at_90' and
     # returned 500. Guarding the assignment further down was not enough: the
     # dict is built here, and it raised before it could be discarded.
-    if (is_paid or is_open) and not r.get("elo_only"):
+    if (is_paid or is_open or first_look) and not r.get("elo_only"):
         markets = {
             "btts_yes": r["btts_yes"], "btts_no": r["btts_no"],
             "over_1_5": r["over_1_5"], "under_1_5": r["under_1_5"],

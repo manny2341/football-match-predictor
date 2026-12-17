@@ -163,6 +163,15 @@ export default function Predict() {
               </Text>
             </View>
           )}
+          {pred.first_look && !pred.open_match && (
+            <View style={s.openNote}>
+              <Text style={s.openNoteText}>
+                <Text style={s.openNoteStrong}>Your first match, fully open.</Text> Every market
+                below is showing free so you can see what a paid plan gives you. From your next
+                match they come with Silver.
+              </Text>
+            </View>
+          )}
           <FullMarkets pred={pred} home={home} away={away}
             openMatch={openMatch} onOpenMatch={openTheMatch} />
         </View>
