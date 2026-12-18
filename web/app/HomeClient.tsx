@@ -9,6 +9,8 @@ import { HomeFaq } from "@/components/home/HomeFaq";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import { PredictionBoard } from "@/components/home/PredictionBoard";
 import { DayLinks } from "@/components/home/DayLinks";
+import { BankerTeaser } from "@/components/BankerTeaser";
+import type { BankerPick } from "@/lib/serverApi";
 import type { DayCounts } from "@/lib/dayPages";
 import { InternationalBreakNotice } from "@/components/home/InternationalBreakNotice";
 import type { InternationalBreak } from "@/lib/internationalBreak";
@@ -45,7 +47,7 @@ const PLAN_UI: Record<string, { tagline: string; cta: string }> = {
   diamond: { tagline: "For heavy daily use", cta: "Go Diamond" },
 };
 
-export default function HomeClient({ seedPick, seedPricing = null, seedHistory = null, board = [], intlBreak = null, dayCounts = null, halloween = false }: { seedPick?: Pick | null; seedPricing?: PricingSnapshot | null; seedHistory?: PicksHistoryResponse | null; board?: BoardRow[]; intlBreak?: InternationalBreak | null; dayCounts?: DayCounts | null; halloween?: boolean }) {
+export default function HomeClient({ seedPick, seedPricing = null, seedHistory = null, board = [], intlBreak = null, dayCounts = null, banker = null, halloween = false }: { seedPick?: Pick | null; seedPricing?: PricingSnapshot | null; seedHistory?: PicksHistoryResponse | null; board?: BoardRow[]; intlBreak?: InternationalBreak | null; dayCounts?: DayCounts | null; banker?: BankerPick | null; halloween?: boolean }) {
   const { user, loading: sessionLoading } = useSession();
   const signedIn = !sessionLoading && !!user;
   // Seeded from the server render, so the record strip and the latest
@@ -130,6 +132,7 @@ export default function HomeClient({ seedPick, seedPricing = null, seedHistory =
         <h2 className="shrink-0 font-display text-ds-lg font-bold text-ds-fg">Football predictions</h2>
         <DayLinks counts={dayCounts} className="flex-1" />
       </div>
+      <BankerTeaser banker={banker} className="mb-6" />
       <section
         aria-label="BankerAI introduction"
         // No card of its own: the hero sat in a frosted card inside the

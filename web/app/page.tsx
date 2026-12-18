@@ -1,5 +1,5 @@
 import HomeClient from "./HomeClient";
-import { serverPicksHistory, serverPublicPicks } from "@/lib/serverApi";
+import { serverBankerOfTheDay, serverPicksHistory, serverPublicPicks } from "@/lib/serverApi";
 import { fetchPricing } from "@/lib/pricing";
 import type { Pick, PicksEnvelope, PicksHistoryResponse } from "@/lib/api";
 import { isHalloween } from "@/lib/season";
@@ -35,7 +35,7 @@ export default async function Home() {
   // Prices in the HTML, as /pricing already does. Fetched on the client
   // alone, every paid card first painted "Price unavailable", which is what
   // a slow connection, a WhatsApp link preview and a crawler all saw.
-  const [env, pricing, history, board, intlBreak, days] = await Promise.all([
+  const [env, pricing, history, board, intlBreak, days, bankerDay] = await Promise.all([
     serverPublicPicks<PicksEnvelope | Pick[]>(5),
     fetchPricing(),
     // The live record strip and the latest results, in the HTML.
@@ -48,10 +48,12 @@ export default async function Home() {
     // How many matches are on today, tomorrow and this weekend, for the
     // links to the day pages.
     dayCounts().catch(() => null),
+    // Today's Banker of the Day, linked from the homepage (it was footer-only).
+    serverBankerOfTheDay(),
   ]);
   const list = Array.isArray(env) ? env : env?.picks;
   const seedPick = list?.[0] ?? null;
   // Read per render, and the page revalidates every 60 seconds, so the
   // theme comes off within a minute of midnight without a deploy.
-  return <HomeClient seedPick={seedPick} seedPricing={pricing} seedHistory={history} board={board} intlBreak={intlBreak} dayCounts={days} halloween={isHalloween()} />;
+  return <HomeClient seedPick={seedPick} seedPricing={pricing} seedHistory={history} board={board} intlBreak={intlBreak} dayCounts={days} banker={bankerDay?.banker ?? null} halloween={isHalloween()} />;
 }

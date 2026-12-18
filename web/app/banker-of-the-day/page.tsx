@@ -7,6 +7,8 @@ import { decisionHref } from "@/lib/decision";
 import { KickoffTime } from "@/components/KickoffTime";
 import { PickReading } from "@/components/picks/PickReading";
 import { OG_IMAGES } from "@/lib/ogImage";
+import { fitTitle } from "@/lib/searchTitle";
+import { bankerSelection } from "@/lib/banker";
 
 /**
  * Banker of the Day.
@@ -19,6 +21,13 @@ import { OG_IMAGES } from "@/lib/ogImage";
  * - it is recorded when chosen and graded from picks_history, so the
  *   history below cannot be picked after the results (nigeria/banker.py);
  * - every count on the page is computed from those graded rows.
+ *
+ * 18 Dec 2026: "banker of the day" was at position 26 (200 impressions in
+ * 28 days) and the page at 21.6. Its title ran to ~77 characters, so Google
+ * rewrote it; the page linked to one match; and the only link to it on the
+ * site was in the footer. The title now fits 60 characters, every past
+ * banker links to its match page, and the homepage, day pages and match
+ * pages link here (components/BankerTeaser.tsx).
  */
 export const revalidate = 300;
 
@@ -40,19 +49,28 @@ export async function generateMetadata(): Promise<Metadata> {
   const data = await serverBankerOfTheDay();
   const day = data ? dayLabel(data.today, { day: "numeric", month: "short" }) : "";
   const b = data?.banker;
+  const sel = b ? bankerSelection(b) : "";
+  // Richest title that fits 60 characters (lib/searchTitle.ts), always
+  // starting with the searched phrase.
   const title = b
-    ? `Banker of the Day (${day}): ${b.home_display} vs ${b.away_display}, ${b.selection} ${pct(b.pick_prob)}`
-    : `Banker of the Day${day ? ` (${day})` : ""}: Today's Highest-Confidence Football Pick`;
+    ? fitTitle([
+      `Banker of the Day (${day}): ${b.home_display} vs ${b.away_display}, ${sel} ${pct(b.pick_prob)}`,
+      `Banker of the Day (${day}): ${sel} ${pct(b.pick_prob)}`,
+      `Banker of the Day (${day}): ${b.home_display} vs ${b.away_display}`,
+      `Banker of the Day (${day}): Today's Top Football Pick`,
+    ])
+    : fitTitle([`Banker of the Day${day ? ` (${day})` : ""}: Today's Top Football Pick`, "Banker of the Day"]);
   const description = b
-    ? `Today's banker: ${b.selection} in ${b.home_display} vs ${b.away_display} (${b.league_name}), `
+    ? `Today's banker: ${sel} in ${b.home_display} vs ${b.away_display} (${b.league_name}), `
       + `${pct(b.pick_prob)} estimated chance. Published before kickoff and graded after, win or lose.`
     : "BankerAI's Banker of the Day: the highest-confidence published pick for today's matches, "
       + "recorded before kickoff and graded after, with every past banker's result.";
   return {
-    title,
+    // Absolute: Google prints the site name beside every result already.
+    title: { absolute: title },
     description,
     alternates: { canonical: "/banker-of-the-day" },
-    openGraph: { title: `${title} · BankerAI`, description, type: "article", images: OG_IMAGES },
+    openGraph: { title, description, type: "article", images: OG_IMAGES },
   };
 }
 
@@ -128,7 +146,7 @@ export default async function BankerOfTheDayPage() {
           </h2>
           <div>
             <div className="text-caption uppercase tracking-widest text-ink-tertiary">{b.market || "Pick"}</div>
-            <div className="mt-1 font-display text-h2 font-bold text-ds-accent">{b.selection}</div>
+            <div className="mt-1 font-display text-h2 font-bold text-ds-accent">{bankerSelection(b)}</div>
           </div>
           <dl className="grid grid-cols-2 gap-4 border-t border-outline-subtle pt-4 sm:grid-cols-3">
             <div><dt className="text-caption text-ink-tertiary">Estimated chance</dt><dd className="text-h3 font-bold text-ink-primary tabular-nums">{pct(b.pick_prob)}</dd></div>
@@ -183,8 +201,17 @@ export default async function BankerOfTheDayPage() {
                 <li key={h.day} className="flex flex-wrap items-center justify-between gap-2 border-t border-outline-subtle pt-2 text-body-sm">
                   <span className="min-w-0">
                     <span className="text-ink-tertiary">{dayLabel(h.day, { day: "numeric", month: "short" })} · </span>
-                    <span className="text-ink-primary">{h.home_display} vs {h.away_display}</span>
-                    <span className="text-ink-tertiary"> · {h.selection} {pct(h.pick_prob)}</span>
+                    {/* Each match keeps its page after kickoff as a result
+                        page, so the banker's record links into it. A void
+                        banker may never have been played: no link. */}
+                    {h.result === "void" ? (
+                      <span className="text-ink-primary">{h.home_display} vs {h.away_display}</span>
+                    ) : (
+                      <Link href={`/predictions/${fixturePageSlug(h)}`} className="text-ink-primary underline underline-offset-4 hover:text-ds-accent">
+                        {h.home_display} vs {h.away_display}
+                      </Link>
+                    )}
+                    <span className="text-ink-tertiary"> · {bankerSelection(h)} {pct(h.pick_prob)}</span>
                   </span>
                   <span className={`shrink-0 rounded-full px-3 py-1 text-caption font-bold uppercase ${BADGE[h.result]}`}>
                     {RESULT_LABEL[h.result]}{h.score ? ` · ${h.score}` : ""}
@@ -206,6 +233,11 @@ export default async function BankerOfTheDayPage() {
           and names the one with the highest estimated chance. The choice is saved the first time it is
           made and does not change during the day, even if a stronger pick appears later. Paid plans
           see more picks a day; the banker always comes from the free ones.
+        </p>
+        <h2 className="pt-2 font-semibold text-ink-primary">Is the Banker of the Day free?</h2>
+        <p>
+          Yes. It always comes from the free picks, and this page shows it without an account. The
+          past bankers above, with their results, are free to read too.
         </p>
         <h2 className="pt-2 font-semibold text-ink-primary">What &quot;banker&quot; means here</h2>
         <p>

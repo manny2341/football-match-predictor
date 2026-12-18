@@ -6,6 +6,8 @@ import {
 } from "@/lib/fixtureLists";
 import { FixtureChanceList } from "@/components/predictions/FixtureChanceList";
 import { OG_IMAGES } from "@/lib/ogImage";
+import { BankerTeaser } from "@/components/BankerTeaser";
+import { serverBankerOfTheDay } from "@/lib/serverApi";
 
 /**
  * The body of /predictions/today, /predictions/tomorrow and
@@ -55,7 +57,7 @@ export async function dayMetadata(kind: DayKind): Promise<Metadata> {
 
 export async function DayPredictions({ kind }: { kind: DayKind }) {
   const now = Date.now();
-  const list = await dayFixtures(kind, now);
+  const [list, bankerDay] = await Promise.all([dayFixtures(kind, now), serverBankerOfTheDay()]);
   const path = DAY_PAGES.find((p) => p.kind === kind)?.path as string;
   const hasEloOnly = list.fixtures.some((f) => f.note === "national-or-uefa");
   const sections = kind === "weekend"
@@ -110,6 +112,7 @@ export async function DayPredictions({ kind }: { kind: DayKind }) {
             </Link>
           ))}
         </nav>
+        <BankerTeaser banker={bankerDay?.banker} />
       </header>
 
       {!list.reachable && (
