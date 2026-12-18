@@ -8,48 +8,48 @@
     "n": 332
   },
   "xgb": {
-    "accuracy": 0.5030120481927711,
-    "log_loss": 0.9783216298678843,
-    "f1_macro": 0.37062324929971985
+    "accuracy": 0.5,
+    "log_loss": 0.9787304178148605,
+    "f1_macro": 0.36834105839645276
   },
   "lgb": {
-    "accuracy": 0.5060240963855421,
-    "log_loss": 0.9839289470448944,
-    "f1_macro": 0.4114330421194537
+    "accuracy": 0.5030120481927711,
+    "log_loss": 0.9780504791556732,
+    "f1_macro": 0.40092072620514685
   },
   "blend": {
-    "accuracy": 0.49698795180722893,
-    "log_loss": 0.9774448589348275,
-    "f1_macro": 0.37432139360262434
+    "accuracy": 0.5,
+    "log_loss": 0.9787304178148605,
+    "f1_macro": 0.36834105839645276
   },
   "poisson": {
-    "mae_home_goals": 0.9420644044876099,
-    "mae_away_goals": 0.9060593843460083
+    "mae_home_goals": 0.9420701265335083,
+    "mae_away_goals": 0.9060589671134949
   },
   "aux_poisson": {
     "poisson_ht_home": {
-      "mae": 0.6790848128407835
+      "mae": 0.679084192018911
     },
     "poisson_ht_away": {
-      "mae": 0.6238605645765741
+      "mae": 0.6277221455182656
     },
     "poisson_corners_h": {
-      "mae": 2.2163494645831094
+      "mae": 2.215397006057831
     },
     "poisson_corners_a": {
-      "mae": 1.9787811536386788
+      "mae": 1.978781196726374
     },
     "poisson_cards_h": {
-      "mae": 0.9773606943437853
+      "mae": 0.9776722476424942
     },
     "poisson_cards_a": {
-      "mae": 1.069592136575515
+      "mae": 1.069591656865844
     }
   },
-  "blend_weight_xgb": 0.8,
-  "optimal_draw_boost": 1.65,
+  "blend_weight_xgb": 1.0,
+  "optimal_draw_boost": 1.5,
   "dixon_coles_rho": -0.020000000000000018,
-  "calibrated": false,
+  "calibrated": true,
   "test_seasons": [
     "2025-2026",
     "2026-2027"
