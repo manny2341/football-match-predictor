@@ -15,6 +15,8 @@ import { KickoffTime } from "@/components/KickoffTime";
 import { buildMatchPreview } from "@/lib/matchPreview";
 import { OG_IMAGES } from "@/lib/ogImage";
 import { fitTitle, leanPhrases } from "@/lib/searchTitle";
+import { listFixtures, type ListedFixture } from "@/lib/fixtureLists";
+import { FixtureChanceList } from "@/components/predictions/FixtureChanceList";
 
 /**
  * One page per fixture — the programmatic surface.
@@ -117,6 +119,31 @@ async function resolveFixture(slug: string): Promise<FixtureResolution> {
   // scheduled meeting represented by this stable pairing URL.
   hits.sort((a, b) => String(a.date).localeCompare(String(b.date)));
   return { fixture: hits[0], invalidSlug: false, complete };
+}
+
+/**
+ * The other matches of this fixture's round in the same competition, with
+ * their chances: every match within three days of this one, or, when the
+ * round is thin, the competition's next fixtures.
+ *
+ * Search Console, 28 days to 16 Dec 2026: match pages drew 69k impressions
+ * at position 11.8, 29k of them at 11-15, the top of page two. A match page
+ * linked to its two teams and its competition and to no other match, so a
+ * round's pages did nothing for each other. Now each links to its siblings.
+ *
+ * Supplementary: if it cannot be read the section is left out, and the page
+ * says nothing about other fixtures rather than something wrong.
+ */
+async function roundSiblings(fx: ApiFixture, slug: string): Promise<ListedFixture[]> {
+  if (!fx.league_name) return [];
+  const list = await listFixtures(
+    (f) => f.league_name === fx.league_name && fixturePageSlug(f) !== slug,
+  );
+  const t0 = fx.date ? new Date(fx.date).getTime() : NaN;
+  const near = Number.isFinite(t0)
+    ? list.fixtures.filter((f) => Math.abs(f.t - t0) <= 3 * 86_400_000)
+    : [];
+  return (near.length >= 3 ? near : list.fixtures).slice(0, 8);
 }
 
 /** The names people search for; the feed names stay on every API call. */
@@ -447,13 +474,14 @@ export default async function FixturePage({ params }: Props) {
 
   const league = fx.league || "";
   const n = names(fx);
-  const [homeForm, awayForm, h2h, chances] = await Promise.all([
+  const [homeForm, awayForm, h2h, chances, siblings] = await Promise.all([
     serverTeamForm(league, fx.home),
     serverTeamForm(league, fx.away),
     serverH2H(league, fx.home, fx.away),
     league && fx.predictable !== false
       ? serverFixtureChances(league, fx.home, fx.away)
       : Promise.resolve(null),
+    roundSiblings(fx, slug).catch(() => [] as ListedFixture[]),
   ]);
   const preview = buildMatchPreview({
     home: n.home, away: n.away, leagueName: fx.league_name, kickoff: fx.date,
@@ -605,6 +633,19 @@ export default async function FixturePage({ params }: Props) {
         </div>
       </section>
 
+      {siblings.length > 0 && fx.league_name && (
+        <section aria-labelledby="more-matches" className="space-y-3">
+          <h2 id="more-matches" className="font-display text-h2 font-bold text-ink-primary">
+            More {fx.league_name} predictions
+          </h2>
+          <FixtureChanceList fixtures={siblings} meta="dayTime" />
+          <Link href={`/predictions/league/${competitionSlug(fx.league_name)}`}
+            className="inline-flex min-h-11 items-center text-body-sm font-semibold text-ds-accent underline underline-offset-4">
+            Every {fx.league_name} fixture →
+          </Link>
+        </section>
+      )}
+
       <nav className="flex flex-wrap gap-x-6 text-body-sm">
         {[n.home, n.away].map((team) => (
           <Link key={team} href={`/predictions/team/${slugifyTeam(team)}`}
@@ -615,6 +656,10 @@ export default async function FixturePage({ params }: Props) {
         <Link href="/predictions/today"
           className="inline-flex min-h-11 items-center text-ink-tertiary hover:text-ink-primary underline underline-offset-4">
           Today&apos;s predictions
+        </Link>
+        <Link href="/banker-of-the-day"
+          className="inline-flex min-h-11 items-center text-ink-tertiary hover:text-ink-primary underline underline-offset-4">
+          Banker of the Day
         </Link>
         {fx.league_name && (
           <Link href={`/predictions/league/${competitionSlug(fx.league_name)}`}

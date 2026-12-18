@@ -53,8 +53,10 @@ function Chances({ f }: { f: ListedFixture }) {
 
 export function FixtureChanceList({ fixtures, meta = "competition" }: {
   fixtures: ListedFixture[];
-  /** What the second line shows beside the kick-off time. */
-  meta?: "competition" | "day" | "time";
+  /** What the second line shows: "competition" the kick-off time and
+   *  competition, "day" the day, time and competition, "dayTime" the day and
+   *  time only (a list inside one competition), "time" the time only. */
+  meta?: "competition" | "day" | "dayTime" | "time";
 }) {
   return (
     <ul className="divide-y divide-outline-subtle overflow-hidden rounded-ds-md border border-outline-subtle">
@@ -72,8 +74,8 @@ export function FixtureChanceList({ fixtures, meta = "competition" }: {
                 {f.home} vs {f.away}
               </span>
               <span className="block truncate text-ds-xs text-ink-tertiary tabular-nums">
-                <KickoffTime value={f.t} show={meta === "day" ? "relDayTime" : "time"} />
-                {meta !== "time" && (
+                <KickoffTime value={f.t} show={meta === "day" || meta === "dayTime" ? "relDayTime" : "time"} />
+                {(meta === "competition" || meta === "day") && (
                   <> · <span aria-hidden="true">{f.flag} </span>{f.competition}</>
                 )}
               </span>
