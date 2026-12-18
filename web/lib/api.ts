@@ -143,8 +143,10 @@ export interface League {
   /** Whether we currently hold an upcoming schedule for this league. False
    *  means no fixture feed — the model is still trained and able to price a
    *  match, we just don't know what they play next, so a fixture-first picker
-   *  has nothing to offer. Computed live, so a league reappears on its own. */
-  has_fixtures?: boolean;
+   *  has nothing to offer. Computed live, so a league reappears on its own.
+   *  Null while a live feed (European or international) is down: unknown,
+   *  not "no fixtures", so pages keep treating it as active. */
+  has_fixtures?: boolean | null;
   /** Priced from Elo rather than a per-league model. True for UEFA club
    *  competitions and supported international competitions. The exact Elo
    *  model is identified by `Prediction.model_kind`. */

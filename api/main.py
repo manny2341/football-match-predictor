@@ -550,11 +550,17 @@ _INTL_FIXTURE_HORIZON_DAYS = 90
 _INTL_FIXTURES_CACHE: tuple[float, dict[str, list[dict]]] | None = None
 
 
-def _international_fixtures_by_code(force: bool = False) -> dict[str, list[dict]]:
-    """Publishable international fixtures, grouped by competition code.
+def _international_fixtures_by_code(force: bool = False) -> dict[str, list[dict]] | None:
+    """Publishable international fixtures, grouped by competition code, or
+    None when the feed failed and there is no earlier answer to fall back on.
 
-    Never raises: a dead upstream must make the competitions read as empty,
-    not take /leagues down with it.
+    Never raises, so a dead upstream cannot take /leagues down. But it does
+    not answer {} either: that read as "no international football scheduled",
+    so /leagues marked every competition has_fixtures=false, the website left
+    them out of its fixture index, and every international match page
+    answered 404 until the feed came back. Google re-crawled
+    /predictions/uzbekistan-vs-jordan (AFC Asian Cup, 8 Jan) during one such
+    gap on 15 Dec 2026 and failed the whole 404 validation on it.
     """
     global _INTL_FIXTURES_CACHE
     now = time.time()
@@ -571,7 +577,7 @@ def _international_fixtures_by_code(force: bool = False) -> dict[str, list[dict]
         print(f"! [international] fixture fetch failed: {e}")
         if _INTL_FIXTURES_CACHE:
             return _INTL_FIXTURES_CACHE[1]
-        return {}
+        return None
     _INTL_FIXTURES_CACHE = (now, grouped)
     return grouped
 
@@ -695,7 +701,10 @@ def _compute_leagues() -> list[dict]:
             # while sixty matches sat in the feed.
             has = bool(fetch_uefa_qualifier_fixtures(code, days_ahead=UEFA_FIXTURE_HORIZON_DAYS))
         except Exception:
-            has = False
+            # Unknown, not "none": false made the website drop the competition
+            # from its fixture index and 404 its match pages while the feed
+            # was down. None keeps it in, and /fixtures then answers 502.
+            has = None
         out.append({"code": code, "name": comp["name"], "country": "Europe",
                     "flag": comp["flag"], "has_fixtures": has, "elo_only": True})
 
@@ -715,7 +724,9 @@ def _compute_leagues() -> list[dict]:
         comp = INTL_COMPS[code]
         out.append({"code": code, "name": comp["name"],
                     "country": "International", "flag": comp["flag"],
-                    "has_fixtures": bool(grouped.get(code)), "elo_only": True})
+                    # None while the feed is down: unknown, not "no fixtures".
+                    "has_fixtures": None if grouped is None else bool(grouped.get(code)),
+                    "elo_only": True})
     return out
 
 
@@ -814,7 +825,13 @@ def fixtures(request: Request, league: str, team: str | None = None,
             # must not read as "no matches on" — it is a deliberate omission.
             raise HTTPException(
                 404, detail=f"{code} is not published")
-        fx = list(_international_fixtures_by_code().get(code, []))
+        grouped = _international_fixtures_by_code()
+        if grouped is None:
+            # The feed is down and there is no earlier answer. Saying "no
+            # fixtures" here would make the website 404 every match page in
+            # the competition, so say the feed is unavailable instead.
+            raise HTTPException(503, detail="could not reach the fixture feed")
+        fx = list(grouped.get(code, []))
         if team:
             fx = [f for f in fx if team in (f["home"], f["away"])]
         horizon = _dt.now(_tz.utc) + timedelta(days=max(1, min(days, 120)))

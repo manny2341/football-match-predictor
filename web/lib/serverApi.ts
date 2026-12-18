@@ -191,7 +191,7 @@ export interface ApiFixture {
   elo_only?: boolean;
 }
 
-interface LeagueRow { code: string; name: string; flag?: string; has_fixtures?: boolean; elo_only?: boolean }
+interface LeagueRow { code: string; name: string; flag?: string; has_fixtures?: boolean | null; elo_only?: boolean }
 
 export interface FixtureIndexResult {
   fixtures: ApiFixture[];
