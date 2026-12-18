@@ -3,7 +3,7 @@ import Link from "next/link";
 import { serverAllFixturesWithStatus } from "@/lib/serverApi";
 import { PredictionsIndexClient } from "./PredictionsIndexClient";
 import { competitionSlug } from "@/lib/fixtureSlug";
-import { DAY_PAGES } from "@/lib/fixtureLists";
+import { DAY_PAGES, unknownScheduleNote } from "@/lib/fixtureLists";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +15,8 @@ export const metadata: Metadata = {
 };
 
 export default async function PredictionsIndex() {
-  const { fixtures, reachable, failedLeagues } = await serverAllFixturesWithStatus();
+  const { fixtures, reachable, failedLeagues, unknownLeagues } = await serverAllFixturesWithStatus();
+  const unknownNote = reachable && failedLeagues.length === 0 ? unknownScheduleNote(unknownLeagues) : null;
   const now = Date.now();
   const upcoming = fixtures
     .filter((fixture) => {
@@ -58,6 +59,8 @@ export default async function PredictionsIndex() {
           </p>
         </div>
       )}
+
+      {unknownNote && <p role="status" className="text-ds-sm text-ink-tertiary">{unknownNote}</p>}
 
       {reachable && failedLeagues.length > 0 && (
         <p role="status" className="rounded-ds-md border border-ds-warn/40 bg-ds-warn/10 p-4 text-ds-sm text-ds-warn">

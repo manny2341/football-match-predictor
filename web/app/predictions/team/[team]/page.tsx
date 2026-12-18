@@ -137,7 +137,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     // A national team with a real run of results (France, 6) keeps its place:
     // "france prediction" drew clicks in November with no fixture listed.
     // Only when every feed answered, so a failed schedule never deindexes.
-    const thin = list.complete
+    const feedDown = results?.kind !== "club" && list.unknown.some((u) => u.international);
+    const thin = list.complete && !feedDown
       && (results?.kind === "club" || (results?.matches.length ?? 0) < TEAM_PAGE_MIN_RESULTS);
     return {
       title: { absolute: title },

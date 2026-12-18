@@ -4,8 +4,8 @@ import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { SITE_URL } from "@/lib/site";
 import {
   serverAllFixturesWithStatus, serverTeamForm, serverH2H, serverFixtureChances,
-  serverPlayedFixture,
-  type ApiFixture, type TeamForm, type H2H, type FixtureChances, type PlayedFixture,
+  serverPlayedFixture, serverNationalTeams,
+  type ApiFixture, type UnknownCompetition, type TeamForm, type H2H, type FixtureChances, type PlayedFixture,
 } from "@/lib/serverApi";
 import {
   competitionSlug, fixturePageSlug, legacyFixtureSlug, parseFixtureSlug, slugifyTeam,
@@ -68,12 +68,32 @@ interface FixtureResolution {
   teamPage?: string;
 }
 
+/**
+ * Could this fixture sit in a competition whose feed is down? Then its absence
+ * from the schedule is not proof it does not exist: uzbekistan-vs-jordan was
+ * 404'd that way on 15 Dec 2026 and failed a whole Search Console validation.
+ * National-team feeds only hold national teams, so a club pairing (or a
+ * made-up slug) is still a definite 404 while they are down.
+ */
+async function mayBeInUnknownFeed(slug: string, unknown: UnknownCompetition[]): Promise<boolean> {
+  if (!unknown.length) return false;
+  if (unknown.some((u) => !u.international)) return true;
+  const parsed = parseFixtureSlug(slug);
+  if (!parsed) return false;
+  const national = await serverNationalTeams();
+  // Without the list, nothing can be ruled out.
+  if (!national?.teams?.length) return true;
+  const slugs = new Set(national.teams.map((t) => t.slug));
+  return slugs.has(parsed.home) || slugs.has(parsed.away);
+}
+
 async function resolveFixture(slug: string): Promise<FixtureResolution> {
   if (!parseFixtureSlug(slug)) {
     return { fixture: null, invalidSlug: true, complete: true };
   }
   const result = await serverAllFixturesWithStatus();
-  const complete = result.reachable && result.failedLeagues.length === 0;
+  const complete = result.reachable && result.failedLeagues.length === 0
+    && !(await mayBeInUnknownFeed(slug, result.unknownLeagues));
   const hits = result.fixtures.filter((f) => fixturePageSlug(f) === slug);
   if (!hits.length) {
     // Until 9 Nov 2026 pages were addressed by feed names

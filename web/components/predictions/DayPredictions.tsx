@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import {
   DAY_PAGES, byCompetition, byDay, dayFixtures, daysFor, type DayKind,
+  unknownScheduleNote,
 } from "@/lib/fixtureLists";
 import { FixtureChanceList } from "@/components/predictions/FixtureChanceList";
 import { OG_IMAGES } from "@/lib/ogImage";
@@ -129,6 +130,9 @@ export async function DayPredictions({ kind }: { kind: DayKind }) {
         <p role="status" className="rounded-ds-md border border-ds-warn/40 bg-ds-warn/10 p-4 text-ds-sm text-ds-warn">
           Some competition schedules could not be loaded, so this list may be incomplete.
         </p>
+      )}
+      {list.reachable && list.complete && unknownScheduleNote(list.unknown) && (
+        <p role="status" className="text-ds-sm text-ink-tertiary">{unknownScheduleNote(list.unknown)}</p>
       )}
 
       {list.reachable && list.fixtures.length === 0 && (

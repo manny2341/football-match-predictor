@@ -548,6 +548,17 @@ def root() -> dict:
 _INTL_FIXTURE_TTL_SEC = 15 * 60
 _INTL_FIXTURE_HORIZON_DAYS = 90
 _INTL_FIXTURES_CACHE: tuple[float, dict[str, list[dict]]] | None = None
+#: When the last fetch failed, and how long to answer from that failure
+#: before asking ESPN again. A failed sweep is not quick: on 18 Dec 2026,
+#: with ESPN refusing the API, one /fixtures?league=ASIAN_CUP call took 127 s
+#: to fail, and every call repeated the whole sweep because only successes
+#: were remembered. The website asks for all 13 national-team competitions
+#: on each fixture-index build, so each build pinned workers for minutes.
+_INTL_FIXTURES_FAILED_AT: float | None = None
+_INTL_RETRY_AFTER_SEC = 10 * 60
+#: One sweep at a time: a caller that finds one running answers from what is
+#: already known instead of starting a second.
+_INTL_FETCH_LOCK = threading.Lock()
 
 
 def _international_fixtures_by_code(force: bool = False) -> dict[str, list[dict]] | None:
@@ -562,24 +573,33 @@ def _international_fixtures_by_code(force: bool = False) -> dict[str, list[dict]
     /predictions/uzbekistan-vs-jordan (AFC Asian Cup, 8 Jan) during one such
     gap on 15 Dec 2026 and failed the whole 404 validation on it.
     """
-    global _INTL_FIXTURES_CACHE
+    global _INTL_FIXTURES_CACHE, _INTL_FIXTURES_FAILED_AT
     now = time.time()
+    last_good = _INTL_FIXTURES_CACHE[1] if _INTL_FIXTURES_CACHE else None
     if (not force and _INTL_FIXTURES_CACHE
             and now - _INTL_FIXTURES_CACHE[0] < _INTL_FIXTURE_TTL_SEC):
-        return _INTL_FIXTURES_CACHE[1]
-    grouped: dict[str, list[dict]] = {}
+        return last_good
+    if (not force and _INTL_FIXTURES_FAILED_AT is not None
+            and now - _INTL_FIXTURES_FAILED_AT < _INTL_RETRY_AFTER_SEC):
+        return last_good
+    if not _INTL_FETCH_LOCK.acquire(blocking=False):
+        return last_good
     try:
-        from club.international import fetch_international_fixtures
-        for f in fetch_international_fixtures(
-                days_ahead=_INTL_FIXTURE_HORIZON_DAYS, publishable_only=True):
-            grouped.setdefault(f["code"], []).append(f)
-    except Exception as e:                          # noqa: BLE001 - never fatal
-        print(f"! [international] fixture fetch failed: {e}")
-        if _INTL_FIXTURES_CACHE:
-            return _INTL_FIXTURES_CACHE[1]
-        return None
-    _INTL_FIXTURES_CACHE = (now, grouped)
-    return grouped
+        grouped: dict[str, list[dict]] = {}
+        try:
+            from club.international import fetch_international_fixtures
+            for f in fetch_international_fixtures(
+                    days_ahead=_INTL_FIXTURE_HORIZON_DAYS, publishable_only=True):
+                grouped.setdefault(f["code"], []).append(f)
+        except Exception as e:                      # noqa: BLE001 - never fatal
+            print(f"! [international] fixture fetch failed: {e}")
+            _INTL_FIXTURES_FAILED_AT = time.time()
+            return last_good
+        _INTL_FIXTURES_FAILED_AT = None
+        _INTL_FIXTURES_CACHE = (now, grouped)
+        return grouped
+    finally:
+        _INTL_FETCH_LOCK.release()
 
 
 #: /leagues answer, served stale-while-revalidate. Computing it reads 35

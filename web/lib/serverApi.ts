@@ -191,19 +191,38 @@ export interface ApiFixture {
   elo_only?: boolean;
 }
 
-interface LeagueRow { code: string; name: string; flag?: string; has_fixtures?: boolean | null; elo_only?: boolean }
+interface LeagueRow { code: string; name: string; country?: string; flag?: string; has_fixtures?: boolean | null; elo_only?: boolean }
+
+/** A competition whose live feed is down, so /leagues cannot say whether it
+ *  has fixtures (has_fixtures null). */
+export interface UnknownCompetition { code: string; name: string; international: boolean }
 
 export interface FixtureIndexResult {
   fixtures: ApiFixture[];
   reachable: boolean;
+  /** Competitions whose /fixtures call failed. */
   failedLeagues: string[];
+  /**
+   * Competitions /leagues reported as unknown. They are not asked for, and
+   * they do not make the index "incomplete" by themselves: each caller decides
+   * whether they matter to it (a national-team match page, say).
+   *
+   * 18 Dec 2026: counted as failures, the 13 national-team competitions put
+   * "Some schedules could not be loaded" on every fixture list on the site
+   * while ESPN refused the API, and asking for them added a 4 s timeout to
+   * every page (18 s on a team page).
+   */
+  unknownLeagues: UnknownCompetition[];
 }
 
 /** Every upcoming fixture we have a schedule for, across all leagues. */
 export async function serverAllFixturesWithStatus(): Promise<FixtureIndexResult> {
   const leagues = await get<LeagueRow[]>("/leagues", FIXTURE_TTL);
-  if (!leagues) return { fixtures: [], reachable: false, failedLeagues: [] };
-  const active = leagues.filter((l) => l.has_fixtures !== false);
+  if (!leagues) return { fixtures: [], reachable: false, failedLeagues: [], unknownLeagues: [] };
+  const active = leagues.filter((l) => l.has_fixtures !== false && l.has_fixtures !== null);
+  const unknownLeagues = leagues
+    .filter((l) => l.has_fixtures === null)
+    .map((l) => ({ code: l.code, name: l.name, international: l.country === "International" }));
   const lists = await Promise.all(
     active.map(async (l) => {
       // European and international football comes in bursts weeks apart, so
@@ -228,6 +247,7 @@ export async function serverAllFixturesWithStatus(): Promise<FixtureIndexResult>
     fixtures: lists.flatMap((item) => item.fixtures ?? []).filter((f) => f.date),
     reachable: true,
     failedLeagues: lists.filter((item) => item.fixtures === null).map((item) => item.code),
+    unknownLeagues,
   };
 }
 

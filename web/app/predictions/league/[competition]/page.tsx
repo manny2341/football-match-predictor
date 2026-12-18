@@ -47,6 +47,11 @@ async function resolveHub(slug: string): Promise<Hub | null> {
   if (!list.fixtures.length) {
     // An unreachable feed is not a missing competition.
     if (!list.complete) return { name: "", fixtures: [], complete: false };
+    // Its live feed is down (ESPN refusing the API, Dec 2026): unavailable,
+    // not "between rounds", so it is neither 404'd nor noindexed as empty.
+    if (list.unknown.some((u) => competitionSlug(u.name) === slug)) {
+      return { name: "", fixtures: [], complete: false };
+    }
     // A covered competition between rounds, or whose schedule feed has
     // nothing yet, is not a missing page: /predictions/league/
     // superliga-romaniei was a 404 in Search Console on 26 Nov 2026 while
@@ -114,7 +119,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { competition } = await params;
   const hub = await resolveHub(competition);
   if (!hub || !hub.name) {
-    return { title: "Competition not found", robots: { index: false, follow: true } };
+    return {
+      title: hub ? "Fixtures temporarily unavailable" : "Competition not found",
+      robots: { index: false, follow: true },
+    };
   }
   if (hub.between) {
     return {

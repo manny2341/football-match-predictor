@@ -1,5 +1,6 @@
 import {
   serverAllFixturesWithStatus, serverLeagueChances, type ApiFixture, type FixtureChances,
+  type UnknownCompetition,
 } from "@/lib/serverApi";
 import { competitionSlug, fixturePageSlug, slugifyTeam } from "@/lib/fixtureSlug";
 
@@ -82,8 +83,23 @@ export interface FixtureList {
   fixtures: ListedFixture[];
   /** The schedule service answered at all. */
   reachable: boolean;
-  /** Every competition's schedule loaded. */
+  /** Every competition's schedule that was asked for loaded. */
   complete: boolean;
+  /** Competitions whose live feed is down (see FixtureIndexResult). */
+  unknown: UnknownCompetition[];
+}
+
+function joinAnd(parts: string[]): string {
+  return parts.length <= 1 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+}
+
+/** What to tell a reader when some competitions' feeds are down, or null.
+ *  Names them rather than calling the whole list incomplete. */
+export function unknownScheduleNote(unknown: UnknownCompetition[]): string | null {
+  if (!unknown.length) return null;
+  const parts = unknown.filter((u) => !u.international).map((u) => u.name);
+  if (unknown.some((u) => u.international)) parts.push("national-team competitions");
+  return `The schedules for ${joinAnd(parts)} could not be loaded just now, so those matches may be missing.`;
 }
 
 /** Big leagues first within a day, so the list leads with matches most
@@ -177,6 +193,7 @@ export async function listFixtures(
     fixtures,
     reachable: result.reachable,
     complete: result.reachable && result.failedLeagues.length === 0,
+    unknown: result.unknownLeagues,
   };
 }
 
