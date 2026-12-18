@@ -206,8 +206,14 @@ export async function serverAllFixturesWithStatus(): Promise<FixtureIndexResult>
   const active = leagues.filter((l) => l.has_fixtures !== false);
   const lists = await Promise.all(
     active.map(async (l) => {
+      // European and international football comes in bursts weeks apart, so
+      // those competitions are read over the same 90 days /leagues uses for
+      // has_fixtures. At the API's default 30 the Champions League round of
+      // 19 Jan was invisible on 18 Dec 2026: its page said "no fixtures
+      // scheduled" and was noindexed while /leagues listed 26 matches.
+      const span = l.elo_only ? "&days=90&limit=200" : "";
       const d = await get<{ fixtures?: ApiFixture[] }>(
-        `/fixtures?league=${encodeURIComponent(l.code)}`, FIXTURE_TTL,
+        `/fixtures?league=${encodeURIComponent(l.code)}${span}`, FIXTURE_TTL,
       );
       if (!d) return { code: l.code, fixtures: null };
       return {
