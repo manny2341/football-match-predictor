@@ -2,40 +2,40 @@
   "league_code": "MLS",
   "league_name": "MLS",
   "bookmaker_baseline": {
-    "accuracy": 0.5013953488372093,
-    "log_loss": 1.0194890841769282,
-    "f1_macro": 0.34472854673359404,
-    "n": 1075
+    "accuracy": 0.5018587360594795,
+    "log_loss": 1.0189653872231905,
+    "f1_macro": 0.34490365755163266,
+    "n": 1076
   },
   "xgb": {
-    "accuracy": 0.474907063197026,
-    "log_loss": 1.0342014128365844,
-    "f1_macro": 0.2800632080897421
+    "accuracy": 0.48003714020427113,
+    "log_loss": 1.0338050465170998,
+    "f1_macro": 0.28715240339177084
   },
   "lgb": {
-    "accuracy": 0.4674721189591078,
-    "log_loss": 1.0409247852918895,
-    "f1_macro": 0.2657218071564616
+    "accuracy": 0.4623955431754875,
+    "log_loss": 1.043881491996605,
+    "f1_macro": 0.283475380451376
   },
   "blend": {
-    "accuracy": 0.474907063197026,
-    "log_loss": 1.0342014128365844,
-    "f1_macro": 0.2800632080897421
+    "accuracy": 0.48003714020427113,
+    "log_loss": 1.0338050465170998,
+    "f1_macro": 0.28715240339177084
   },
   "poisson": {
-    "mae_home_goals": 1.0326099395751953,
-    "mae_away_goals": 0.9122450351715088
+    "mae_home_goals": 1.0325958728790283,
+    "mae_away_goals": 0.908746600151062
   },
   "aux_poisson": {},
   "blend_weight_xgb": 1.0,
-  "optimal_draw_boost": 2.05,
+  "optimal_draw_boost": 2.1,
   "dixon_coles_rho": -0.04000000000000001,
   "calibrated": true,
   "test_seasons": [
     "2025",
     "2026"
   ],
-  "test_n": 1076,
-  "training_data_cutoff": "2026-12-13T00:00:00",
-  "training_rows": 6332
+  "test_n": 1077,
+  "training_data_cutoff": "2026-12-19T00:00:00",
+  "training_rows": 6333
 }

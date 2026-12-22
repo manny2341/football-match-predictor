@@ -2,59 +2,59 @@
   "league_code": "T1",
   "league_name": "Turkish S\u00fcper Lig",
   "bookmaker_baseline": {
-    "accuracy": 0.5502283105022832,
-    "log_loss": 0.9479640563473826,
-    "f1_macro": 0.4135250833481288,
-    "n": 438
+    "accuracy": 0.5458612975391499,
+    "log_loss": 0.9535193653237126,
+    "f1_macro": 0.4106260139326272,
+    "n": 447
   },
   "xgb": {
-    "accuracy": 0.5525114155251142,
-    "log_loss": 0.9469146399792187,
-    "f1_macro": 0.4213805468399821
+    "accuracy": 0.5480984340044742,
+    "log_loss": 0.9547065916762902,
+    "f1_macro": 0.41284372904091216
   },
   "lgb": {
-    "accuracy": 0.5365296803652968,
-    "log_loss": 0.9620635176714385,
-    "f1_macro": 0.42057129633705054
+    "accuracy": 0.5436241610738255,
+    "log_loss": 0.9651453168418719,
+    "f1_macro": 0.44431360786547275
   },
   "blend": {
-    "accuracy": 0.5525114155251142,
-    "log_loss": 0.9469146399792187,
-    "f1_macro": 0.4213805468399821
+    "accuracy": 0.5480984340044742,
+    "log_loss": 0.9547065916762902,
+    "f1_macro": 0.41284372904091216
   },
   "poisson": {
-    "mae_home_goals": 0.9431660107281654,
-    "mae_away_goals": 0.8547348748875535
+    "mae_home_goals": 0.9438122114879173,
+    "mae_away_goals": 0.8506760443883721
   },
   "aux_poisson": {
     "poisson_ht_home": {
-      "mae": 0.6571297700002313
+      "mae": 0.6564283987019686
     },
     "poisson_ht_away": {
-      "mae": 0.6183342918685583
+      "mae": 0.6155394299051639
     },
     "poisson_corners_h": {
-      "mae": 2.2625291897281663
+      "mae": 2.245070416388629
     },
     "poisson_corners_a": {
-      "mae": 1.9935283611898553
+      "mae": 1.9902715698984645
     },
     "poisson_cards_h": {
-      "mae": 1.1643613843613019
+      "mae": 1.161464802104088
     },
     "poisson_cards_a": {
-      "mae": 1.195491113619173
+      "mae": 1.1949483505564782
     }
   },
   "blend_weight_xgb": 1.0,
-  "optimal_draw_boost": 1.3,
+  "optimal_draw_boost": 1.25,
   "dixon_coles_rho": -0.06,
   "calibrated": true,
   "test_seasons": [
     "2025-2026",
     "2026-2027"
   ],
-  "test_n": 438,
-  "training_data_cutoff": "2026-12-14T00:00:00",
-  "training_rows": 4108
+  "test_n": 447,
+  "training_data_cutoff": "2026-12-21T00:00:00",
+  "training_rows": 4117
 }

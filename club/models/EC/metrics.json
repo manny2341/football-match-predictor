@@ -2,53 +2,53 @@
   "league_code": "EC",
   "league_name": "National League",
   "bookmaker_baseline": {
-    "accuracy": 0.5437262357414449,
-    "log_loss": 0.9859061745552307,
-    "f1_macro": 0.393077070185504,
-    "n": 789
+    "accuracy": 0.5405742821473158,
+    "log_loss": 0.9870410604444393,
+    "f1_macro": 0.39046873268041865,
+    "n": 801
   },
   "xgb": {
-    "accuracy": 0.5268414481897628,
-    "log_loss": 1.000761890898143,
-    "f1_macro": 0.38255871435872946
+    "accuracy": 0.5289052890528906,
+    "log_loss": 1.0000625419380622,
+    "f1_macro": 0.3879203328558762
   },
   "lgb": {
-    "accuracy": 0.5168539325842697,
-    "log_loss": 1.0017116486739912,
-    "f1_macro": 0.38284394861921706
+    "accuracy": 0.5325953259532595,
+    "log_loss": 1.0055929722524684,
+    "f1_macro": 0.3959760518549326
   },
   "blend": {
-    "accuracy": 0.5268414481897628,
-    "log_loss": 1.000761890898143,
-    "f1_macro": 0.38255871435872946
+    "accuracy": 0.5301353013530136,
+    "log_loss": 1.0005977140740006,
+    "f1_macro": 0.3855796348018729
   },
   "poisson": {
-    "mae_home_goals": 0.9969486952869782,
-    "mae_away_goals": 0.8729606624250853
+    "mae_home_goals": 0.9924674134559444,
+    "mae_away_goals": 0.8717283828672008
   },
   "aux_poisson": {
     "poisson_ht_home": {
-      "mae": 0.6695020599162832
+      "mae": 0.6706592768320738
     },
     "poisson_ht_away": {
-      "mae": 0.6335029120227966
+      "mae": 0.6337294851281986
     },
     "poisson_cards_h": {
-      "mae": 1.0568681288598927
+      "mae": 1.0616601920362474
     },
     "poisson_cards_a": {
-      "mae": 1.071812191408374
+      "mae": 1.0723773292363203
     }
   },
-  "blend_weight_xgb": 1.0,
-  "optimal_draw_boost": 1.8,
+  "blend_weight_xgb": 0.7000000000000001,
+  "optimal_draw_boost": 1.9,
   "dixon_coles_rho": 0.0,
   "calibrated": false,
   "test_seasons": [
     "2025-2026",
     "2026-2027"
   ],
-  "test_n": 801,
-  "training_data_cutoff": "2026-12-09T00:00:00",
-  "training_rows": 6605
+  "test_n": 813,
+  "training_data_cutoff": "2026-12-20T00:00:00",
+  "training_rows": 6617
 }

@@ -2,59 +2,59 @@
   "league_code": "SC2",
   "league_name": "Scottish League One",
   "bookmaker_baseline": {
-    "accuracy": 0.5186567164179104,
-    "log_loss": 0.9822573832193994,
-    "f1_macro": 0.3852813852813853,
-    "n": 268
+    "accuracy": 0.5274725274725275,
+    "log_loss": 0.9771859788760616,
+    "f1_macro": 0.3930311890838207,
+    "n": 273
   },
   "xgb": {
-    "accuracy": 0.503731343283582,
-    "log_loss": 1.036203865604006,
-    "f1_macro": 0.3575102880658436
+    "accuracy": 0.5091575091575091,
+    "log_loss": 1.0230038533902626,
+    "f1_macro": 0.3691758366604992
   },
   "lgb": {
-    "accuracy": 0.4626865671641791,
-    "log_loss": 1.0578757713078182,
-    "f1_macro": 0.2906285833420202
+    "accuracy": 0.5018315018315018,
+    "log_loss": 1.0391331688515968,
+    "f1_macro": 0.35856807511737093
   },
   "blend": {
-    "accuracy": 0.503731343283582,
-    "log_loss": 1.036203865604006,
-    "f1_macro": 0.3575102880658436
+    "accuracy": 0.5091575091575091,
+    "log_loss": 1.0230038533902626,
+    "f1_macro": 0.3691758366604992
   },
   "poisson": {
-    "mae_home_goals": 1.0698221921920776,
-    "mae_away_goals": 0.8946805000305176
+    "mae_home_goals": 1.0709857940673828,
+    "mae_away_goals": 0.9173898100852966
   },
   "aux_poisson": {
     "poisson_ht_home": {
-      "mae": 0.6552167451426164
+      "mae": 0.6515948192758875
     },
     "poisson_ht_away": {
-      "mae": 0.6113364071543537
+      "mae": 0.6083932652141585
     },
     "poisson_corners_h": {
-      "mae": 2.2710466883075773
+      "mae": 2.184349457422892
     },
     "poisson_corners_a": {
-      "mae": 2.0245017996474877
+      "mae": 2.041680375298301
     },
     "poisson_cards_h": {
-      "mae": 1.1496773322126759
+      "mae": 1.1547971147320646
     },
     "poisson_cards_a": {
-      "mae": 1.183910381882938
+      "mae": 1.181685284817175
     }
   },
   "blend_weight_xgb": 1.0,
-  "optimal_draw_boost": 2.05,
+  "optimal_draw_boost": 1.6,
   "dixon_coles_rho": 0.03,
   "calibrated": false,
   "test_seasons": [
     "2025-2026",
     "2026-2027"
   ],
-  "test_n": 268,
-  "training_data_cutoff": "2026-12-15T00:00:00",
-  "training_rows": 2112
+  "test_n": 273,
+  "training_data_cutoff": "2026-12-19T00:00:00",
+  "training_rows": 2117
 }

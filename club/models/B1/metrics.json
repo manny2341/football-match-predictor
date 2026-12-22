@@ -2,59 +2,59 @@
   "league_code": "B1",
   "league_name": "Belgian Pro League",
   "bookmaker_baseline": {
-    "accuracy": 0.5127610208816705,
-    "log_loss": 0.9944809239506202,
-    "f1_macro": 0.37877866758733186,
-    "n": 431
+    "accuracy": 0.509090909090909,
+    "log_loss": 0.9965076209289752,
+    "f1_macro": 0.3772000396218529,
+    "n": 440
   },
   "xgb": {
-    "accuracy": 0.5184331797235023,
-    "log_loss": 1.0101980424571848,
-    "f1_macro": 0.3992115864595191
+    "accuracy": 0.49887133182844245,
+    "log_loss": 1.0189561306436619,
+    "f1_macro": 0.39324064613438425
   },
   "lgb": {
-    "accuracy": 0.46543778801843316,
-    "log_loss": 1.0434048992235345,
-    "f1_macro": 0.3728083391888342
+    "accuracy": 0.48081264108352145,
+    "log_loss": 1.0227977616593562,
+    "f1_macro": 0.3825298818636765
   },
   "blend": {
-    "accuracy": 0.5023041474654378,
-    "log_loss": 1.018123615778756,
-    "f1_macro": 0.39466717995423456
+    "accuracy": 0.49887133182844245,
+    "log_loss": 1.0189561306436619,
+    "f1_macro": 0.39324064613438425
   },
   "poisson": {
-    "mae_home_goals": 0.979799211025238,
-    "mae_away_goals": 0.9328039288520813
+    "mae_home_goals": 0.9841586947441101,
+    "mae_away_goals": 0.9322632551193237
   },
   "aux_poisson": {
     "poisson_ht_home": {
-      "mae": 0.6461121350664147
+      "mae": 0.6498114484831119
     },
     "poisson_ht_away": {
-      "mae": 0.6323644608808553
+      "mae": 0.6261704617913636
     },
     "poisson_corners_h": {
-      "mae": 2.2077122789374144
+      "mae": 2.191849748383257
     },
     "poisson_corners_a": {
-      "mae": 2.0455613718604164
+      "mae": 2.049657071955317
     },
     "poisson_cards_h": {
-      "mae": 1.0149793764962578
+      "mae": 1.0138461904654923
     },
     "poisson_cards_a": {
-      "mae": 1.111165660866944
+      "mae": 1.1084775273471599
     }
   },
-  "blend_weight_xgb": 0.65,
-  "optimal_draw_boost": 1.9500000000000002,
+  "blend_weight_xgb": 1.0,
+  "optimal_draw_boost": 1.65,
   "dixon_coles_rho": -0.05000000000000002,
   "calibrated": false,
   "test_seasons": [
     "2025-2026",
     "2026-2027"
   ],
-  "test_n": 434,
-  "training_data_cutoff": "2026-12-13T00:00:00",
-  "training_rows": 3390
+  "test_n": 443,
+  "training_data_cutoff": "2026-12-20T00:00:00",
+  "training_rows": 3399
 }

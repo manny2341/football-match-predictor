@@ -2,59 +2,59 @@
   "league_code": "N1",
   "league_name": "Eredivisie",
   "bookmaker_baseline": {
-    "accuracy": 0.5212527964205816,
-    "log_loss": 0.9911549731945957,
-    "f1_macro": 0.39526416707094514,
-    "n": 447
+    "accuracy": 0.5219298245614035,
+    "log_loss": 0.9889401019074769,
+    "f1_macro": 0.39544840716388835,
+    "n": 456
   },
   "xgb": {
-    "accuracy": 0.5257270693512305,
-    "log_loss": 1.0013994147342022,
-    "f1_macro": 0.4153836376058598
+    "accuracy": 0.5241228070175439,
+    "log_loss": 0.9960938369149831,
+    "f1_macro": 0.41396752773005807
   },
   "lgb": {
-    "accuracy": 0.5257270693512305,
-    "log_loss": 1.0056163839452354,
-    "f1_macro": 0.42531858252596666
+    "accuracy": 0.5087719298245614,
+    "log_loss": 1.0124122893241518,
+    "f1_macro": 0.3950332662086393
   },
   "blend": {
-    "accuracy": 0.5212527964205816,
-    "log_loss": 1.0005243286337326,
-    "f1_macro": 0.4115883071537591
+    "accuracy": 0.5219298245614035,
+    "log_loss": 1.0019511523660423,
+    "f1_macro": 0.41181151597540605
   },
   "poisson": {
-    "mae_home_goals": 0.9997827410697937,
-    "mae_away_goals": 0.9521462321281433
+    "mae_home_goals": 0.9926525354385376,
+    "mae_away_goals": 0.9536888003349304
   },
   "aux_poisson": {
     "poisson_ht_home": {
-      "mae": 0.6581685425051107
+      "mae": 0.6641629874836981
     },
     "poisson_ht_away": {
-      "mae": 0.6659543043548362
+      "mae": 0.6660180930375007
     },
     "poisson_corners_h": {
-      "mae": 2.169043611360076
+      "mae": 2.1910356602125
     },
     "poisson_corners_a": {
-      "mae": 2.1739380316979666
+      "mae": 2.155693303074753
     },
     "poisson_cards_h": {
-      "mae": 0.9252628097331497
+      "mae": 0.9190744521063671
     },
     "poisson_cards_a": {
-      "mae": 1.0660851756464982
+      "mae": 1.0680441898212099
     }
   },
-  "blend_weight_xgb": 0.8500000000000001,
-  "optimal_draw_boost": 1.4,
+  "blend_weight_xgb": 0.45,
+  "optimal_draw_boost": 1.55,
   "dixon_coles_rho": -0.08000000000000002,
   "calibrated": false,
   "test_seasons": [
     "2025-2026",
     "2026-2027"
   ],
-  "test_n": 447,
-  "training_data_cutoff": "2026-12-13T00:00:00",
-  "training_rows": 3720
+  "test_n": 456,
+  "training_data_cutoff": "2026-12-20T00:00:00",
+  "training_rows": 3729
 }
