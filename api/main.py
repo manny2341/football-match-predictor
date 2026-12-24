@@ -504,7 +504,7 @@ def _startup() -> None:
     _GATE.start()
     ensure_schema()
     # Played-match pages need recent international results, which take ~4s
-    # to fetch from ESPN. Fetch them now in the background, not on a page view.
+    # to download. Fetch them now in the background, not on a page view.
     try:
         from nigeria.played_fixtures import warm_internationals
         warm_internationals()
@@ -565,7 +565,7 @@ async def ready() -> JSONResponse:
 
 # Internationals are fetched once and shared by /leagues and /fixtures.
 #
-# fetch_international_fixtures() calls ESPN once per competition, and /leagues
+# fetch_international_fixtures() makes one request per competition, and /leagues
 # is hit on nearly every page load — without this, listing the competitions
 # would fire dozens of upstream requests per visitor. The window is deliberately
 # wide: international football runs in bursts a month or more apart, so a
@@ -574,8 +574,8 @@ _INTL_FIXTURE_TTL_SEC = 15 * 60
 _INTL_FIXTURE_HORIZON_DAYS = 90
 _INTL_FIXTURES_CACHE: tuple[float, dict[str, list[dict]]] | None = None
 #: When the last fetch failed, and how long to answer from that failure
-#: before asking ESPN again. A failed sweep is not quick: on 18 Dec 2026,
-#: with ESPN refusing the API, one /fixtures?league=ASIAN_CUP call took 127 s
+#: before asking again. A failed sweep is not quick: on 18 Dec 2026, with the
+#: feed of the time refusing the API, one /fixtures?league=ASIAN_CUP call took 127 s
 #: to fail, and every call repeated the whole sweep because only successes
 #: were remembered. The website asks for all 13 national-team competitions
 #: on each fixture-index build, so each build pinned workers for minutes.
@@ -691,7 +691,7 @@ def _compute_leagues() -> list[dict]:
 
     `has_fixtures` is computed live from fixtures.csv rather than a hardcoded
     exclusion list, because the reason a league has no schedule is temporary
-    and varies: ESPN publishes the Swiss endpoint but no events yet,
+    and varies: a winter-break league has no events listed yet,
     football-data's Scottish lower-tier files appear a week before kickoff.
     A static list would hide those leagues permanently and need a code change
     to bring each one back; this restores them the moment a feed lands.
@@ -734,7 +734,7 @@ def _compute_leagues() -> list[dict]:
     # league-calibrated Elo, and elo_only lets the UI say which markets it can
     # and cannot offer instead of showing empty Over/Under cards.
     #
-    # has_fixtures is live from ESPN: European football runs in bursts, and a
+    # has_fixtures is live: European football runs in bursts, and a
     # competition between matchdays should read "no fixtures", not vanish.
     from club.cross_league import UEFA_COMPS, fetch_uefa_qualifier_fixtures
     for code, comp in UEFA_COMPS.items():
@@ -784,7 +784,7 @@ def league_standings(league: str) -> dict:
     from club.standings import build_standings
     from nigeria.h2h import recent_live_results
     try:
-        # football-data.co.uk publishes days late; ESPN fills the gap.
+        # football-data.co.uk publishes days late; the daily scores fill the gap.
         result = build_standings(code, live_results=recent_live_results)
     except (FileNotFoundError, ValueError):
         raise HTTPException(
@@ -821,7 +821,7 @@ def fixtures(request: Request, league: str, team: str | None = None,
     code = league.strip().upper()
 
     # European competitions have no fixtures.csv — their schedule is not a
-    # football-data download but a live ESPN feed, and the file this endpoint
+    # football-data download but a live feed, and the file this endpoint
     # reads simply does not exist for them. Without this branch the predictor
     # offered "UEFA Champions League" in the league list and then reported
     # "no scheduled fixtures in the next 90 days", which reads as a statement
@@ -850,7 +850,7 @@ def fixtures(request: Request, league: str, team: str | None = None,
                 # cannot price, so everything returned here is predictable.
                 "predictable": True,
                 "unpriced_teams": [], "provisional_teams": [],
-                # ESPN's own names, for display — the values above are the
+                # The feed's own names, for display — the values above are the
                 # canonical registry names the model and grader use.
                 "home_display": f.get("home_display", f["home"]),
                 "away_display": f.get("away_display", f["away"]),
@@ -887,7 +887,9 @@ def fixtures(request: Request, league: str, team: str | None = None,
             "updated": _dt.now(_tz.utc).isoformat(timespec="seconds"),
             "count": len(fx),
             "fixtures": [{
-                "date": f["date"].isoformat(),
+                # A bare date when the kick-off time is not announced: the
+                # website then says "time TBC" instead of a made-up 1am.
+                "date": (f["date"].date() if f.get("date_only") else f["date"]).isoformat(),
                 "home": f["home"], "away": f["away"],
                 "neutral_site": bool(f.get("neutral_site")),
                 # fetch_international_fixtures only returns ties both sides of
@@ -3740,21 +3742,17 @@ def _record_refresh_outcome(event_type: str, result: dict,
 def _perform_admin_refresh(only: str, n: int) -> dict:
     """Run one refresh. Caller owns `_REFRESH_LOCK`."""
     from nigeria.refresh import (refresh_upcoming_picks, backfill_results,
-                                 backfill_from_espn, backfill_from_odds_api)
+                                 backfill_internationals, backfill_from_odds_api)
 
     result = {"upcoming_written": 0, "backfilled": 0, "errors": []}
     if only in ("both", "backfill"):
         try:
-            # ESPN first: it carries every fixture we scheduled from and is
-            # current within minutes, where football-data runs 3-4 days late
-            # and omits matches entirely. CSV pass still follows.
             try:
-                result["graded_espn"] = backfill_from_espn()
+                result["graded_internationals"] = backfill_internationals()
             except Exception as e:
-                result["graded_espn_error"] = str(e)
-            # The Odds API for whatever ESPN could not settle (ESPN has
-            # refused the server since 2 Dec 2026). It also refreshes the
-            # cached scores that team form falls back to.
+                result["graded_internationals_error"] = str(e)
+            # Before the CSV pass: football-data runs 3-4 days late. This also
+            # refreshes the cached scores that team form reads.
             try:
                 result["graded_odds_api"] = backfill_from_odds_api()
             except Exception as e:

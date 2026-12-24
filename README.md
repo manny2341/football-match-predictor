@@ -13,7 +13,7 @@ application.
 ## Architecture
 
 ```text
-football-data / ESPN / FPL -> club ingest, features, models and Elo
+football-data / The Odds API / international_results / FPL -> club ingest, features, models and Elo
                                       |
                                       v
                             FastAPI (`api.main:app`)

@@ -1,0 +1,260 @@
+{
+ "_about": [
+  "Upcoming national-team matches no licensed feed we use lists. Kept by hand.",
+  "date: YYYY-MM-DD when the kick-off time is not announced (shown as 'time TBC'), otherwise a full UTC timestamp.",
+  "Check against the organiser before editing, and update 'checked'. Matches The Odds API also lists take its kick-off time.",
+  "ASIAN_CUP is empty on purpose: on 3 Nov 2026 the AFC moved it from January 2027 to 23 Dec 2027 - 21 Jan 2028."
+ ],
+ "checked": "2026-12-24",
+ "competitions": {
+  "AFCONQ": {
+   "source": "en.wikipedia.org 2027 Africa Cup of Nations qualification, groups A-L; home and away confirmed against the results list. CAF's window is 22-30 March 2027 and kick-off times are not announced.",
+   "matches": [
+    {
+     "date": "2027-03-24",
+     "home": "Angola",
+     "away": "Egypt"
+    },
+    {
+     "date": "2027-03-24",
+     "home": "Benin",
+     "away": "Burkina Faso"
+    },
+    {
+     "date": "2027-03-24",
+     "home": "Botswana",
+     "away": "Libya"
+    },
+    {
+     "date": "2027-03-24",
+     "home": "Burundi",
+     "away": "Togo"
+    },
+    {
+     "date": "2027-03-24",
+     "home": "Cape Verde",
+     "away": "Mali"
+    },
+    {
+     "date": "2027-03-24",
+     "home": "Central African Republic",
+     "away": "Mauritania"
+    },
+    {
+     "date": "2027-03-24",
+     "home": "Comoros",
+     "away": "Cameroon"
+    },
+    {
+     "date": "2027-03-24",
+     "home": "Congo",
+     "away": "Namibia"
+    },
+    {
+     "date": "2027-03-24",
+     "home": "Equatorial Guinea",
+     "away": "DR Congo"
+    },
+    {
+     "date": "2027-03-24",
+     "home": "Eritrea",
+     "away": "Kenya"
+    },
+    {
+     "date": "2027-03-24",
+     "home": "Ethiopia",
+     "away": "Sudan"
+    },
+    {
+     "date": "2027-03-24",
+     "home": "Gabon",
+     "away": "Morocco"
+    },
+    {
+     "date": "2027-03-24",
+     "home": "Ghana",
+     "away": "Ivory Coast"
+    },
+    {
+     "date": "2027-03-24",
+     "home": "Guinea",
+     "away": "South Africa"
+    },
+    {
+     "date": "2027-03-24",
+     "home": "Guinea-Bissau",
+     "away": "Tanzania"
+    },
+    {
+     "date": "2027-03-24",
+     "home": "Lesotho",
+     "away": "Niger"
+    },
+    {
+     "date": "2027-03-24",
+     "home": "Liberia",
+     "away": "Rwanda"
+    },
+    {
+     "date": "2027-03-24",
+     "home": "Madagascar",
+     "away": "Nigeria"
+    },
+    {
+     "date": "2027-03-24",
+     "home": "Senegal",
+     "away": "Mozambique"
+    },
+    {
+     "date": "2027-03-24",
+     "home": "Somalia",
+     "away": "Gambia"
+    },
+    {
+     "date": "2027-03-24",
+     "home": "South Sudan",
+     "away": "Malawi"
+    },
+    {
+     "date": "2027-03-24",
+     "home": "Uganda",
+     "away": "Tunisia"
+    },
+    {
+     "date": "2027-03-24",
+     "home": "Zambia",
+     "away": "Algeria"
+    },
+    {
+     "date": "2027-03-24",
+     "home": "Zimbabwe",
+     "away": "Sierra Leone"
+    },
+    {
+     "date": "2027-03-28",
+     "home": "Algeria",
+     "away": "Burundi"
+    },
+    {
+     "date": "2027-03-28",
+     "home": "Botswana",
+     "away": "Tunisia"
+    },
+    {
+     "date": "2027-03-28",
+     "home": "Burkina Faso",
+     "away": "Central African Republic"
+    },
+    {
+     "date": "2027-03-28",
+     "home": "Cameroon",
+     "away": "Congo"
+    },
+    {
+     "date": "2027-03-28",
+     "home": "DR Congo",
+     "away": "Zimbabwe"
+    },
+    {
+     "date": "2027-03-28",
+     "home": "Egypt",
+     "away": "South Sudan"
+    },
+    {
+     "date": "2027-03-28",
+     "home": "Gambia",
+     "away": "Ghana"
+    },
+    {
+     "date": "2027-03-28",
+     "home": "Ivory Coast",
+     "away": "Somalia"
+    },
+    {
+     "date": "2027-03-28",
+     "home": "Kenya",
+     "away": "Guinea"
+    },
+    {
+     "date": "2027-03-28",
+     "home": "Libya",
+     "away": "Uganda"
+    },
+    {
+     "date": "2027-03-28",
+     "home": "Malawi",
+     "away": "Angola"
+    },
+    {
+     "date": "2027-03-28",
+     "home": "Mali",
+     "away": "Liberia"
+    },
+    {
+     "date": "2027-03-28",
+     "home": "Mauritania",
+     "away": "Benin"
+    },
+    {
+     "date": "2027-03-28",
+     "home": "Morocco",
+     "away": "Lesotho"
+    },
+    {
+     "date": "2027-03-28",
+     "home": "Namibia",
+     "away": "Comoros"
+    },
+    {
+     "date": "2027-03-28",
+     "home": "Niger",
+     "away": "Gabon"
+    },
+    {
+     "date": "2027-03-28",
+     "home": "Nigeria",
+     "away": "Guinea-Bissau"
+    },
+    {
+     "date": "2027-03-28",
+     "home": "Rwanda",
+     "away": "Cape Verde"
+    },
+    {
+     "date": "2027-03-28",
+     "home": "Senegal",
+     "away": "Ethiopia"
+    },
+    {
+     "date": "2027-03-28",
+     "home": "Sierra Leone",
+     "away": "Equatorial Guinea"
+    },
+    {
+     "date": "2027-03-28",
+     "home": "South Africa",
+     "away": "Eritrea"
+    },
+    {
+     "date": "2027-03-28",
+     "home": "Sudan",
+     "away": "Mozambique"
+    },
+    {
+     "date": "2027-03-28",
+     "home": "Tanzania",
+     "away": "Madagascar"
+    },
+    {
+     "date": "2027-03-28",
+     "home": "Togo",
+     "away": "Zambia"
+    }
+   ]
+  },
+  "ASIAN_CUP": {
+   "source": "the-afc.com notice, 3 Nov 2026",
+   "matches": []
+  }
+ }
+}

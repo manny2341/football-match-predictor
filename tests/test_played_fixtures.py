@@ -41,7 +41,7 @@ def _feed(monkeypatch, rows, intl=()):
     monkeypatch.setattr(pf, "_internationals", lambda: list(intl))
     monkeypatch.setattr(pf, "display_name",
                         lambda t: {"Sheffield Weds": "Sheffield Wednesday"}.get(t, t))
-    # Never reach ESPN from a test.
+    # Never read live scores in a test.
     monkeypatch.setenv("BANKERAI_LIVE_RESULTS", "0")
 
 
@@ -222,7 +222,7 @@ def test_team_results_endpoint(api, monkeypatch):
     assert client.get("/teams/results", params={"slug": "../etc"}).status_code == 400
 
 
-# ---- ESPN refused (403 since 2 Dec 2026): the stored ledger stands in -------
+# ---- results list unreachable: the stored ledger stands in -------
 
 def _refresh_with(monkeypatch, *, live, stored, cache=None):
     from club import international
@@ -325,7 +325,7 @@ def test_the_ledger_never_invents_a_result(api, monkeypatch):
 
 
 def test_a_club_whose_two_feeds_name_it_differently_keeps_its_page(api, monkeypatch):
-    # 9 Dec 2026: ESPN's fixtures say "Independiente Rivadavia", the results
+    # 9 Dec 2026: the fixtures said "Independiente Rivadavia", the results
     # feed "Ind. Rivadavia". Pages were addressed by the fixture name, so with
     # no fixture left /predictions/team/independiente-rivadavia found no
     # results and 404'd. The display name joins the two.
@@ -380,3 +380,10 @@ def test_startup_marks_results_reloading_until_the_warm_thread_ends():
     warm = inspect.getsource(main.warm_pick_caches)
     # Cleared in the thread's outermost finally: every exit path, failures too.
     assert "mark_results_current()" in warm.split("finally:")[-1]
+
+
+def test_team_slugs_are_worked_out_once():
+    pf.slugify_team.cache_clear()
+    pf.slugify_team("Sheffield Weds")
+    pf.slugify_team("Sheffield Weds")
+    assert pf.slugify_team.cache_info().hits == 1

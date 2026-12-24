@@ -197,7 +197,7 @@ club/                  the model and its data
   predict.py           predict_match() — the single prediction entry point
   top_picks.py         rank_top_picks / rank_multi_market / rank_diverse_pool
   multi_market_picks.py _extract_markets() — every viable selection per fixture
-  cross_league.py      Elo across leagues, UEFA competitions, ESPN fixture fetch
+  cross_league.py      Elo across leagues, UEFA competitions, European fixtures
   build_features.py    feature tables from league CSVs
   scrape_data.py       football-data.co.uk ingest
   leagues.py           LEAGUES registry
@@ -346,7 +346,7 @@ address, and **fails open** if CryptAPI is unreachable.
   first, because `ADD COLUMN IF NOT EXISTS` still takes an `AccessExclusiveLock` and two
   replicas booting at once will deadlock.
 - Fail loudly on the server, plainly on the client. **Never swallow an upstream error into an
-  empty list** — `except Exception: return []` turned an ESPN 400 into "there is no European
+  empty list** — `except Exception: return []` turned a feed's 400 into "there is no European
   football on" for a fortnight.
 
 ### TypeScript / React
@@ -498,8 +498,8 @@ been a broken shell loop (zsh does not word-split unquoted expansions) more than
 Decided, not yet built. During international breaks, 10 of 21 days carry ≤1 domestic fixture,
 and 222 international fixtures cover 8 of those days.
 
-**Option A — build a national-team Elo.** ESPN exposes 2,189 completed internationals over four
-years via the same month-query path as the UEFA competitions. Ratings live in their **own pool,
+**Option A — build a national-team Elo.** The stored ledger holds completed
+internationals and is topped up from the public-domain martj42/international_results list. Ratings live in their **own pool,
 never mixed with club Elo** — Elo is zero-sum within a closed pool, which is exactly why
 cross-league comparison needed calibrated offsets in `cross_league.py`.
 

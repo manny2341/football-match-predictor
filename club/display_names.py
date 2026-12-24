@@ -10,7 +10,7 @@ bilbao vs espanyol" was "Ath Bilbao vs Espanol".
 
 This map is display only: titles, headings, URLs and structured data on the
 public fixture pages. Model inputs, picks and grading keep the feed name.
-Hand-written rather than derived from ESPN's names because ESPN's are not
+Hand-written rather than derived from a feed's names because those are not
 always the searched form either ("Internazionale", "Athletic Club").
 
 A name missing here is shown as the feed has it, which is right for most
@@ -85,7 +85,7 @@ SEARCH_NAMES: dict[str, str] = {
     "A. Lustenau": "Austria Lustenau",
     # Romania
     "Univ. Craiova": "Universitatea Craiova",
-    # Argentina. The fixture feed (ESPN) names this club in full and its
+    # Argentina. The fixture feed names this club in full and its
     # pages were addressed that way; the results feed abbreviates it, so once
     # its fixtures ran out /predictions/team/independiente-rivadavia found no
     # results and 404'd (Search Console, 9 Dec 2026), and its result pages

@@ -78,6 +78,15 @@ export function parseKickoff({ value, precision }: KickoffInput): Parsed | null 
   return Number.isNaN(t) ? null : { t, dateOnly: false };
 }
 
+/** A schedule row's time. When only the day is known, `t` is noon UTC so it
+ *  stays on that day in every zone, and the match counts as upcoming until
+ *  the day is over. */
+export function scheduleTime(date: string | null | undefined, now: number):
+  { t: number; dateOnly: boolean; upcoming: boolean } | null {
+  const p = parseKickoff({ value: date });
+  return p && { ...p, upcoming: (p.dateOnly ? p.t + 12 * 3_600_000 : p.t) > now };
+}
+
 function parts(t: number, zone: string, options: Intl.DateTimeFormatOptions, locale = "en-GB"): string {
   return new Intl.DateTimeFormat(locale, { ...options, timeZone: zone }).format(t);
 }

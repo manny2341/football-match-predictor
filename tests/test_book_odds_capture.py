@@ -3,9 +3,9 @@
 Every settled pick in the record had book_odds = NULL, so ROI could not be
 measured at all and the Track Record had to say so. Two causes:
 
-1. European leagues take their schedule from ESPN, which carries no prices,
+1. European leagues take their schedule from a feed that carries no prices,
    and the football-data bundle — which does — was skipped for any league
-   ESPN covers. Prices were downloaded on every refresh and discarded.
+   that feed covers. Prices were downloaded on every refresh and discarded.
 2. record_pick overwrote book_odds on every re-publish, so a refresh after
    football-data dropped a fixture would have erased a captured price.
 """
@@ -27,7 +27,7 @@ def league(tmp_path, monkeypatch):
     d = tmp_path / "E0"
     d.mkdir()
     pd.DataFrame([
-        # ESPN shape: full UTC timestamp, model team names, no prices.
+        # feed shape: full UTC timestamp, model team names, no prices.
         {"Date": "2026-10-31T15:00:00+00:00", "HomeTeam": "Arsenal",
          "AwayTeam": "Chelsea", "Predictable": True},
         {"Date": "2026-11-01T16:30:00+00:00", "HomeTeam": "Liverpool",
@@ -91,13 +91,13 @@ def test_attached_prices_reach_the_value_maths(league):
     assert vf["has_market"] is True and vf["book_odds"] == 1.80
 
 
-def test_prices_attach_after_espn_writes_the_schedule():
-    """Before it, the next ESPN write would replace the priced file."""
+def test_prices_attach_after_the_schedule_is_written():
+    """Before it, the next schedule write would replace the priced file."""
     src = (ROOT / "club" / "fetch_fixtures.py").read_text(encoding="utf-8")
     fn = src[src.index("def fetch_all_fixtures"):]
     fn = "\n".join(l.split("#", 1)[0] for l in fn.splitlines())
     assert "attach_bundle_odds(code, bundle)" in fn
-    assert fn.index("fetch_espn_fixtures(code)") < fn.index("attach_bundle_odds(code, bundle)")
+    assert max(fn.index("fetch_odds_api_fixtures(code)"), fn.index("merge_bundle_fixtures(code, bundle)")) < fn.index("attach_bundle_odds(code, bundle)")
 
 
 # ---------------------------------------------------------------- keeping

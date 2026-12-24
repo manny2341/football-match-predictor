@@ -1,9 +1,5 @@
-"""European fixtures come from The Odds API, because ESPN refuses the server.
-
-From 2 Dec 2026 ESPN answered the Railway API with 403 on every scoreboard
-call, and with no second source the Champions League, Europa League and
-Conference League vanished from the site and the X posts on a UCL night.
-"""
+"""European fixtures come from The Odds API. When it fails, "the feed is down"
+must stay different from "no European football is scheduled"."""
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
@@ -44,22 +40,20 @@ ODDS_EVENTS = [
 ]
 
 
-def _fake_get(espn_status: int, espn_events=None):
-    calls = {"espn": 0, "odds": 0}
+def _fake_get(status=200, events=ODDS_EVENTS):
+    calls = []
 
     def get(url, params=None, timeout=None):
-        if "espn.com" in url:
-            calls["espn"] += 1
-            return _Resp(espn_status, {"events": espn_events or []})
-        calls["odds"] += 1
+        calls.append(url)
         assert params and params.get("apiKey") == "test-key"
-        return _Resp(200, ODDS_EVENTS)
+        return _Resp(state["status"], events)
 
-    return get, calls
+    state = {"status": status}
+    return get, calls, state
 
 
 def test_european_ties_come_from_the_odds_api(monkeypatch):
-    get, calls = _fake_get(403)
+    get, calls, _ = _fake_get()
     monkeypatch.setattr(cl.requests, "get", get)
     monkeypatch.setenv("ODDS_API_KEY", "test-key")
     fx = cl.fetch_uefa_qualifier_fixtures("UCL")
@@ -69,34 +63,49 @@ def test_european_ties_come_from_the_odds_api(monkeypatch):
     assert ("Aston Villa", "Paris SG") in pairs
     # An Andorran club is never priced as Inter.
     assert not any("Escaldes" in f["away_display"] for f in fx)
-    assert calls["odds"] == 1
+    assert len(calls) == 1
+    cl.fetch_uefa_qualifier_fixtures("UCL")
+    assert len(calls) == 1, "held between calls"
 
 
-def test_the_odds_api_is_asked_first(monkeypatch):
-    """Since 24 Dec 2026 ESPN is not asked at all while The Odds API answers."""
-    get, calls = _fake_get(200, [])
+def test_a_failed_feed_is_not_an_empty_schedule(monkeypatch):
+    get, _, _ = _fake_get(status=500)
     monkeypatch.setattr(cl.requests, "get", get)
     monkeypatch.setenv("ODDS_API_KEY", "test-key")
-    assert cl.fetch_uefa_qualifier_fixtures("UCL")
-    assert calls == {"espn": 0, "odds": 1}
+    with pytest.raises(cl.UefaFeedError):
+        cl.fetch_uefa_qualifier_fixtures("UCL")
 
 
-def test_no_key_means_no_fallback(monkeypatch):
-    get, calls = _fake_get(403)
+def test_a_failure_keeps_serving_the_last_good_answer(monkeypatch):
+    get, calls, state = _fake_get()
+    monkeypatch.setattr(cl.requests, "get", get)
+    monkeypatch.setenv("ODDS_API_KEY", "test-key")
+    good = cl.fetch_uefa_qualifier_fixtures("UCL")
+    fetched, events = cl._UEFA_EVENTS_CACHE["UCL"]
+    cl._UEFA_EVENTS_CACHE["UCL"] = (fetched - cl.UEFA_CACHE_TTL_S - 1, events)
+    state["status"] = 500
+    assert cl.fetch_uefa_qualifier_fixtures("UCL") == good
+    asked = len(calls)
+    cl.fetch_uefa_qualifier_fixtures("UCL")
+    assert len(calls) == asked, "a failing feed is not asked again on every call"
+
+
+def test_no_key_means_no_request(monkeypatch):
+    get, calls, _ = _fake_get()
     monkeypatch.setattr(cl.requests, "get", get)
     monkeypatch.delenv("ODDS_API_KEY", raising=False)
     assert cl.fetch_uefa_qualifier_fixtures("UCL") == []
-    assert calls["odds"] == 0
+    assert calls == []
 
 
-def test_results_are_cached_between_calls(monkeypatch):
-    get, calls = _fake_get(403)
-    monkeypatch.setattr(cl.requests, "get", get)
-    monkeypatch.setenv("ODDS_API_KEY", "test-key")
-    cl.fetch_uefa_qualifier_fixtures("UCL")
-    espn_calls = calls["espn"]
-    cl.fetch_uefa_qualifier_fixtures("UCL")
-    assert calls["espn"] == espn_calls and calls["odds"] == 1
+def test_one_competition_down_does_not_stop_the_picks_run(monkeypatch):
+    from club import top_picks
+
+    def down(code, **kw):
+        raise cl.UefaFeedError(code)
+
+    monkeypatch.setattr(cl, "fetch_uefa_qualifier_fixtures", down)
+    assert top_picks._cross_league_picks() == []
 
 
 @pytest.mark.parametrize("name, expected", [

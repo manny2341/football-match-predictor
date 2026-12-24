@@ -118,7 +118,7 @@ export function PredictionDisplay({
           and shared — it has to stand alone. */}
       <p className="text-ds-xs text-ds-subtle">
         {leagueName}
-        {k ? <> · {k.full} kick-off</> : <> · no scheduled date</>}
+        {k ? <> · {k.full}{k.time === "TBC" ? "" : " kick-off"}</> : <> · no scheduled date</>}
       </p>
       <h3 className="mt-0.5 text-ds-lg font-semibold text-ds-fg">
         {pred.home} <span className="text-ds-subtle font-normal">v</span> {pred.away}

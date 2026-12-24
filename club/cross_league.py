@@ -62,8 +62,8 @@ def _load_registry() -> dict[str, float]:
     return flat
 
 
-# ESPN uses different team names in its UEFA competition feeds than in its
-# domestic league feeds (e.g. "FC Twente" in UEL vs "Twente" in Eredivisie).
+# Feeds use different team names in UEFA competitions than in domestic
+# leagues (e.g. "FC Twente" in UEL vs "Twente" in Eredivisie).
 # Map UEFA-feed names to whatever our Elo registry actually has. Teams from
 # leagues we don't cover (Slovak, Cypriot, Ukrainian, etc.) are omitted —
 # they get silently skipped in the both-teams-known filter, which is the
@@ -188,7 +188,7 @@ UEFA_UNRATED: frozenset[str] = frozenset({
 
 
 #: Words that describe what a club IS rather than which club it is. Dropping
-#: them lets ESPN's "AFC Bournemouth" reach the registry's "Bournemouth".
+#: them lets a feed's "AFC Bournemouth" reach the registry's "Bournemouth".
 #: Identity words are never listed here — removing "Sporting" from
 #: "Sporting CP" would be how you end up predicting Sporting Kansas City.
 _CLUB_WORDS = {
@@ -216,10 +216,10 @@ def _token_index() -> list[tuple[str, frozenset[str]]]:
 
 
 def _resolve_by_tokens(team: str) -> str | None:
-    """Match ESPN's fuller name to the registry's shorter one.
+    """Match a feed's fuller name to the registry's shorter one.
 
     A registry entry matches when all of its identity words appear in the
-    ESPN name: "Dortmund" matches "Borussia Dortmund", "Celta" matches
+    feed name: "Dortmund" matches "Borussia Dortmund", "Celta" matches
     "Celta Vigo". Where several entries match, the most specific wins, and a
     genuine tie returns None.
 
@@ -227,10 +227,10 @@ def _resolve_by_tokens(team: str) -> str | None:
     European fixture, and a wrong match does not fail loudly — it publishes a
     confident prediction about the wrong football team.
     """
-    espn = _tokens(team)
-    if not espn:
+    wanted = _tokens(team)
+    if not wanted:
         return None
-    matches = [name for name, toks in _token_index() if toks and toks <= espn]
+    matches = [name for name, toks in _token_index() if toks and toks <= wanted]
     if not matches:
         return None
     longest = max(len(_tokens(m)) for m in matches)
@@ -293,7 +293,7 @@ def get_team_elo(team: str) -> float | None:
 # quantity needed — an Elo offset — rather than a proxy that must itself be
 # converted.
 #
-#   Source      1,729 completed UCL/UEL/UECL matches, ESPN scoreboard API,
+#   Source      1,729 completed UCL/UEL/UECL matches (source since retired),
 #               seasons 2022-23 through 2025-26. 869 had both teams in the
 #               registry before their season began.
 #   Elo         Point-in-time: for a match in season S, team ratings come from
@@ -316,7 +316,8 @@ def get_team_elo(team: str) -> float | None:
 # The table below is refitted on all four seasons, which is correct for
 # predicting future matches and is NOT what the held-out numbers above were
 # measured on. Production calibration and backtest calibration are deliberately
-# separate; see scripts/fit_league_offsets.py.
+# separate; see scripts/fit_league_offsets.py in git
+# history (it read a source we no longer use, so a refit needs a new one).
 #
 # MAINTENANCE
 # Refit once a season, after the European group stage completes. League
@@ -482,22 +483,17 @@ def predict_cross_league(home: str, away: str,
 # ---------------------------------------------------------------------------
 # UEFA qualifier competitions
 # ---------------------------------------------------------------------------
-# ESPN calls these "leagues" in their URL scheme but they're really rolling
-# knockout tournaments. Codes chosen to avoid collision with our real
+# Rolling knockout tournaments, not leagues. Codes chosen to avoid collision with our real
 # domestic league codes.
 UEFA_COMPS: dict[str, dict] = {
     # UCLQ and UELQ (the qualifying rounds) were removed on 2026-09-11.
     # They run for a few weeks each summer and sit dormant the rest of the
     # season, so out of window they cluttered the predictor's league list with
     # competitions that had no fixtures. Nothing was ever committed under
-    # either code. Their ESPN paths are deliberately kept in
-    # club/fetch_fixtures.py so any pick that ever was published under them
-    # remains gradable — a competition can stop being offered without its
-    # history becoming unreadable.
+    # either code.
     "UECL": {
         "name":  "UEFA Europa Conference League",
         "flag":  "🥈",
-        "espn":  "uefa.europa.conf",
     },
     # Enabled 2026-09-08, once cross-league Elo became comparable. Held back
     # while raw domestic Elo was still being compared across borders: the
@@ -507,12 +503,10 @@ UEFA_COMPS: dict[str, dict] = {
     "UCL": {
         "name":  "UEFA Champions League",
         "flag":  "🏆",
-        "espn":  "uefa.champions",
     },
     "UEL": {
         "name":  "UEFA Europa League",
         "flag":  "🥇",
-        "espn":  "uefa.europa",
     },
 }
 
@@ -520,21 +514,6 @@ UEFA_COMPS: dict[str, dict] = {
 #: stage a competition that is fetchable but not yet trustworthy — the pool
 #: iterates UEFA_COMPS, so anything parked here cannot reach production.
 UEFA_COMPS_PENDING_CALIBRATION: dict[str, dict] = {}
-
-#: ESPN's scoreboard, queried ONE CALENDAR MONTH at a time (dates=YYYYMM).
-#:
-#: This used to request a range, dates=YYYYMMDD-YYYYMMDD. ESPN now answers
-#: HTTP 400 to any ranged query on this endpoint, and the caller turned that
-#: into an empty list, so every UEFA competition silently reported "no
-#: fixtures" — 124 upcoming ties across the Champions League, Europa League
-#: and Conference League, including matches kicking off the same evening.
-#:
-#: Verified against the live API: dates=20260916-20261016 -> 400,
-#: dates=20260916 -> 200 with 0 events, no dates -> 200 with only the current
-#: matchday, dates=202609 -> 200 with all 18 of that month's fixtures. The
-#: month form is the only one that covers a future window in one call.
-ESPN_SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard?dates={month}"
-
 
 #: How far ahead UEFA fixtures are looked for, everywhere.
 #:
@@ -560,46 +539,11 @@ ODDS_API_UEFA_SPORTS: dict[str, str] = {
 
 #: Fetched events per (competition, months), with the time they were fetched.
 #: /leagues, /teams, /fixtures and the picks pool each ask for every European
-#: competition, and each ask used to cost a dozen ESPN calls. From 2 Dec 2026
-#: ESPN answered Railway with 403 on every one, and the rate from one IP is a
-#: plausible cause, so results are held briefly. A failed fetch is held for
-#: less time than a good one, so a recovered source is picked up quickly.
-_UEFA_EVENTS_CACHE: dict[tuple, tuple[float, list[dict]]] = {}
+#: competition, so results are held briefly. A failed fetch is held for less
+#: time than a good one, so a recovered source is picked up quickly.
+_UEFA_EVENTS_CACHE: dict[str, tuple[float, list[dict] | None]] = {}
 UEFA_CACHE_TTL_S = 15 * 60
 UEFA_CACHE_FAIL_TTL_S = 5 * 60
-
-
-def _espn_uefa_events(comp: dict, months: list[str]) -> tuple[list[dict], bool]:
-    """ESPN scoreboard events as {id, date, home, away}, and whether at least
-    one month was fetched (False means ESPN failed outright)."""
-    events: list[dict] = []
-    any_ok = False
-    for month in months:
-        url = ESPN_SCOREBOARD.format(slug=comp["espn"], month=month)
-        try:
-            r = requests.get(url, timeout=15)
-            r.raise_for_status()
-            raw = (r.json() or {}).get("events") or []
-            any_ok = True
-        except Exception as e:
-            # Logged, not swallowed. Returning [] silently is what let a 400
-            # read as "there is no European football on" for weeks.
-            print(f"! [cross_league] {comp['espn']} {month}: fixture fetch failed ({e})")
-            continue
-        for ev in raw:
-            comps = ev.get("competitions") or []
-            if not comps:
-                continue
-            home = away = None
-            for c in comps[0].get("competitors") or []:
-                name = ((c.get("team") or {}).get("displayName")) or ""
-                if c.get("homeAway") == "home":
-                    home = name
-                elif c.get("homeAway") == "away":
-                    away = name
-            events.append({"id": ev.get("id"), "date": ev.get("date"),
-                           "home": home, "away": away})
-    return events, any_ok
 
 
 def _odds_api_uefa_events(code: str, *, api_key: str | None = None,
@@ -623,29 +567,40 @@ def _odds_api_uefa_events(code: str, *, api_key: str | None = None,
             for ev in raw]
 
 
-def _uefa_events(code: str, comp: dict, months: list[str]) -> list[dict]:
-    """The Odds API; ESPN when there is no key or it fails. Cached briefly."""
+class UefaFeedError(RuntimeError):
+    """The Odds API failed and there is no earlier answer to serve."""
+
+
+def _uefa_events(code: str) -> list[dict]:
+    """The Odds API's events, cached briefly. A failed call serves the last
+    good answer, or raises: "the feed is down" must not read as "there is no
+    European football on". Without a key there is no source, and it is []."""
     import time
-    key = (code, tuple(months))
-    hit = _UEFA_EVENTS_CACHE.get(key)
-    if hit is not None:
-        fetched_at, events = hit
-        ttl = UEFA_CACHE_TTL_S if events else UEFA_CACHE_FAIL_TTL_S
-        if time.time() - fetched_at < ttl:
-            return events
-    events = _odds_api_uefa_events(code)
-    if events is None:      # no key, or The Odds API failed
-        events, _ok = _espn_uefa_events(comp, months)
-    _UEFA_EVENTS_CACHE[key] = (time.time(), events)
-    return events
+    from club.odds_api_scores import api_key
+    if not api_key():
+        return []
+    hit = _UEFA_EVENTS_CACHE.get(code)
+    if hit is None or time.time() - hit[0] >= (
+            UEFA_CACHE_TTL_S if hit[1] else UEFA_CACHE_FAIL_TTL_S):
+        events = _odds_api_uefa_events(code)
+        if events is None and hit is not None and hit[1]:
+            # Keep the good answer, and look again after the shorter wait.
+            hit = (time.time() - UEFA_CACHE_TTL_S + UEFA_CACHE_FAIL_TTL_S, hit[1])
+        else:
+            hit = (time.time(), events)
+        _UEFA_EVENTS_CACHE[code] = hit
+    if hit[1] is None:
+        raise UefaFeedError(f"{code} fixtures unavailable")
+    return hit[1]
 
 
 def fetch_uefa_qualifier_fixtures(
     code: str, days_ahead: int = UEFA_FIXTURE_HORIZON_DAYS
 ) -> list[dict]:
-    """Pull upcoming fixtures for a UEFA competition (The Odds API, or ESPN
-    when that is not set up), filter to matches where BOTH teams have known Elo, return simple dicts
-    ready to feed into a prediction loop."""
+    """Pull upcoming fixtures for a UEFA competition from The Odds API,
+    filter to matches where BOTH teams have known Elo, return simple dicts
+    ready to feed into a prediction loop. Raises UefaFeedError when the feed
+    is down and nothing earlier is held."""
     import pandas as pd
 
     comp = UEFA_COMPS.get(code)
@@ -655,18 +610,10 @@ def fetch_uefa_qualifier_fixtures(
     today = now.normalize()
     end = today + pd.Timedelta(days=days_ahead)
 
-    # Every calendar month the window touches, since ESPN answers per month.
-    months: list[str] = []
-    cursor = today.replace(day=1)
-    while cursor <= end:
-        months.append(cursor.strftime("%Y%m"))
-        cursor = (cursor + pd.Timedelta(days=32)).replace(day=1)
-
-    events = _uefa_events(code, comp, months)
+    events = _uefa_events(code)
     out: list[dict] = []
     seen_ids: set = set()
     for ev in events:
-        # Month queries overlap at the edges and return past fixtures too.
         ev_id = ev.get("id")
         if ev_id is not None:
             if ev_id in seen_ids:

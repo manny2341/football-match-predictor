@@ -1,10 +1,7 @@
-"""The Odds API replaces ESPN on the server (24 Dec 2026).
-
-ESPN has refused the production server since 2 Dec, so schedules stopped
-updating there. The Odds API lists only the next round or two, so its events
-are merged into the saved schedule rather than replacing it."""
+"""The Odds API and football-data.co.uk keep every club schedule current."""
 from datetime import timedelta
 
+import re
 import pandas as pd
 import pytest
 
@@ -140,42 +137,70 @@ def test_every_alias_is_a_club_the_model_knows():
         assert known and not set(names.values()) - known, code
 
 
-# ---- ESPN is not asked when The Odds API is set up --------------------------
+# ---- football-data's bundle, for leagues The Odds API does not list ---------
 
-@pytest.fixture
-def espn_calls(monkeypatch):
-    calls = []
-    monkeypatch.setenv("ODDS_API_KEY", "k")
-    monkeypatch.setenv("BANKERAI_LIVE_RESULTS", "1")
-
-    def get(url, **kw):
-        calls.append(url)
-        return _Resp([])
-
-    for mod in (ff.requests, h2h.requests, cl.requests):
-        monkeypatch.setattr(mod, "get", get)
-    h2h.invalidate_h2h_cache()
-    cl._UEFA_EVENTS_CACHE.clear()
-    yield lambda: [u for u in calls if "espn.com" in u]
-    h2h.invalidate_h2h_cache()
-    cl._UEFA_EVENTS_CACHE.clear()
+def _bundle(*rows):
+    return pd.DataFrame([{"Div": d, "Date": f"{when:%d/%m/%Y}", "Time": t,
+                          "HomeTeam": h, "AwayTeam": a} for d, when, t, h, a in rows])
 
 
-def test_the_schedule_refresh_does_not_ask_espn(espn_calls, monkeypatch, tmp_path):
+def _saved(tmp_path, code, *rows):
+    (tmp_path / code).mkdir()
+    path = tmp_path / code / "fixtures.csv"
+    pd.DataFrame([{"Date": w, "HomeTeam": h, "AwayTeam": a, "Predictable": True}
+                  for w, h, a in rows]).to_csv(path, index=False)
+    return path
+
+
+def test_national_league_matches_come_from_football_data(monkeypatch, tmp_path):
+    """Moved kick-offs are corrected, new ones added, later rounds kept."""
     monkeypatch.setattr(ff, "league_data_dir", lambda code, root: tmp_path / code)
-    monkeypatch.setattr(ff, "download_bundle", lambda: None)
-    monkeypatch.setattr(ff, "fetch_new_league_fixtures", lambda code: None)
-    monkeypatch.setattr(ff, "fetch_fd_season_fixtures", lambda code: None)
+    path = _saved(tmp_path, "EC", (at(3), "Aldershot", "Woking"), (at(40), "Woking", "Aldershot"))
+    moved = at(4)
+    ff.merge_bundle_fixtures("EC", _bundle(
+        ("EC", moved, "19:45", "Aldershot", "Woking"),
+        ("EC", at(5), "15:00", "Altrincham", "Gateshead"),
+        ("E0", at(5), "15:00", "Arsenal", "Chelsea")))
+    df = pd.read_csv(path)
+    assert list(df.HomeTeam) == ["Aldershot", "Altrincham", "Woking"]
+    first = pd.Timestamp(df.iloc[0].Date)
+    assert first == pd.Timestamp(f"{moved:%Y-%m-%d} 19:45", tz="Europe/London")
+
+
+def test_football_data_times_are_uk_clock_time(monkeypatch, tmp_path):
+    monkeypatch.setattr(ff, "league_data_dir", lambda code, root: tmp_path / code)
+    summer = pd.Timestamp("2036-08-09")
+    ff.merge_bundle_fixtures("SC1", _bundle(("SC1", summer, "15:00", "Ayr", "Arbroath")))
+    df = pd.read_csv(tmp_path / "SC1" / "fixtures.csv")
+    assert pd.Timestamp(df.iloc[0].Date) == pd.Timestamp("2036-08-09 14:00", tz="UTC")
+
+
+def test_an_empty_bundle_leaves_the_schedule_alone(monkeypatch, tmp_path):
+    monkeypatch.setattr(ff, "league_data_dir", lambda code, root: tmp_path / code)
+    path = _saved(tmp_path, "EC", (at(3), "Aldershot", "Woking"))
+    before = path.read_text()
+    assert ff.merge_bundle_fixtures("EC", _bundle(("E0", at(3), "15:00", "Arsenal", "Chelsea"))) is None
+    assert path.read_text() == before
+
+
+def test_the_full_refresh_covers_every_league(monkeypatch, tmp_path):
+    monkeypatch.setattr(ff, "league_data_dir", lambda code, root: tmp_path / code)
+    monkeypatch.setattr(ff, "download_bundle", lambda: _bundle(("E0", at(1), "15:00", "Arsenal", "Chelsea")))
     asked = []
-    monkeypatch.setattr(ff, "fetch_odds_api_fixtures", lambda code: asked.append(code))
+    for name in ("fetch_odds_api_fixtures", "fetch_new_league_fixtures", "fetch_fd_season_fixtures"):
+        monkeypatch.setattr(ff, name, lambda code: asked.append(code))
+    monkeypatch.setattr(ff, "merge_bundle_fixtures", lambda code, bundle: asked.append(code))
     ff.fetch_all_fixtures()
-    assert espn_calls() == []
-    assert {"E0", "SP1", "MLS", "SWZ"} <= set(asked)
+    from club.leagues import all_codes
+    assert set(asked) == set(all_codes())
+    # Only the two leagues The Odds API lacks are scheduled from the bundle.
+    assert {c for c in ff.bundle_leagues() if c not in ff.ODDS_API_SPORTS} == {"EC", "SC1"}
 
 
-def test_smaller_leagues_keep_their_bookmaker_prices(espn_calls, monkeypatch, tmp_path):
+def test_smaller_leagues_keep_their_bookmaker_prices(monkeypatch, tmp_path):
     """Austria's schedule comes from The Odds API, its prices from
     football-data's second bundle, which has dates but no kick-off times."""
+    monkeypatch.setenv("ODDS_API_KEY", "k")
     monkeypatch.setattr(ff, "league_data_dir", lambda code, root: tmp_path / code)
     monkeypatch.setattr(ff, "download_bundle", lambda: None)
     monkeypatch.setattr(ff, "fetch_fd_season_fixtures", lambda code: None)
@@ -197,53 +222,14 @@ def test_smaller_leagues_keep_their_bookmaker_prices(espn_calls, monkeypatch, tm
     assert pd.Timestamp(df.iloc[0].Date) == at(3)      # kick-off time kept
 
 
-def test_one_league_runs_do_not_ask_espn_either(espn_calls, monkeypatch, tmp_path):
-    monkeypatch.setattr(ff, "league_data_dir", lambda code, root: tmp_path / code)
-    monkeypatch.setattr("sys.argv", ["fetch_fixtures", "--league", "E0"])
-    ff.main()
-    assert espn_calls() == []
-
-
-def test_form_and_european_fixtures_do_not_ask_espn(espn_calls):
-    h2h.recent_live_results("E0")
-    cl.fetch_uefa_qualifier_fixtures("UCL")
-    assert espn_calls() == []
-
-
-def test_without_a_key_espn_is_still_the_source(monkeypatch):
-    monkeypatch.delenv("ODDS_API_KEY", raising=False)
-    assert not oas.replaces_espn("E0")
-
-
-def test_internationals_still_use_espn(monkeypatch):
-    monkeypatch.setenv("ODDS_API_KEY", "k")
-    assert oas.replaces_espn("E0") and oas.replaces_espn("UCL") and oas.replaces_espn("SC1")
-    assert not oas.replaces_espn("NATIONS")
-
-
-def test_grading_asks_espn_only_about_internationals(monkeypatch, api):
-    import json
-    import urllib.request
-    from nigeria import refresh
-    from nigeria.db import get_conn
-    from nigeria.refresh import ensure_schema
-    monkeypatch.setenv("ODDS_API_KEY", "k")
-    ensure_schema()
-    day = (NOW - timedelta(days=1)).date().isoformat()
-    with get_conn() as c:
-        for lg, h, a in (("E0", "Arsenal", "Chelsea"), ("NATIONS", "Italy", "Spain")):
-            c.execute(
-                "INSERT INTO picks_history (match_date, league, home, away, pick_label, pick_team, "
-                "pick_prob, confidence, fair_odds, selection, created_at) VALUES "
-                "(?, ?, ?, ?, 'H', '', 0.6, 0.6, 1.67, 'Home win', '2026-12-01T00:00:00')",
-                (day, lg, h, a))
-        c.commit()
-    asked = []
-
-    class _Body:
-        def read(self, *a):
-            return json.dumps({"events": []}).encode()
-
-    monkeypatch.setattr(urllib.request, "urlopen", lambda url, timeout=0: asked.append(url) or _Body())
-    refresh.backfill_from_espn()
-    assert asked and not any("eng.1" in u for u in asked)
+def test_nothing_asks_espn():
+    """It has refused the server since 2 Dec 2026, and the owner has ruled out
+    working round that from anywhere."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    files = [p for d in ("api", "club", "nigeria", "scripts", "web/lib", "web/app",
+                         "web/components", ".github") for p in (root / d).rglob("*")
+             if p.suffix in {".py", ".ts", ".tsx", ".yml", ".yaml"}]
+    assert len(files) > 100
+    bad = [str(p.relative_to(root)) for p in files if re.search(r"espn(cdn)?\.com", p.read_text("utf-8"))]
+    assert bad == []

@@ -3,6 +3,7 @@ import {
   type UnknownCompetition,
 } from "@/lib/serverApi";
 import { competitionSlug, fixturePageSlug, slugifyTeam } from "@/lib/fixtureSlug";
+import { scheduleTime } from "@/lib/kickoffTime";
 
 /**
  * Fixture lists for the day pages (/predictions/today, /tomorrow, /weekend)
@@ -61,6 +62,8 @@ export function daysFor(kind: DayKind, now = Date.now()): string[] {
 export interface ListedFixture {
   slug: string;
   t: number;
+  /** Only the day is known: show "time TBC", never an hour. */
+  dateOnly: boolean;
   dayLabel: string;
   league?: string;
   competition: string;
@@ -148,7 +151,7 @@ async function chanceIndex(fixtures: ApiFixture[], now: number): Promise<ChanceI
 }
 
 /** `index` is null while the chances are still on their way. */
-function listed(f: ApiFixture, t: number, now: number, index: ChanceIndex | null): ListedFixture {
+function listed(f: ApiFixture, t: number, dateOnly: boolean, now: number, index: ChanceIndex | null): ListedFixture {
   const home = f.home_display || f.home;
   const away = f.away_display || f.away;
   let chances: ListedFixture["chances"] = null;
@@ -164,6 +167,7 @@ function listed(f: ApiFixture, t: number, now: number, index: ChanceIndex | null
   return {
     slug: fixturePageSlug(f),
     t,
+    dateOnly,
     dayLabel: relativeDay(t, now),
     league: f.league,
     competition: f.league_name as string,
@@ -200,11 +204,13 @@ export async function listFixtures(
   const result = await serverAllFixturesWithStatus();
   const chosen = result.fixtures
     .filter((f) => f.league_name)
-    .map((f) => ({ f, t: f.date ? new Date(f.date).getTime() : NaN }))
-    .filter(({ f, t }) => Number.isFinite(t) && t > now && keep(f, t))
+    .flatMap((f) => {
+      const when = scheduleTime(f.date, now);
+      return when?.upcoming && keep(f, when.t) ? [{ f, ...when }] : [];
+    })
     .sort((a, b) => a.t - b.t || competitionRank(a.f.league) - competitionRank(b.f.league));
   const build = (index: ChanceIndex | null): FixtureList => ({
-    fixtures: chosen.map(({ f, t }) => listed(f, t, now, index)),
+    fixtures: chosen.map(({ f, t, dateOnly }) => listed(f, t, dateOnly, now, index)),
     reachable: result.reachable,
     complete: result.reachable && result.failedLeagues.length === 0,
     unknown: result.unknownLeagues,
@@ -265,9 +271,9 @@ export async function dayCounts(now = Date.now()): Promise<DayCounts | null> {
   const days = Object.fromEntries(DAY_PAGES.map((p) => [p.kind, daysFor(p.kind, now)])) as Record<DayKind, string[]>;
   const counts: DayCounts = { today: 0, tomorrow: 0, weekend: 0 };
   for (const f of result.fixtures) {
-    const t = f.date ? new Date(f.date).getTime() : NaN;
-    if (!Number.isFinite(t) || t <= now || !f.league_name) continue;
-    const day = lagosDay(t);
+    const when = scheduleTime(f.date, now);
+    if (!when?.upcoming || !f.league_name) continue;
+    const day = lagosDay(when.t);
     for (const p of DAY_PAGES) if (days[p.kind].includes(day)) counts[p.kind] += 1;
   }
   return counts;

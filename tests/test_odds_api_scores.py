@@ -1,11 +1,6 @@
-"""The Odds API /scores as the fallback results source (club/odds_api_scores.py).
-
-From 2 Dec 2026 ESPN answered the server with 403 Forbidden: team form stopped
-at football-data's last published day and 2 Dec's picks (0 of 61) could not
-grade. These pin the fallback: it never spends credits on a reader's request,
-it stops before the quota runs out, it never leaks the key, and it grades a
-pick exactly the way ESPN would have.
-"""
+"""The Odds API's final scores, for team form and for settling picks before
+football-data.co.uk publishes (it runs 3-4 days late). Never called on a
+reader's request, because each call costs credits."""
 from datetime import datetime, timedelta, timezone
 
 import pandas as pd
@@ -109,7 +104,7 @@ def test_final_scores_keep_only_completed_resolved_matches():
         ("2026-12-02", "Arsenal", "Brentford", 2, 1)]
 
 
-def test_team_form_falls_back_to_cached_scores_when_espn_refuses(monkeypatch):
+def test_team_form_falls_back_to_cached_scores(monkeypatch):
     import nigeria.h2h as h2h
 
     stored = pd.DataFrame([
@@ -121,10 +116,6 @@ def test_team_form_falls_back_to_cached_scores_when_espn_refuses(monkeypatch):
     monkeypatch.setenv("BANKERAI_LIVE_RESULTS", "1")
     monkeypatch.setattr(h2h, "_matches", lambda _league: stored.copy())
 
-    def refused(_league, _bucket):
-        raise h2h.LiveResultsUnavailable()
-
-    monkeypatch.setattr(h2h, "_espn_completed_matches", refused)
     h2h._odds_api_completed_matches.cache_clear()
     yesterday = (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%dT19:30:00Z")
     oas.refresh_scores("E0", key="k",
@@ -141,8 +132,6 @@ def test_without_cached_scores_form_still_reports_unavailable(monkeypatch):
     import nigeria.h2h as h2h
 
     monkeypatch.setenv("BANKERAI_LIVE_RESULTS", "1")
-    monkeypatch.setattr(h2h, "_espn_completed_matches",
-                        lambda *_: (_ for _ in ()).throw(h2h.LiveResultsUnavailable()))
     h2h._odds_api_completed_matches.cache_clear()
     assert h2h.team_form("E0", "Arsenal", 1)["live_refresh_status"] == "unavailable"
 

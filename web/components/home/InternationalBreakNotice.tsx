@@ -54,7 +54,7 @@ export function InternationalBreakNotice({ info, className = "" }: { info: Inter
                 {g.home} vs {g.away}
               </span>
               <span className="block truncate text-ds-xs text-ds-muted">
-                <KickoffTime value={g.t} show="relDayTime" /> · <span aria-hidden="true">{g.flag} </span>{g.competition}
+                <KickoffTime value={g.t} precision={g.dateOnly ? "date" : "datetime"} show="relDayTime" /> · <span aria-hidden="true">{g.flag} </span>{g.competition}
               </span>
             </Link>
             <Link

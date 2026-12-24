@@ -144,8 +144,8 @@ async function resolveFixture(slug: string): Promise<FixtureResolution> {
         .slice(0, 4);
       return { fixture: null, invalidSlug: false, complete, played: m, nextForTeams };
     }
-    // Only a national-team feed is down, and it has been for weeks (ESPN has
-    // refused the API since 2 Dec 2026). Throwing here made every Asian Cup
+    // Only a national-team feed is down, which can last weeks (it did in
+    // Dec 2026). Throwing here made every Asian Cup
     // page a 5xx in Search Console (thailand-vs-japan, iraq-vs-australia...,
     // 20-21 Dec). Send the reader to a side's team page instead, temporarily
     // (307), so the match page returns by itself when the feed does.

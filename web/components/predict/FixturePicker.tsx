@@ -7,6 +7,7 @@ import { LeagueChips } from "./LeagueChips";
 import { Card } from "@/components/ui/Card";
 import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
+import { parseKickoff } from "@/lib/kickoffTime";
 
 /**
  * League → Team → Upcoming fixture.
@@ -24,10 +25,11 @@ import { Button } from "@/components/ui/Button";
 const POPULAR_LEAGUES = 8;
 
 export function kickoff(iso: string) {
-  const d = new Date(iso);
+  const parsed = parseKickoff({ value: iso });
+  const d = new Date(parsed ? parsed.t : iso);
   const day = d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
-  const time = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-  return { day, time, full: `${day}, ${time}` };
+  const time = parsed?.dateOnly ? "TBC" : d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  return { day, time, full: parsed?.dateOnly ? `${day}, time TBC` : `${day}, ${time}` };
 }
 
 export function relativeAge(iso: string | null): string {

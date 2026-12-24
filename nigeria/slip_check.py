@@ -402,9 +402,9 @@ def _team_score(slip_name: str, fixture_name: str, extra: list[str],
         return 2
     if BOOKMAKER_ALIASES.get(" ".join(_fold(slip_name).replace("-", " ").split())) == fixture_name:
         return 2
-    # ESPN's full names for this team (e.g. "Wolverhampton Wanderers").
-    espn_names = [full for full, model in aliases.items() if model == fixture_name]
-    candidates = [fixture_name, *[n for n in extra if n], *espn_names]
+    # Feeds' full names for this team (e.g. "Wolverhampton Wanderers").
+    feed_names = [full for full, model in aliases.items() if model == fixture_name]
+    candidates = [fixture_name, *[n for n in extra if n], *feed_names]
     slip = _tokens(slip_name)
     if not slip:
         return 0
@@ -428,7 +428,7 @@ def find_fixture(league_code: str | None, home: str, away: str,
                  now: datetime | None = None) -> FixtureMatch:
     """Find a slip leg's match in BankerAI's upcoming schedule."""
     from club.cross_league import UEFA_COMPS
-    from club.fetch_fixtures import ESPN_TEAM_ALIASES
+    from club.fetch_fixtures import FEED_TEAM_ALIASES
     from club.leagues import LEAGUES
 
     code = (league_code or "").strip().upper()
@@ -439,7 +439,7 @@ def find_fixture(league_code: str | None, home: str, away: str,
     hits: list[tuple[int, Fixture]] = []
     reversed_hit: Fixture | None = None
     for c in codes:
-        aliases = ESPN_TEAM_ALIASES.get(c, {})
+        aliases = FEED_TEAM_ALIASES.get(c, {})
         for fx in league_fixtures(c, now):
             score = min(_team_score(home, fx.home, fx.names_home, aliases),
                         _team_score(away, fx.away, fx.names_away, aliases))

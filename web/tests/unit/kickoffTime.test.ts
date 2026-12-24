@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { formatKickoff, matchDay, parseKickoff, pickKickoff } from "../../lib/kickoffTime.ts";
+import { formatKickoff, matchDay, parseKickoff, pickKickoff, scheduleTime } from "../../lib/kickoffTime.ts";
 
 // 19:30 UTC on Saturday 21 November 2026 = 20:30 in Lagos.
 const SAT_1930Z = "2026-11-21T19:30:00";
@@ -77,4 +77,13 @@ test("a pick is only today's on the day it is played, by the Lagos calendar", ()
   // 23:30 UTC on the 25th is already the 26th in Lagos.
   assert.equal(matchDay(boxingDay, Date.parse("2026-12-25T23:30:00Z")), "today");
   assert.equal(matchDay({ value: null }), null);
+});
+
+test("a match with no announced hour says so, and stays listed until its day is over", () => {
+  const listed = scheduleTime("2027-03-24", Date.parse("2027-03-24T20:00:00Z"));
+  assert.equal(listed?.upcoming, true);
+  assert.equal(formatKickoff({ value: listed!.t, precision: "date" }, { show: "time" }).text, "time TBC");
+  assert.equal(scheduleTime("2027-03-24", Date.parse("2027-03-25T01:00:00Z"))?.upcoming, false);
+  assert.equal(scheduleTime("2027-03-24T19:00:00+00:00", Date.parse("2027-03-24T20:00:00Z"))?.upcoming, false);
+  assert.equal(scheduleTime(null, 0), null);
 });

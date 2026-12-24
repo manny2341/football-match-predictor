@@ -75,7 +75,7 @@ export function FixtureChanceList({ fixtures, meta = "competition" }: {
                 {f.home} vs {f.away}
               </span>
               <span className="block truncate text-ds-xs text-ink-tertiary tabular-nums">
-                <KickoffTime value={f.t} show={meta === "day" || meta === "dayTime" ? "relDayTime" : "time"} />
+                <KickoffTime value={f.t} precision={f.dateOnly ? "date" : "datetime"} show={meta === "day" || meta === "dayTime" ? "relDayTime" : "time"} />
                 {(meta === "competition" || meta === "day") && (
                   <> · <span aria-hidden="true">{f.flag} </span>{f.competition}</>
                 )}

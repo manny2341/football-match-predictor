@@ -360,7 +360,7 @@ def _pool_upcoming(n_per_league: int = 20,
         df = pd.read_csv(fixtures)
         if df.empty or "Date" not in df.columns:
             continue
-        # utc=True normalises tz-aware ESPN datetimes and tz-naive
+        # utc=True normalises tz-aware feed datetimes and tz-naive
         # football-data rows to a single tz-aware column so comparisons
         # against `now` don't crash.
         df["Date"] = pd.to_datetime(df["Date"], errors="coerce", utc=True)
@@ -933,14 +933,14 @@ def _cross_league_picks() -> list[dict]:
     """Fetch upcoming UCL/UEL/UECL qualifier fixtures and generate
     Elo-only 1X2 + Double Chance picks. Returns scored dicts ready to
     merge into the main pool. Skips gracefully if the priors registry
-    isn't populated or ESPN returns nothing."""
+    isn't populated or the fixture feed returns nothing."""
     from club.cross_league import (
         fetch_uefa_qualifier_fixtures, predict_cross_league, UEFA_COMPS,
         _load_registry,
     )
     from club.multi_market_picks import _extract_markets
 
-    # Diagnostic so silent failures (missing priors file, ESPN outage,
+    # Diagnostic so silent failures (missing priors file, feed outage,
     # blocked outbound) surface in the Railway log rather than just
     # producing an empty pool.
     reg = _load_registry()
@@ -948,7 +948,11 @@ def _cross_league_picks() -> list[dict]:
 
     out: list[dict] = []
     for code in UEFA_COMPS:
-        fixtures = fetch_uefa_qualifier_fixtures(code)
+        try:
+            fixtures = fetch_uefa_qualifier_fixtures(code)
+        except Exception as e:
+            print(f"[cross_league] {code}: fixture feed down ({type(e).__name__})")
+            continue
         print(f"[cross_league] {code}: {len(fixtures)} fixtures with both teams known")
         for fx in fixtures:
             pred = predict_cross_league(fx["home"], fx["away"])

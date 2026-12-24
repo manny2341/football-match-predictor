@@ -131,7 +131,7 @@ def build_standings(
     HomeTeam, AwayTeam, FTHG, FTAG, FTR, football-data team names). They
     fill the days football-data.co.uk has not published yet: on 9 Nov 2026
     its files ran to 2 Nov, so every table missed a week of results that
-    ESPN already had and the grading job had already used.
+    were already known and the grading job had already used.
     """
     root = club_root or Path(__file__).resolve().parent
     path = league_data_dir(league, root) / "processed.parquet"

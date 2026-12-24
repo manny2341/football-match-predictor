@@ -1,3 +1,4 @@
+import { scheduleTime } from "@/lib/kickoffTime";
 import { serverAllFixtures, type ApiFixture } from "@/lib/serverApi";
 import { fixturePageSlug } from "@/lib/fixtureSlug";
 import { decisionHref } from "@/lib/decision";
@@ -31,6 +32,7 @@ export interface BreakGame {
   away: string;
   /** Kick-off instant (epoch ms). KickoffTime writes it in the reader's zone. */
   t: number;
+  dateOnly: boolean;
   predictorHref: string;
 }
 
@@ -69,8 +71,10 @@ export function buildInternationalBreak(fixtures: ApiFixture[], now = Date.now()
   const today = lagosDay(now);
   const tomorrow = lagosDay(now + 86_400_000);
   const upcoming = fixtures
-    .map((f) => ({ f, t: f.date ? new Date(f.date).getTime() : NaN }))
-    .filter(({ t }) => Number.isFinite(t) && t > now);
+    .flatMap((f) => {
+      const when = scheduleTime(f.date, now);
+      return when?.upcoming ? [{ f, ...when }] : [];
+    });
   const inWindow = upcoming.filter(({ t }) => [today, tomorrow].includes(lagosDay(t)));
 
   const national = inWindow.filter(({ f }) => isNational(f) && f.league_name);
@@ -79,13 +83,14 @@ export function buildInternationalBreak(fixtures: ApiFixture[], now = Date.now()
 
   // Nigeria first (the audience), then kick-off order.
   national.sort((a, b) => Number(involvesNigeria(b.f)) - Number(involvesNigeria(a.f)) || a.t - b.t);
-  const games = national.slice(0, MAX_GAMES).map(({ f, t }) => ({
+  const games = national.slice(0, MAX_GAMES).map(({ f, t, dateOnly }) => ({
     slug: fixturePageSlug(f),
     competition: f.league_name as string,
     flag: f.flag,
     home: f.home_display || f.home,
     away: f.away_display || f.away,
     t,
+    dateOnly,
     predictorHref: decisionHref("/predict", {
       league: f.league as string, leagueName: f.league_name, date: f.date ?? undefined,
       home: f.home, away: f.away, source: "predictor",

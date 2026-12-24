@@ -73,7 +73,7 @@ def test_live_results_fill_only_the_days_after_the_stored_feed(tmp_path):
     assert r["results_through"] == "2026-11-01"
     assert r["updated"] == "2026-11-07" and r["live_results"] == 1
     by = {t["team"]: t for t in r["table"]}
-    assert by["Alpha"]["goals_for"] == 1          # stored score kept, not ESPN's 5-0
+    assert by["Alpha"]["goals_for"] == 1          # stored score kept, not the feed's 5-0
     assert by["Beta"]["played"] == 2 and by["Beta"]["points"] == 3
     assert "Mystery FC" not in by
     assert "most recent from live scores" in r["note"]
@@ -90,7 +90,7 @@ def test_no_live_results_across_a_season_boundary(tmp_path):
 def test_a_failing_live_feed_leaves_the_stored_table(tmp_path):
     root = _stored(tmp_path, STORED)
     def boom(_league):
-        raise RuntimeError("ESPN down")
+        raise RuntimeError("feed down")
     r = build_standings("E0", club_root=root, as_of=date(2026, 11, 9), live_results=boom)
     assert r["live_results"] == 0 and r["updated"] == "2026-11-01"
     assert "live scores" not in r["note"]

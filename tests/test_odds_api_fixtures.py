@@ -61,8 +61,8 @@ def test_a_failed_request_is_not_an_empty_schedule(monkeypatch, tmp_path, capsys
 def test_provider_spellings_with_polish_letters_resolve():
     # Ł has no accent-free form, so these need the explicit map (3 Dec 2026).
     known = {"Widzew Lodz", "Slask Wroclaw", "Wisla Plock", "Cracovia", "Young Boys", "Grasshoppers"}
-    pol = {**ff.ESPN_TEAM_ALIASES.get("POL", {}), **ff.ODDS_API_TEAM_ALIASES["POL"]}
-    swz = {**ff.ESPN_TEAM_ALIASES.get("SWZ", {}), **ff.ODDS_API_TEAM_ALIASES["SWZ"]}
+    pol = {**ff.FEED_TEAM_ALIASES.get("POL", {}), **ff.ODDS_API_TEAM_ALIASES["POL"]}
+    swz = {**ff.FEED_TEAM_ALIASES.get("SWZ", {}), **ff.ODDS_API_TEAM_ALIASES["SWZ"]}
     assert ff.resolve_team_name("Widzew Łódź", known, pol) == "Widzew Lodz"
     assert ff.resolve_team_name("Śląsk Wrocław", known, pol) == "Slask Wroclaw"
     assert ff.resolve_team_name("BSC Young Boys", known, swz) == "Young Boys"

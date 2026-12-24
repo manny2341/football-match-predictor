@@ -1,10 +1,7 @@
-"""Recent final scores from The Odds API, as a fallback results source.
+"""Recent final scores from The Odds API, for team form and settling picks.
 
-From 2 Dec 2026 ESPN answered every scoreboard request from the Railway API
-with 403 Forbidden, while the same URLs still worked from a home connection.
-ESPN was both the live overlay for team form and the first grading source,
-so form stopped at football-data.co.uk's last published day (it runs 3-4
-days late) and no pick from 2 Dec could settle.
+football-data.co.uk publishes 3-4 days late, so without these form would stop
+at its last published day and picks would wait that long to settle.
 
 The Odds API's /scores endpoint returns the final scores of the last three
 days for one competition per request. Its terms allow commercial use in a
@@ -88,19 +85,6 @@ def _env_int(name: str, default: int) -> int:
 
 def api_key() -> str:
     return os.environ.get("ODDS_API_KEY", "").strip()
-
-
-def replaces_espn(code: str) -> bool:
-    """True when ``code`` must not be asked of ESPN.
-
-    ESPN has refused the production server since 2 Dec 2026, yet every
-    refresh, form lookup and grading run went on asking it first. Once The
-    Odds API is set up (its key is on the server), ESPN is left alone for
-    every club competition: each has The Odds API, football-data.co.uk or
-    both. National-team competitions have no other source, so they still ask.
-    Without a key (a laptop, CI) nothing changes."""
-    from club.leagues import LEAGUES
-    return bool(api_key()) and (code in ODDS_API_SCORE_SPORTS or code in LEAGUES)
 
 
 def get_events(sport: str, key: str, *, get=None, tries: int = 3) -> list[dict]:

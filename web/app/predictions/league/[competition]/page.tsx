@@ -54,7 +54,7 @@ const resolveHub = cache(async (slug: string): Promise<Hub | null> => {
   if (!list.fixtures.length) {
     // An unreachable feed is not a missing competition.
     if (!list.complete) return { name: "", fixtures: [], complete: false };
-    // Its live feed is down (ESPN refusing the API, Dec 2026): unavailable,
+    // Its live feed is down (as in Dec 2026): unavailable,
     // not "between rounds", so it is neither 404'd nor noindexed as empty.
     if (list.unknown.some((u) => competitionSlug(u.name) === slug)) {
       return { name: "", fixtures: [], complete: false };

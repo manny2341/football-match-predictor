@@ -21,7 +21,7 @@ def uefa_fixture_feed(monkeypatch):
     """A deterministic scheduled tie for API tests.
 
     These tests verify BankerAI's competition scoping and response shape. A
-    live ESPN request made their result depend on provider availability and
+    live request made their result depend on provider availability and
     would turn CI into an upstream-health check instead of a code gate.
     """
     fixtures = [{
@@ -44,7 +44,7 @@ def uefa_fixture_feed(monkeypatch):
 
 
 # ---------------------------------------------------------------- resolution
-@pytest.mark.parametrize("espn, registry", [
+@pytest.mark.parametrize("feed, registry", [
     ("Borussia Dortmund",   "Dortmund"),
     ("Bayer Leverkusen",    "Leverkusen"),
     ("VfB Stuttgart",       "Stuttgart"),
@@ -55,17 +55,17 @@ def uefa_fixture_feed(monkeypatch):
     ("TSG Hoffenheim",      "Hoffenheim"),
     ("NEC Nijmegen",        "Nijmegen"),
 ])
-def test_longer_espn_names_resolve_to_shorter_registry_names(espn, registry):
-    assert cl.resolve_team_name(espn) == registry
+def test_longer_feed_names_resolve_to_shorter_registry_names(feed, registry):
+    assert cl.resolve_team_name(feed) == registry
 
 
-@pytest.mark.parametrize("espn, registry", [
+@pytest.mark.parametrize("feed, registry", [
     ("Sporting CP",   "Sp Lisbon"),   # shares no word with the registry name
     ("Stade Rennais", "Rennes"),
     ("Inter Milan",   "Inter"),       # ambiguous without the explicit alias
 ])
-def test_explicit_aliases_cover_what_token_matching_cannot(espn, registry):
-    assert cl.resolve_team_name(espn) == registry
+def test_explicit_aliases_cover_what_token_matching_cannot(feed, registry):
+    assert cl.resolve_team_name(feed) == registry
 
 
 def test_ambiguous_name_is_never_guessed():
@@ -170,14 +170,10 @@ def test_pending_competitions_are_not_published_by_accident():
 
 # ------------------------------------------------------- gradability of picks
 def test_every_live_competition_can_be_graded():
-    """A committed pick whose league is missing from ESPN_LEAGUE_PATHS can
-    never be settled — backfill_from_espn() skips unknown codes, so the row
-    sits at correct IS NULL for ever. Committing European picks without this
-    mapping would rebuild the ungraded-pick backlog on purpose.
-    """
-    from club.fetch_fixtures import ESPN_LEAGUE_PATHS
-    missing = [c for c in cl.UEFA_COMPS if c not in ESPN_LEAGUE_PATHS]
-    assert missing == [], f"no grading path for {missing}"
+    """A committed pick in a competition no results feed covers can never be
+    settled: the row would sit at correct IS NULL until it is voided."""
+    from club.odds_api_scores import ODDS_API_SCORE_SPORTS
+    assert [c for c in cl.UEFA_COMPS if c not in ODDS_API_SCORE_SPORTS] == []
 
 
 def test_european_pick_rows_carry_what_record_pick_needs():
@@ -197,12 +193,12 @@ def test_committed_and_graded_names_come_from_one_resolver():
     before kickoff and then never matched to its result."""
     import inspect
     from nigeria import refresh
-    src = inspect.getsource(refresh.backfill_from_espn)
+    src = inspect.getsource(refresh.backfill_from_odds_api)
     assert "_cross_league_name" in src, "grader must use the cross-league resolver for UEFA codes"
-    for espn, stored in [("Borussia Dortmund", "Dortmund"),
+    for feed, stored in [("Borussia Dortmund", "Dortmund"),
                          ("Ajax Amsterdam", "Ajax"),
                          ("Tottenham Hotspur", "Tottenham")]:
-        assert cl.resolve_team_name(espn) == stored
+        assert cl.resolve_team_name(feed) == stored
 
 
 # ------------------------------------------------- predictor: European ties
@@ -244,7 +240,7 @@ def test_team_list_is_scoped_to_the_competition(api, uefa_fixture_feed):
     lower-league sides, under a heading reading "Champions League"."""
     client, m, _ = api
     teams = client.get("/teams?league=UCL").json()
-    # Non-empty matters as much as scoped: /teams asked ESPN for 14 days while
+    # Non-empty matters as much as scoped: /teams asked for 14 days while
     # /fixtures asked for 90, so between matchdays the predictor offered the
     # competition and then showed an empty team dropdown.
     assert len(teams) > 0, "Champions League returned no teams"
@@ -263,7 +259,7 @@ def test_domestic_prediction_is_unchanged(api, monkeypatch):
 
 def test_fixtures_endpoint_serves_european_competitions(api, uefa_fixture_feed):
     """/fixtures reads a per-league fixtures.csv, which UEFA competitions do
-    not have — their schedule is a live ESPN feed. Without a branch for them
+    not have — their schedule is a live feed. Without a branch for them
     the predictor listed "UEFA Champions League" and then said "no scheduled
     fixtures in the next 90 days", which reads as a fact about football
     rather than a wire we never connected."""

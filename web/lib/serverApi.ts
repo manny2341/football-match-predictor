@@ -209,7 +209,7 @@ export interface FixtureIndexResult {
    *
    * 18 Dec 2026: counted as failures, the 13 national-team competitions put
    * "Some schedules could not be loaded" on every fixture list on the site
-   * while ESPN refused the API, and asking for them added a 4 s timeout to
+   * while their feed was down, and asking for them added a 4 s timeout to
    * every page (18 s on a team page).
    */
   unknownLeagues: UnknownCompetition[];

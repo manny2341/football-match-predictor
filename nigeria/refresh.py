@@ -605,7 +605,7 @@ def _refresh_results_csv(code: str) -> bool:
 def _grade_against_finals(group: list[dict], finals: dict) -> tuple[int, list[str], list[str]]:
     """Grade pending picks against {(home, away): (home goals, away goals)}.
 
-    Shared by every goals-only results feed (ESPN, The Odds API) so they
+    Shared by every goals-only results feed so they
     cannot grade the same pick two different ways. Returns
     (graded, unmatched descriptions, pushes)."""
     filled, unmatched, pushed = 0, [], []
@@ -659,10 +659,8 @@ def _grade_against_finals(group: list[dict], finals: dict) -> tuple[int, list[st
 def backfill_from_odds_api(refresh: bool = True) -> int:
     """Grade the last three days' pending picks from The Odds API's scores.
 
-    Added 3 Dec 2026, when ESPN began answering the server with 403 and the
-    2 Dec picks (0 of 61 graded) could only wait for football-data.co.uk,
-    which publishes 3-4 days late. Runs after ESPN and before the CSV pass,
-    so it only sees what ESPN could not settle.
+    football-data.co.uk publishes 3-4 days late, so this runs before the CSV
+    pass, which then settles whatever is left.
 
     ``refresh`` spends credits: one request (2 credits) per competition,
     competitions with pending picks first, then the form priority list, up
@@ -672,7 +670,7 @@ def backfill_from_odds_api(refresh: bool = True) -> int:
 
     from club import odds_api_scores as oas
     from club.cross_league import UEFA_COMPS, resolve_team_name as _cross_league_name
-    from club.fetch_fixtures import (ESPN_TEAM_ALIASES, ODDS_API_TEAM_ALIASES,
+    from club.fetch_fixtures import (FEED_TEAM_ALIASES, ODDS_API_TEAM_ALIASES,
                                      resolve_team_name)
 
     if not oas.api_key():
@@ -716,7 +714,7 @@ def backfill_from_odds_api(refresh: bool = True) -> int:
                 known = set((load_artifacts(code) or {}).get("elo_latest", {}).keys())
             except Exception:
                 known = set()
-            aliases = {**ESPN_TEAM_ALIASES.get(code, {}), **ODDS_API_TEAM_ALIASES.get(code, {})}
+            aliases = {**FEED_TEAM_ALIASES.get(code, {}), **ODDS_API_TEAM_ALIASES.get(code, {})}
             resolve = (lambda name, known=known, aliases=aliases:
                        resolve_team_name(name, known, aliases))
         scores = oas.final_scores(events, resolve)
@@ -743,33 +741,16 @@ def backfill_from_odds_api(refresh: bool = True) -> int:
     return filled
 
 
-def backfill_from_espn() -> int:
-    """Grade pending picks against ESPN — the same feed the fixtures came from.
+def backfill_internationals() -> int:
+    """Grade pending national-team picks from the international results ledger.
 
-    football-data.co.uk was the only grading source, and it publishes 3-4 days
-    late and doesn't carry every match ESPN scheduled. Four picks from 25 July
-    sat permanently ungradable because that day's MLS slate had 15 fixtures in
-    ESPN and 1 in football-data. Grading from the feed we scheduled from makes
-    every published pick gradable by construction.
-
-    football-data is deliberately untouched: it is the only source of
-    bookmaker odds, which the model trains on and the EV analysis needs.
-    This replaces it for RESULTS only, and CSV backfill still runs afterwards
-    for anything ESPN couldn't answer.
-
-    Only STATUS_FULL_TIME counts. An in-progress or abandoned match must not
-    be graded off a partial scoreline.
-    """
-    import json as _json
-    import urllib.request
+    They have no football-data file and no entry in any league table, so
+    without this they would sit pending and be voided ten days later as
+    "never played". Names are already in the ratings' spelling
+    (canonical_nation) in both the ledger and the picks."""
     from collections import defaultdict
 
-    from club.fetch_fixtures import (ESPN_LEAGUE_PATHS, ESPN_TEAM_ALIASES,
-                                     resolve_team_name)
-    from club.cross_league import (UEFA_COMPS,
-                                   resolve_team_name as _cross_league_name)
-    from club.international import INTL_COMPS, canonical_nation
-    from club.odds_api_scores import replaces_espn
+    from club.international import INTL_COMPS, fetch_results
 
     ensure_schema()
     today = datetime.now(timezone.utc).date().isoformat()
@@ -780,94 +761,27 @@ def backfill_from_espn() -> int:
             (today,),
         ).fetchall()
     rows = [(r._d if IS_POSTGRES else dict(r)) for r in rows]
+    rows = [r for r in rows if r["league"] in INTL_COMPS]
     if not rows:
-        print("→ ESPN grading: nothing pending")
+        print("→ international grading: nothing pending")
         return 0
-
-    # One request per (league, date) rather than per pick.
-    by_key = defaultdict(list)
+    results = fetch_results()
+    groups = defaultdict(list)
     for r in rows:
-        by_key[(r["league"], str(r["match_date"])[:10])].append(r)
-
+        groups[(r["league"], str(r["match_date"])[:10])].append(r)
     filled, unmatched, pushed = 0, [], []
-    for (code, day), group in by_key.items():
-        # International competitions carry their ESPN slug in their own
-        # registry — they have no entry in ESPN_LEAGUE_PATHS, which is keyed by
-        # domestic league code. Without this they matched nothing here, sat
-        # pending, and were auto-voided ten days later as "never played".
-        is_intl = code in INTL_COMPS
-        if replaces_espn(code):
-            continue      # graded by backfill_from_odds_api and the CSV pass
-        path = ESPN_LEAGUE_PATHS.get(code) or (
-            INTL_COMPS[code]["espn"] if is_intl else None)
-        if not path:
-            continue
-        url = ("https://site.api.espn.com/apis/site/v2/sports/soccer/"
-               f"{path}/scoreboard?dates={day.replace('-', '')}")
-        try:
-            payload = _json.load(urllib.request.urlopen(url, timeout=25))
-        except Exception as e:
-            print(f"  ! {code} {day}: ESPN unreachable ({e})")
-            continue
-
-        # UEFA competitions have no per-league model artefacts — their teams
-        # come from every domestic league at once — so the domestic resolver
-        # has nothing to resolve against.
-        is_uefa = code in UEFA_COMPS
-        known = set()
-        if not is_uefa:
-            try:
-                from club.predict import load_artifacts
-                known = set((load_artifacts(code) or {}).get("elo_latest", {}).keys())
-            except Exception:
-                known = set()
-        aliases = ESPN_TEAM_ALIASES.get(code, {})
-
-        # Resolve ESPN's names into the vocabulary the picks were stored with,
-        # reusing the fixture resolver so no second mapping can drift from it.
-        finals = {}
-        for ev in payload.get("events") or []:
-            comp = (ev.get("competitions") or [{}])[0]
-            status = ((comp.get("status") or {}).get("type") or {}).get("name", "")
-            if status != "STATUS_FULL_TIME":
-                continue
-            side = {}
-            for x in comp.get("competitors") or []:
-                nm = ((x.get("team") or {}).get("displayName")) or ""
-                if is_intl:
-                    # Nations are stored under the same canonical spelling the
-                    # ratings use, so one resolver serves both and they cannot
-                    # drift ("Côte d'Ivoire" vs "Ivory Coast").
-                    nm = canonical_nation(nm)
-                elif is_uefa:
-                    # European picks are stored under canonical registry names
-                    # ("Dortmund"), while ESPN grades them as "Borussia
-                    # Dortmund". Reuse the same resolver that created the
-                    # fixture, so the name that was written is the name we
-                    # look for — a second mapping here would drift from it and
-                    # leave picks unmatched.
-                    resolved = _cross_league_name(nm)
-                else:
-                    resolved = resolve_team_name(nm, known, aliases) or nm
-                side[x.get("homeAway")] = (resolved, x.get("score"))
-            if "home" in side and "away" in side:
-                try:
-                    finals[(side["home"][0], side["away"][0])] = (
-                        int(side["home"][1]), int(side["away"][1]))
-                except (TypeError, ValueError):
-                    continue
-
+    for (code, day), group in groups.items():
+        d = date.fromisoformat(day)
+        finals = {(m["home"], m["away"]): (m["home_goals"], m["away_goals"])
+                  for m in results
+                  if m["comp"] == code and abs((m["date"].date() - d).days) <= 1}
         f, um, pu = _grade_against_finals(group, finals)
         filled += f
         unmatched += um
         pushed += pu
-
-    print(f"✓ ESPN graded {filled} of {len(rows)} pending picks")
-    if pushed:
-        print(f"  · {len(pushed)} push(es), left ungraded: " + "; ".join(pushed[:3]))
-    if unmatched:
-        print(f"  · {len(unmatched)} not final on ESPN yet: " + "; ".join(unmatched[:3])
-              + (f" … +{len(unmatched) - 3} more" if len(unmatched) > 3 else ""))
+    print(f"✓ international results graded {filled} of {len(rows)} pending picks"
+          + (f"; {len(unmatched)} not in the results list yet" if unmatched else "")
+          + (f"; {len(pushed)} push(es)" if pushed else ""))
     return filled
 
 
@@ -1000,13 +914,12 @@ def main() -> int:
     print(f"⏰ Weekly refresh · {datetime.now(timezone.utc).isoformat(timespec='seconds')} · {backend}")
 
     if args.only in (None, "backfill"):
-        # ESPN first — same feed the fixtures came from, so every published
-        # pick is gradable. The CSV pass still runs for anything ESPN hasn't
-        # marked final, and remains the only source of bookmaker odds.
+        # The CSV pass runs last, for anything these have not settled, and
+        # remains the only source of bookmaker odds.
         try:
-            backfill_from_espn()
+            backfill_internationals()
         except Exception as e:
-            print(f"! ESPN grading error: {e}", file=sys.stderr)
+            print(f"! international grading error: {e}", file=sys.stderr)
         try:
             backfill_from_odds_api()
         except Exception as e:

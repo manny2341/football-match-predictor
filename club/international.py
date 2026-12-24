@@ -48,13 +48,14 @@ under-validation warning returned by `international_model_status()`.
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 import json
 import math
 import os
 import sys
 import tempfile
 from collections import defaultdict
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -70,7 +71,38 @@ VALIDATION_PATH = ROOT / "data" / "international_validation.json"
 # artefact back to pending until the new implementation is evaluated.
 MODEL_VERSION = "international-elo-v4"
 
-ESPN_SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard?dates={month}"
+#: Every senior international since 1872, one row per match. Public domain
+#: (CC0), maintained by volunteers, usually a day or two behind.
+RESULTS_CSV_URL = "https://raw.githubusercontent.com/martj42/international_results/master/results.csv"
+
+#: Upcoming matches kept by hand, for competitions The Odds API does not list.
+FIXTURES_PATH = ROOT / "data" / "international_fixtures.json"
+
+#: The Odds API sport keys. Its events list (fixtures and kick-offs) is free.
+ODDS_API_INTL_SPORTS = {
+    "NATIONS":      "soccer_uefa_nations_league",
+    "AFCON":        "soccer_africa_cup_of_nations",
+    "WORLD_CUP":    "soccer_fifa_world_cup",
+    "WCQ_UEFA":     "soccer_fifa_world_cup_qualifiers_europe",
+    "WCQ_CONMEBOL": "soccer_fifa_world_cup_qualifiers_south_america",
+    "EURO":         "soccer_uefa_european_championship",
+    "COPA_AMERICA": "soccer_conmebol_copa_america",
+    "GOLD_CUP":     "soccer_concacaf_gold_cup",
+}
+
+#: The results list's tournament names. World Cup qualifying is one name there
+#: and is split by the two teams' confederation.
+_RESULTS_TOURNAMENTS = {
+    "FIFA World Cup": "WORLD_CUP",
+    "UEFA Nations League": "NATIONS",
+    "UEFA Euro": "EURO",
+    "Copa América": "COPA_AMERICA",
+    "Gold Cup": "GOLD_CUP",
+    "AFC Asian Cup": "ASIAN_CUP",
+    "African Cup of Nations qualification": "AFCONQ",
+    "African Cup of Nations": "AFCON",
+    "Friendly": "FRIENDLY",
+}
 
 
 #: Competitions we read, with the two knobs that matter per competition.
@@ -82,20 +114,20 @@ ESPN_SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/s
 #:           first thing to revisit if the ratings look sluggish or jumpy.
 #: `publish` whether a fixture in this competition may become a published pick.
 INTL_COMPS: dict[str, dict] = {
-    "WORLD_CUP":    {"espn": "fifa.world",             "name": "FIFA World Cup",                    "flag": "🌍", "k": 50, "publish": True, "neutral_tournament": True},
-    "WCQ_UEFA":     {"espn": "fifa.worldq.uefa",      "name": "World Cup Qualifying — UEFA",      "flag": "🌍", "k": 40, "publish": True},
-    "WCQ_CAF":      {"espn": "fifa.worldq.caf",       "name": "World Cup Qualifying — CAF",       "flag": "🌍", "k": 40, "publish": True},
-    "WCQ_CONMEBOL": {"espn": "fifa.worldq.conmebol",  "name": "World Cup Qualifying — CONMEBOL",  "flag": "🌍", "k": 40, "publish": True},
-    "WCQ_AFC":      {"espn": "fifa.worldq.afc",       "name": "World Cup Qualifying — AFC",       "flag": "🌏", "k": 40, "publish": True},
-    "WCQ_CONCACAF": {"espn": "fifa.worldq.concacaf",  "name": "World Cup Qualifying — Concacaf",  "flag": "🌎", "k": 40, "publish": True},
-    "NATIONS":      {"espn": "uefa.nations",          "name": "UEFA Nations League",              "flag": "🇪🇺", "k": 35, "publish": True},
-    "EURO":         {"espn": "uefa.euro",             "name": "UEFA European Championship",       "flag": "🇪🇺", "k": 45, "publish": True, "neutral_tournament": True},
-    "COPA_AMERICA": {"espn": "conmebol.america",      "name": "Copa América",                     "flag": "🌎", "k": 45, "publish": True, "neutral_tournament": True},
-    "GOLD_CUP":     {"espn": "concacaf.gold",         "name": "Concacaf Gold Cup",                "flag": "🌎", "k": 40, "publish": True, "neutral_tournament": True},
-    "ASIAN_CUP":    {"espn": "afc.asian.cup",         "name": "AFC Asian Cup",                    "flag": "🌏", "k": 40, "publish": True, "neutral_tournament": True},
-    "AFCONQ":       {"espn": "caf.nations_qual",      "name": "AFCON Qualifying",                 "flag": "🌍", "k": 35, "publish": True},
-    "AFCON":        {"espn": "caf.nations",           "name": "Africa Cup of Nations",            "flag": "🌍", "k": 40, "publish": True, "neutral_tournament": True},
-    "FRIENDLY":     {"espn": "fifa.friendly",         "name": "International Friendly",           "flag": "🤝", "k": 15, "publish": False},
+    "WORLD_CUP":    {"name": "FIFA World Cup",                    "flag": "🌍", "k": 50, "publish": True, "neutral_tournament": True},
+    "WCQ_UEFA":     {"name": "World Cup Qualifying — UEFA",      "flag": "🌍", "k": 40, "publish": True},
+    "WCQ_CAF":      {"name": "World Cup Qualifying — CAF",       "flag": "🌍", "k": 40, "publish": True},
+    "WCQ_CONMEBOL": {"name": "World Cup Qualifying — CONMEBOL",  "flag": "🌍", "k": 40, "publish": True},
+    "WCQ_AFC":      {"name": "World Cup Qualifying — AFC",       "flag": "🌏", "k": 40, "publish": True},
+    "WCQ_CONCACAF": {"name": "World Cup Qualifying — Concacaf",  "flag": "🌎", "k": 40, "publish": True},
+    "NATIONS":      {"name": "UEFA Nations League",              "flag": "🇪🇺", "k": 35, "publish": True},
+    "EURO":         {"name": "UEFA European Championship",       "flag": "🇪🇺", "k": 45, "publish": True, "neutral_tournament": True},
+    "COPA_AMERICA": {"name": "Copa América",                     "flag": "🌎", "k": 45, "publish": True, "neutral_tournament": True},
+    "GOLD_CUP":     {"name": "Concacaf Gold Cup",                "flag": "🌎", "k": 40, "publish": True, "neutral_tournament": True},
+    "ASIAN_CUP":    {"name": "AFC Asian Cup",                    "flag": "🌏", "k": 40, "publish": True, "neutral_tournament": True},
+    "AFCONQ":       {"name": "AFCON Qualifying",                 "flag": "🌍", "k": 35, "publish": True},
+    "AFCON":        {"name": "Africa Cup of Nations",            "flag": "🌍", "k": 40, "publish": True, "neutral_tournament": True},
+    "FRIENDLY":     {"name": "International Friendly",           "flag": "🤝", "k": 15, "publish": False},
 }
 
 PUBLISHABLE = {c for c, m in INTL_COMPS.items() if m["publish"]}
@@ -116,8 +148,7 @@ BASE_ELO = 1500.0
 #: Recheck with `measure_home_advantage(fetch_results())` rather than trusting
 #: this line; it is a measurement with a date on it, not a law.
 #:
-#: ESPN does not reliably populate `neutralSite`, so centralised senior finals
-#: are explicitly treated as neutral in INTL_COMPS.
+#: Centralised senior finals are explicitly treated as neutral in INTL_COMPS.
 HOME_ADVANTAGE = 60.7
 
 #: Matches a nation needs before we will price it.
@@ -129,8 +160,6 @@ HOME_ADVANTAGE = 60.7
 #: UEFA tie with an unrated side.
 MIN_MATCHES = 8
 
-#: How much history the rating pass reads.
-DEFAULT_MONTHS_BACK = 96
 
 # A national-team rating artefact is operationally fresh only when the daily
 # refresh has rebuilt it recently. International schedules are bursty, so a
@@ -142,7 +171,7 @@ MODEL_MAX_AGE = timedelta(hours=48)
 # ---------------------------------------------------------------------------
 # Names
 # ---------------------------------------------------------------------------
-#: ESPN's display names, mapped where they differ from the common form.
+#: Feed spellings, mapped where they differ from the one the ratings use.
 _ALIASES = {
     "Korea Republic": "South Korea",
     "Korea DPR": "North Korea",
@@ -156,6 +185,16 @@ _ALIASES = {
     "USA": "United States",
     "Congo DR": "DR Congo",
     "Cabo Verde": "Cape Verde",
+    "Bosnia and Herzegovina": "Bosnia-Herzegovina",
+    "Bosnia & Herzegovina": "Bosnia-Herzegovina",
+    "Kyrgyzstan": "Kyrgyz Republic",
+    "Brunei": "Brunei Darussalam",
+    "São Tomé and Príncipe": "Sao Tome and Principe",
+    "Saint Kitts and Nevis": "St. Kitts and Nevis",
+    "Saint Lucia": "St. Lucia",
+    "Saint Martin": "St. Martin",
+    "Saint Vincent and the Grenadines": "St. Vincent and the Grenadines",
+    "United States Virgin Islands": "US Virgin Islands",
 }
 
 
@@ -168,106 +207,88 @@ def canonical_nation(name: str) -> str:
 # ---------------------------------------------------------------------------
 # Reading results
 # ---------------------------------------------------------------------------
-def _months(back: int) -> list[str]:
-    """YYYYMM strings, newest first.
-
-    ESPN answers HTTP 400 to a ranged date query on this endpoint and returns
-    only the current matchday when given no dates, so one calendar month per
-    request is the only form that covers a window. Learned the hard way: the
-    ranged form silently emptied every UEFA competition for a fortnight.
-    """
-    out, cursor = [], date.today().replace(day=1)
-    for _ in range(max(1, back)):
-        out.append(cursor.strftime("%Y%m"))
-        cursor = (cursor - timedelta(days=1)).replace(day=1)
-    return out
-
-
 class InternationalFeedError(RuntimeError):
     """The upstream feed failed; distinct from a valid empty schedule."""
 
 
-def _events(slug: str, month: str, timeout: float = 15.0) -> list[dict]:
+def _download_results() -> list[dict]:
+    """The public results list as raw CSV rows. Raises when it cannot be read:
+    a dead source and a quiet month are different states, and callers keep the
+    last good snapshot rather than replace it with an empty one."""
     try:
-        r = requests.get(ESPN_SCOREBOARD.format(slug=slug, month=month), timeout=timeout)
+        r = requests.get(RESULTS_CSV_URL, timeout=40)
         r.raise_for_status()
-        return (r.json() or {}).get("events") or []
+        rows = list(csv.DictReader(io.StringIO(r.content.decode("utf-8"))))
+        if not rows or "tournament" not in rows[0]:
+            raise ValueError("unexpected file")
+        return rows
     except Exception as e:                       # noqa: BLE001
-        # A dead feed and a genuinely quiet month are different states. Raise
-        # so callers can retain the last good snapshot rather than replacing
-        # it with a plausible-looking empty result.
         raise InternationalFeedError(
-            f"international feed failed for {slug} {month}: {type(e).__name__}"
-        ) from e
+            f"international results list failed: {type(e).__name__}") from e
 
 
-def _parse(ev: dict, comp_code: str) -> dict | None:
-    """One ESPN event -> a flat match dict, or None if unusable."""
-    comps = ev.get("competitions") or []
-    if not comps:
-        return None
-    c = comps[0]
-    home = away = None
-    hs = as_ = None
-    for side in c.get("competitors") or []:
-        team = canonical_nation(((side.get("team") or {}).get("displayName")) or "")
-        try:
-            score = int(side.get("score")) if side.get("score") is not None else None
-        except (TypeError, ValueError):
-            score = None
-        if side.get("homeAway") == "home":
-            home, hs = team, score
-        elif side.get("homeAway") == "away":
-            away, as_ = team, score
-    if not (home and away):
+def _parse_result(row: dict, confederations: dict[str, str]) -> dict | None:
+    """One results-list row -> a flat match dict, or None if it is not a
+    competition we rate or has no score yet."""
+    home, away = (canonical_nation(row.get(k) or "") for k in ("home_team", "away_team"))
+    tournament = row.get("tournament") or ""
+    code = _RESULTS_TOURNAMENTS.get(tournament)
+    if tournament == "FIFA World Cup qualification":
+        conf = confederations.get(home)
+        # Two confederations is an intercontinental play-off: no home for it.
+        if conf and conf == confederations.get(away):
+            code = f"WCQ_{conf}"
+    if code not in INTL_COMPS or not (home and away):
         return None
     try:
-        kickoff = datetime.fromisoformat((ev.get("date") or "").replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    completed = bool((((ev.get("status") or {}).get("type")) or {}).get("completed"))
+        goals = int(row["home_score"]), int(row["away_score"])
+        day = datetime.fromisoformat(row["date"]).replace(tzinfo=timezone.utc)
+    except (KeyError, TypeError, ValueError):
+        return None                               # "NA": not played yet
     return {
-        "id": ev.get("id"),
-        "comp": comp_code,
-        "date": kickoff,
-        "home": home,
-        "away": away,
-        "home_goals": hs,
-        "away_goals": as_,
-        # ESPN carries this on tournament fixtures. A nominal "home" team at
-        # a World Cup or continental final receives no home-advantage points.
-        "neutral_site": bool(
-            c.get("neutralSite")
-            or INTL_COMPS[comp_code].get("neutral_tournament")
-        ),
-        "completed": completed and hs is not None and as_ is not None,
+        "id": None, "comp": code, "date": day, "home": home, "away": away,
+        "home_goals": goals[0], "away_goals": goals[1],
+        "neutral_site": bool(str(row.get("neutral")).upper() == "TRUE"
+                             or INTL_COMPS[code].get("neutral_tournament")),
+        "completed": True,
     }
 
 
-def fetch_results(months_back: int = DEFAULT_MONTHS_BACK,
-                  comps: list[str] | None = None) -> list[dict]:
-    """Completed internationals, oldest first — the rating pass input.
+#: How far back each refresh looks for results the ledger is missing.
+RECENT_DAYS = 120
 
-    Friendlies are INCLUDED here on purpose. They are real results and they
-    inform the rating; `publish` keeps them out of picks, not out of history.
+
+def fetch_results(recent_days: int = RECENT_DAYS) -> list[dict]:
+    """The stored ledger plus any recent results it is missing, oldest first.
+
+    Friendlies are INCLUDED on purpose. They are real results and they inform
+    the rating; `publish` keeps them out of picks, not out of history.
+
+    A match already in the ledger is never replaced. The list gives a local
+    date and the ledger a UTC kick-off, so the same match can be a day apart.
     """
-    codes = comps or list(INTL_COMPS)
-    seen: set = set()
-    out: list[dict] = []
-    for code in codes:
-        slug = INTL_COMPS[code]["espn"]
-        for month in _months(months_back):
-            for ev in _events(slug, month):
-                m = _parse(ev, code)
-                if not m or not m["completed"]:
-                    continue
-                key = m["id"] or (m["date"], m["home"], m["away"])
-                if key in seen:
-                    continue
-                seen.add(key)
-                out.append(m)
-    out.sort(key=lambda m: m["date"])
-    return out
+    existing = load_results_snapshot()
+    confederations = infer_confederations(existing)
+    cutoff = datetime.now(timezone.utc) - timedelta(days=recent_days)
+    nations = {n for m in existing for n in (m["home"], m["away"])} - {"Basque Country"}
+    have: dict[tuple[str, str], list[date]] = defaultdict(list)
+    for m in existing:
+        have[(m["home"], m["away"])].append(m["date"].date())
+    added = []
+    for row in _download_results():
+        m = _parse_result(row, confederations)
+        if m is None or m["date"] < cutoff:
+            continue
+        if not {m["home"], m["away"]} <= nations:
+            continue              # regional and unofficial sides
+        # Either way round: at a neutral venue the two sources can disagree
+        # about who was "home".
+        days = have[(m["home"], m["away"])] + have.get((m["away"], m["home"]), [])
+        if any(abs((d - m["date"].date()).days) <= 1 for d in days):
+            continue
+        have[(m["home"], m["away"])].append(m["date"].date())
+        added.append(m)
+    return sorted(existing + added, key=lambda m: (m["date"], _match_key(m)))
 
 
 def _match_key(match: dict) -> str:
@@ -349,52 +370,14 @@ def load_results_snapshot(path: Path | None = None) -> list[dict]:
     return out
 
 
-def refresh_results_snapshot(
-    months_back: int = DEFAULT_MONTHS_BACK,
-    recent_months: int = 3,
-    comps: list[str] | None = None,
-    workers: int = 8,
-) -> list[dict]:
-    """Refresh the durable international result ledger without partial writes.
-
-    The first run bootstraps the full history. Later runs fetch only recent
-    months for competitions already represented, while a newly-added
-    competition receives the full window. Every upstream request must succeed
-    before the old snapshot is replaced.
-    """
-    codes = comps or list(INTL_COMPS)
-    unknown = [code for code in codes if code not in INTL_COMPS]
-    if unknown:
-        raise ValueError(f"unknown international competition(s): {', '.join(unknown)}")
-
-    existing = load_results_snapshot()
-    represented = {m["comp"] for m in existing}
-    jobs: list[tuple[str, str]] = []
-    for code in codes:
-        back = recent_months if code in represented else months_back
-        jobs.extend((code, month) for month in _months(back))
-
-    fetched: list[dict] = []
-    with ThreadPoolExecutor(max_workers=max(1, min(workers, 16))) as pool:
-        futures = {
-            pool.submit(_events, INTL_COMPS[code]["espn"], month): (code, month)
-            for code, month in jobs
-        }
-        for future in as_completed(futures):
-            code, _month = futures[future]
-            for event in future.result():
-                match = _parse(event, code)
-                if match and match["completed"]:
-                    fetched.append(match)
-
-    merged = {_match_key(match): match for match in existing}
-    for match in fetched:
-        merged[_match_key(match)] = match
-    history = sorted(merged.values(), key=lambda m: (m["date"], _match_key(m)))
+def refresh_results_snapshot(recent_days: int = RECENT_DAYS) -> list[dict]:
+    """Add recent results to the durable ledger. Nothing is written unless the
+    results list was read, so a failed run keeps the last good snapshot."""
+    history = fetch_results(recent_days)
     _atomic_write_json(RESULTS_PATH, {
         "schema_version": 1,
         "updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "source": "ESPN public soccer scoreboards",
+        "source": "github.com/martj42/international_results (CC0), added to the stored ledger",
         "competitions": sorted({m["comp"] for m in history}),
         "matches": [_serialise_match(match) for match in history],
     })
@@ -455,7 +438,7 @@ def estimate_home_advantages(matches: list[dict]) -> dict[str, float]:
     League by roughly thirty Elo points. Competition estimates are shrunk
     toward the global non-neutral value so smaller qualifiers do not inherit a
     wild number from a short run. Centralised finals are forced to zero because
-    ESPN does not reliably mark their neutral venues.
+    the feeds do not reliably mark their neutral venues.
     """
     def implied(rows: list[dict]) -> float:
         if not rows:
@@ -486,7 +469,7 @@ def estimate_home_advantages(matches: list[dict]) -> dict[str, float]:
     return out
 
 
-def build_ratings(months_back: int = DEFAULT_MONTHS_BACK,
+def build_ratings(
                   matches: list[dict] | None = None,
                   write: bool = True) -> dict[str, dict]:
     """Walk the history forward and produce a rating per nation.
@@ -494,7 +477,7 @@ def build_ratings(months_back: int = DEFAULT_MONTHS_BACK,
     Forward, never backward: a rating is what we would have known at the time,
     so the table can be rebuilt from scratch and give the same answer.
     """
-    history = matches if matches is not None else fetch_results(months_back)
+    history = matches if matches is not None else fetch_results()
     home_advantages = estimate_home_advantages(history)
     draw_table = estimate_draw_table(history, home_advantages)
     elo: dict[str, float] = defaultdict(lambda: BASE_ELO)
@@ -547,7 +530,7 @@ def build_ratings(months_back: int = DEFAULT_MONTHS_BACK,
         }
         _atomic_write_json(RATINGS_PATH, {
             "updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "source": "ESPN scoreboard, per-competition K weighting",
+            "source": "stored results ledger, per-competition K weighting",
             "model_version": MODEL_VERSION,
             "matches_rated": len(history),
             "home_advantage": HOME_ADVANTAGE,
@@ -852,74 +835,81 @@ def predict_international(home: str, away: str,
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+def _saved_fixtures() -> list[dict]:
+    """The hand-kept list as {code, date, date_only, home, away, neutral_site}."""
+    raw = json.loads(FIXTURES_PATH.read_text(encoding="utf-8"))
+    out = []
+    for code, comp in raw["competitions"].items():
+        for m in comp["matches"]:
+            when = datetime.fromisoformat(m["date"].replace("Z", "+00:00"))
+            out.append({"code": code,
+                        "date": when if when.tzinfo else when.replace(tzinfo=timezone.utc),
+                        "date_only": len(m["date"]) == 10,
+                        "home": canonical_nation(m["home"]), "away": canonical_nation(m["away"]),
+                        "neutral_site": bool(m.get("neutral_site"))})
+    return out
+
+
+def _odds_api_fixtures(code: str) -> list[dict]:
+    """The Odds API's upcoming matches in one competition; [] without a key.
+    A failed call raises: it must not read as "no matches scheduled"."""
+    from club.odds_api_scores import api_key, get_events
+    sport, key = ODDS_API_INTL_SPORTS.get(code), api_key()
+    if not sport or not key:
+        return []
+    try:
+        events = get_events(sport, key, get=requests.get)
+        return [{"code": code, "date_only": False, "neutral_site": False,
+                 "date": datetime.fromisoformat(ev["commence_time"].replace("Z", "+00:00")),
+                 "home": canonical_nation(ev["home_team"]),
+                 "away": canonical_nation(ev["away_team"])} for ev in events]
+    except Exception as e:                       # noqa: BLE001
+        # The URL carries the key, so name the error type only.
+        raise InternationalFeedError(
+            f"international fixtures failed for {code}: {type(e).__name__}") from None
+
+
 def fetch_international_fixtures(days_ahead: int = 21,
-                                 publishable_only: bool = True,
-                                 workers: int = 8) -> list[dict]:
+                                 publishable_only: bool = True) -> list[dict]:
     """Upcoming internationals both sides of which we can price.
 
-    `publishable_only` is the product half of the friendly rule. It defaults to
-    True so no caller has to remember; pass False only to inspect what is being
-    withheld, never to publish it.
+    From The Odds API, plus the hand-kept list for competitions it does not
+    cover. `publishable_only` is the product half of the friendly rule. It
+    defaults to True so no caller has to remember; pass False only to inspect
+    what is being withheld, never to publish it.
     """
     now = datetime.now(timezone.utc)
     end = now + timedelta(days=max(1, days_ahead))
     codes = [c for c in INTL_COMPS if (c in PUBLISHABLE or not publishable_only)]
 
-    # EVERY calendar month the window touches, not just its two ends.
-    #
-    # This was {now, end}, which silently skipped the middle: at days_ahead=90
-    # it queried September and December and never asked for October or
-    # November, so a WIDER window returned FEWER fixtures — 150 at 21 days
-    # against 96 at 90, ending 29 Sep instead of 6 Oct. International football
-    # runs in windows a month or more apart, so the skipped months are exactly
-    # where the fixtures are.
-    months: list[str] = []
-    cursor = now.replace(day=1)
-    while cursor <= end:
-        months.append(cursor.strftime("%Y%m"))
-        nxt = cursor.replace(day=28) + timedelta(days=4)
-        cursor = nxt.replace(day=1)
+    listed = [f for code in codes for f in _odds_api_fixtures(code)]
+    # The provider's kick-off replaces a saved one for the same meeting.
+    saved = [f for f in _saved_fixtures() if f["code"] in codes and not any(
+        (g["code"], g["home"], g["away"]) == (f["code"], f["home"], f["away"])
+        and abs(g["date"] - f["date"]) <= timedelta(days=10) for g in listed)]
 
-    out, seen = [], set()
-    jobs = [
-        (code, month)
-        for code in codes
-        for month in months
-    ]
-    fetched: list[tuple[str, list[dict]]] = []
-    with ThreadPoolExecutor(max_workers=max(1, min(workers, 16))) as pool:
-        futures = {
-            pool.submit(_events, INTL_COMPS[code]["espn"], month): (code, month)
-            for code, month in jobs
-        }
-        for future in as_completed(futures):
-            code, _month = futures[future]
-            fetched.append((code, future.result()))
-
-    for code, events in fetched:
-        meta = INTL_COMPS[code]
-        for ev in events:
-            m = _parse(ev, code)
-            if not m or m["completed"]:
-                continue
-            if not (now <= m["date"] <= end):
-                continue
-            key = m["id"] or (m["date"], m["home"], m["away"])
-            if key in seen:
-                continue
-            # Both sides must be priceable, or there is nothing to say.
-            if national_team_elo(m["home"]) is None or national_team_elo(m["away"]) is None:
-                continue
-            seen.add(key)
-            out.append({
-                "code": code,
-                "name": meta["name"],
-                "flag": meta["flag"],
-                "date": m["date"],
-                "home": m["home"],
-                "away": m["away"],
-                "neutral_site": bool(m.get("neutral_site")),
-            })
+    out, seen, unrated = [], set(), set()
+    for f in listed + saved:
+        # A match with no kick-off time yet is upcoming until its day is over.
+        ends = f["date"] + timedelta(days=1) if f["date_only"] else f["date"]
+        key = (f["code"], f["date"], f["home"], f["away"])
+        if ends < now or f["date"] > end or key in seen:
+            continue
+        # Both sides must be priceable, or there is nothing to say.
+        missing = {n for n in (f["home"], f["away"]) if national_team_elo(n) is None}
+        if missing:
+            unrated |= missing
+            continue
+        seen.add(key)
+        meta = INTL_COMPS[f["code"]]
+        out.append({
+            "code": f["code"], "name": meta["name"], "flag": meta["flag"],
+            "date": f["date"], "date_only": f["date_only"],
+            "home": f["home"], "away": f["away"],
+            "neutral_site": bool(f["neutral_site"] or meta.get("neutral_tournament")),
+        })
+    if unrated:
+        print(f"[international] left out, no rating for: {', '.join(sorted(unrated))}")
     out.sort(key=lambda f: f["date"])
     return out
 
@@ -947,17 +937,9 @@ def measure_home_advantage(matches: list[dict]) -> dict:
 # ---------------------------------------------------------------------------
 # Refresh + validation
 # ---------------------------------------------------------------------------
-def refresh_international_data(
-    months_back: int = DEFAULT_MONTHS_BACK,
-    recent_months: int = 3,
-    workers: int = 8,
-) -> dict:
+def refresh_international_data() -> dict:
     """Atomically refresh results first, then rebuild ratings from that ledger."""
-    history = refresh_results_snapshot(
-        months_back=months_back,
-        recent_months=recent_months,
-        workers=workers,
-    )
+    history = refresh_results_snapshot()
     table = build_ratings(matches=history, write=True)
     return {"matches": len(history), "nations": len(table)}
 
@@ -1009,7 +991,7 @@ def walk_forward_validation(
     order, a prediction is recorded before that match updates either nation,
     and results are reported by competition as well as overall. A bookmaker
     benchmark remains mandatory for approval and cannot be fabricated from
-    ESPN, which does not supply closing 1X2 prices here.
+    the results list, which carries no closing 1X2 prices.
     """
     ordered = sorted(matches, key=lambda m: (m["date"], _match_key(m)))
     if not ordered:
@@ -1101,20 +1083,13 @@ def walk_forward_validation(
 def main() -> int:
     parser = argparse.ArgumentParser(description="Refresh and validate international ratings")
     commands = parser.add_subparsers(dest="command", required=True)
-    refresh = commands.add_parser("refresh", help="refresh result ledger and ratings")
-    refresh.add_argument("--months-back", type=int, default=DEFAULT_MONTHS_BACK)
-    refresh.add_argument("--recent-months", type=int, default=3)
-    refresh.add_argument("--workers", type=int, default=8)
+    commands.add_parser("refresh", help="refresh result ledger and ratings")
     validate = commands.add_parser("validate", help="run walk-forward launch checks")
     validate.add_argument("--holdout-start", default="2025-01-01")
     args = parser.parse_args()
 
     if args.command == "refresh":
-        result = refresh_international_data(
-            months_back=max(1, args.months_back),
-            recent_months=max(1, args.recent_months),
-            workers=max(1, args.workers),
-        )
+        result = refresh_international_data()
         print(json.dumps(result, indent=2))
         return 0
 

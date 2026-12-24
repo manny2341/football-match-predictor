@@ -11,9 +11,9 @@ a result page: final score, and any pick BankerAI published on it, graded.
 
 Sources, both already used by the product:
 - domestic leagues: the cached result CSVs the grader reads (nigeria.results)
-- internationals: ESPN scoreboards via club.international.fetch_results,
-  fetched in a background thread and served from memory, because a live
-  fetch takes ~4s and a page render must not wait on it.
+- internationals: the stored ledger plus the public results list, via
+  club.international.fetch_results, read in a background thread and served
+  from memory, because a page render must not wait on a download.
 """
 from __future__ import annotations
 
@@ -97,7 +97,7 @@ _intl_cache: tuple[float, list[dict]] | None = None
 _intl_refreshing = False
 
 
-#: How soon to retry ESPN after a refresh failed and the stored ledger was
+#: How soon to retry after a refresh failed and the stored ledger was
 #: served instead, so a recovered feed is picked up within the hour.
 _INTL_RETRY_SEC = 3600
 
@@ -105,13 +105,9 @@ _INTL_RETRY_SEC = 3600
 def _stored_internationals() -> list[dict]:
     """The committed result ledger (club/data/international_results.json).
 
-    Since 2 Dec 2026 ESPN answers the production API with 403, so the live
-    fetch never loaded and every national-team page and played international
-    page stayed "not ready": Search Console's 5 Dec recheck found
-    /predictions/team/turkey, /latvia, /benin and seven more returning 500 and
-    18 international result pages 404. The ledger has the same row shape as
-    the live fetch (club.international._parse), so it stands in until ESPN
-    answers again."""
+    Stands in when the results list cannot be read, so national-team and
+    played international pages still answer: with nothing to show they were
+    500s and 404s in Search Console's 5 Dec 2026 recheck."""
     from club.international import load_results_snapshot
     return load_results_snapshot()
 
@@ -120,7 +116,7 @@ def _refresh_internationals() -> None:
     global _intl_cache, _intl_refreshing
     try:
         from club.international import fetch_results
-        rows = fetch_results(months_back=max(1, WINDOW_DAYS // 30))
+        rows = fetch_results()
         with _intl_lock:
             _intl_cache = (time.time(), rows)
     except Exception as exc:   # keep the stale copy; log, never raise into a page
@@ -182,7 +178,7 @@ def _team_slugs(teams) -> set[str]:
 
 
 def _with_live_overlay(code: str, frame: pd.DataFrame) -> pd.DataFrame:
-    """A league's stored results plus the live ESPN overlay (nigeria.h2h)."""
+    """A league's stored results plus the recent-scores overlay (nigeria.h2h)."""
     frames = [frame[["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG"]]]
     try:
         from nigeria.h2h import recent_live_results
@@ -199,11 +195,11 @@ def _with_live_overlay(code: str, frame: pd.DataFrame) -> pd.DataFrame:
 
 
 def _domestic_hits(slug: str, since: pd.Timestamp) -> list[dict]:
-    """Stored result files, plus the live ESPN overlay the form and
+    """Stored result files, plus the recent-scores overlay the form and
     head-to-head endpoints already use (nigeria.h2h). The overlay matters:
     football-data's current-season CSV lags, so a match played at the weekend
-    is often only in the overlay for days. It is fetched only for the league
-    whose teams match the slug, so a lookup costs at most one ESPN call."""
+    is often only in the overlay for days. It reads the daily scores cache,
+    so a lookup makes no outside request."""
     halves = _split(slug)
     if not halves:
         return []
@@ -284,8 +280,8 @@ def published_picks_for(match: dict) -> list[dict]:
 # and Krylya Sovetov v Dynamo Moscow 404'd, though both carried graded picks.
 # Of 150 matches with graded picks from the previous 30 days, 24 had no result
 # page: every UCL/UEL tie (no UEFA results file), every Russian match (no
-# stored results on production) and 13 domestic ones (CSV lag while ESPN
-# refuses the server). Every graded pick already holds the final score it was
+# stored results on production) and 13 domestic ones (results
+# files running late). Every graded pick already holds the final score it was
 # graded against, so a match BankerAI published on is its own result source.
 _LEDGER_TTL_SEC = 600
 _ledger_cache: tuple[float, str, list[dict]] | None = None

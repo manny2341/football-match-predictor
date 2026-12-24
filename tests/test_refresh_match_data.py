@@ -16,13 +16,6 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def test_espn_scoreboard_sources_require_authenticated_transport():
-    for relative in ("club/fetch_fixtures.py", "nigeria/refresh.py"):
-        source = (ROOT / relative).read_text(encoding="utf-8")
-        assert "http://site.api.espn.com" not in source
-        assert "https://site.api.espn.com" in source
-
-
 @pytest.fixture
 def stages(monkeypatch, tmp_path):
     import club.build_features as bf

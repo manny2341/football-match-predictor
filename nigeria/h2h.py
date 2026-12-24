@@ -17,34 +17,16 @@ import time
 from typing import Literal
 
 import pandas as pd
-import requests
 
 from club.build_features import load_raw
 from club.fetch_fixtures import (
-    ESPN_LEAGUE_PATHS,
-    ESPN_SCOREBOARD_URL,
-    ESPN_TEAM_ALIASES,
+    FEED_TEAM_ALIASES,
     resolve_team_name,
 )
 from club.leagues import LEAGUES
-from club.odds_api_scores import replaces_espn
 
 
 _LIVE_CACHE_SECONDS = 15 * 60
-_LIVE_LOOKBACK_DAYS = 90
-
-# lru_cache keeps answers, not exceptions, so a refused scoreboard was asked
-# again by every lookup: two to four requests each, on every form, head-to-head
-# and played-match read, from the day ESPN began refusing the server (2 Dec
-# 2026). In a burst those lookups outlasted the website's 4 s budget and its
-# match pages errored. A league that has just been refused is left alone for a
-# few minutes; callers get the same LiveResultsUnavailable as before.
-_ESPN_RETRY_SECONDS = 5 * 60
-_espn_refused_at: dict[str, float] = {}
-
-
-class LiveResultsUnavailable(RuntimeError):
-    """The live scoreboard could not provide any usable month."""
 
 
 @lru_cache(maxsize=32)
@@ -60,127 +42,12 @@ def _live_results_enabled() -> bool:
     }
 
 
-def _score(value: object) -> int | None:
-    try:
-        return int(float(str(value)))
-    except (TypeError, ValueError):
-        return None
-
-
-@lru_cache(maxsize=96)
-def _espn_completed_matches(league: str, cache_bucket: int) -> tuple[pd.DataFrame, str]:
-    """Recent completed league results from ESPN, cached for 15 minutes.
-
-    football-data.co.uk remains the long-term historical source, but its
-    current-season CSV can lag or fail to refresh. The Coach needs the latest
-    completed matches, so this small overlay fetches only the recent calendar
-    months and is merged over the stored history by ``_matches_with_live``.
-    ``cache_bucket`` is deliberately unused beyond the cache key.
-    """
-    del cache_bucket
-    path = ESPN_LEAGUE_PATHS.get(league)
-    if not path:
-        return pd.DataFrame(columns=[
-            "Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR",
-        ]), "unsupported"
-    if replaces_espn(league):
-        raise LiveResultsUnavailable("The Odds API is the live source")
-
-    refused_at = _espn_refused_at.get(league)
-    if refused_at is not None and time.monotonic() - refused_at < _ESPN_RETRY_SECONDS:
-        raise LiveResultsUnavailable("scoreboard refused moments ago")
-
-    now = pd.Timestamp.now(tz="UTC")
-    start = now - pd.Timedelta(days=_LIVE_LOOKBACK_DAYS)
-    months: list[str] = []
-    cursor = start.replace(day=1)
-    while cursor <= now:
-        months.append(cursor.strftime("%Y%m"))
-        cursor = (cursor + pd.Timedelta(days=32)).replace(day=1)
-
-    stored = _matches(league)
-    known = set(stored["HomeTeam"]).union(stored["AwayTeam"])
-    aliases = ESPN_TEAM_ALIASES.get(league, {})
-    events: list[dict] = []
-    failed = 0
-    for month in months:
-        url = ESPN_SCOREBOARD_URL.format(path=path, month=month)
-        try:
-            response = requests.get(url, timeout=10)
-            response.raise_for_status()
-            payload = response.json()
-            if not isinstance(payload, dict) or not isinstance(payload.get("events"), list):
-                raise ValueError("scoreboard payload has no event list")
-            events.extend(event for event in payload["events"] if isinstance(event, dict))
-        except (requests.RequestException, ValueError):
-            failed += 1
-
-    if failed == len(months):
-        _espn_refused_at[league] = time.monotonic()
-        raise LiveResultsUnavailable("all recent scoreboard months failed")
-
-    rows: list[dict] = []
-    seen: set[str] = set()
-    for event in events:
-        event_id = str(event.get("id") or "")
-        if event_id and event_id in seen:
-            continue
-        if event_id:
-            seen.add(event_id)
-        status = ((event.get("status") or {}).get("type") or {}).get("name")
-        if status != "STATUS_FULL_TIME":
-            continue
-        played = pd.to_datetime(event.get("date"), errors="coerce", utc=True)
-        if pd.isna(played) or played > now:
-            continue
-        competitions = event.get("competitions") or []
-        if not isinstance(competitions, list) or not competitions \
-                or not isinstance(competitions[0], dict):
-            continue
-        competitors = competitions[0].get("competitors") or []
-        if not isinstance(competitors, list):
-            continue
-        sides: dict[str, tuple[str, int]] = {}
-        for competitor in competitors:
-            if not isinstance(competitor, dict):
-                continue
-            home_away = competitor.get("homeAway")
-            team = competitor.get("team") or {}
-            if not isinstance(team, dict):
-                continue
-            espn_name = str(team.get("displayName") or "").strip()
-            goals = _score(competitor.get("score"))
-            if home_away not in {"home", "away"} or not espn_name or goals is None:
-                continue
-            resolved = resolve_team_name(espn_name, known, aliases)
-            if not resolved:
-                continue
-            sides[home_away] = (resolved, goals)
-        if set(sides) != {"home", "away"}:
-            continue
-        home, hg = sides["home"]
-        away, ag = sides["away"]
-        rows.append({
-            "Date": played.tz_convert(None).normalize(),
-            "HomeTeam": home,
-            "AwayTeam": away,
-            "FTHG": hg,
-            "FTAG": ag,
-            "FTR": "H" if hg > ag else "A" if ag > hg else "D",
-        })
-
-    status = "partial" if failed else "current"
-    return pd.DataFrame(rows, columns=[
-        "Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR",
-    ]), status
-
-
 @lru_cache(maxsize=96)
 def _odds_api_completed_matches(league: str, cache_bucket: int) -> pd.DataFrame:
     """Recent finals from The Odds API, read from the daily refresh's cache.
 
-    The fallback for when ESPN refuses the server (403 from 2 Dec 2026). It
-    never calls the API itself: a reader's request must not spend credits,
+    football-data.co.uk's current-season files run 3-4 days late, so these are
+    laid over the stored history. It never calls the API itself: a reader's request must not spend credits,
     so this is only as fresh as the last /admin/refresh. Empty when no key is
     set or the league is not covered, and the caller then reports
     "unavailable" exactly as before.
@@ -195,7 +62,7 @@ def _odds_api_completed_matches(league: str, cache_bucket: int) -> pd.DataFrame:
         return pd.DataFrame(columns=columns)
     stored = _matches(league)
     known = set(stored["HomeTeam"]).union(stored["AwayTeam"])
-    aliases = {**ESPN_TEAM_ALIASES.get(league, {}), **ODDS_API_TEAM_ALIASES.get(league, {})}
+    aliases = {**FEED_TEAM_ALIASES.get(league, {}), **ODDS_API_TEAM_ALIASES.get(league, {})}
     today = pd.Timestamp.now(tz="UTC").tz_convert(None).normalize()
     rows = []
     for day, home, away, hg, ag in final_scores(
@@ -214,42 +81,31 @@ def _matches_with_live(league: str) -> tuple[pd.DataFrame, str]:
     if not _live_results_enabled():
         return stored.copy(), "disabled"
     bucket = int(time.time() // _LIVE_CACHE_SECONDS)
-    try:
-        live, status = _espn_completed_matches(league, bucket)
-    except LiveResultsUnavailable:
-        live = _odds_api_completed_matches(league, bucket)
-        if live.empty:
-            return stored.copy(), "unavailable"
-        status = "fallback"
+    live = _odds_api_completed_matches(league, bucket)
     if live.empty:
-        return stored.copy(), status
+        return stored.copy(), "unavailable"
     merged = pd.concat([stored, live], ignore_index=True)
     merged = merged.drop_duplicates(
         subset=["Date", "HomeTeam", "AwayTeam"], keep="last",
     ).sort_values("Date").reset_index(drop=True)
-    return merged, status
+    # Not "current": the scores cache is refreshed daily, not live.
+    return merged, "fallback"
 
 
 def recent_live_results(league: str) -> pd.DataFrame:
-    """Recent completed matches from ESPN (football-data team names), or an
+    """Recent completed matches (football-data team names), or an
     empty frame when live results are off or unreachable. Shared with the
     league tables so both read one cached overlay."""
     empty = pd.DataFrame(columns=["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR"])
     if not _live_results_enabled():
         return empty
     bucket = int(time.time() // _LIVE_CACHE_SECONDS)
-    try:
-        live, _status = _espn_completed_matches(league, bucket)
-    except LiveResultsUnavailable:
-        return _odds_api_completed_matches(league, bucket)
-    return live
+    return _odds_api_completed_matches(league, bucket)
 
 
 def invalidate_h2h_cache() -> None:
     """Make the next Coach lookup read the freshly downloaded result files."""
     _matches.cache_clear()
-    _espn_completed_matches.cache_clear()
-    _espn_refused_at.clear()
     _odds_api_completed_matches.cache_clear()
 
 
