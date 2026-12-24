@@ -60,7 +60,9 @@ const PRIORITY = [
 
 const WINDOW_HOURS = 48;
 const CANDIDATES = 28;
-export const BOARD_SIZE = 16;
+/** Phones only, and the list links to every match: eight keep the pick and
+ *  the record within reach. */
+export const BOARD_SIZE = 8;
 
 function rank(code: string | undefined): number {
   const i = PRIORITY.indexOf(code ?? "");

@@ -13,7 +13,7 @@ from pathlib import Path
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 CHOOSER = WEB / "components" / "pricing" / "PaymentMethodChooser.tsx"
-HOME = WEB / "app" / "HomeClient.tsx"
+PRICING = WEB / "app" / "pricing" / "page.tsx"
 SUBSCRIBE = WEB / "app" / "subscribe" / "[tier]" / "page.tsx"
 
 
@@ -68,8 +68,8 @@ def test_the_selector_owns_no_payment_logic():
     assert "/subscribe/${plan}?pay=${next}" in src
 
 
-def test_the_homepage_mounts_it_and_drops_the_duplicate_pills():
-    src = _code(HOME)
+def test_the_pricing_page_mounts_it_and_drops_the_duplicate_pills():
+    src = _code(PRICING)
     assert "PaymentMethodChooser" in src
     for gone in ("Card & transfer via Paystack", "Or pay with USDT"):
         assert gone not in src, (

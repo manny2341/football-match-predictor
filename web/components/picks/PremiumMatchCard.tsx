@@ -7,6 +7,7 @@ import { deriveReasons } from "@/lib/reasons";
 import { confidenceBand } from "@/lib/trackRecord";
 import { formatFixtureDate } from "@/lib/format";
 import { KickoffTime } from "@/components/KickoffTime";
+import { pickKickoff } from "@/lib/kickoffTime";
 import { TeamLogo } from "@/components/TeamLogo";
 import { AIInsightPanel } from "./AIInsightPanel";
 import { ActionRow, SlipToggle } from "./ActionRow";
@@ -118,7 +119,7 @@ export function PremiumMatchCard({ fixtureId, picks, rank, compact = false }: Pr
             </h3>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-ink-secondary sm:justify-center">
               <span>
-                Kickoff · <KickoffTime value={fixture.date} precision={fixture.kickoff_precision} show="full" fallback="time unavailable" />
+                Kickoff · <KickoffTime {...pickKickoff(fixture)} show="full" fallback="time unavailable" />
               </span>
               {picks.length > 1 && (
                 <>

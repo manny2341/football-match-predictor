@@ -542,6 +542,9 @@ export interface Pick {
   league: string; league_name: string; flag: string; date: string | null;
   /** `date` means the source did not preserve a trustworthy kickoff time. */
   kickoff_precision?: "date" | "datetime";
+  /** Scheduled kick-off, when a schedule gives the hour. Display only: `date`
+   *  stays the ledger's day, which IDs and grading are built from. */
+  kickoff_at?: string | null;
   home: string; away: string;
   // New multi-market fields — old picks kept `pick_label: "H" | "D" | "A"`
   // but the new engine may put "BTTS_Y", "O2.5", "1X", etc. here.
@@ -567,7 +570,7 @@ export interface UpgradePreview {
   day_picks: number;
   /** Silver's picks over the whole upcoming slate (several days). */
   slate_picks: number;
-  matches: { league_name: string; home: string; away: string; date: string | null; kickoff_precision?: "date" | "datetime" }[];
+  matches: { league_name: string; home: string; away: string; date: string | null; kickoff_precision?: "date" | "datetime"; kickoff_at?: string | null }[];
 }
 
 export interface PicksEnvelope {

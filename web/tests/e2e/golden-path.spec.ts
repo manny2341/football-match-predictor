@@ -13,9 +13,10 @@ test.describe("Landing page", () => {
     await expect(page.getByRole("heading", { name: /Got a match in mind.*Let's check the numbers/i })).toBeVisible();
     await expect(page.getByRole("link", { name: /Check a match free/i }).first()).toHaveAttribute("href", "#match-predictor-tool");
     await expect(page.getByRole("link", { name: /See our results/i })).toBeVisible();
-    // Today's published pick sits in the hero, not further down the page.
-    await expect(hero.getByRole("region", { name: /One of today's published picks/i })).toBeVisible();
-    await expect(hero.getByText("Not a bookmaker")).toBeVisible();
+    // A published pick sits in the hero, and is called today's only when it is.
+    await expect(hero.getByRole("region", { name: /One of (today's|our next) published picks/i })).toBeVisible();
+    // The button is on the first screen at every width.
+    await expect(page.locator("#home-hero-cta")).toBeInViewport();
 
     // The live record strip adds up: graded = won + lost, and the percentage
     // is computed from those two numbers, not typed in.
@@ -30,7 +31,8 @@ test.describe("Landing page", () => {
     expect(figures[1]).toBe(`${((won / graded) * 100).toFixed(1)}%`);
     await expect(record.getByRole("link", { name: /Explore all results/i })).toHaveAttribute("href", "/track-record");
 
-    await expect(page.getByRole("heading", { name: /A second opinion in under a minute/i })).toBeVisible();
+    // Plans and questions have their own page; the homepage links them.
+    await expect(page.getByRole("navigation", { name: "Plans and help" }).getByRole("link", { name: /Plans and prices/ })).toHaveAttribute("href", "/pricing");
     await expect(page.getByRole("heading", { name: /Choose the match you want to check/i })).toBeVisible();
 
     const [heroBox, predictorBox] = await Promise.all([
@@ -117,10 +119,9 @@ test.describe("Landing page", () => {
         const r = el.getBoundingClientRect();
         return r.bottom > 0 && r.top < innerHeight;
       };
-      const hero = document.querySelector('[aria-label="BankerAI introduction"]')!;
+      const hero = document.getElementById("home-hero-cta")!;
       const expected = hero.getBoundingClientRect().bottom < 0
-        && !onScreen(document.querySelector('[aria-label="Match Predictor"]'))
-        && !onScreen(document.getElementById("home-final-cta"));
+        && !onScreen(document.querySelector('[aria-label="Match Predictor"]'));
       const link = document.querySelector('body > div > a[href="#match-predictor-tool"]')!;
       return { expected, actual: link.parentElement!.getAttribute("aria-hidden") === "false" };
     });
@@ -142,7 +143,7 @@ test.describe("Landing page", () => {
         expect(box.y + box.height).toBeLessThanOrEqual(tabs.y);   // above the tab bar
       }
     }
-    expect(shownSomewhere).toBe(true);   // the plans section always gives it room
+    expect(shownSomewhere).toBe(true);   // the matches and the record always give it room
   });
 
   test("the record shows the latest results, one per match", async ({ page }) => {
@@ -156,12 +157,29 @@ test.describe("Landing page", () => {
   });
 
   test("FAQ answers open from the keyboard", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/pricing");
     const faq = page.getByRole("region", { name: "Before you start" });
     const question = faq.locator("summary", { hasText: "Is BankerAI a bookmaker?" });
     await question.focus();
     await page.keyboard.press("Enter");
     await expect(faq.getByText(/We don.t accept, hold or settle bets/)).toBeVisible();
+  });
+});
+
+test.describe("Leaderboard", () => {
+  test("title and totals fit their boxes on a small phone", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto("/leaderboard");
+    await expect(page.getByRole("heading", { level: 1, name: "Leaderboard" })).toBeVisible();
+    const spill = await page.evaluate(() => [...document.querySelectorAll("h1, .font-display")]
+      .filter((el) => {
+        const box = el.closest("header, .rounded-2xl")?.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const text = range.getBoundingClientRect();
+        return box && (text.right > box.right || text.left < box.left);
+      }).map((el) => el.textContent));
+    expect(spill).toEqual([]);
   });
 });
 
@@ -879,7 +897,7 @@ test.describe("Extended cinematic page themes", () => {
 
 test.describe("Glass plan picker", () => {
   test("is a keyboard-operable radio group that picks the checkout plan", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/pricing");
     const group = page.getByRole("radiogroup", { name: "Continuing with" });
     await group.scrollIntoViewIfNeeded();
     await expect(group.getByRole("radio")).toHaveCount(3);

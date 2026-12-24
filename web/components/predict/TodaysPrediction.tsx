@@ -5,6 +5,7 @@ import Link from "next/link";
 import { track } from "@vercel/analytics";
 import { api, type Pick } from "@/lib/api";
 import { TodaysPickCard } from "./TodaysPickCard";
+import { matchDay, pickKickoff } from "@/lib/kickoffTime";
 
 /**
  * A real, already-published prediction, shown before the visitor does anything.
@@ -66,8 +67,8 @@ export function TodaysPrediction({ seed }: { seed?: Pick | null }) {
           button sits a column away and goes to the same place; two routes to
           /picks on one screen is a choice the reader should not have to make. */}
       <div className="flex items-baseline justify-between gap-3 mb-3">
-        <h2 id="todays-prediction" className="font-display text-ds-lg font-bold text-ds-fg">
-          One of today&apos;s published picks
+        <h2 id="todays-prediction" className="font-display text-ds-lg font-bold text-ds-fg" suppressHydrationWarning>
+          {pick && matchDay(pickKickoff(pick)) !== "today" ? "One of our next published picks" : "One of today's published picks"}
         </h2>
       </div>
 

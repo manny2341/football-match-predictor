@@ -1,3 +1,4 @@
+import { HowItWorks } from "@/components/home/HowItWorks";
 import { Ban, Building2, Check, CheckCircle2, Phone, X } from "lucide-react";
 import Link from "next/link";
 import { SUPPORT_EMAIL, SUPPORT_NUMBER_DISPLAY, whatsappLink } from "@/lib/whatsapp";
@@ -25,6 +26,8 @@ export default function AboutPage() {
           public football data.
         </p>
       </div>
+
+      <HowItWorks leagueCount={SUPPORTED_LEAGUES} />
 
       <section className="card p-6 border-danger/40 bg-danger/5 space-y-3">
         <h2 className="font-display text-h2 font-bold text-ink-primary">

@@ -46,7 +46,9 @@ export function RecordStrip({ history, recent }: {
   const lostPct = 100 - wonPct;
   const since = formatDay(all.first_graded);
   const latest = formatDay(history?.latest_graded_date ?? null);
-  const pending = history?.pending_count ?? 0;
+  // Rows that can never be graded are not "pending": counting them showed 426
+  // here and 236 on the Track Record page for the same ledger.
+  const pending = Math.max(0, (history?.pending_count ?? 0) - (history?.unresolvable_count ?? 0));
   const n = (v: number) => v.toLocaleString("en-NG");
 
   return (

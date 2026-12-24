@@ -101,11 +101,11 @@ export default function LeaderboardClient({ initial }: { initial?: LeaderboardRe
       <header className="relative overflow-hidden rounded-3xl border border-gold/20 bg-gradient-to-br from-gold/8 via-surface-raised to-surface-hover p-5 sm:p-6 shadow-xl">
         <div className="absolute -top-16 -right-10 w-48 h-48 rounded-full bg-gold opacity-10 blur-3xl pointer-events-none" aria-hidden="true" />
         <div className="absolute -bottom-20 -left-8 w-48 h-48 rounded-full bg-ng-green opacity-8 blur-3xl pointer-events-none" aria-hidden="true" />
-        <div className="relative flex items-start gap-4">
+        <div className="relative flex items-start gap-3 sm:gap-4">
           <div className="shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-amber-300 via-gold to-amber-500 grid place-items-center text-white shadow-glow-gold"><Trophy size={26} strokeWidth={2} aria-hidden="true" /></div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap mb-1">
-              <h1 className="font-display text-hero font-extrabold text-ink-primary leading-tight">Leaderboard</h1>
+              <h1 className="min-w-0 font-display text-[26px] font-extrabold leading-tight text-ink-primary min-[375px]:text-[30px] sm:text-hero">Leaderboard</h1>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-info/10 border border-info/30 text-info text-caption font-semibold">
                 {sourceLabel}
               </span>
@@ -119,7 +119,7 @@ export default function LeaderboardClient({ initial }: { initial?: LeaderboardRe
       </header>
 
       {/* Headline metrics */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
         <HeadlineTile label="Total picks" value={data.total.toLocaleString()} accent="neutral" />
         <HeadlineTile label="Correct" value={data.correct.toLocaleString()} accent="green" />
         <HeadlineTile label="Hit rate" value={`${Math.round(data.rate * 100)}%`} accent="gold" />
@@ -135,9 +135,9 @@ export default function LeaderboardClient({ initial }: { initial?: LeaderboardRe
           <table className="w-full table-fixed" aria-label="Hit rate by league">
             <thead className="text-caption text-ink-tertiary uppercase tracking-widest font-bold border-b border-outline-subtle bg-surface-hover">
               <tr>
-                <th scope="col" className="w-[52%] sm:w-[40%] p-3 pl-4 text-left">League</th>
-                <th scope="col" className="w-[24%] sm:w-[20%] p-3 text-right">Hit %</th>
-                <th scope="col" className="w-[24%] sm:w-[20%] p-3 text-right">Picks</th>
+                <th scope="col" className="w-[47%] py-3 pl-3 sm:w-[40%] sm:p-3 sm:pl-4 text-left">League</th>
+                <th scope="col" className="w-[24%] py-3 text-right sm:w-[20%] sm:p-3">Hit %</th>
+                <th scope="col" className="w-[29%] py-3 pr-3 text-right sm:w-[20%] sm:p-3">Picks</th>
                 <th scope="col" className="w-[20%] p-3 text-right pr-4 hidden sm:table-cell">Avg conf.</th>
               </tr>
             </thead>
@@ -153,14 +153,14 @@ export default function LeaderboardClient({ initial }: { initial?: LeaderboardRe
                   i < data.per_league.length - 1 ? "border-b border-outline-subtle/60" : ""
                 }`}
               >
-                <th scope="row" className="p-3 pl-4 text-left font-normal">
+                <th scope="row" className="py-3 pl-3 text-left sm:p-3 sm:pl-4 font-normal">
                   <span className="flex items-center gap-2 min-w-0">
                   <span className="text-caption text-ink-tertiary tabular-nums font-semibold shrink-0">#{i + 1}</span>
                   <span aria-hidden="true">{l.flag}</span>
                   <span className="text-ink-primary font-semibold truncate">{l.name}</span>
                   </span>
                 </th>
-                <td className={`p-3 text-right font-display font-extrabold tabular-nums ${
+                <td className={`py-3 text-right sm:p-3 font-display font-extrabold tabular-nums ${
                   !rated ? "text-ink-tertiary" : tone
                 }`}>
                   {/* Withhold the rate below the API's minimum sample. The
@@ -170,7 +170,7 @@ export default function LeaderboardClient({ initial }: { initial?: LeaderboardRe
                     ? <span className="text-caption font-normal">too few</span>
                     : `${rate.toFixed(1)}%`}
                 </td>
-                <td className="p-3 text-right text-ink-tertiary tabular-nums">
+                <td className="py-3 pr-3 text-right text-ink-tertiary tabular-nums sm:p-3">
                   {l.correct}/{l.n}
                 </td>
                 <td className="p-3 text-right pr-4 text-ink-tertiary tabular-nums hidden sm:table-cell">
@@ -230,11 +230,11 @@ function HeadlineTile({ label, value, accent }: { label: string; value: string; 
     : accent === "gold" ? "text-ds-warn"
     : "text-ink-primary";
   return (
-    <div className="rounded-2xl border border-outline-subtle bg-surface-raised/60 backdrop-blur-sm p-4 text-center">
-      <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold">
+    <div className="rounded-2xl border border-outline-subtle bg-surface-raised px-1.5 py-3 text-center min-w-0 sm:p-4">
+      <div className="text-caption text-ink-tertiary font-semibold sm:uppercase sm:tracking-widest">
         {label}
       </div>
-      <div className={`font-display text-3xl font-extrabold tabular-nums mt-1 ${cls}`}>
+      <div className={`font-display text-[22px] font-extrabold tabular-nums mt-1 sm:text-3xl ${cls}`}>
         {value}
       </div>
     </div>

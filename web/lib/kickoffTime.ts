@@ -38,6 +38,25 @@ export interface KickoffText {
   dateOnly: boolean;
 }
 
+/** What to show for a published pick: the scheduled kick-off when the API has
+ *  one, otherwise the ledger's day. */
+export function pickKickoff(p: {
+  date: string | null; kickoff_precision?: "date" | "datetime"; kickoff_at?: string | null;
+}): KickoffInput {
+  return p.kickoff_at
+    ? { value: p.kickoff_at, precision: "datetime" }
+    : { value: p.date, precision: p.kickoff_precision };
+}
+
+/** Whether a match is today, tomorrow or later on the Lagos calendar, the one
+ *  that decides "today" everywhere else on the site. */
+export function matchDay(input: KickoffInput, now = Date.now()): "today" | "tomorrow" | "later" | null {
+  const parsed = parseKickoff(input);
+  if (!parsed) return null;
+  const diff = dayDiff(zoneDay(parsed.t, parsed.dateOnly ? "UTC" : LAGOS_ZONE), zoneDay(now, LAGOS_ZONE));
+  return diff <= 0 ? "today" : diff === 1 ? "tomorrow" : "later";
+}
+
 interface Parsed { t: number; dateOnly: boolean }
 
 export function parseKickoff({ value, precision }: KickoffInput): Parsed | null {

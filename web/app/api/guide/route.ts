@@ -108,7 +108,7 @@ WHERE THINGS LIVE (never name a page that is not on this list)
 - Accumulator — combine several predictions: /accumulator
 - Track Record — published history, wins and losses, with the figures: /track-record
 - Handbook — the long explanation: /handbook
-- Plans — the pricing section of the home page: /#pricing
+- Plans — what each plan includes, prices and how to pay: /pricing
 
 Performance questions (accuracy, hit rate, ROI, profit) go to Track Record.
 Say the figures are published there with their sample size. Never state one.

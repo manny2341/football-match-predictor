@@ -3,7 +3,8 @@ import { ChevronDown } from "lucide-react";
 import { ANONYMOUS_PREDICTS_PER_DAY, FREE_PICKS_PER_DAY, FREE_PREDICTS_PER_DAY } from "@/lib/tiers";
 
 /**
- * The questions a first-time visitor asks before paying. Every answer states
+ * The questions a first-time visitor asks before paying, on /pricing (they
+ * were on the homepage until 24 Dec 2026). Every answer states
  * how the product behaves today; allowances come from lib/tiers.ts so a
  * change there cannot leave this page quoting the old number.
  *
@@ -29,7 +30,7 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "How do I pay?",
-    a: <>In Naira through Paystack, by card, bank transfer or eligible Google Pay. Outside Nigeria you can pay in USDT. Prices are on the <Link href="/pricing" className="font-semibold text-ds-accent underline underline-offset-2">plans page</Link>.</>,
+    a: <>In Naira through Paystack, by card, bank transfer or eligible Google Pay. Outside Nigeria you can pay in USDT. Prices are at the top of this page.</>,
   },
   {
     q: "Can I cancel?",
@@ -39,10 +40,10 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
 
 export function HomeFaq() {
   return (
-    <section aria-labelledby="home-faq" className="border-t border-ds-border py-12 md:py-16">
+    <section id="questions" aria-labelledby="home-faq" className="mt-10 scroll-mt-24">
       <div className="text-ds-xs font-medium uppercase tracking-wide text-ds-subtle">Questions</div>
       <h2 id="home-faq" className="mt-2 font-display text-ds-xl font-bold text-ds-fg">Before you start</h2>
-      <div className="home-feature-panel mt-6 divide-y divide-ds-border rounded-ds-xl border">
+      <div className="mt-4 divide-y divide-ds-border rounded-2xl border border-ds-border bg-ds-raised">
         {FAQ.map(({ q, a }) => (
           <details key={q} className="group px-5 sm:px-6">
             <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-ds-sm font-semibold text-ds-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent/60 [&::-webkit-details-marker]:hidden">

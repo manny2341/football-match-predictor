@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { Check, ArrowRight, Gem } from "lucide-react";
+import { Banknote, Check, ArrowRight, Gem, Undo2 } from "lucide-react";
+import { HomeFaq } from "@/components/home/HomeFaq";
+import { PaymentMethodChooser } from "@/components/pricing/PaymentMethodChooser";
 import { PREMIUM_CARD, PREMIUM_CTA, PREMIUM_PLAN_KEY } from "@/components/pricing/planTone";
 import { TIERS, TIER_INCLUDES } from "@/lib/tiers";
 import { SUPPORTED_LEAGUES } from "@/lib/trackRecord";
@@ -245,6 +247,19 @@ export default async function PricingPage() {
         </div>
       )}
 
+      {/* Moved here from the homepage with the questions below, so the plans,
+          how to pay and what people ask first are on one page. */}
+      {pricingAvailable && (
+        <PaymentMethodChooser
+          plans={TIERS.filter((t) => t.key !== "free").map((t) => ({ key: t.key, label: t.label }))}
+          defaultPlan={(TIERS.find((t) => t.featured) ?? TIERS[1]).key}
+        />
+      )}
+      <ul className="mt-6 flex flex-wrap items-center gap-2 text-ds-xs text-ds-muted">
+        <li className="inline-flex items-center gap-1 rounded-ds-full border border-ds-border bg-ds-raised px-3 py-2"><Undo2 size={15} strokeWidth={2} aria-hidden="true" /> Cancel anytime</li>
+        <li className="inline-flex items-center gap-1 rounded-ds-full border border-ds-border bg-ds-raised px-3 py-2"><Banknote size={15} strokeWidth={2} aria-hidden="true" /> Prices in Nigerian Naira</li>
+      </ul>
+
       <section className="mt-10 rounded-2xl border border-ds-border bg-ds-raised p-5">
         <h2 className="font-display text-ds-base font-semibold text-ds-fg">
           What every plan includes
@@ -263,6 +278,8 @@ export default async function PricingPage() {
           ))}
         </ul>
       </section>
+
+      <HomeFaq />
 
       <p className="mt-6 text-ds-xs text-ds-muted leading-relaxed max-w-2xl">
         {pricingAvailable && open && (

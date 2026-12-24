@@ -2131,6 +2131,61 @@ def _cap_per_match_day(rows: list[dict], tier: str, requested: int) -> list[dict
     return out
 
 
+_KICKOFF_CACHE: dict[str, tuple[float, dict[tuple[str, str, str], str]]] = {}
+
+
+def _league_kickoffs(code: str) -> dict[tuple[str, str, str], str]:
+    """(home, away, UTC day) -> kick-off ISO time, from the league's schedule.
+
+    Read once per version of fixtures.csv, so a request for 80 picks does not
+    parse the file 80 times.
+    """
+    from pathlib import Path
+    from club.leagues import league_data_dir
+
+    if code not in LEAGUES:
+        return {}
+    try:
+        path = league_data_dir(code, Path(__file__).resolve().parents[1] / "club") / "fixtures.csv"
+        mtime = path.stat().st_mtime
+        hit = _KICKOFF_CACHE.get(code)
+        if hit and hit[0] == mtime:
+            return hit[1]
+        df = pd.read_csv(path)
+        out: dict[tuple[str, str, str], str] = {}
+        for date, home, away in zip(
+            pd.to_datetime(df["Date"], errors="coerce", utc=True), df["HomeTeam"], df["AwayTeam"],
+        ):
+            # Exactly midnight is how a feed with no hour is stored.
+            if pd.isna(date) or kickoff_precision(date) != "datetime":
+                continue
+            out[(str(home), str(away), date.date().isoformat())] = date.isoformat()
+        _KICKOFF_CACHE[code] = (mtime, out)
+        return out
+    except Exception as e:
+        # The pick still shows its day; only the hour is missing.
+        print(f"! [kickoff] {code} schedule read failed: {type(e).__name__}")
+        return {}
+
+
+def _kickoff_at(p: dict) -> str | None:
+    """The scheduled kick-off of a pick, or None when no source gives an hour.
+
+    The ledger keeps only the calendar day, so every published pick read
+    "time TBC" while /fixtures had the hour. This is served beside `date`,
+    never instead of it: fixture and selection IDs, the daily allowance,
+    grading and the commitment hashes are all built from the stored day.
+    A match moved to another day finds no entry and stays "time TBC".
+    """
+    d = p.get("date")
+    if d is None or pd.isna(d):
+        return None
+    if kickoff_precision(d, p.get("kickoff_precision")) == "datetime":
+        return d.isoformat() if hasattr(d, "isoformat") else str(d)
+    return _league_kickoffs(str(p.get("league") or "")).get(
+        (str(p.get("home")), str(p.get("away")), _day_key(d)))
+
+
 def _committed_rows(limit: int = 200) -> list[dict]:
     """The published slate, shaped like ranker output so the response builder
     below doesn't care where a pick came from."""
@@ -2329,6 +2384,7 @@ def _upgrade_preview(pool: list[dict], shown: list[dict]) -> dict | None:
             # The committed slate often holds a date with no kickoff time;
             # without this the card showed "00:00" for every match.
             "kickoff_precision": kickoff_precision(d, r.get("kickoff_precision")),
+            "kickoff_at": _kickoff_at(r),
         })
         if len(matches) >= UPGRADE_PREVIEW_MATCHES:
             break
@@ -2649,6 +2705,7 @@ def picks(
                 "kickoff_precision": kickoff_precision(
                     p.get("date"), p.get("kickoff_precision"),
                 ),
+                "kickoff_at": _kickoff_at(p),
                 "home": p["home"], "away": p["away"],
                 "pick_team": p["pick_team"], "pick_label": p["pick_label"],
                 "market": p.get("market", "1X2"),

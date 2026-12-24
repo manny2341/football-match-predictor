@@ -4,6 +4,12 @@ import Link from "next/link";
 import type { Pick } from "@/lib/api";
 import { displayPickTerms } from "@/lib/pickLabel";
 import { PickReading } from "@/components/picks/PickReading";
+import { KickoffTime } from "@/components/KickoffTime";
+import { matchDay, pickKickoff } from "@/lib/kickoffTime";
+
+/** The card was always tagged "Today's pick". The slate runs days ahead, so on
+ *  24 Dec 2026 that tag sat on a match played on the 26th. */
+const DAY_TAG = { today: "Today's pick", tomorrow: "Tomorrow's pick", later: "Next pick" } as const;
 
 /**
  * The compact "Today's pick" card.
@@ -38,6 +44,7 @@ export function TodaysPickCard({ pick }: { pick: Pick | undefined }) {
     );
   }
   const p = pick;
+  const kickoff = pickKickoff(p);
   const display = displayPickTerms(p);
   const pct = Math.round(p.pick_prob * 100);
   // No book price, no edge. This fell back to a hardcoded "+7", which the
@@ -58,8 +65,9 @@ export function TodaysPickCard({ pick }: { pick: Pick | undefined }) {
         <div className="flex items-center justify-between gap-2 mb-3">
           <span className="inline-flex items-center gap-1 text-ds-xs font-medium text-ds-subtle">
             <span className="w-1.5 h-1.5 rounded-ds-full bg-ds-accent" aria-hidden="true" />
-            Today&apos;s pick
+            <span suppressHydrationWarning>{DAY_TAG[matchDay(kickoff) ?? "later"]}</span>
           </span>
+          <KickoffTime {...kickoff} show="dayTime" className="text-ds-xs font-semibold tabular-nums text-ds-fg" />
         </div>
 
         {/* Match */}
@@ -106,11 +114,13 @@ export function TodaysPickCard({ pick }: { pick: Pick | undefined }) {
             <div className="absolute top-0 left-[65%] h-full w-px bg-outline-strong/60" aria-hidden="true" />
             <div className="absolute top-0 left-[80%] h-full w-px bg-ds-border-strong" aria-hidden="true" />
           </div>
-          <div className="flex justify-between text-[9px] text-ink-tertiary mt-1 tabular-nums">
-            <span>0</span>
-            <span>50%</span>
-            <span>65%</span>
-            <span>80%</span>
+          {/* Each label sits under its own tick. Spread evenly, "80%" landed
+              at the far right, so a 90% bar looked as if it stopped short of it. */}
+          <div className="relative mt-1 h-4 text-[11px] leading-4 text-ink-tertiary tabular-nums" aria-hidden="true">
+            <span className="absolute left-0">0</span>
+            {[50, 65, 80].map((tick) => (
+              <span key={tick} className="absolute -translate-x-1/2" style={{ left: `${tick}%` }}>{tick}%</span>
+            ))}
           </div>
         </div>
 

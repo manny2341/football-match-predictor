@@ -42,10 +42,11 @@ test("on a phone the homepage opens on the prediction board", async ({ page, isM
   await page.goto("/");
   const board = page.getByRole("region", { name: /football predictions$/i });
   await expect(board).toBeVisible();
-  // It is the first thing on the page, above the pitch.
+  // One sentence and the button come first, then the matches.
   const boardTop = (await board.boundingBox())?.y ?? Infinity;
   const heroTop = (await page.getByRole("heading", { level: 1 }).boundingBox())?.y ?? -Infinity;
-  expect(boardTop).toBeLessThan(heroTop);
+  expect(boardTop).toBeGreaterThan(heroTop);
+  expect(boardTop).toBeLessThan(page.viewportSize()!.height);
   // Every row carries three chances that add up to about 100%.
   const first = board.locator('a[href^="/predictions/"][aria-label*="Model chances"]').first();
   const label = await first.getAttribute("aria-label");

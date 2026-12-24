@@ -104,7 +104,11 @@ def test_homepage_links_every_day_page_with_counts():
     links = (WEB / "components" / "home" / "DayLinks.tsx").read_text(encoding="utf-8")
     assert "<DayLinks" in board and "<DayLinks" in home
     assert 'hidden md:flex' in home, "desktop gets the links too, where the board is hidden"
-    assert 'href="/predictions/today"' in board
+    # The link under the list goes to the nearest day that has matches: on
+    # 24 Dec 2026 "All of today's matches" opened a page with none.
+    for path in ("/predictions/today", "/predictions/tomorrow", "/predictions/weekend"):
+        assert f'href: "{path}"' in board
+    assert "if (n === 0)" in links and "No matches" in links
     assert "dayCounts()" in (WEB / "app" / "page.tsx").read_text(encoding="utf-8")
     # A dead schedule must not read as "0 matches".
     assert "if (!result.reachable) return null;" in LIB.read_text(encoding="utf-8")

@@ -11,8 +11,8 @@ import { useSlip } from "@/lib/predictorSlip";
  *
  * Shown only in the stretches where no other "check a match" control is on
  * screen: after the hero's own button has scrolled away, and hidden again
- * while the Match Predictor or the closing call to action is in view, where
- * a second button would only repeat the one beside it.
+ * while the Match Predictor is in view, where a second button would only
+ * repeat the one beside it.
  *
  * It sits in the slip tray's slot (above the tab bar, clear of the help
  * button on the right) and steps aside whenever the slip has a leg, because
@@ -37,10 +37,11 @@ export function StickyCheckBar({ signedIn }: { signedIn: boolean }) {
     };
     const update = () => {
       frame = 0;
-      const hero = document.querySelector('[aria-label="BankerAI introduction"]');
+      // The button itself, not the hero section: on phones that section also
+      // holds the match list and the pick, two screens past the button.
+      const hero = document.getElementById("home-hero-cta");
       const pastHero = !!hero && hero.getBoundingClientRect().bottom < 0;
-      const busy = visible(document.querySelector('[aria-label="Match Predictor"]'))
-        || visible(document.getElementById("home-final-cta"));
+      const busy = visible(document.querySelector('[aria-label="Match Predictor"]'));
       setShow(pastHero && !busy);
     };
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };

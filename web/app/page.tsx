@@ -1,6 +1,5 @@
 import HomeClient from "./HomeClient";
 import { serverBankerOfTheDay, serverPicksHistory, serverPublicPicks } from "@/lib/serverApi";
-import { fetchPricing } from "@/lib/pricing";
 import type { Pick, PicksEnvelope, PicksHistoryResponse } from "@/lib/api";
 import { isHalloween } from "@/lib/season";
 import { predictionBoard } from "@/lib/predictionBoard";
@@ -32,16 +31,12 @@ export const metadata: Metadata = {
 export const revalidate = 60;
 
 export default async function Home() {
-  // Prices in the HTML, as /pricing already does. Fetched on the client
-  // alone, every paid card first painted "Price unavailable", which is what
-  // a slow connection, a WhatsApp link preview and a crawler all saw.
-  const [env, pricing, history, board, intlBreak, days, bankerDay] = await Promise.all([
+  const [env, history, board, intlBreak, days, bankerDay] = await Promise.all([
     serverPublicPicks<PicksEnvelope | Pick[]>(5),
-    fetchPricing(),
     // The live record strip and the latest results, in the HTML.
     serverPicksHistory<PicksHistoryResponse>(30),
-    // The next matches with the model's chances: the phone homepage opens
-    // on these (components/home/PredictionBoard.tsx).
+    // The next matches with the model's chances: the phone homepage shows
+    // these right under its button (components/home/PredictionBoard.tsx).
     predictionBoard().catch(() => []),
     // On an international break, say why there are few picks and what is on.
     internationalBreak(),
@@ -55,5 +50,5 @@ export default async function Home() {
   const seedPick = list?.[0] ?? null;
   // Read per render, and the page revalidates every 60 seconds, so the
   // theme comes off within a minute of midnight without a deploy.
-  return <HomeClient seedPick={seedPick} seedPricing={pricing} seedHistory={history} board={board} intlBreak={intlBreak} dayCounts={days} banker={bankerDay?.banker ?? null} halloween={isHalloween()} />;
+  return <HomeClient seedPick={seedPick} seedHistory={history} board={board} intlBreak={intlBreak} dayCounts={days} banker={bankerDay?.banker ?? null} halloween={isHalloween()} />;
 }

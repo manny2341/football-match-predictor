@@ -31,6 +31,12 @@ export function PredictionBoard({ rows, dayCounts = null }: { rows: BoardRow[]; 
     league.rows.push(r);
   }
   const firstDay = days[0].label;
+  // The nearest day page that has matches on it; all matches when none does.
+  const allMatches = dayCounts?.today !== 0
+    ? { href: "/predictions/today", label: "All of today's matches" }
+    : dayCounts.tomorrow > 0 ? { href: "/predictions/tomorrow", label: "All of tomorrow's matches" }
+    : dayCounts.weekend > 0 ? { href: "/predictions/weekend", label: "All of this weekend's matches" }
+    : { href: "/predictions", label: "All upcoming matches" };
   const heading = firstDay === "Today" ? "Today's football predictions" : "Upcoming football predictions";
 
   return (
@@ -51,8 +57,11 @@ export function PredictionBoard({ rows, dayCounts = null }: { rows: BoardRow[]; 
 
       {days.map((day) => (
         <div key={day.label} className="mt-1">
-          {days.length > 1 && (
-            <h3 className="px-1 pb-1 pt-2 text-ds-xs font-semibold uppercase tracking-wide text-ds-subtle">{day.label}</h3>
+          {/* Always named unless the heading already says "Today's": with one
+              day in the list it was left out, and matches two days away read
+              as tonight's. */}
+          {(days.length > 1 || day.label !== "Today") && (
+            <h3 className="px-1 pb-1 pt-2 text-ds-sm font-bold text-ds-fg">{day.label}</h3>
           )}
           {day.leagues.map((league) => (
             <div key={league.name} className="mb-2 overflow-hidden rounded-ds-md border border-ds-border bg-ds-raised">
@@ -112,9 +121,9 @@ export function PredictionBoard({ rows, dayCounts = null }: { rows: BoardRow[]; 
       ))}
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">
-        <Link href="/predictions/today" className="inline-flex min-h-11 items-center text-ds-sm font-semibold text-ds-accent hover:underline">
-          All of today&apos;s matches →
-        </Link>
+          <Link href={allMatches.href} className="inline-flex min-h-11 items-center text-ds-sm font-semibold text-ds-accent hover:underline">
+            {allMatches.label} →
+          </Link>
         <Link href="/track-record" className="inline-flex min-h-11 items-center text-ds-xs text-ds-muted underline underline-offset-2">
           Estimates, not published picks. See our graded record
         </Link>

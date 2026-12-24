@@ -100,3 +100,40 @@ def test_picks_api_exposes_one_fixture_id_for_all_allowed_markets(api):
     assert first_fixture[0]["selection_id"] != rematch[0]["selection_id"]
     assert all(pick["status"] == "pending" for pick in picks)
     assert all(pick["kickoff_precision"] == "date" for pick in picks)
+
+
+def test_a_pick_carries_the_scheduled_kickoff_without_changing_its_identity(api, tmp_path, monkeypatch):
+    """24 Dec 2026: every published pick read "time TBC" while /fixtures had
+    the hour. kickoff_at is added beside the stored day, which the fixture ID,
+    allowance and grading are built from."""
+    client, module, _ = api
+    import club.leagues
+    from nigeria.db import record_pick
+
+    day, other_day, midnight = _future(2), _future(3), _future(4)
+    (tmp_path / "fixtures.csv").write_text(
+        "Date,HomeTeam,AwayTeam\n"
+        f"{day} 15:00:00+00:00,Arsenal,Chelsea\n"
+        # Moved: the schedule now has it a day after the stored day.
+        f"{_future(4)} 15:00:00+00:00,Everton,Fulham\n"
+        # A feed with no hour stores midnight. That is not a kick-off time.
+        f"{midnight} 00:00:00+00:00,Leeds,Burnley\n"
+    )
+    monkeypatch.setattr(club.leagues, "league_data_dir", lambda code, base: tmp_path)
+    module._KICKOFF_CACHE.clear()
+    for d, home, away in ((day, "Arsenal", "Chelsea"), (other_day, "Everton", "Fulham"),
+                          (midnight, "Leeds", "Burnley")):
+        record_pick(match_date=d, league="E0", home=home, away=away, pick_label="H",
+                    pick_team=home, market="1X2", selection=f"{home} to win",
+                    pick_prob=0.72, confidence=0.80, fair_odds=1.39)
+
+    picks = {p["home"]: p for p in client.get("/picks?mode=upcoming&n=3").json()["picks"]}
+    module._KICKOFF_CACHE.clear()
+    assert picks["Arsenal"]["kickoff_at"] == f"{day}T15:00:00+00:00"
+    assert picks["Everton"]["kickoff_at"] is None
+    assert picks["Leeds"]["kickoff_at"] is None
+    for p in picks.values():
+        assert p["kickoff_precision"] == "date"
+        assert p["date"].endswith("T00:00:00")
+        assert p["fixture_id"] == public_fixture_id(
+            league="E0", match_date=module.pd.Timestamp(p["date"]), home=p["home"], away=p["away"])

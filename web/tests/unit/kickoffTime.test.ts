@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { formatKickoff, parseKickoff } from "../../lib/kickoffTime.ts";
+import { formatKickoff, matchDay, parseKickoff, pickKickoff } from "../../lib/kickoffTime.ts";
 
 // 19:30 UTC on Saturday 21 November 2026 = 20:30 in Lagos.
 const SAT_1930Z = "2026-11-21T19:30:00";
@@ -59,4 +59,22 @@ test("missing or unreadable values return null for the caller's fallback", () =>
 
 test("epoch milliseconds work as well as strings", () => {
   assert.equal(fmt("Africa/Johannesburg", "time", Date.parse("2026-11-21T19:30:00Z")), "21:30 SAST");
+});
+
+test("a pick shows its scheduled kick-off, and only its day when no hour is known", () => {
+  const stored = { date: "2026-12-26T00:00:00", kickoff_precision: "date" as const };
+  assert.equal(formatKickoff(pickKickoff(stored), { show: "full" }).text, "Sat, 26 Dec 2026 · time TBC");
+  assert.equal(
+    formatKickoff(pickKickoff({ ...stored, kickoff_at: "2026-12-26T15:00:00+00:00" }), { show: "full" }).text,
+    "Sat, 26 Dec 2026 · 16:00 WAT",
+  );
+});
+
+test("a pick is only today's on the day it is played, by the Lagos calendar", () => {
+  const boxingDay = { value: "2026-12-26T00:00:00", precision: "date" as const };
+  assert.equal(matchDay(boxingDay, Date.parse("2026-12-24T12:00:00Z")), "later");
+  assert.equal(matchDay(boxingDay, Date.parse("2026-12-25T12:00:00Z")), "tomorrow");
+  // 23:30 UTC on the 25th is already the 26th in Lagos.
+  assert.equal(matchDay(boxingDay, Date.parse("2026-12-25T23:30:00Z")), "today");
+  assert.equal(matchDay({ value: null }), null);
 });

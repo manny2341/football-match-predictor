@@ -15,6 +15,16 @@ export function DayLinks({ counts, className = "" }: { counts: DayCounts | null;
     <nav aria-label="Football predictions by day" className={`grid grid-cols-3 gap-2 ${className}`}>
       {DAY_PAGES.map((p) => {
         const n = counts?.[p.kind];
+        // A day with nothing left to play is not a link: on 24 Dec 2026 Today
+        // and Tomorrow both opened pages with no matches.
+        if (n === 0) {
+          return (
+            <span key={p.kind} className="flex min-h-14 flex-col justify-center rounded-ds-md border border-dashed border-ds-border px-3 py-2">
+              <span className="text-ds-sm font-semibold leading-tight text-ds-muted">{p.short}</span>
+              <span className="whitespace-nowrap text-ds-xs leading-tight text-ds-subtle">No matches</span>
+            </span>
+          );
+        }
         return (
           <Link
             key={p.kind}
