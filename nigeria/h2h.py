@@ -32,6 +32,15 @@ from club.leagues import LEAGUES
 _LIVE_CACHE_SECONDS = 15 * 60
 _LIVE_LOOKBACK_DAYS = 90
 
+# lru_cache keeps answers, not exceptions, so a refused scoreboard was asked
+# again by every lookup: two to four requests each, on every form, head-to-head
+# and played-match read, from the day ESPN began refusing the server (2 Dec
+# 2026). In a burst those lookups outlasted the website's 4 s budget and its
+# match pages errored. A league that has just been refused is left alone for a
+# few minutes; callers get the same LiveResultsUnavailable as before.
+_ESPN_RETRY_SECONDS = 5 * 60
+_espn_refused_at: dict[str, float] = {}
+
 
 class LiveResultsUnavailable(RuntimeError):
     """The live scoreboard could not provide any usable month."""
@@ -74,6 +83,10 @@ def _espn_completed_matches(league: str, cache_bucket: int) -> tuple[pd.DataFram
             "Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR",
         ]), "unsupported"
 
+    refused_at = _espn_refused_at.get(league)
+    if refused_at is not None and time.monotonic() - refused_at < _ESPN_RETRY_SECONDS:
+        raise LiveResultsUnavailable("scoreboard refused moments ago")
+
     now = pd.Timestamp.now(tz="UTC")
     start = now - pd.Timedelta(days=_LIVE_LOOKBACK_DAYS)
     months: list[str] = []
@@ -100,6 +113,7 @@ def _espn_completed_matches(league: str, cache_bucket: int) -> tuple[pd.DataFram
             failed += 1
 
     if failed == len(months):
+        _espn_refused_at[league] = time.monotonic()
         raise LiveResultsUnavailable("all recent scoreboard months failed")
 
     rows: list[dict] = []
@@ -232,6 +246,7 @@ def invalidate_h2h_cache() -> None:
     """Make the next Coach lookup read the freshly downloaded result files."""
     _matches.cache_clear()
     _espn_completed_matches.cache_clear()
+    _espn_refused_at.clear()
     _odds_api_completed_matches.cache_clear()
 
 

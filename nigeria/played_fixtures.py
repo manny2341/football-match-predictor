@@ -22,6 +22,7 @@ import threading
 import time
 import unicodedata
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 
 import pandas as pd
 
@@ -68,6 +69,8 @@ def results_refreshing() -> bool:
 _INTL_TTL_SEC = 3 * 3600
 
 
+# Each lookup compares every team in every league, thousands of names.
+@lru_cache(maxsize=8192)
 def slugify_team(name: str) -> str:
     """Python twin of web/lib/fixtureSlug.ts slugifyTeam. Must stay identical:
     the page is looked up by the slug the website built."""
