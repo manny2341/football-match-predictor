@@ -63,3 +63,38 @@ def test_retention_account_queries_parse_on_postgres(monkeypatch, due):
     monkeypatch.setattr(data_retention, "IS_POSTGRES", True)
     assert due() == []
     assert "NOT LIKE 'deleted:%'" in raw.cur.sent[0]
+
+
+def test_callers_own_postgres_placeholders_survive():
+    # Doubling these took /announcements down on 24 Dec 2026.
+    raw = _Conn()
+    db._PgConn(raw).execute(
+        "SELECT 1 FROM t WHERE a = %s AND b = ? AND c LIKE 'x%' LIMIT %s", (1, 2, 3))
+    assert raw.cur.sent == ["SELECT 1 FROM t WHERE a = $1 AND b = $2 AND c LIKE 'x%' LIMIT $3"]
+
+
+@pytest.mark.parametrize("module", ["nigeria/db.py", "nigeria/refresh.py", "api/main.py"])
+def test_every_percent_s_query_in_the_source_still_parses(module):
+    """Every f-string using the {ph} idiom, rendered as Postgres sees it."""
+    import ast
+    from pathlib import Path
+
+    tree = ast.parse((Path(__file__).parents[1] / module).read_text())
+    checked = 0
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.JoinedStr):
+            continue
+        names = [v.value.id for v in node.values
+                 if isinstance(v, ast.FormattedValue) and isinstance(v.value, ast.Name)]
+        count = sum(n in ("ph", "placeholder") for n in names)
+        if not count:
+            continue
+        sql = "".join(
+            v.value if isinstance(v, ast.Constant)
+            else "%s" if isinstance(v.value, ast.Name) and v.value.id in ("ph", "placeholder")
+            else "1=1" for v in node.values)
+        raw = _Conn()
+        db._PgConn(raw).execute(sql, tuple(range(count + sql.count("?"))))
+        assert f"${count}" in raw.cur.sent[0]
+        checked += 1
+    assert checked

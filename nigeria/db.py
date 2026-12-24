@@ -1216,9 +1216,10 @@ class _PgConn:
         cur = self._conn.cursor()
         if args:
             # With parameters, psycopg reads every % as a placeholder, so a
-            # literal one (LIKE 'deleted:%') must be doubled. Without
+            # literal one (LIKE 'deleted:%') must be doubled. Not %s: some
+            # callers write their own Postgres placeholders. Without
             # parameters it leaves the SQL alone and doubling would be wrong.
-            cur.execute(self._tr(sql.replace("%", "%%")), tuple(args))
+            cur.execute(self._tr(re.sub(r"%(?!s)", "%%", sql)), tuple(args))
         else:
             cur.execute(self._tr(sql), None)
         return _PgFetchCursor(cur)
