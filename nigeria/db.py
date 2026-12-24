@@ -1214,7 +1214,13 @@ class _PgConn:
 
     def execute(self, sql: str, args=()):
         cur = self._conn.cursor()
-        cur.execute(self._tr(sql), tuple(args) if args else None)
+        if args:
+            # With parameters, psycopg reads every % as a placeholder, so a
+            # literal one (LIKE 'deleted:%') must be doubled. Without
+            # parameters it leaves the SQL alone and doubling would be wrong.
+            cur.execute(self._tr(sql.replace("%", "%%")), tuple(args))
+        else:
+            cur.execute(self._tr(sql), None)
         return _PgFetchCursor(cur)
 
     def executescript(self, script: str):
