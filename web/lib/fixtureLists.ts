@@ -76,7 +76,7 @@ export interface ListedFixture {
   /** The model's 1X2 chances, or null when there are none to show. */
   chances: { home: number; draw: number; away: number } | null;
   /** Why there are no chances, when there are none. */
-  note?: "national-or-uefa" | "preview-only" | "unpriced";
+  note?: "national-or-uefa" | "preview-only" | "unpriced" | "loading";
 }
 
 export interface FixtureList {
@@ -87,7 +87,14 @@ export interface FixtureList {
   complete: boolean;
   /** Competitions whose live feed is down (see FixtureIndexResult). */
   unknown: UnknownCompetition[];
+  /** Set only when the chances missed `chanceBudgetMs`: the same list once
+   *  they have arrived. Until then priceable fixtures carry note "loading". */
+  pending?: Promise<FixtureList>;
 }
+
+/** How long a page rendered per request waits for chances before it is sent
+ *  without them. Normally they are already priced and arrive well inside this. */
+export const CHANCE_BUDGET_MS = 1200;
 
 function joinAnd(parts: string[]): string {
   return parts.length <= 1 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
@@ -140,13 +147,15 @@ async function chanceIndex(fixtures: ApiFixture[], now: number): Promise<ChanceI
   return index;
 }
 
-function listed(f: ApiFixture, t: number, now: number, index: ChanceIndex): ListedFixture {
+/** `index` is null while the chances are still on their way. */
+function listed(f: ApiFixture, t: number, now: number, index: ChanceIndex | null): ListedFixture {
   const home = f.home_display || f.home;
   const away = f.away_display || f.away;
   let chances: ListedFixture["chances"] = null;
   let note: ListedFixture["note"];
   if (f.elo_only) note = "national-or-uefa";
   else if (f.predictable === false || !f.league) note = "preview-only";
+  else if (!index) note = "loading";
   else {
     const c = index.get(chanceKey(f.league, f.home, f.away));
     if (c) chances = { home: c.p_home, draw: c.p_draw, away: c.p_away };
@@ -176,10 +185,17 @@ function listed(f: ApiFixture, t: number, now: number, index: ChanceIndex): List
  * any. Filtered first, then priced: only the leagues of the fixtures that
  * will be shown are read, one /fixtures/chances/league call each (cached for
  * an hour; the API shares its cache with the match pages).
+ *
+ * With `chanceBudgetMs` the caller gets the fixtures without waiting longer
+ * than that for the numbers, and `pending` for the rest. A league page used
+ * to hold its whole response for them: with the API busy after a restart one
+ * league took a median 15 s to price (24 Dec 2026), and tapping Premier League
+ * on /predictions did nothing visible until it had.
  */
 export async function listFixtures(
   keep: (f: ApiFixture, t: number) => boolean,
   now = Date.now(),
+  chanceBudgetMs?: number,
 ): Promise<FixtureList> {
   const result = await serverAllFixturesWithStatus();
   const chosen = result.fixtures
@@ -187,19 +203,25 @@ export async function listFixtures(
     .map((f) => ({ f, t: f.date ? new Date(f.date).getTime() : NaN }))
     .filter(({ f, t }) => Number.isFinite(t) && t > now && keep(f, t))
     .sort((a, b) => a.t - b.t || competitionRank(a.f.league) - competitionRank(b.f.league));
-  const index = await chanceIndex(chosen.map(({ f }) => f), now);
-  const fixtures = chosen.map(({ f, t }) => listed(f, t, now, index));
-  return {
-    fixtures,
+  const build = (index: ChanceIndex | null): FixtureList => ({
+    fixtures: chosen.map(({ f, t }) => listed(f, t, now, index)),
     reachable: result.reachable,
     complete: result.reachable && result.failedLeagues.length === 0,
     unknown: result.unknownLeagues,
-  };
+  });
+  const chances = chanceIndex(chosen.map(({ f }) => f), now);
+  if (chanceBudgetMs === undefined) return build(await chances);
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), chanceBudgetMs); });
+  const index = await Promise.race([chances, late]);
+  clearTimeout(timer);
+  return index ? build(index) : { ...build(null), pending: chances.then(build) };
 }
 
-export function dayFixtures(kind: DayKind, now = Date.now()): Promise<FixtureList> {
+export function dayFixtures(kind: DayKind, now = Date.now(), chanceBudgetMs?: number): Promise<FixtureList> {
   const days = daysFor(kind, now);
-  return listFixtures((_, t) => days.includes(lagosDay(t)), now);
+  return listFixtures((_, t) => days.includes(lagosDay(t)), now, chanceBudgetMs);
 }
 
 /** A team's upcoming fixtures, matched on the searched name's slug. */

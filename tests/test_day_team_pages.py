@@ -57,6 +57,74 @@ def test_league_chances_share_the_single_fixture_cache(api, monkeypatch):
     assert len(calls) == 1, "the match page reuses what the day page priced"
 
 
+def _wait_for_worker(m):
+    import time
+    for _ in range(200):
+        if not m._CHANCES_WORKING:
+            return
+        time.sleep(0.01)
+    raise AssertionError("the background pricing never finished")
+
+
+def test_an_expired_league_is_answered_at_once_and_repriced_behind(api, monkeypatch):
+    """A reader never waits for a league that has been priced before."""
+    import time
+    client, m, _ = api
+    calls = []
+    _fake_model(m, monkeypatch, calls)
+    monkeypatch.setattr(m, "_scheduled_fixture_rows",
+                        lambda code, days: [{"HomeTeam": "Arsenal", "AwayTeam": "Chelsea", "Predictable": True}])
+    queued = []
+    monkeypatch.setattr(m, "queue_chances", lambda codes=None: queued.append(codes))
+    old = {"league": "E0", "home": "Arsenal", "away": "Chelsea",
+           "p_home": 0.4, "p_draw": 0.3, "p_away": 0.3, "provisional_teams": []}
+    key = ("E0", "Arsenal", "Chelsea")
+    m._CHANCES_CACHE[key] = (time.time() - 2 * m._CHANCES_TTL_SECONDS, old)
+    body = client.get("/fixtures/chances/league", params={"league": "E0"}).json()
+    assert body["fixtures"] == [old]
+    assert calls == [] and queued == [["E0"]]
+    # A day old is too old to show: that one is priced before answering.
+    m._CHANCES_CACHE[key] = (time.time() - m._CHANCES_MAX_STALE_SECONDS - 1, old)
+    body = client.get("/fixtures/chances/league", params={"league": "E0"}).json()
+    assert body["fixtures"][0]["p_home"] == 0.5 and calls == [key]
+
+
+def test_the_background_worker_reprices_fresh_entries_after_a_data_refresh(api, monkeypatch):
+    client, m, _ = api
+    calls = []
+    _fake_model(m, monkeypatch, calls, unpriceable={"Hull"})
+    monkeypatch.setattr(m, "_scheduled_fixture_rows", lambda code, days: [
+        {"HomeTeam": "Hull", "AwayTeam": "Fulham", "Predictable": True},
+        {"HomeTeam": "Leeds", "AwayTeam": "Burnley", "Predictable": False},
+        {"HomeTeam": "Arsenal", "AwayTeam": "Chelsea", "Predictable": True},
+    ])
+    for _ in range(2):
+        m.queue_chances(["E0"])
+        _wait_for_worker(m)
+    assert calls.count(("E0", "Arsenal", "Chelsea")) == 2, "new match data must replace an hour-fresh price"
+    assert ("E0", "Leeds", "Burnley") not in calls
+    # Readers now cost the model nothing, the unpriceable match included.
+    before = len(calls)
+    body = client.get("/fixtures/chances/league", params={"league": "E0"}).json()
+    assert [f["home"] for f in body["fixtures"]] == ["Arsenal"]
+    assert len(calls) == before
+
+
+def test_one_broken_league_does_not_stop_the_rest(api, monkeypatch):
+    client, m, _ = api
+    calls = []
+    _fake_model(m, monkeypatch, calls)
+
+    def rows(code, days):
+        if code == "E0":
+            raise OSError("unreadable")
+        return [{"HomeTeam": "Getafe", "AwayTeam": "Betis", "Predictable": True}]
+    monkeypatch.setattr(m, "_scheduled_fixture_rows", rows)
+    m.queue_chances(["E0", "SP1"])
+    _wait_for_worker(m)
+    assert calls == [("SP1", "Getafe", "Betis")]
+
+
 def test_league_chances_refuse_non_domestic_and_clamp_the_window(api, monkeypatch):
     client, m, _ = api
     seen = []

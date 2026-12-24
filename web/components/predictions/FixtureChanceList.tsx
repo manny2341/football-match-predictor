@@ -18,6 +18,7 @@ const NOTE: Record<NonNullable<ListedFixture["note"]>, string> = {
   "national-or-uefa": "No public chances",
   "preview-only": "Preview only",
   unpriced: "Preview",
+  loading: "Loading chances…",
 };
 
 function Chances({ f }: { f: ListedFixture }) {

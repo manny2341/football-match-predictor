@@ -54,6 +54,7 @@ def api(tmp_path, monkeypatch):
     # /leagues is cached process-wide; each test builds its own answer.
     monkeypatch.setattr(m, "_LEAGUES_CACHE", None)
     monkeypatch.setattr(m, "_CHANCES_CACHE", {})
+    monkeypatch.setattr(m, "_CHANCES_QUEUE", {})
     monkeypatch.setattr(m, "verified_email", lambda auth: None)
     # Today's open match would otherwise come from whatever the slate holds,
     # so one fixture in a test could quietly unlock. Tests opt in.

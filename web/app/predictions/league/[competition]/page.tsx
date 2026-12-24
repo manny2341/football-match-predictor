@@ -1,9 +1,10 @@
+import { cache, Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { serverLeagues } from "@/lib/serverApi";
 import { competitionSlug } from "@/lib/fixtureSlug";
-import { byDay, LAGOS, listFixtures, type ListedFixture } from "@/lib/fixtureLists";
+import { byDay, CHANCE_BUDGET_MS, LAGOS, listFixtures, type ListedFixture } from "@/lib/fixtureLists";
 import { FixtureChanceList } from "@/components/predictions/FixtureChanceList";
 import { fitTitle, leanPhrases } from "@/lib/searchTitle";
 import { SITE_URL } from "@/lib/site";
@@ -40,10 +41,16 @@ interface Hub {
   complete: boolean;
   /** A competition BankerAI covers that has nothing scheduled right now. */
   between?: boolean;
+  /** The fixtures with their chances, when those were not ready in time. */
+  pending?: Promise<ListedFixture[]>;
 }
 
-async function resolveHub(slug: string): Promise<Hub | null> {
-  const list = await listFixtures((f) => !!f.league_name && competitionSlug(f.league_name) === slug);
+/** Shared by the metadata and the page, so one visit prices a league once. */
+const resolveHub = cache(async (slug: string): Promise<Hub | null> => {
+  const list = await listFixtures(
+    (f) => !!f.league_name && competitionSlug(f.league_name) === slug,
+    undefined, CHANCE_BUDGET_MS,
+  );
   if (!list.fixtures.length) {
     // An unreachable feed is not a missing competition.
     if (!list.complete) return { name: "", fixtures: [], complete: false };
@@ -69,8 +76,9 @@ async function resolveHub(slug: string): Promise<Hub | null> {
     flag: list.fixtures[0].flag,
     fixtures: list.fixtures,
     complete: list.complete,
+    pending: list.pending?.then((l) => l.fixtures),
   };
-}
+});
 
 /** The next round: every fixture within four days of the first kick-off. */
 function nextRound(fixtures: ListedFixture[]): ListedFixture[] {
@@ -138,7 +146,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // match pages (lib/searchTitle.ts), richest title that fits.
   // "Tips" only where the page shows the model's chances: European and
   // national-team rounds carry none while that model is under review.
-  const priced = round.some((f) => f.chances);
+  const priced = round.some((f) => f.chances || f.note === "loading");
   const title = fitTitle([
     priced ? `${hub.name} Predictions & Tips (${dates})` : "",
     `${hub.name} Predictions (${dates})`,
@@ -210,9 +218,6 @@ export default async function CompetitionHub({ params }: Props) {
     );
   }
 
-  const round = nextRound(hub.fixtures);
-  const lead = likeliest(round);
-  const hasChances = hub.fixtures.some((f) => f.chances);
   const path = `/predictions/league/${competition}`;
   const jsonLd = [
     {
@@ -238,10 +243,28 @@ export default async function CompetitionHub({ params }: Props) {
   ];
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10 space-y-8">
+    <>
       <script type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      {hub.pending ? (
+        <Suspense fallback={<HubBody hub={hub} />}>
+          <HubWithChances hub={hub} pending={hub.pending} />
+        </Suspense>
+      ) : <HubBody hub={hub} />}
+    </>
+  );
+}
 
+async function HubWithChances({ hub, pending }: { hub: Hub; pending: Promise<ListedFixture[]> }) {
+  return <HubBody hub={{ ...hub, fixtures: await pending }} />;
+}
+
+function HubBody({ hub }: { hub: Hub }) {
+  const round = nextRound(hub.fixtures);
+  const lead = likeliest(round);
+  const hasChances = hub.fixtures.some((f) => f.chances || f.note === "loading");
+  return (
+    <div className="max-w-3xl mx-auto px-4 py-10 space-y-8">
       <header className="space-y-2">
         <div className="text-caption uppercase tracking-widest font-bold text-ink-tertiary">
           <span aria-hidden="true">{hub.flag}</span> Football predictions

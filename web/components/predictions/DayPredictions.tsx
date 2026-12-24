@@ -1,9 +1,10 @@
+import { cache, Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import {
-  DAY_PAGES, byCompetition, byDay, dayFixtures, daysFor, type DayKind,
-  unknownScheduleNote,
+  CHANCE_BUDGET_MS, DAY_PAGES, byCompetition, byDay, dayFixtures, daysFor, type DayKind,
+  type FixtureList, unknownScheduleNote,
 } from "@/lib/fixtureLists";
 import { FixtureChanceList } from "@/components/predictions/FixtureChanceList";
 import { OG_IMAGES } from "@/lib/ogImage";
@@ -36,9 +37,12 @@ function dateLine(kind: DayKind, now: number): string {
     : `${whole(a)} and ${whole(b)}`;
 }
 
+/** Shared by the metadata and the page, so one visit reads the chances once. */
+const dayList = cache((kind: DayKind) => dayFixtures(kind, Date.now(), CHANCE_BUDGET_MS));
+
 export async function dayMetadata(kind: DayKind): Promise<Metadata> {
   const now = Date.now();
-  const list = await dayFixtures(kind, now);
+  const list = await dayList(kind);
   const n = list.fixtures.length;
   const priced = list.fixtures.filter((f) => f.chances).length;
   const when = dateLine(kind, now);
@@ -58,12 +62,9 @@ export async function dayMetadata(kind: DayKind): Promise<Metadata> {
 
 export async function DayPredictions({ kind }: { kind: DayKind }) {
   const now = Date.now();
-  const [list, bankerDay] = await Promise.all([dayFixtures(kind, now), serverBankerOfTheDay()]);
+  const [list, bankerDay] = await Promise.all([dayList(kind), serverBankerOfTheDay()]);
   const path = DAY_PAGES.find((p) => p.kind === kind)?.path as string;
   const hasEloOnly = list.fixtures.some((f) => f.note === "national-or-uefa");
-  const sections = kind === "weekend"
-    ? byDay(list.fixtures).map((d) => ({ day: d.day, groups: byCompetition(d.fixtures) }))
-    : [{ day: null as string | null, groups: byCompetition(list.fixtures) }];
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -153,6 +154,31 @@ export async function DayPredictions({ kind }: { kind: DayKind }) {
         </p>
       )}
 
+      {list.pending ? (
+        <Suspense fallback={<DayMatches kind={kind} fixtures={list.fixtures} />}>
+          <DayMatchesWithChances kind={kind} pending={list.pending} />
+        </Suspense>
+      ) : <DayMatches kind={kind} fixtures={list.fixtures} />}
+
+      <nav className="text-body-sm">
+        <Link href="/predictions" className="inline-flex min-h-11 items-center text-ink-tertiary hover:text-ink-primary underline underline-offset-4">
+          ← All upcoming fixtures
+        </Link>
+      </nav>
+    </div>
+  );
+}
+
+async function DayMatchesWithChances({ kind, pending }: { kind: DayKind; pending: Promise<FixtureList> }) {
+  return <DayMatches kind={kind} fixtures={(await pending).fixtures} />;
+}
+
+function DayMatches({ kind, fixtures }: { kind: DayKind; fixtures: FixtureList["fixtures"] }) {
+  const sections = kind === "weekend"
+    ? byDay(fixtures).map((d) => ({ day: d.day, groups: byCompetition(d.fixtures) }))
+    : [{ day: null as string | null, groups: byCompetition(fixtures) }];
+  return (
+    <>
       {sections.map((s) => (
         <div key={s.day ?? "day"} className="space-y-6">
           {s.day && <h2 className="font-display text-h2 font-bold text-ink-primary">{s.day}</h2>}
@@ -175,12 +201,6 @@ export async function DayPredictions({ kind }: { kind: DayKind }) {
           })}
         </div>
       ))}
-
-      <nav className="text-body-sm">
-        <Link href="/predictions" className="inline-flex min-h-11 items-center text-ink-tertiary hover:text-ink-primary underline underline-offset-4">
-          ← All upcoming fixtures
-        </Link>
-      </nav>
-    </div>
+    </>
   );
 }

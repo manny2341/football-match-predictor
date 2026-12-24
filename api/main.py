@@ -444,6 +444,7 @@ def warm_pick_caches(reason: str, refresh_fixtures: bool = False) -> None:
             rows = rank_diverse_pool(mode="upcoming")
             print(f"[warm] pool ready in {time.time() - started:.1f}s "
                   f"({len(rows)} picks, trigger={reason})")
+            queue_chances()
 
             # Then bring the data the pool was built from up to date.
             #
@@ -469,6 +470,7 @@ def warm_pick_caches(reason: str, refresh_fixtures: bool = False) -> None:
                     print(f"[warm] match data refreshed in "
                           f"{time.time() - started_md:.1f}s {summary}; pool "
                           f"rebuilt on current data ({len(rows)} picks)")
+                    queue_chances()     # and the public chances with it
                 except Exception as e:              # noqa: BLE001 - never fatal
                     print(f"! [warm] match data refresh failed: {e} — "
                           f"serving the committed snapshot")
@@ -976,7 +978,8 @@ def fixtures(request: Request, league: str, team: str | None = None,
 # preview page, not published selections.
 # ---------------------------------------------------------------------------
 _CHANCES_TTL_SECONDS = 60 * 60
-_CHANCES_CACHE: dict[tuple[str, str, str], tuple[float, dict]] = {}
+#: None in place of the chances: the model cannot price one of the teams.
+_CHANCES_CACHE: dict[tuple[str, str, str], tuple[float, dict | None]] = {}
 _CHANCES_LOCK = threading.Lock()
 
 
@@ -1199,7 +1202,7 @@ def fixture_chances(request: Request, league: str, home: str, away: str) -> dict
     key = (code, home, away)
     now = time.time()
     hit = _CHANCES_CACHE.get(key)
-    if hit and now - hit[0] < _CHANCES_TTL_SECONDS:
+    if hit and hit[1] is not None and now - hit[0] < _CHANCES_TTL_SECONDS:
         return hit[1]
     try:
         row = _scheduled_fixture_row(code, home, away)
@@ -1217,15 +1220,26 @@ def fixture_chances(request: Request, league: str, home: str, away: str) -> dict
         raise HTTPException(404, str(e))
 
 
-def _price_chances(code: str, home: str, away: str, now: float) -> dict:
+def _price_chances(code: str, home: str, away: str, now: float,
+                   newer_than: float | None = None) -> dict:
     """1X2 chances for a fixture already checked to be scheduled and
     predictable, through the shared hourly cache. KeyError when the model
-    cannot price a team."""
+    cannot price a team. `newer_than` reprices anything cached before that
+    moment, whatever its age."""
     key = (code, home, away)
     hit = _CHANCES_CACHE.get(key)
-    if hit and now - hit[0] < _CHANCES_TTL_SECONDS:
+    if newer_than is None:
+        newer_than = now - _CHANCES_TTL_SECONDS
+    if hit and hit[0] > newer_than:
+        if hit[1] is None:
+            raise KeyError(f"{home} v {away} cannot be priced")
         return hit[1]
-    r = predict_match(home, away, league=code)
+    try:
+        r = predict_match(home, away, league=code)
+    except KeyError:
+        with _CHANCES_LOCK:
+            _CHANCES_CACHE[key] = (now, None)
+        raise
     body = {
         "league": code, "home": home, "away": away,
         "p_home": r["p_home"], "p_draw": r["p_draw"], "p_away": r["p_away"],
@@ -1249,6 +1263,78 @@ def _price_chances(code: str, home: str, away: str, now: float) -> dict:
 # only, nothing counted or recorded) and the same cache.
 _LEAGUE_CHANCES_MAX_DAYS = 28
 
+# Priced ahead of the reader. Every league used to be priced inside whichever
+# request first asked after its hour ran out, one fixture at a time, and a day
+# page asks for ~20 leagues at once. With the server busy after a restart those
+# requests took a median 15 s and up to 41 s (24 Dec 2026), and the league page
+# waited for them. One worker now prices leagues in turn, and a league whose
+# hour is up is answered from the last prices while the worker redoes it.
+# A price only changes when the match data does, and the data refresh queues
+# every league again, so what is served meanwhile is not a different opinion.
+_CHANCES_MAX_STALE_SECONDS = 24 * 60 * 60
+_CHANCES_QUEUE: dict[str, float] = {}          # league -> reprice what is older than this
+_CHANCES_QUEUE_LOCK = threading.Lock()
+_CHANCES_WORKING = False
+#: Leagues are priced one after another, never side by side. load_artifacts
+#: keeps eight leagues' models in memory, so a day page's ~20 leagues at once
+#: kept evicting each other and reloading from disk between fixtures. A caller
+#: that waited also finds the answer already worked out.
+_CHANCES_PRICING_LOCK = threading.Lock()
+
+
+def _priceable(row: dict) -> bool:
+    flag = row.get("Predictable", True)
+    return flag is None or pd.isna(flag) or bool(flag)
+
+
+def _price_league(code: str, newer_than: float) -> int:
+    priced = 0
+    for row in _scheduled_fixture_rows(code, _LEAGUE_CHANCES_MAX_DAYS):
+        if not _priceable(row):
+            continue
+        try:
+            _price_chances(code, row["HomeTeam"], row["AwayTeam"], time.time(), newer_than)
+            priced += 1
+        except KeyError:
+            continue  # unpriceable team, as in league_fixture_chances
+        except Exception as e:
+            print(f"! [chances] {code} {row['HomeTeam']} v {row['AwayTeam']}: {type(e).__name__}")
+        time.sleep(0.005)  # let requests in between fixtures
+    return priced
+
+
+def _chances_worker() -> None:
+    global _CHANCES_WORKING
+    started, priced, leagues_done = time.time(), 0, 0
+    while True:
+        with _CHANCES_QUEUE_LOCK:
+            if not _CHANCES_QUEUE:
+                _CHANCES_WORKING = False
+                break
+            code = next(iter(_CHANCES_QUEUE))
+            newer_than = _CHANCES_QUEUE.pop(code)
+        try:
+            with _CHANCES_PRICING_LOCK:
+                priced += _price_league(code, newer_than)
+            leagues_done += 1
+        except Exception as e:  # noqa: BLE001 - the next league still gets priced
+            print(f"! [chances] pricing {code} ahead failed: {type(e).__name__}")
+    print(f"[chances] {priced} fixtures in {leagues_done} leagues ready "
+          f"in {time.time() - started:.1f}s")
+
+
+def queue_chances(codes=None) -> None:
+    """Reprice these leagues (default all) in the background."""
+    global _CHANCES_WORKING
+    now = time.time()
+    with _CHANCES_QUEUE_LOCK:
+        for code in (codes if codes is not None else LEAGUES):
+            _CHANCES_QUEUE[code] = now
+        if _CHANCES_WORKING or not _CHANCES_QUEUE:
+            return
+        _CHANCES_WORKING = True
+    threading.Thread(target=_chances_worker, daemon=True, name="chances").start()
+
 
 @app.get("/fixtures/chances/league")
 @limiter.limit("60/minute")
@@ -1262,20 +1348,35 @@ def league_fixture_chances(request: Request, league: str, days: int = 14) -> dic
     except Exception as e:
         print(f"! [chances] fixture read failed: {type(e).__name__}")
         raise HTTPException(500, detail="could not read fixtures")
+    rows = [row for row in rows if _priceable(row)]
     now = time.time()
-    out = []
-    for row in rows:
-        predictable = row.get("Predictable", True)
-        if predictable is not None and not pd.isna(predictable) and not bool(predictable):
-            continue
-        try:
-            out.append(_price_chances(code, row["HomeTeam"], row["AwayTeam"], now))
-        except KeyError:
-            continue  # unpriceable team: the page shows the fixture without numbers
-        except Exception as e:
-            # One bad fixture must not blank the league; logged, not hidden.
-            print(f"! [chances] {code} {row['HomeTeam']} v {row['AwayTeam']}: {type(e).__name__}")
-            continue
+    oldest_ok = now - _CHANCES_MAX_STALE_SECONDS
+
+    def cached(row: dict) -> tuple[float, dict] | None:
+        hit = _CHANCES_CACHE.get((code, row["HomeTeam"], row["AwayTeam"]))
+        return hit if hit and hit[0] > oldest_ok else None
+
+    def collect() -> list[dict]:
+        out = []
+        for row in rows:
+            try:
+                out.append(_price_chances(code, row["HomeTeam"], row["AwayTeam"], now, oldest_ok))
+            except KeyError:
+                continue  # unpriceable team: the page shows the fixture without numbers
+            except Exception as e:
+                # One bad fixture must not blank the league; logged, not hidden.
+                print(f"! [chances] {code} {row['HomeTeam']} v {row['AwayTeam']}: {type(e).__name__}")
+                continue
+        return out
+
+    hits = [cached(row) for row in rows]
+    if all(hits):
+        out = [hit[1] for hit in hits if hit[1] is not None]
+    else:
+        with _CHANCES_PRICING_LOCK:
+            out = collect()
+    if any(hit and now - hit[0] >= _CHANCES_TTL_SECONDS for hit in hits):
+        queue_chances([code])
     return {"league": code, "days": days, "fixtures": out}
 
 
