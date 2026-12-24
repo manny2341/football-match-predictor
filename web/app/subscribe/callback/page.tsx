@@ -30,13 +30,24 @@ export default function SubscribeCallbackPage() {
 
 type State =
   | { kind: "loading" }
-  | { kind: "success"; tier: string; amount: number | null }
+  /* `recurring` is absent when only the account could be asked. The page then
+     says nothing about renewal: this used to read "Auto-renews monthly" for
+     every payment, including one-off ones that never charge again. */
+  | { kind: "success"; tier: string; amount: number | null; recurring?: boolean; expiresAt?: string }
   /* Distinct from "failed". We could not reach the server, so we do not know —
      and telling a paying customer their payment failed is the worse error. */
   | { kind: "unconfirmed" }
   | { kind: "pending" }
   | { kind: "invalid"; msg: string }
   | { kind: "failed"; msg: string };
+
+/** "25 January 2027" in Nigerian time, or null for a date we cannot read. */
+function accessDate(iso?: string): string | null {
+  const t = iso ? Date.parse(iso) : NaN;
+  return Number.isNaN(t) ? null : new Date(t).toLocaleDateString("en-GB", {
+    day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos",
+  });
+}
 
 function Inner() {
   const search = useSearchParams();
@@ -96,7 +107,9 @@ function Inner() {
           const d = await r.json();
           if (r.ok && d.paid && d.tier) {
             track("payment_completed", { tier: d.tier });
-            setState({ kind: "success", tier: d.tier, amount: d.amount ?? null });
+            setState({ kind: "success", tier: d.tier, amount: d.amount ?? null,
+              recurring: typeof d.recurring === "boolean" ? d.recurring : undefined,
+              expiresAt: typeof d.expires_at === "string" ? d.expires_at : undefined });
             return;
           }
           if (r.ok && d.status === "pending") { setState({ kind: "pending" }); return; }
@@ -147,6 +160,7 @@ function Inner() {
 
   if (state.kind === "success") {
     const tier = tierByKey(state.tier);
+    const until = accessDate(state.expiresAt);
     return (
       <div className="max-w-md mx-auto px-4 py-12">
         <div className="card p-8 space-y-4 text-center">
@@ -159,7 +173,9 @@ function Inner() {
           </p>
           {state.amount != null && (
             <div className="text-caption text-ink-tertiary">
-              Charged ₦{(state.amount / 100).toLocaleString()}. Auto-renews monthly.
+              Charged ₦{(state.amount / 100).toLocaleString()}.
+              {state.recurring === true && " Renews monthly until you cancel."}
+              {state.recurring === false && ` One-off payment, so nothing renews.${until ? ` Your access runs until ${until}.` : ""}`}
             </div>
           )}
           <div className="pt-4 flex flex-col gap-2">

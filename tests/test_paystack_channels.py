@@ -630,6 +630,28 @@ def test_verify_grants_only_the_verified_paystack_customer(api, monkeypatch):
     assert m.get_user_by_email("buyer@example.com")["tier"] == "gold"
 
 
+@pytest.mark.parametrize("recurring", [True, False])
+def test_verify_says_whether_the_payment_renews(api, monkeypatch, recurring):
+    """The success page told one-off buyers "Auto-renews monthly"."""
+    from nigeria.db import create_payment_intent
+    client, m, sign_in = api
+    sign_in("buyer@example.com")
+    monkeypatch.setattr(m, "paystack_configured", lambda: True)
+    ensure_account_from_verified_identity(email="buyer@example.com")
+    create_payment_intent(reference="ref_kind", email="buyer@example.com", tier="gold",
+                          amount_minor=350000, currency="NGN", recurring=recurring)
+    monkeypatch.setattr(m, "verify_transaction", lambda reference: {
+        "status": "success", "reference": reference,
+        "customer": {"email": "buyer@example.com", "customer_code": "CUS_1"},
+        "amount": 350000, "currency": "NGN", "paid_at": "2026-09-27T12:00:00Z",
+    })
+    r = client.get("/subscribe/verify?reference=ref_kind&email=buyer@example.com",
+                   headers={"Authorization": "Bearer token"})
+    assert r.status_code == 200
+    assert r.json()["recurring"] is recurring
+    assert r.json()["expires_at"]
+
+
 def test_verify_accepts_provider_fee_above_server_decided_price(api, monkeypatch):
     client, m, sign_in = api
     sign_in("buyer@example.com")

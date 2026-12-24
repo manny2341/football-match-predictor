@@ -4800,6 +4800,9 @@ def subscribe_verify(
         "tier": tier,
         "amount": amount_minor,
         "expires_at": result["expires_at"],
+        # What the buyer chose at checkout, so the page never tells somebody
+        # who paid once that they will be charged again.
+        "recurring": bool(intent.get("recurring")),
         "replayed": not result["applied"],
     }
 
