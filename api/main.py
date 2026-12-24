@@ -7,6 +7,7 @@ serverless — our XGBoost + LightGBM stack blows the 50MB deployment limit.
 
 Endpoints:
   GET  /                          → health check
+  GET  /ready                     → may this deploy take visitors yet (Railway)
   GET  /leagues                    → list of leagues
   GET  /teams?league=E0            → teams cached for that league
   POST /predict                    → single-match prediction + markets
@@ -50,6 +51,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Qu
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, Field
 
+from api.readiness import Gate
 from club.display_names import display_name, display_selection
 from club.leagues import LEAGUES, DEFAULT_LEAGUE
 from club.predict import COMBO_MARKET_KEYS, load_artifacts, predict_match, to_odds
@@ -376,6 +378,9 @@ class _AdminAuditMiddleware:
 app.add_middleware(_AdminAuditMiddleware)
 
 
+#: Holds a new deploy back from visitors until it has loaded (api/readiness.py).
+_GATE = Gate.from_env(os.environ)
+
 #: Guards against two warms running at once (startup racing a refresh).
 _WARMING = threading.Event()
 
@@ -395,10 +400,11 @@ def warm_pick_caches(reason: str, refresh_fixtures: bool = False) -> None:
       * /admin/refresh — the daily cron calls invalidate_picks_cache()
 
     So the pool is built here instead, in a daemon thread, which keeps startup
-    non-blocking (Railway's healthcheck allows 30s and this takes longer than
-    that). Failure is logged and left alone: a warm that raises must never be
-    worse than no warm at all, and thanks to _force_rebuild the previous pool
-    stays served throughout.
+    non-blocking: after a crash this server must answer while it loads. A new
+    deploy is held back from visitors until this finishes (_GATE). Failure is
+    logged and left alone: a warm that raises must never be worse than no warm
+    at all, and thanks to _force_rebuild the previous pool stays served
+    throughout.
 
     /picks needs no equivalent — it serves committed rows from Postgres and
     measured 0.305s.
@@ -417,7 +423,7 @@ def warm_pick_caches(reason: str, refresh_fixtures: bool = False) -> None:
 
     _drop_kicked_off cannot defend against this: it compares against the very
     timestamp that is wrong. The schedule has to be re-pulled, so it is pulled
-    here, inside the same daemon thread, where it stays off the healthcheck
+    here, inside the same daemon thread, where it stays off the request
     path.
     """
     if _WARMING.is_set():
@@ -453,8 +459,8 @@ def warm_pick_caches(reason: str, refresh_fixtures: bool = False) -> None:
             # every one of October's 46 deploys put production back on
             # five-week-old form until the next 03:00 refresh, and the Top 5
             # report could never find a match in its 30-day window. The pool
-            # above is built first, from the committed snapshot, so the site
-            # is serving within seconds of startup; this then replaces it with
+            # above is built first, from the committed snapshot, so a server
+            # restarted by a crash has picks to serve soon; this then replaces it with
             # one built on current results. Startup only — /admin/refresh runs
             # refresh_match_data() itself before it gets here.
             if refresh_fixtures:
@@ -483,6 +489,11 @@ def warm_pick_caches(reason: str, refresh_fixtures: bool = False) -> None:
                 # re-download: misses are definite answers again from here.
                 from nigeria.played_fixtures import mark_results_current
                 mark_results_current()
+                # The chances priced from that data come last: they keep this
+                # server busy for another minute or two.
+                while _CHANCES_WORKING and not _GATE.ready:
+                    time.sleep(0.25)
+                _GATE.open("data loaded")
             _WARMING.clear()
 
     threading.Thread(target=_run, daemon=True, name="warm-pool").start()
@@ -490,6 +501,7 @@ def warm_pick_caches(reason: str, refresh_fixtures: bool = False) -> None:
 
 @app.on_event("startup")
 def _startup() -> None:
+    _GATE.start()
     ensure_schema()
     # Played-match pages need recent international results, which take ~4s
     # to fetch from ESPN. Fetch them now in the background, not on a page view.
@@ -537,7 +549,18 @@ def _startup() -> None:
 # ---------------------------------------------------------------------------
 @app.get("/")
 def root() -> dict:
-    return {"ok": True, "brand": BRAND_NAME, "leagues": len(LEAGUES)}
+    return {"ok": True, "brand": BRAND_NAME, "leagues": len(LEAGUES),
+            "deployment": _GATE.tag}
+
+
+@app.get("/ready", include_in_schema=False)
+@limiter.exempt
+async def ready() -> JSONResponse:
+    """Railway's healthcheck: 503 while a new deploy is still loading.
+
+    `async` so it is answered even when every worker thread is busy. Railway
+    restarts a live server that keeps failing this."""
+    return JSONResponse({"ready": _GATE.ready}, status_code=200 if _GATE.ready else 503)
 
 
 # Internationals are fetched once and shared by /leagues and /fixtures.

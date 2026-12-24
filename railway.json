@@ -15,8 +15,9 @@
   },
   "deploy": {
     "startCommand": "uvicorn api.main:app --host 0.0.0.0 --port $PORT",
-    "healthcheckPath": "/",
-    "healthcheckTimeout": 30,
+    "healthcheckPath": "/ready",
+    "healthcheckTimeout": 900,
+    "drainingSeconds": 30,
     "restartPolicyType": "ON_FAILURE"
   }
 }

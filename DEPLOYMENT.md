@@ -71,6 +71,16 @@ The app currently performs idempotent schema checks at startup rather than using
 a versioned migration system. Back up Postgres before a schema-affecting release
 and verify the schema on a staging database first.
 
+A deploy takes visitors only once it has loaded its data. Railway's healthcheck
+is `/ready`, which answers 503 until then (`api/readiness.py`), and the previous
+deploy keeps serving meanwhile. Expect several minutes, 10 at most, between the
+build finishing and the switch: "deploying" for that long is normal, not stuck.
+If no other server is answering, as after a crash, it opens within a minute.
+
+Two versions therefore run side by side on one database for those minutes. A
+schema change must keep the previous version working: add first, remove in a
+later release.
+
 After deploy, check `/` and `/docs`, then test one read-only endpoint. Do not use
 production customer identities or real payments as casual smoke-test data.
 
