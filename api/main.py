@@ -1280,6 +1280,18 @@ _CHANCES_WORKING = False
 #: kept evicting each other and reloading from disk between fixtures. A caller
 #: that waited also finds the answer already worked out.
 _CHANCES_PRICING_LOCK = threading.Lock()
+#: Requests waiting for that lock. The background worker lets go of it after
+#: every fixture and stands aside while anybody is waiting: holding it for a
+#: whole league, and taking it straight back for the next, left readers
+#: queueing behind all 35 leagues for up to a minute after a restart.
+_CHANCES_READERS = 0
+
+
+def _stand_aside_for_readers(limit: float = 30.0) -> None:
+    """Bounded, so steady traffic cannot stop the background pricing."""
+    end = time.monotonic() + limit
+    while _CHANCES_READERS and time.monotonic() < end:
+        time.sleep(0.01)
 
 
 def _priceable(row: dict) -> bool:
@@ -1292,8 +1304,10 @@ def _price_league(code: str, newer_than: float) -> int:
     for row in _scheduled_fixture_rows(code, _LEAGUE_CHANCES_MAX_DAYS):
         if not _priceable(row):
             continue
+        _stand_aside_for_readers()
         try:
-            _price_chances(code, row["HomeTeam"], row["AwayTeam"], time.time(), newer_than)
+            with _CHANCES_PRICING_LOCK:
+                _price_chances(code, row["HomeTeam"], row["AwayTeam"], time.time(), newer_than)
             priced += 1
         except KeyError:
             continue  # unpriceable team, as in league_fixture_chances
@@ -1314,8 +1328,7 @@ def _chances_worker() -> None:
             code = next(iter(_CHANCES_QUEUE))
             newer_than = _CHANCES_QUEUE.pop(code)
         try:
-            with _CHANCES_PRICING_LOCK:
-                priced += _price_league(code, newer_than)
+            priced += _price_league(code, newer_than)
             leagues_done += 1
         except Exception as e:  # noqa: BLE001 - the next league still gets priced
             print(f"! [chances] pricing {code} ahead failed: {type(e).__name__}")
@@ -1373,8 +1386,15 @@ def league_fixture_chances(request: Request, league: str, days: int = 14) -> dic
     if all(hits):
         out = [hit[1] for hit in hits if hit[1] is not None]
     else:
-        with _CHANCES_PRICING_LOCK:
-            out = collect()
+        global _CHANCES_READERS
+        with _CHANCES_LOCK:
+            _CHANCES_READERS += 1
+        try:
+            with _CHANCES_PRICING_LOCK:
+                out = collect()
+        finally:
+            with _CHANCES_LOCK:
+                _CHANCES_READERS -= 1
     if any(hit and now - hit[0] >= _CHANCES_TTL_SECONDS for hit in hits):
         queue_chances([code])
     return {"league": code, "days": days, "fixtures": out}

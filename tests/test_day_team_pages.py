@@ -59,7 +59,7 @@ def test_league_chances_share_the_single_fixture_cache(api, monkeypatch):
 
 def _wait_for_worker(m):
     import time
-    for _ in range(200):
+    for _ in range(600):
         if not m._CHANCES_WORKING:
             return
         time.sleep(0.01)
@@ -108,6 +108,35 @@ def test_the_background_worker_reprices_fresh_entries_after_a_data_refresh(api, 
     body = client.get("/fixtures/chances/league", params={"league": "E0"}).json()
     assert [f["home"] for f in body["fixtures"]] == ["Arsenal"]
     assert len(calls) == before
+
+
+def test_a_reader_goes_ahead_of_the_background_worker(api, monkeypatch):
+    """After a restart the worker has every league to price. Somebody opening
+    a page meanwhile must not wait for all of it."""
+    import time
+    client, m, _ = api
+    calls = []
+    _fake_model(m, monkeypatch, calls)
+    fake = m.predict_match
+
+    def slow(*a, **k):
+        time.sleep(0.02)
+        return fake(*a, **k)
+    monkeypatch.setattr(m, "predict_match", slow)
+    monkeypatch.setattr(m, "_scheduled_fixture_rows", lambda code, days: [
+        {"HomeTeam": f"{code} {i}", "AwayTeam": "Away", "Predictable": True}
+        for i in range(2 if code == "T1" else 40)])
+    m.queue_chances(["E0", "SP1", "I1"])            # 120 fixtures, 2.4 s of work
+    time.sleep(0.1)
+    started = time.monotonic()
+    body = client.get("/fixtures/chances/league", params={"league": "T1"}).json()
+    took = time.monotonic() - started
+    assert len(body["fixtures"]) == 2
+    assert m._CHANCES_WORKING, "the worker should still have been busy"
+    assert took < 0.6, f"the reader waited {took:.2f}s"
+    assert m._CHANCES_READERS == 0
+    m._CHANCES_QUEUE.clear()
+    _wait_for_worker(m)
 
 
 def test_one_broken_league_does_not_stop_the_rest(api, monkeypatch):
