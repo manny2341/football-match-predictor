@@ -557,7 +557,6 @@ ODDS_API_UEFA_SPORTS: dict[str, str] = {
     "UEL":  "soccer_uefa_europa_league",
     "UECL": "soccer_uefa_europa_conference_league",
 }
-ODDS_API_EVENTS_URL = "https://api.the-odds-api.com/v4/sports/{sport}/events"
 
 #: Fetched events per (competition, months), with the time they were fetched.
 #: /leagues, /teams, /fixtures and the picks pool each ask for every European
@@ -612,25 +611,20 @@ def _odds_api_uefa_events(code: str, *, api_key: str | None = None,
     key = api_key if api_key is not None else os.environ.get("ODDS_API_KEY", "").strip()
     if not sport or not key:
         return None
-    get = get or requests.get
+    from club.odds_api_scores import get_events
     try:
-        r = get(ODDS_API_EVENTS_URL.format(sport=sport),
-                params={"apiKey": key, "dateFormat": "iso"}, timeout=20)
-        r.raise_for_status()
-        raw = r.json()
+        raw = get_events(sport, key, get=get or requests.get)
     except Exception as e:
         # The URL carries the key, so log the type only.
         print(f"! [cross_league] {code} (odds-api): fixture fetch failed ({type(e).__name__})")
         return None
-    if not isinstance(raw, list):
-        return None
     return [{"id": f"oa:{ev.get('id')}", "date": ev.get("commence_time"),
              "home": ev.get("home_team"), "away": ev.get("away_team")}
-            for ev in raw if isinstance(ev, dict)]
+            for ev in raw]
 
 
 def _uefa_events(code: str, comp: dict, months: list[str]) -> list[dict]:
-    """ESPN first; The Odds API when every ESPN call fails. Cached briefly."""
+    """The Odds API; ESPN when there is no key or it fails. Cached briefly."""
     import time
     key = (code, tuple(months))
     hit = _UEFA_EVENTS_CACHE.get(key)
@@ -639,12 +633,9 @@ def _uefa_events(code: str, comp: dict, months: list[str]) -> list[dict]:
         ttl = UEFA_CACHE_TTL_S if events else UEFA_CACHE_FAIL_TTL_S
         if time.time() - fetched_at < ttl:
             return events
-    events, espn_ok = _espn_uefa_events(comp, months)
-    if not espn_ok:
-        fallback = _odds_api_uefa_events(code)
-        if fallback is not None:
-            print(f"[cross_league] {code}: ESPN unavailable, {len(fallback)} events from The Odds API")
-            events = fallback
+    events = _odds_api_uefa_events(code)
+    if events is None:      # no key, or The Odds API failed
+        events, _ok = _espn_uefa_events(comp, months)
     _UEFA_EVENTS_CACHE[key] = (time.time(), events)
     return events
 
@@ -652,8 +643,8 @@ def _uefa_events(code: str, comp: dict, months: list[str]) -> list[dict]:
 def fetch_uefa_qualifier_fixtures(
     code: str, days_ahead: int = UEFA_FIXTURE_HORIZON_DAYS
 ) -> list[dict]:
-    """Pull upcoming fixtures for a UEFA competition (ESPN, or The Odds API
-    when ESPN is unreachable), filter to matches where BOTH teams have known Elo, return simple dicts
+    """Pull upcoming fixtures for a UEFA competition (The Odds API, or ESPN
+    when that is not set up), filter to matches where BOTH teams have known Elo, return simple dicts
     ready to feed into a prediction loop."""
     import pandas as pd
 

@@ -27,6 +27,7 @@ from club.fetch_fixtures import (
     resolve_team_name,
 )
 from club.leagues import LEAGUES
+from club.odds_api_scores import replaces_espn
 
 
 _LIVE_CACHE_SECONDS = 15 * 60
@@ -82,6 +83,8 @@ def _espn_completed_matches(league: str, cache_bucket: int) -> tuple[pd.DataFram
         return pd.DataFrame(columns=[
             "Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR",
         ]), "unsupported"
+    if replaces_espn(league):
+        raise LiveResultsUnavailable("The Odds API is the live source")
 
     refused_at = _espn_refused_at.get(league)
     if refused_at is not None and time.monotonic() - refused_at < _ESPN_RETRY_SECONDS:

@@ -769,6 +769,7 @@ def backfill_from_espn() -> int:
     from club.cross_league import (UEFA_COMPS,
                                    resolve_team_name as _cross_league_name)
     from club.international import INTL_COMPS, canonical_nation
+    from club.odds_api_scores import replaces_espn
 
     ensure_schema()
     today = datetime.now(timezone.utc).date().isoformat()
@@ -795,6 +796,8 @@ def backfill_from_espn() -> int:
         # domestic league code. Without this they matched nothing here, sat
         # pending, and were auto-voided ten days later as "never played".
         is_intl = code in INTL_COMPS
+        if replaces_espn(code):
+            continue      # graded by backfill_from_odds_api and the CSV pass
         path = ESPN_LEAGUE_PATHS.get(code) or (
             INTL_COMPS[code]["espn"] if is_intl else None)
         if not path:

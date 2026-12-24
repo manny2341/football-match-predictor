@@ -25,6 +25,7 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Iterable
@@ -32,6 +33,7 @@ from typing import Callable, Iterable
 import requests
 
 ODDS_API_SCORES_URL = "https://api.the-odds-api.com/v4/sports/{sport}/scores"
+ODDS_API_EVENTS_URL = "https://api.the-odds-api.com/v4/sports/{sport}/events"
 
 #: League code -> The Odds API sport key. Only competitions BankerAI covers.
 ODDS_API_SCORE_SPORTS: dict[str, str] = {
@@ -86,6 +88,42 @@ def _env_int(name: str, default: int) -> int:
 
 def api_key() -> str:
     return os.environ.get("ODDS_API_KEY", "").strip()
+
+
+def replaces_espn(code: str) -> bool:
+    """True when ``code`` must not be asked of ESPN.
+
+    ESPN has refused the production server since 2 Dec 2026, yet every
+    refresh, form lookup and grading run went on asking it first. Once The
+    Odds API is set up (its key is on the server), ESPN is left alone for
+    every club competition: each has The Odds API, football-data.co.uk or
+    both. National-team competitions have no other source, so they still ask.
+    Without a key (a laptop, CI) nothing changes."""
+    from club.leagues import LEAGUES
+    return bool(api_key()) and (code in ODDS_API_SCORE_SPORTS or code in LEAGUES)
+
+
+def get_events(sport: str, key: str, *, get=None, tries: int = 3) -> list[dict]:
+    """Upcoming events for a sport key: fixtures and kick-offs, no prices, and
+    no request credits. Raises on failure; callers log the type only, because
+    the URL carries the key.
+
+    A 429 here is the provider's per-second limit, not the monthly quota: on
+    24 Dec 2026 seven of 31 quick requests got one and all seven answered a
+    moment later, so it is worth waiting for."""
+    get = get or requests.get
+    for attempt in range(tries):
+        r = get(ODDS_API_EVENTS_URL.format(sport=sport),
+                params={"apiKey": key, "dateFormat": "iso"}, timeout=20)
+        if r.status_code == 429 and attempt < tries - 1:
+            time.sleep(1.5 * (attempt + 1))
+            continue
+        break
+    r.raise_for_status()
+    events = r.json()
+    if not isinstance(events, list):
+        raise ValueError("events payload is not a list")
+    return [e for e in events if isinstance(e, dict)]
 
 
 def cache_dir() -> Path:

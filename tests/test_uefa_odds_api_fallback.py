@@ -1,4 +1,4 @@
-"""European fixtures fall back to The Odds API when ESPN refuses the server.
+"""European fixtures come from The Odds API, because ESPN refuses the server.
 
 From 2 Dec 2026 ESPN answered the Railway API with 403 on every scoreboard
 call, and with no second source the Champions League, Europa League and
@@ -58,7 +58,7 @@ def _fake_get(espn_status: int, espn_events=None):
     return get, calls
 
 
-def test_espn_403_falls_back_to_odds_api(monkeypatch):
+def test_european_ties_come_from_the_odds_api(monkeypatch):
     get, calls = _fake_get(403)
     monkeypatch.setattr(cl.requests, "get", get)
     monkeypatch.setenv("ODDS_API_KEY", "test-key")
@@ -72,13 +72,13 @@ def test_espn_403_falls_back_to_odds_api(monkeypatch):
     assert calls["odds"] == 1
 
 
-def test_espn_answering_with_no_games_is_trusted(monkeypatch):
-    """Between matchdays ESPN is right to return nothing: no fallback call."""
+def test_the_odds_api_is_asked_first(monkeypatch):
+    """Since 24 Dec 2026 ESPN is not asked at all while The Odds API answers."""
     get, calls = _fake_get(200, [])
     monkeypatch.setattr(cl.requests, "get", get)
     monkeypatch.setenv("ODDS_API_KEY", "test-key")
-    assert cl.fetch_uefa_qualifier_fixtures("UCL") == []
-    assert calls["odds"] == 0
+    assert cl.fetch_uefa_qualifier_fixtures("UCL")
+    assert calls == {"espn": 0, "odds": 1}
 
 
 def test_no_key_means_no_fallback(monkeypatch):
