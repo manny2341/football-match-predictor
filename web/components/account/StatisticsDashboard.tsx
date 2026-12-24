@@ -16,7 +16,8 @@ interface Stats {
   hits: number;
   predictsUsed: number | null;
   predictsLimit: number | null;
-  predictsScope: "daily" | "per_league" | "unlimited";
+  /** Null when the plan details could not be read. Unknown is not unlimited. */
+  predictsScope: "daily" | "per_league" | "unlimited" | null;
   accuracy: number;
   avgConfidence: number;
   daysRemaining: number | null;
@@ -80,7 +81,7 @@ export function StatisticsDashboard({ email, tierExpiresAt, premium }: Props) {
           hits: all.hits,
           predictsUsed: entitlements?.predictor.used_today ?? null,
           predictsLimit: entitlements?.predictor.daily_limit ?? null,
-          predictsScope: entitlements?.predictor.scope ?? "daily",
+          predictsScope: entitlements?.predictor.scope ?? null,
           accuracy: all.hit_rate,
           avgConfidence: avgConf,
           daysRemaining,
@@ -116,7 +117,8 @@ export function StatisticsDashboard({ email, tierExpiresAt, premium }: Props) {
 
   const accent = premium ? "text-ds-warn" : "text-ds-accent";
 
-  const predictsValue = stats.predictsScope === "per_league" && stats.predictsLimit != null
+  const predictsValue = stats.predictsScope === null ? "—"
+    : stats.predictsScope === "per_league" && stats.predictsLimit != null
     ? `${stats.predictsLimit}/league`
     : stats.predictsLimit != null
       ? `${stats.predictsUsed ?? 0}/${stats.predictsLimit}`
@@ -130,7 +132,8 @@ export function StatisticsDashboard({ email, tierExpiresAt, premium }: Props) {
         label="Predictions used"
         value={predictsValue}
         accent={accent}
-        hint={stats.predictsScope === "per_league" ? "per league daily" : stats.predictsLimit ? "today" : "on your plan"}
+        hint={stats.predictsScope === null ? "Couldn't load just now"
+          : stats.predictsScope === "per_league" ? "per league daily" : stats.predictsLimit ? "today" : "on your plan"}
       />
       <StatTile
         label="Published accuracy"

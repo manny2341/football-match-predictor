@@ -18,13 +18,13 @@ const ACCENT: Record<StatTileProps["accent"], string> = {
 function StatTile({ value, label, accent, delay }: StatTileProps) {
   return (
     <div
-      className="relative overflow-hidden rounded-2xl border border-outline-subtle bg-surface-base/60 backdrop-blur-sm p-4 shadow-md opacity-0 animate-slide-up"
+      className="relative overflow-hidden rounded-2xl border border-outline-subtle bg-surface-base/60 backdrop-blur-sm px-2.5 py-4 shadow-md min-[380px]:px-3 opacity-0 animate-slide-up"
       style={{ animationDelay: `${delay}ms`, animationFillMode: "forwards" }}
     >
-      <div className={`font-display text-3xl font-extrabold tabular-nums ${ACCENT[accent]}`}>
+      <div className={`font-display text-2xl font-extrabold min-[380px]:text-3xl tabular-nums ${ACCENT[accent]}`}>
         {value}
       </div>
-      <div className="text-caption text-ink-tertiary uppercase tracking-widest font-semibold mt-1">
+      <div className="text-[10px] text-ink-tertiary uppercase font-semibold mt-1 min-[380px]:text-caption min-[380px]:tracking-wide">
         {label}
       </div>
     </div>
