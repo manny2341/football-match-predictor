@@ -4,6 +4,7 @@ import { GuideLauncher } from "@/components/guide/GuideLauncher";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
+import { BROWSER_COMPAT_SCRIPT } from "@/lib/browserCompat";
 import "./globals.css";
 import { Nav } from "@/components/Nav";
 import { MobileTabBar } from "@/components/MobileTabBar";
@@ -120,6 +121,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="icon" href="/favicon.ico" sizes="48x48" />
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/apple-icon.png" />
+        {/* First, so no other script runs without it on an older phone. */}
+        <script dangerouslySetInnerHTML={{ __html: BROWSER_COMPAT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         {/* Machine-readable organisation info — invisible to users, but lets
             search engines, domain registrars (Whogohost), and compliance
