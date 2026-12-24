@@ -57,13 +57,13 @@ export function QuickStats() {
         delay={0}
       />
       <StatTile
-        value={stats ? String(total) : "…"}
+        value={!stats ? "…" : data?.unavailable ? "—" : String(total)}
         label="Predictions"
         accent="gold"
         delay={60}
       />
       <StatTile
-        value={stats ? `${streak}${stats.streakType ?? ""}` : "…"}
+        value={!stats ? "…" : data?.unavailable ? "—" : `${streak}${stats.streakType ?? ""}`}
         label={stats?.streakType === "L" ? "Cold streak" : "Win Streak"}
         accent="cyan"
         delay={120}

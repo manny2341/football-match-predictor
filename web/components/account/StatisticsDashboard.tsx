@@ -9,6 +9,8 @@ import { accountEntitlements } from "@/lib/entitlements";
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://bankerai-production.up.railway.app";
 
 interface Stats {
+  /** The published record could not be read; its figures are unknown, not 0. */
+  recordUnavailable: boolean;
   /** Settled, published picks behind the figures. */
   sample: number;
   hits: number;
@@ -58,13 +60,15 @@ export function StatisticsDashboard({ email, tierExpiresAt, premium }: Props) {
           authHeader().then((h) => fetch(`${API_BASE}/me?email=${encodeURIComponent(email)}`, { cache: "no-store", headers: h })).then((r) => r.ok ? r.json() : null),
           // Published, settled rows only. Fair odds are model probabilities,
           // not historical bookmaker quotes, so no ROI is derived here.
-          api.picksHistory({ n: 100 }).then((live) =>
-            live.picks.filter((p) => p.correct !== null),
-          ),
+          api.picksHistory({ n: 100 }).then((live) => ({
+            picks: live.picks.filter((p) => p.correct !== null),
+            unavailable: !!live.unavailable,
+          })),
         ]);
-        const all = computeMetrics(picksResp);
-        const avgConf = picksResp.length
-          ? picksResp.reduce((s, p) => s + p.pick_prob, 0) / picksResp.length
+        const settled = picksResp.picks;
+        const all = computeMetrics(settled);
+        const avgConf = settled.length
+          ? settled.reduce((s, p) => s + p.pick_prob, 0) / settled.length
           : 0;
         const daysRemaining = tierExpiresAt
           ? Math.max(0, Math.ceil((new Date(tierExpiresAt).getTime() - Date.now()) / 86_400_000))
@@ -72,6 +76,7 @@ export function StatisticsDashboard({ email, tierExpiresAt, premium }: Props) {
         const entitlements = accountEntitlements(meResp?.entitlements);
         setStats({
           sample: all.total,
+          recordUnavailable: picksResp.unavailable,
           hits: all.hits,
           predictsUsed: entitlements?.predictor.used_today ?? null,
           predictsLimit: entitlements?.predictor.daily_limit ?? null,
@@ -131,13 +136,13 @@ export function StatisticsDashboard({ email, tierExpiresAt, premium }: Props) {
         label="Published accuracy"
         value={stats.sample === 0 ? "—" : `${Math.round(stats.accuracy * 100)}%`}
         accent={accent}
-        hint={stats.sample === 0
+        hint={stats.recordUnavailable ? "Couldn't load just now" : stats.sample === 0
           ? "No settled picks yet"
           : `${stats.hits} of the last ${stats.sample} settled`}
       />
       <StatTile
         label="Avg estimated chance"
-        value={`${Math.round(stats.avgConfidence * 100)}%`}
+        value={stats.sample === 0 ? "—" : `${Math.round(stats.avgConfidence * 100)}%`}
         accent={accent}
         hint="across those picks"
       />

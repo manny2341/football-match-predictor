@@ -1372,6 +1372,9 @@ export const api = {
                    try {
                      const r = await fetch(url, { signal: AbortSignal.timeout(ms) });
                      if (r.ok) return await r.json() as PicksHistoryResponse;
+                     // Rate limited: asking again now is refused too, and
+                     // uses up more of the same address's allowance.
+                     if (r.status === 429) break;
                    } catch { /* try the shorter budget, then give up */ }
                  }
                  return { ...EMPTY_HISTORY, unavailable: true } as PicksHistoryResponse;

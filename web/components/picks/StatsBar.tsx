@@ -74,6 +74,7 @@ export function StatsBar() {
   // always names the published settled source.
   const sampleHint = !stats
     ? ""
+    : data?.unavailable ? "Couldn't load just now"
     : stats.sample === 0
       ? "No settled picks yet"
       : `Last ${stats.sample} settled pick${stats.sample === 1 ? "" : "s"}`;
@@ -88,8 +89,8 @@ export function StatsBar() {
         <Tile label="Win rate" value={winPct} hint={sampleHint} accent="green" delay={0} />
         <Tile
           label="Settled picks"
-          value={!stats ? "…" : String(stats.sample)}
-          hint={!stats ? "" : `${stats.hits} correct · published before kickoff`}
+          value={!stats ? "…" : data?.unavailable ? "—" : String(stats.sample)}
+          hint={!stats ? "" : data?.unavailable ? "Couldn't load just now" : `${stats.hits} correct · published before kickoff`}
           accent="cyan"
           delay={60}
         />

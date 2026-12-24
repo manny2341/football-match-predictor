@@ -2,7 +2,7 @@
 
 import { BookOpen, CheckCircle2, Info, Lock, Search, XCircle } from "lucide-react";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, type Pick, type League } from "@/lib/api";
 import { Stat, StatRow, StatCell } from "@/components/ui/Stat";
 import { TRACK_RECORD_ROWS,
@@ -12,7 +12,7 @@ import { TRACK_RECORD_ROWS,
 import { isPublicCommitment, type PublicCommitment } from "@/lib/publicCommitment";
 import { TrackRecordCharts } from "@/components/TrackRecordCharts";
 import { describePick } from "@/lib/pickLabel";
-import { Pagination, Select } from "@/components/ui";
+import { Button, Pagination, Select } from "@/components/ui";
 import { HitRateChart } from "@/components/charts/MonthlyCharts";
 import { CalibrationChart } from "@/components/charts/CalibrationChart";
 import { computeCalibration } from "@/lib/calibration";
@@ -38,6 +38,29 @@ export interface TrackRecordSeed {
     /** Whole-table settled record (see PicksHistoryResponse.all_time). */
     overall?: { graded: number; hits: number; first_graded: string | null } | null;
   } | null;
+}
+
+/** Stands in for the record while there is none to show. Never a zero: this
+ *  page exists to be checked, and "0 published" is a claim. */
+function RecordMissing({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
+  if (!failed) {
+    return (
+      <div role="status" className="card p-6 text-body-sm text-ink-secondary">
+        Loading the record…
+      </div>
+    );
+  }
+  return (
+    <div role="alert" className="card space-y-4 p-6">
+      <div className="space-y-1">
+        <p className="font-semibold text-ink-primary">We couldn&apos;t load the record just now</p>
+        <p className="text-body-sm text-ink-secondary">
+          The published picks and their results are still stored. Wait a minute, then try again.
+        </p>
+      </div>
+      <Button variant="secondary" onClick={onRetry}>Try again</Button>
+    </div>
+  );
 }
 
 export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | null }) {
@@ -75,8 +98,10 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
     /** Whole-table settled record (see PicksHistoryResponse.all_time). */
     overall?: { graded: number; hits: number; first_graded: string | null } | null;
   } | null>(seed?.grading ?? null);
+  const [recordFailed, setRecordFailed] = useState(false);
 
-  useEffect(() => {
+  const loadRecord = useCallback(() => {
+    setRecordFailed(false);
     // Prefer the real published record; fall back to the backtest only when we
     // haven't graded any live picks yet. Previously this page read the backtest
     // unconditionally, so real results could never appear here no matter how
@@ -85,6 +110,10 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
     // silently judges the model on a subset. At n=500 the page was rating
     // itself on 500 of 956 settled picks. Ask for the lot.
     api.picksHistory({ n: TRACK_RECORD_ROWS }).then((live) => {
+      // A refused or timed-out read is not an empty record. Writing it here
+      // replaced the server-rendered record with "0 published, nothing graded
+      // yet". Keep whatever is already on screen; with nothing, say so.
+      if (live.unavailable) { setRecordFailed(true); return; }
       // Grading state comes from the server, computed over the whole table.
       // Deriving it from the returned rows would silently under-report as soon
       // as `n` truncates, and the banner has to be exact.
@@ -100,7 +129,11 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
       // inflates it with matches that were never published. The banner and
       // empty state already explain a sparse record honestly.
       setScoredPicks(live.picks);
-    }).catch(() => {});
+    }).catch(() => setRecordFailed(true));
+  }, []);
+
+  useEffect(() => {
+    loadRecord();
     // Same-origin and deliberately anonymous. The server fixes the proof at
     // the free-tier slate, so a signed-in Diamond reader sees the same
     // commitment without leaking subscription-only selections.
@@ -116,7 +149,7 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
     // Fetch the FULL supported-league list so the dropdown shows every league
     // the model covers, not just the summer in-season ones with scored picks.
     api.leagues().then(setAllLeagues).catch(() => {});
-  }, []);
+  }, [loadRecord]);
 
   // Apply the page-level filters (league + date range) to every downstream
   // metric so headline totals, rolling windows, charts, and the pick list
@@ -262,6 +295,7 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
           publishes the final score, and that lags by a few days and varies by
           league. Every figure here is computed server-side from the whole
           picks table — no dates or counts are hardcoded. */}
+      {!grading && <RecordMissing failed={recordFailed} onRetry={loadRecord} />}
       {grading && (
         <div
           role="status"
@@ -322,6 +356,7 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
 
           Each percentage passes its denominator to <Stat>, which requires it.
       ---------------------------------------------------------------- */}
+      {grading && <>
       <section aria-labelledby="aggregate-heading" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="aggregate-heading" className="text-ds-lg font-semibold text-ds-fg">
@@ -523,6 +558,8 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
         </div>
       </section>
 
+      </>}
+
       {/* Commitment hash */}
       <section>
         <h2 className="text-xl font-semibold mb-1"><Lock size={16} strokeWidth={2} aria-hidden="true" /> Upcoming picks — published before kickoff</h2>
@@ -589,7 +626,7 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
       </section>
 
       {/* Full history */}
-      <section>
+      {grading && <section>
         <div className="flex flex-wrap items-center justify-between mb-3 gap-3">
           <h2 className="text-xl font-semibold">Every pick in the current filter</h2>
           <div role="group" aria-label="Filter results" className="flex bg-surface-raised border border-outline-subtle rounded-lg overflow-hidden text-caption">
@@ -856,7 +893,7 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
           pageSize={ROWS_PER_PAGE}
           itemNoun="picks in this filter"
         />
-      </section>
+      </section>}
     </div>
   );
 }

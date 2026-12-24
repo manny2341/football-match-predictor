@@ -1120,6 +1120,24 @@ test.describe("Reading the numbers", () => {
     expect(counts.reduce((a, b) => a + b, 0)).toBe(settled);
   });
 
+  test("track record: a refused refresh never reads as an empty record", async ({ page }) => {
+    // 429 is what a busy shared address gets. It used to replace the
+    // server-rendered record with "0 published, nothing graded yet".
+    let refused = 0;
+    await page.route("**/picks/history?**", (route) => {
+      refused += 1;
+      return route.fulfill({ status: 429, json: { error: "Rate limit exceeded" } });
+    });
+    await page.goto("/track-record");
+    await expect.poll(() => refused).toBeGreaterThan(0);
+    const record = page.getByRole("heading", { name: "Overall record" });
+    const failed = page.getByRole("alert").filter({ hasText: /couldn.t load the record/i });
+    await expect(record.or(failed)).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(page.getByText(/No predictions have been graded yet/i)).toHaveCount(0);
+    expect(refused).toBe(1);
+  });
+
   test("picks and banker of the day explain the chance and the fair price in plain words", async ({ page }) => {
     await page.goto("/banker-of-the-day");
     const banker = page.getByText(/about \d+ in 10 picks like this win and \d+ lose/);

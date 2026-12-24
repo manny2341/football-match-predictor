@@ -26,6 +26,8 @@ export interface SettledMetrics {
   recent: ReturnType<typeof computeMetrics>;
   /** Settled picks the figures are computed from. 0 means "unknown", not 0%. */
   sample: number;
+  /** The request failed, so nothing here describes the record. */
+  unavailable: boolean;
 }
 
 export function useSettledMetrics(n = 100): SettledMetrics | null {
@@ -34,11 +36,11 @@ export function useSettledMetrics(n = 100): SettledMetrics | null {
   useEffect(() => {
     let cancelled = false;
 
-    const finish = (picks: Pick[]) => {
+    const finish = (picks: Pick[], unavailable = false) => {
       if (cancelled) return;
       const metrics = computeMetrics(picks);
       const recent = computeMetrics(filterByWindow(picks, 7));
-      setState({ metrics, recent, sample: metrics.total });
+      setState({ metrics, recent, sample: metrics.total, unavailable });
     };
 
     api.picksHistory({ n })
@@ -48,9 +50,9 @@ export function useSettledMetrics(n = 100): SettledMetrics | null {
         // product performed, and every component that fell back to it
         // eventually presented it as the live record. An empty state is
         // honest; a simulation wearing the live record's label is not.
-        finish(live.picks.filter((p) => p.correct !== null));
+        finish(live.picks.filter((p) => p.correct !== null), !!live.unavailable);
       })
-      .catch(() => { if (!cancelled) setState(null); });
+      .catch(() => finish([], true));
 
     return () => { cancelled = true; };
   }, [n]);
