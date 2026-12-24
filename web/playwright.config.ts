@@ -10,14 +10,40 @@ import { defineConfig, devices } from "playwright/test";
  * running already, or set PW_BASE to the deployed URL. That keeps the config
  * fast and avoids double-starting Next when the dev server is already up.
  */
+const baseURL = process.env.PW_BASE || "http://localhost:3000";
+
+// bankerai.ng challenges automated visitors, GitHub's runners included. A
+// firewall rule lets through requests carrying this cookie. It is a cookie
+// and not a header because headers would also go to the API and other hosts.
+const firewallPass = process.env.E2E_FIREWALL_PASS || "";
+
 export default defineConfig({
   testDir: "./tests/e2e",
   timeout: 30_000,
+  // Against the live site, a blocked or broken site fails every test. Stop
+  // early so the run reports a failure instead of being cancelled on time.
+  maxFailures: firewallPass ? 20 : 0,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
-    baseURL: process.env.PW_BASE || "http://localhost:3000",
-    trace: "on-first-retry",
+    baseURL,
+    // Traces record cookies and are uploaded with the report.
+    trace: firewallPass ? "off" : "on-first-retry",
+    ...(firewallPass && {
+      storageState: {
+        cookies: [{
+          name: "e2e_pass",
+          value: firewallPass,
+          domain: new URL(baseURL).hostname,
+          path: "/",
+          expires: -1,
+          httpOnly: true,
+          secure: baseURL.startsWith("https:"),
+          sameSite: "Lax" as const,
+        }],
+        origins: [],
+      },
+    }),
     screenshot: "only-on-failure",
     video: "retain-on-failure",
     actionTimeout: 10_000,

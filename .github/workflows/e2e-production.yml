@@ -26,6 +26,21 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
+      # Vercel's bot check turned every run from 7 to 23 Dec 2026 into a
+      # 20-minute cancellation. Say so in seconds if it happens again.
+      - name: Check the site lets this runner in
+        env:
+          E2E_FIREWALL_PASS: ${{ secrets.E2E_FIREWALL_PASS }}
+        run: |
+          if [ -z "$E2E_FIREWALL_PASS" ]; then
+            echo "::error::The E2E_FIREWALL_PASS secret is not set"; exit 1
+          fi
+          code=$(printf 'header = "Cookie: e2e_pass=%s"\n' "$E2E_FIREWALL_PASS" |
+            curl -sS -K - -o /dev/null -w '%{http_code}' --max-time 30 https://bankerai.ng/manifest.json)
+          if [ "$code" != 200 ]; then
+            echo "::error::bankerai.ng answered $code. 429 means the firewall rule and the secret do not match."; exit 1
+          fi
+
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
@@ -45,6 +60,7 @@ jobs:
         working-directory: web
         env:
           PW_BASE: https://bankerai.ng
+          E2E_FIREWALL_PASS: ${{ secrets.E2E_FIREWALL_PASS }}
         run: npx playwright test
 
       - name: Upload Playwright report
