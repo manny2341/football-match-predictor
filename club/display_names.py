@@ -44,7 +44,14 @@ SEARCH_NAMES: dict[str, str] = {
     "Sp Gijon": "Sporting Gijon",
     "Oviedo": "Real Oviedo",
     "Valladolid": "Real Valladolid",
+    # These keep the schedule feed's spelling, because their match pages were
+    # published at those addresses before the names were matched to our data.
+    "Santander": "Racing Santander",
+    "La Coruna": "Deportivo",
+    "Celta B": "RC Celta Fortuna",
     # Germany
+    "Paderborn": "SC Paderborn 07",
+    "Cottbus": "Energie Cottbus",
     "M'gladbach": "Borussia Monchengladbach",
     "Ein Frankfurt": "Eintracht Frankfurt",
     "Leverkusen": "Bayer Leverkusen",
@@ -72,6 +79,7 @@ SEARCH_NAMES: dict[str, str] = {
     # Turkey
     "Buyuksehyr": "Istanbul Basaksehir",
     "Goztep": "Goztepe",
+    "Amedspor": "Amed SFK",
     # Austria
     "SK Rapid": "Rapid Vienna",
     "A. Lustenau": "Austria Lustenau",

@@ -268,9 +268,10 @@ ESPN_TEAM_ALIASES: dict[str, dict[str, str]] = {
         "Gimnasia (Mendoza)":                        "Gimnasia Mendoza",
         "Gimnasia La Plata":                         "Gimnasia L.P.",
         "Huracán":                                   "Huracan",
-        # NOTE: "Independiente Rivadavia" is a distinct club from Independiente
-        # (of Avellaneda). Intentionally NOT aliased — will be skipped by the
-        # team-name cross-check until we get their historical data.
+        # A distinct club from Independiente (of Avellaneda): never shorten it
+        # to that. Our data has carried it as "Ind. Rivadavia" since its
+        # promotion, so it is priceable under its own name.
+        "Independiente Rivadavia":                   "Ind. Rivadavia",
         "Instituto (Córdoba)":                       "Instituto",
         "Lanús":                                     "Lanus",
         "Newell's Old Boys":                         "Newells Old Boys",
@@ -364,6 +365,7 @@ ESPN_TEAM_ALIASES: dict[str, dict[str, str]] = {
         "Istanbul Basaksehir":   "Buyuksehyr",
         "Caykur Rizespor":       "Rizespor",
         "Goztepe":               "Goztep",
+        "Amed SFK":              "Amedspor",
     },
     "B1": {
         "KAA Gent":              "Gent",
@@ -401,6 +403,7 @@ ESPN_TEAM_ALIASES: dict[str, dict[str, str]] = {
         "FC Cologne":            "FC Koln",
         "Hamburg SV":            "Hamburg",
         "SC Freiburg":           "Freiburg",
+        "SC Paderborn 07":       "Paderborn",
         "TSG Hoffenheim":        "Hoffenheim",
         "VfB Stuttgart":         "Stuttgart",
     },
@@ -414,8 +417,13 @@ ESPN_TEAM_ALIASES: dict[str, dict[str, str]] = {
         "Real Betis":            "Betis",
         "Real Sociedad":         "Sociedad",
         "Deportivo La Coruña":   "La Coruna",
+        "Deportivo":             "La Coruna",
+        "Racing Santander":      "Santander",
     },
     "SP2": {
+        "Deportivo":             "La Coruna",
+        "Racing Santander":      "Santander",
+        "RC Celta Fortuna":      "Celta B",
         "Real Oviedo":           "Oviedo",
         "Real Sociedad II":      "Sociedad B",
         "Real Valladolid":       "Valladolid",
@@ -456,9 +464,11 @@ ESPN_TEAM_ALIASES: dict[str, dict[str, str]] = {
         "1. FC Nürnberg":            "Nurnberg",
         "Arminia Bielefeld":         "Bielefeld",
         "Dynamo Dresden":            "Dresden",
+        "Energie Cottbus":           "Cottbus",
         "Hannover 96":               "Hannover",
         "Hertha Berlin":             "Hertha",
         "Karlsruher SC":             "Karlsruhe",
+        "SC Paderborn 07":           "Paderborn",
         "SV Darmstadt 98":           "Darmstadt",
         "SpVgg Greuther Fürth":      "Greuther Furth",
         "St. Pauli":                 "St Pauli",
