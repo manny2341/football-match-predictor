@@ -4,7 +4,7 @@ import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { SITE_URL } from "@/lib/site";
 import {
   serverAllFixturesWithStatus, serverTeamForm, serverH2H, serverFixtureChances,
-  serverPlayedFixture, serverNationalTeams,
+  serverPlayedFixture, serverNationalTeams, serverTeamResults,
   type ApiFixture, type UnknownCompetition, type TeamForm, type H2H, type FixtureChances, type PlayedFixture,
 } from "@/lib/serverApi";
 import {
@@ -87,13 +87,40 @@ async function mayBeInUnknownFeed(slug: string, unknown: UnknownCompetition[]): 
   return slugs.has(parsed.home) || slugs.has(parsed.away);
 }
 
+/**
+ * A team page that exists for one of these sides, from the results feed.
+ *
+ * "Listed" above means a team with an upcoming fixture, so a league between
+ * seasons has none: seven Liga MX play-off pages (club-america-vs-necaxa...)
+ * were 404s in Search Console on 20-22 Dec 2026, failing the 404 validation,
+ * while /predictions/team/club-america was there with its results. European
+ * ties carry the feed's long names, so "fc-thun" is also tried as "thun".
+ *
+ * null means a lookup did not answer (or the API is still loading results
+ * after a deploy), which is not the same as "no such team".
+ */
+async function knownTeamPage(sides: string[]): Promise<string | null | undefined> {
+  let unanswered = false;
+  for (const side of sides) {
+    const candidates = [...new Set([side, side.replace(/^(fc|afc|cf|sc)-/, ""), side.replace(/-(fc|cf)$/, "")])];
+    for (const c of candidates) {
+      if (!c) continue;
+      const r = await serverTeamResults(c);
+      if (!r?.ready) unanswered = true;
+      else if (r.name) return c;
+    }
+  }
+  return unanswered ? null : undefined;
+}
+
 async function resolveFixture(slug: string): Promise<FixtureResolution> {
   if (!parseFixtureSlug(slug)) {
     return { fixture: null, invalidSlug: true, complete: true };
   }
   const result = await serverAllFixturesWithStatus();
-  const complete = result.reachable && result.failedLeagues.length === 0
-    && !(await mayBeInUnknownFeed(slug, result.unknownLeagues));
+  const answered = result.reachable && result.failedLeagues.length === 0;
+  const feedDown = answered && await mayBeInUnknownFeed(slug, result.unknownLeagues);
+  const complete = answered && !feedDown;
   const hits = result.fixtures.filter((f) => fixturePageSlug(f) === slug);
   if (!hits.length) {
     // Until 9 Nov 2026 pages were addressed by feed names
@@ -117,6 +144,16 @@ async function resolveFixture(slug: string): Promise<FixtureResolution> {
         .slice(0, 4);
       return { fixture: null, invalidSlug: false, complete, played: m, nextForTeams };
     }
+    // Only a national-team feed is down, and it has been for weeks (ESPN has
+    // refused the API since 2 Dec 2026). Throwing here made every Asian Cup
+    // page a 5xx in Search Console (thailand-vs-japan, iraq-vs-australia...,
+    // 20-21 Dec). Send the reader to a side's team page instead, temporarily
+    // (307), so the match page returns by itself when the feed does.
+    if (feedDown && played !== null) {
+      const parsed = parseFixtureSlug(slug);
+      const teamPage = parsed ? await knownTeamPage([parsed.home, parsed.away]) : undefined;
+      if (teamPage) return { fixture: null, invalidSlug: false, complete: false, teamPage };
+    }
     // A failed lookup is not "no such match": say unavailable, not 404.
     const definite = complete && played !== null;
     // Gone for good, yet one side is a team we list: a cup tie, say, whose
@@ -130,8 +167,11 @@ async function resolveFixture(slug: string): Promise<FixtureResolution> {
       const listed = new Set(result.fixtures.flatMap((f) => [
         slugifyTeam(f.home_display || f.home), slugifyTeam(f.away_display || f.away),
       ]));
-      const teamPage = parsed ? [parsed.home, parsed.away].find((t) => listed.has(t)) : undefined;
+      const teamPage = parsed
+        ? [parsed.home, parsed.away].find((t) => listed.has(t)) ?? await knownTeamPage([parsed.home, parsed.away])
+        : undefined;
       if (teamPage) return { fixture: null, invalidSlug: false, complete, teamPage };
+      if (teamPage === null) return { fixture: null, invalidSlug: false, complete: false };
     }
     return { fixture: null, invalidSlug: false, complete: definite };
   }
