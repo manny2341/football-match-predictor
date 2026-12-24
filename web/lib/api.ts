@@ -351,6 +351,8 @@ export interface FixtureList {
   /** "no_feed" = we have no schedule source for this league, which is our gap
    *  rather than a fact about the competition. */
   reason?: string;
+  /** The request failed, so an empty list says nothing about the schedule. */
+  unavailable?: boolean;
 }
 
 export interface TeamForm {
@@ -845,9 +847,13 @@ export const api = {
    *
    *  No static fallback: a stale bundled schedule would quietly present
    *  finished or cancelled matches as upcoming. If the API is unreachable the
-   *  caller gets an empty list and says so. */
+   *  caller gets an empty list marked `unavailable` and says so.
+   *
+   *  Asks for 200, the server's ceiling. Its default of 60 is about half a
+   *  season's remaining games, and the picker counts what it is given: it said
+   *  "Showing 10 of 60 fixtures" for leagues with more. */
   fixtures:    async (params: { league: string; team?: string; days?: number }) => {
-                 const q = new URLSearchParams({ league: params.league });
+                 const q = new URLSearchParams({ league: params.league, limit: "200" });
                  if (params.team) q.set("team", params.team);
                  if (params.days) q.set("days", String(params.days));
                  try {
@@ -858,7 +864,7 @@ export const api = {
                    return await r.json() as FixtureList;
                  } catch {
                    return { league: params.league, updated: null, count: 0,
-                            fixtures: [] } as FixtureList;
+                            fixtures: [], unavailable: true } as FixtureList;
                  }
                },
 

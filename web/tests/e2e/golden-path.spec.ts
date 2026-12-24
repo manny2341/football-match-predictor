@@ -1120,6 +1120,45 @@ test.describe("Reading the numbers", () => {
     expect(counts.reduce((a, b) => a + b, 0)).toBe(settled);
   });
 
+  test("match predictor: a refused schedule offers a retry, and the match view cuts nothing off", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    let refuse = true;
+    await page.route("**/fixtures?**", (route) => refuse
+      ? route.fulfill({ status: 429, json: { error: "Rate limit exceeded" } })
+      : route.fulfill({ json: {
+        league: "E0", league_name: "Premier League", updated: new Date().toISOString(), count: 1,
+        fixtures: [{ date: "2027-03-06T15:00:00Z", home: "Aston Villa", away: "Nott'm Forest", predictable: true }],
+      } }));
+    await page.route("**/predict", (route) => route.request().method() === "POST" ? route.fulfill({ json: {
+      home: "Aston Villa", away: "Nott'm Forest", league: "E0",
+      p_home: 0.44, p_draw: 0.23, p_away: 0.33, odds_home: 2.27, odds_draw: 4.35, odds_away: 3.03,
+      lambda_home: 1.3, lambda_away: 1.2, most_likely_score: { home: 1, away: 1 }, top_scores: [{ h: 1, a: 1, p: 0.13 }],
+      markets_locked: true, used_today: 1, daily_limit: 2, anonymous: true, already_counted: false,
+      allowance_scope: "daily", allowance_league: null,
+    } }) : route.continue());
+    await page.goto("/predict");
+    // The matches are asked for again once the leagues arrive, so let that settle.
+    await expect(page.getByRole("radiogroup", { name: /Choose a league/i })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    const failed = page.getByRole("alert").filter({ hasText: /couldn.t load the matches/i });
+    await expect(failed).toBeVisible();
+    await expect(page.getByText(/No scheduled fixtures/i)).toHaveCount(0);
+    refuse = false;
+    await failed.getByRole("button", { name: "Try again" }).click();
+    await page.getByRole("button", { name: /Aston Villa v Nott'm Forest/ }).click();
+    const odds = page.getByText("Model fair odds").locator("..");
+    await expect(odds).toContainText(/Aston Villa\s*2\.27\s*Draw\s*4\.35\s*Nott'm Forest\s*3\.03/);
+    for (const label of ["Aston Villa win", "Nott'm Forest win", "Premier League"]) {
+      const cut = await page.getByText(label, { exact: true }).filter({ visible: true }).first().evaluate((el) => {
+        for (let n: HTMLElement | null = el as HTMLElement; n && n.tagName !== "MAIN"; n = n.parentElement) {
+          if (getComputedStyle(n).overflowX === "hidden" && n.scrollWidth > n.clientWidth + 1) return true;
+        }
+        return false;
+      });
+      expect(cut, label).toBe(false);
+    }
+  });
+
   test("track record: a refused refresh never reads as an empty record", async ({ page }) => {
     // 429 is what a busy shared address gets. It used to replace the
     // server-rendered record with "0 published, nothing graded yet".

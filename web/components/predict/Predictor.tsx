@@ -100,6 +100,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
   const [teamFilter, setTeamFilter] = useState("");
   const [fixtureList, setFixtureList] = useState<FixtureList | null>(null);
   const [fixturesLoading, setFixturesLoading] = useState(false);
+  const [fixturesAttempt, setFixturesAttempt] = useState(0);
   const [fixture, setFixture] = useState<Fixture | null>(null);
   // Reasoning inputs — each independently nullable so a missing one is simply
   // not rendered rather than blocking the panel.
@@ -242,7 +243,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
       .then((next) => { if (!cancelled) setFixtureList(next); })
       .finally(() => { if (!cancelled) setFixturesLoading(false); });
     return () => { cancelled = true; };
-  }, [league, teamFilter, leagues]);
+  }, [league, teamFilter, leagues, fixturesAttempt]);
 
   const selectedMeta = leagues.find((l) => l.code === league);
   const isComingSoon = !!selectedMeta?.coming_soon;
@@ -289,8 +290,9 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
       return;
     }
     if (!fixturesLoading && fixtureList?.league === league) {
-      setHandoffError(
-        `${handoff.home} v ${handoff.away} is no longer in this competition's upcoming schedule.`,
+      setHandoffError(fixtureList.unavailable
+        ? `We couldn't load this competition's matches, so ${handoff.home} v ${handoff.away} can't open yet. Wait a minute, then try again.`
+        : `${handoff.home} v ${handoff.away} is no longer in this competition's upcoming schedule.`,
       );
     }
   }, [fixtureList, fixturesLoading, handoff, isScheduleless, league, teams]);
@@ -559,14 +561,24 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           className="rounded-ds-md border border-ds-warn/40 bg-ds-warn/10 px-4 py-4"
         >
           <p className="text-ds-sm text-ds-fg">{handoffError}</p>
-          <Button
-            variant="secondary"
-            size="md"
-            className="mt-3"
-            onClick={() => { setHandoff(null); setHandoffError(null); }}
-          >
-            Choose another fixture
-          </Button>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {fixtureList?.unavailable && (
+              <Button
+                variant="primary"
+                size="md"
+                onClick={() => { setHandoffError(null); setFixtureList(null); setFixturesAttempt((n) => n + 1); }}
+              >
+                Try again
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={() => { setHandoff(null); setHandoffError(null); }}
+            >
+              Choose another fixture
+            </Button>
+          </div>
         </div>
       )}
 
@@ -628,6 +640,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
           pageSize={compact ? 6 : 10}
           leaguesFailed={leaguesFailed}
           onRetryLeagues={() => loadLeagues(1)}
+          onRetryFixtures={() => setFixturesAttempt((n) => n + 1)}
         />
       )}
 

@@ -55,9 +55,10 @@ function OutcomeBar({
       </div>
       <dl className="mt-3 grid grid-cols-3 gap-2">
         {seg.map((s) => (
-          <div key={s.k}>
-            <dt className="flex items-center gap-2 text-ds-xs text-ds-subtle truncate">
-              <span className={`w-2 h-2 rounded-ds-sm shrink-0 ${s.cls}`} aria-hidden="true" />
+          // Wraps, never cut ("Aston Villa w"); the percentages stay level.
+          <div key={s.k} className="flex min-w-0 flex-col justify-between">
+            <dt className="relative pl-3.5 text-ds-xs leading-snug text-ds-subtle [overflow-wrap:anywhere]">
+              <span className={`absolute left-0 top-1 w-2 h-2 rounded-ds-sm ${s.cls}`} aria-hidden="true" />
               {s.label}
             </dt>
             <dd className="mt-0.5 text-ds-lg font-bold tabular-nums text-ds-fg">{pct(s.v, precision)}</dd>
@@ -220,11 +221,16 @@ export function PredictionDisplay({
           <div className="text-ds-xs font-medium uppercase tracking-wide text-ds-subtle">
             Model fair odds
           </div>
-          <div className="mt-1 grid grid-cols-3 gap-2 text-ds-sm tabular-nums text-ds-fg">
-            <span>{pred.odds_home.toFixed(2)}</span>
-            <span>{pred.odds_draw.toFixed(2)}</span>
-            <span>{pred.odds_away.toFixed(2)}</span>
-          </div>
+          {/* Three bare numbers left the reader to guess which was which. */}
+          <dl className="mt-1 grid grid-cols-3 gap-2">
+            {([[pred.home, pred.odds_home], ["Draw", pred.odds_draw], [pred.away, pred.odds_away]] as [string, number][])
+              .map(([name, odds], i) => (
+                <div key={i} className="flex min-w-0 flex-col justify-between">
+                  <dt className="text-ds-xs leading-snug text-ds-subtle [overflow-wrap:anywhere]">{name}</dt>
+                  <dd className="text-ds-sm font-semibold tabular-nums text-ds-fg">{odds.toFixed(2)}</dd>
+                </div>
+              ))}
+          </dl>
           {fixture?.book_home && fixture.book_draw && fixture.book_away ? (
             <>
               <div className="mt-2 text-ds-xs text-ds-subtle">Bookmaker close</div>

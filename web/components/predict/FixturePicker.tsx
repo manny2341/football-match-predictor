@@ -59,6 +59,7 @@ export function FixturePicker({
   pageSize = 10,
   leaguesFailed = false,
   onRetryLeagues,
+  onRetryFixtures,
 }: {
   leagues: League[];
   league: string;
@@ -82,6 +83,7 @@ export function FixturePicker({
   /** The competition list could not be loaded, even after a retry. */
   leaguesFailed?: boolean;
   onRetryLeagues?: () => void;
+  onRetryFixtures?: () => void;
 }) {
   const listKey = `${league}:${team}:${list?.updated ?? ""}:${list?.count ?? 0}`;
   const [fixtureWindow, setFixtureWindow] = useState({ key: "", count: pageSize });
@@ -239,6 +241,13 @@ export function FixturePicker({
             {[0, 1, 2].map((i) => (
               <div key={i} className="h-14 rounded-ds-md bg-ds-hover animate-pulse" />
             ))}
+          </div>
+        ) : list?.unavailable ? (
+          <div className="flex min-h-11 flex-wrap items-center gap-3 py-3 text-ds-sm text-ds-muted" role="alert">
+            <span>We couldn&apos;t load the matches. Wait a minute, then try again.</span>
+            {onRetryFixtures && (
+              <Button variant="secondary" size="sm" onClick={onRetryFixtures}>Try again</Button>
+            )}
           </div>
         ) : !list || list.count === 0 ? (
           // Two different situations that used to share one message. Telling a
@@ -401,19 +410,19 @@ export function SelectedFixtureBar({
     // Pinned just under the 69px site header. It used to target top-0, behind
     // the header, and sat inside a panel with overflow:hidden, which stops
     // sticky positioning altogether, so it scrolled away with the page.
-    <div className="sticky top-[calc(69px+env(safe-area-inset-top,0px))] z-20 -mx-4 px-4 py-3 bg-ds-bg/95 backdrop-blur-sm border-b border-ds-border">
+    <div className="sticky top-[calc(69px+env(safe-area-inset-top,0px))] z-20 -mx-4 px-4 py-3 bg-ds-bg border-b border-ds-border">
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 text-ds-xs text-ds-subtle">
+          {/* Wraps rather than truncating: at 375px this read "Premier Lea…". */}
+          <div className="flex flex-wrap items-center gap-x-2 text-ds-xs text-ds-subtle">
             {flag && <span aria-hidden="true">{flag}</span>}
-            <span className="truncate">{leagueName}</span>
-            <span aria-hidden="true">·</span>
-            <span className="inline-flex items-center gap-1 tabular-nums">
+            <span>{leagueName}</span>
+            <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums">
               <CalendarDays size={11} strokeWidth={2} aria-hidden="true" />
               {k.full}
             </span>
           </div>
-          <div className="text-ds-base font-semibold text-ds-fg truncate">
+          <div className="text-ds-base font-semibold leading-snug text-ds-fg [overflow-wrap:anywhere]">
             {fixture.home} <span className="text-ds-subtle font-normal">v</span> {fixture.away}
           </div>
         </div>
