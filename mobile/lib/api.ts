@@ -12,6 +12,7 @@
 import type { LeagueRow } from "../../shared/leagueTable";
 import Constants from "expo-constants";
 import { authHeader } from "@/lib/supabase";
+import { requestPrediction } from "@/lib/predictRequest";
 import {
   AuthoritativeApiError,
   fetchAccountablePicks,
@@ -224,18 +225,14 @@ export const api = {
                  // computation, not a placeholder — but it uses cached ratings
                  // and skips everything the server knows that the bundle
                  // doesn't, and it was returned indistinguishable from a server
-                 // prediction. The API also 404s a team with no model history,
-                 // which silently became an offline answer rather than the
-                 // "we can't price this" the web surfaces.
+                 // prediction.
                  if (await isApiUp()) {
-                   const r = await fetch(`${API_BASE}/predict`, {
-                     method: "POST",
-                     // Signed in, the API answers with the member's own
-                     // allowance and, on a paid plan, the full market list.
-                     headers: { "Content-Type": "application/json", ...(await authHeader()) },
-                     body: JSON.stringify(payload),
-                   });
-                   if (r.ok) return { ...(await r.json()), _source: "api" as const };
+                   // Signed in, the API answers with the member's own
+                   // allowance and, on a paid plan, the full market list. A
+                   // refusal throws: only an unreachable server may reach the
+                   // on-device estimate below.
+                   const r = await requestPrediction(API_BASE, payload, await authHeader());
+                   return { ...r, _source: "api" as const };
                  }
                  // Client-side compute from cached ratings — real per-team
                  // prediction with the full extended market grid. We skip the

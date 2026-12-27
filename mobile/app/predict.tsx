@@ -7,6 +7,7 @@ import { router } from "expo-router";
 import { api, type League, type OpenMatch } from "@/lib/api";
 import { HIDDEN_CHANCE, lockedMarketPreview } from "../../shared/marketPreview";
 import { useSession } from "@/lib/session";
+import { PredictRefusedError, type RefusalAction } from "@/lib/predictRequest";
 import { LeagueTableCard } from "@/components/LeagueTableCard";
 
 export default function Predict() {
@@ -26,6 +27,10 @@ export default function Predict() {
   // Counts requests, so an answer for a match the reader has since changed is
   // dropped instead of being shown under the new teams' names.
   const run = useRef(0);
+  const [refusal, setRefusal] = useState<RefusalAction>(null);
+  const { session } = useSession();
+  // Signing in changes the allowance, so an old "you're out of checks" is stale.
+  useEffect(() => { if (session) { setPredError(null); setRefusal(null); } }, [session]);
 
   useEffect(() => { api.leagues().then(setLeagues).catch(() => {}); }, []);
   useEffect(() => { api.openMatch().then(setOpenMatch); }, []);
@@ -56,14 +61,17 @@ export default function Predict() {
   async function predict(h = home, a = away, lg = league) {
     if (h === a || (lg === league && isComingSoon)) return;
     const mine = ++run.current;
-    setLoading(true); setPred(null); setPredError(null);
+    setLoading(true); setPred(null); setPredError(null); setRefusal(null);
     try {
       const r = await api.predict({ league: lg, home: h, away: a });
       if (mine === run.current) setPred(r);
     } catch (e) {
       // There was no catch at all: a rejected request left the screen on its
       // previous state with the spinner gone and nothing explaining why.
-      if (mine === run.current) setPredError(e instanceof Error ? e.message : "Prediction failed.");
+      if (mine === run.current) {
+        setPredError(e instanceof Error ? e.message : "Prediction failed.");
+        setRefusal(e instanceof PredictRefusedError ? e.action : null);
+      }
     } finally { if (mine === run.current) setLoading(false); }
   }
 
@@ -71,7 +79,7 @@ export default function Predict() {
    *  put the last match's percentages under the new team's name. */
   function clearResult() {
     run.current += 1;
-    setPred(null); setPredError(null); setLoading(false);
+    setPred(null); setPredError(null); setRefusal(null); setLoading(false);
   }
 
   function openTheMatch(om: OpenMatch) {
@@ -128,8 +136,14 @@ export default function Predict() {
       {loading && <ActivityIndicator style={{ marginTop: 20 }} color="#00b871" />}
 
       {predError && (
-        <View style={s.sampleBanner}>
-          <Text style={s.sampleText}>{predError}</Text>
+        <View style={[s.sampleBanner, { marginTop: 16 }]}>
+          <Text style={s.refusalText}>{predError}</Text>
+          {refusal && (
+            <Pressable style={s.cta} accessibilityRole="button"
+              onPress={() => (refusal === "sign-in" ? router.push("/login") : Linking.openURL("https://bankerai.ng/pricing"))}>
+              <Text style={s.ctaText}>{refusal === "sign-in" ? "Sign up free or log in" : "See plans on bankerai.ng"}</Text>
+            </Pressable>
+          )}
         </View>
       )}
 
@@ -649,5 +663,6 @@ const s = StyleSheet.create({
     borderColor: "rgba(240, 195, 74, 0.4)",
     borderWidth: 1, borderRadius: 8, padding: 10,
   },
+  refusalText: { color: "#f0c34a", fontSize: 14, lineHeight: 20 },
   sampleText: { color: "#f0c34a", fontSize: 12, lineHeight: 18 },
 });
