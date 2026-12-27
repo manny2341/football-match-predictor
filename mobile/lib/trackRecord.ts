@@ -51,3 +51,12 @@ export function filterByWindow(picks: Pick[], days: number): Pick[] {
     return t >= cutoff && t <= now;
   });
 }
+
+/** Settled picks by result. Compared with true and false, not truthiness: a
+ *  pick without a result is neither, and must not be listed as lost. */
+export function splitByResult<T extends { correct: boolean | null }>(picks: T[]): { won: T[]; lost: T[] } {
+  return {
+    won: picks.filter((p) => p.correct === true),
+    lost: picks.filter((p) => p.correct === false),
+  };
+}

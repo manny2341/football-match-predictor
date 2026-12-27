@@ -4,12 +4,17 @@ import { api, type Pick, type PublishedPickHistory } from "@/lib/api";
 import { computeMetrics, filterByWindow } from "@/lib/trackRecord";
 import { authoritativeErrorMessage } from "@/lib/authoritativeRequest";
 import { AccountableDataNotice } from "@/components/AccountableDataNotice";
+import { SettledPickList } from "@/components/SettledPickList";
 
 export default function TrackRecord() {
   const [scored, setScored] = useState<Pick[]>([]);
   const [overall, setOverall] = useState<PublishedPickHistory["all_time"]>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // The whole record, fetched only when a reader goes past the latest 1,000.
+  // Kept apart from `scored`, so the streaks above do not change under them.
+  const [whole, setWhole] = useState<Pick[] | null>(null);
+  const [older, setOlder] = useState<"idle" | "loading" | "failed">("idle");
 
   const loadRecord = useCallback(async () => {
     setLoading(true);
@@ -24,6 +29,18 @@ export default function TrackRecord() {
       setError(authoritativeErrorMessage(loadError));
     } finally {
       setLoading(false);
+    }
+  }, []);
+
+  const loadOlder = useCallback(async () => {
+    setOlder("loading");
+    try {
+      const history = await api.picksHistory({ n: 50_000, gradedOnly: true });
+      setWhole(history.picks);
+      if (history.all_time) setOverall(history.all_time);
+      setOlder("idle");
+    } catch {
+      setOlder("failed");
     }
   }, []);
 
@@ -82,6 +99,14 @@ export default function TrackRecord() {
             not prices that were available to customers.
           </Text>
         </View>
+        <SettledPickList
+          picks={whole ?? scored}
+          totals={overall ? { won: overall.hits, lost: overall.graded - overall.hits } : null}
+          hasOlder={whole === null && !!overall && scored.length < overall.graded}
+          loadingOlder={older === "loading"}
+          olderFailed={older === "failed"}
+          onLoadOlder={() => void loadOlder()}
+        />
       </>}
     </ScrollView>
   );

@@ -48,3 +48,11 @@ test("public track-record metrics expose settled accuracy without simulated retu
     worst_loss_streak: 1,
   });
 });
+
+test("won and lost lists never include a pick without a result", async () => {
+  const { splitByResult } = await import("../lib/trackRecord.ts");
+  const picks = [{ id: 1, correct: true }, { id: 2, correct: null }, { id: 3, correct: false }, { id: 4, correct: true }];
+  const { won, lost } = splitByResult(picks);
+  assert.deepEqual(won.map((p) => p.id), [1, 4]);   // order kept: newest first
+  assert.deepEqual(lost.map((p) => p.id), [3]);
+});
