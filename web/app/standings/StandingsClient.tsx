@@ -1,29 +1,41 @@
 "use client";
 
-import { AlertTriangle, RefreshCw, TableProperties } from "lucide-react";
+import { AlertTriangle, ArrowLeft, RefreshCw, TableProperties } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { api, type League, type StandingsEnvelope } from "@/lib/api";
+import { FormLegend, StandingsCompactTable } from "@/components/StandingsCompactTable";
 import { Button, Select } from "@/components/ui";
+import { decisionHref } from "@/lib/decision";
+import { standingsFromSearch } from "@/lib/standingsCompare";
 
 export default function StandingsClient() {
   const [leagues, setLeagues] = useState<League[]>([]);
-  const [league, setLeague] = useState("E0");
+  // Empty until the address has been read, so a link to another league never
+  // fetches the Premier League table first.
+  const [league, setLeague] = useState("");
+  /** The match the reader came from in the Match Predictor, if any. */
+  const [match, setMatch] = useState<{ league: string; home: string; away: string } | null>(null);
   const [data, setData] = useState<StandingsEnvelope | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
+    const link = standingsFromSearch(new URLSearchParams(window.location.search));
+    setLeague(link?.league ?? "E0");
+    if (link?.home && link.away) setMatch({ league: link.league, home: link.home, away: link.away });
     api.leagues()
       .then((rows) => {
         const domestic = rows.filter((row) => !row.elo_only && !row.coming_soon);
         setLeagues(domestic);
-        if (!domestic.some((row) => row.code === league) && domestic[0]) setLeague(domestic[0].code);
+        setLeague((current) => domestic.length && !domestic.some((row) => row.code === current) ? domestic[0].code : current);
       })
       .catch(() => setLeagues([]));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
+    if (!league) return;
     let cancelled = false;
     setState("loading");
     setError("");
@@ -47,8 +59,16 @@ export default function StandingsClient() {
     label: `${row.flag} ${row.name}`,
   })), [leagues]);
 
+  const marked = match && match.league === league ? [match.home, match.away] : [];
+
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:py-10">
+      {match && (
+        <Link href={decisionHref("/predict", { ...match, source: "predictor" })}
+          className="inline-flex min-h-11 items-center gap-2 text-body-sm font-semibold text-ds-accent underline-offset-2 hover:underline">
+          <ArrowLeft size={16} aria-hidden="true" /> Back to {match.home} v {match.away}
+        </Link>
+      )}
       <header className="relative overflow-hidden rounded-3xl border border-ds-accent/20 bg-gradient-to-br from-ds-accent/10 via-surface-raised to-surface-hover p-5 shadow-xl sm:p-6">
         <div className="relative flex items-start gap-4">
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-ds-accent text-ds-accent-fg shadow-glow-brand">
@@ -100,51 +120,8 @@ export default function StandingsClient() {
               half of D, hid Pts behind an unmarked sideways scroll, and its
               1,100px-tall scroller caught vertical swipes (owner, 23 Nov 2026). */}
           <div className="rounded-2xl border border-outline-subtle bg-surface-raised/70 md:hidden">
-            <table className="w-full table-fixed text-body-sm" aria-describedby="standings-note">
-              <thead className="text-[11px] font-semibold uppercase tracking-wide text-ink-tertiary">
-                <tr>
-                  {[
-                    { label: "#", title: "Position", cls: "w-8 rounded-tl-2xl text-right" },
-                    { label: "Team", title: "Team", cls: "text-left" },
-                    { label: "P", title: "Played", cls: "w-8 text-right" },
-                    { label: "GD", title: "Goal difference", cls: "w-10 text-right" },
-                    { label: "Pts", title: "Points", cls: "w-10 text-right" },
-                    { label: "Form", title: "Last five results", cls: "w-[76px] rounded-tr-2xl text-left" },
-                  ].map((c) => (
-                    <th key={c.label} scope="col" title={c.title}
-                      className={`sticky top-[69px] z-10 border-b border-outline-subtle bg-surface-hover px-1.5 py-2 ${c.cls}`}>
-                      {c.label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {data.table.map((row, index) => (
-                  <tr key={row.team} className={index < data.table.length - 1 ? "border-b border-outline-subtle/60" : ""}>
-                    <td className="px-1.5 py-2 text-right font-bold tabular-nums text-ink-tertiary">{row.position}</td>
-                    <th scope="row" className="truncate px-1.5 py-2 text-left font-semibold text-ink-primary">{row.team}</th>
-                    <td className="px-1.5 py-2 text-right tabular-nums text-ink-secondary">{row.played}</td>
-                    <td className="px-1.5 py-2 text-right tabular-nums text-ink-secondary">{row.goal_difference > 0 ? "+" : ""}{row.goal_difference}</td>
-                    <td className="px-1.5 py-2 text-right font-extrabold tabular-nums text-ds-accent">{row.points}</td>
-                    <td className="px-1.5 py-2">
-                      <span className="flex gap-[3px]" aria-label={`Last five: ${row.form.join(", ")}`}>
-                        {row.form.map((result, resultIndex) => (
-                          <span key={`${result}-${resultIndex}`} aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${
-                            result === "W" ? "bg-ds-accent" : result === "D" ? "bg-ds-warn" : "bg-danger"
-                          }`} />
-                        ))}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-outline-subtle px-3 py-2 text-caption text-ink-tertiary">
-              <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-ds-accent" aria-hidden="true" />Won</span>
-              <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-ds-warn" aria-hidden="true" />Drew</span>
-              <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-danger" aria-hidden="true" />Lost</span>
-              <span>· Form reads oldest to newest</span>
-            </p>
+            <StandingsCompactTable rows={data.table} highlight={marked} pinHeader describedBy="standings-note" />
+            <FormLegend className="border-t border-outline-subtle px-3 py-2" />
           </div>
 
           <div className="overflow-x-auto rounded-2xl border border-outline-subtle bg-surface-raised/70 backdrop-blur-sm max-md:hidden">
@@ -161,9 +138,11 @@ export default function StandingsClient() {
               </thead>
               <tbody>
                 {data.table.map((row, index) => (
-                  <tr key={row.team} className={index < data.table.length - 1 ? "border-b border-outline-subtle/60" : ""}>
+                  <tr key={row.team} className={`${index < data.table.length - 1 ? "border-b border-outline-subtle/60" : ""} ${marked.includes(row.team) ? "bg-ng-green/15" : ""}`}>
                     <td className="sticky left-0 bg-surface-raised p-3 text-right font-bold tabular-nums text-ink-tertiary">{row.position}</td>
-                    <th scope="row" className="sticky left-12 bg-surface-raised p-3 text-left font-semibold text-ink-primary">{row.team}</th>
+                    <th scope="row" className={`sticky left-12 bg-surface-raised p-3 text-left ${marked.includes(row.team) ? "font-extrabold text-ds-accent" : "font-semibold text-ink-primary"}`}>
+                      {row.team}{marked.includes(row.team) && <span className="sr-only"> (in your match)</span>}
+                    </th>
                     <td className="p-3 text-right tabular-nums">{row.played}</td>
                     <td className="p-3 text-right tabular-nums">{row.won}</td>
                     <td className="p-3 text-right tabular-nums">{row.drawn}</td>

@@ -10,6 +10,7 @@ import { FixturePicker, SelectedFixtureBar } from "@/components/predict/FixtureP
 import { PredictionDisplay } from "@/components/predict/PredictionDisplay";
 import { ReasoningPanel } from "@/components/predict/ReasoningPanel";
 import { SlipTray } from "@/components/predict/SlipTray";
+import { TableComparison } from "@/components/predict/TableComparison";
 import { addToSlip, slipMatchKey, useSlip, type SlipLeg } from "@/lib/predictorSlip";
 import { Button } from "@/components/ui/Button";
 import { teamInjuries, goalscorerProbs, type InjuryEntry } from "@/lib/playerProps";
@@ -306,6 +307,12 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
   // and Elo for a pairing the user never asked for.
   const pairHome = fixture ? fixture.home : isScheduleless ? home : "";
   const pairAway = fixture ? fixture.away : isScheduleless ? away : "";
+  // Cups and national teams (elo_only) have no single league table to share.
+  // Unknown metadata shows nothing rather than asking for a table that may not
+  // exist.
+  const tableComparison = pairHome && pairAway && pairHome !== pairAway
+    && selectedMeta && !selectedMeta.elo_only && !isComingSoon
+    ? <TableComparison key={league} league={league} home={pairHome} away={pairAway} /> : null;
   useEffect(() => {
     if (!pairHome || !pairAway || pairHome === pairAway) {
       setHomeForm(null); setAwayForm(null); setH2h(null); setElo(null);
@@ -697,6 +704,10 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
         </Button>
       )}
 
+      {/* Before the prediction is opened, and when today's allowance is spent,
+          the table is still there to compare. */}
+      {!pred && !loading && (fixture || pairReady) && tableComparison}
+
       {isComingSoon && (
         <div className="rounded-ds-md border border-ds-warn/40 bg-ds-warn/10 px-4 py-3 text-ds-sm text-ds-fg">
           <b>{selectedMeta?.name}</b> isn&apos;t live yet — vote for it in the feedback form.
@@ -817,6 +828,8 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
             leagueName={selectedMeta?.name || league}
             pred={pred}
           />
+
+          {tableComparison}
 
           <FollowResult
             pred={pred}

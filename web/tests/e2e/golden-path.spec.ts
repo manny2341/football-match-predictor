@@ -1213,3 +1213,79 @@ test.describe("League tables on a phone", () => {
     expect(pinned!.y).toBeLessThanOrEqual(80);
   });
 });
+
+test.describe("League table beside the prediction", () => {
+  const club = (position: number, team: string, points: number) => ({
+    position, team, points, played: 18, won: 12, drawn: 3, lost: 3,
+    goals_for: 30, goals_against: 15, goal_difference: 15, form: ["W", "D", "L", "W", "W"],
+  });
+  const envelope = {
+    league: "E0", name: "Premier League", country: "England", flag: "🏴", season: "2026-2027",
+    updated: "2026-10-19", source: "reconstructed_results", provisional: true, note: "Reconstructed.",
+    table: [club(1, "Arsenal", 42), club(2, "Leeds", 38), club(3, "Chelsea", 36)],
+  };
+  const url = "/predict?ctx=1&league=E0&leagueName=Premier+League&date=2026-10-21T19%3A45%3A00Z&home=Chelsea&away=Arsenal&source=picks";
+
+  async function mock(page: import("playwright/test").Page, eloOnly = false) {
+    await page.route("**/leagues", (route) => route.fulfill({ json: [
+      { code: "E0", name: "Premier League", country: "England", flag: "🏴", has_fixtures: true, elo_only: eloOnly },
+    ] }));
+    await page.route("**/teams?**", (route) => route.fulfill({ json: ["Arsenal", "Chelsea"] }));
+    await page.route("**/fixtures?**", (route) => route.fulfill({ json: {
+      league: "E0", league_name: "Premier League", updated: "2026-10-20T12:00:00Z", count: 1,
+      fixtures: [{ date: "2026-10-21T19:45:00Z", home: "Chelsea", away: "Arsenal", predictable: true }],
+    } }));
+    await page.route("**/team/form?**", (route) => route.fulfill({ status: 404, json: {} }));
+    await page.route("**/h2h?**", (route) => route.fulfill({ status: 404, json: {} }));
+  }
+
+  test("compares both teams, opens the full table in place, and links there and back", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await mock(page);
+    // The first request fails: the card says so and can ask again.
+    let calls = 0;
+    await page.route("**/standings/E0", (route) => ++calls === 1
+      ? route.fulfill({ status: 502, json: {} }) : route.fulfill({ json: envelope }));
+    await page.goto(url);
+    await expect(page.getByText("The league table didn't load.")).toBeVisible({ timeout: 15_000 });
+    await page.getByRole("button", { name: "Try again" }).click();
+
+    await expect(page.getByText("Arsenal are 2 places and 6 points above Chelsea.")).toBeVisible();
+    const compare = page.getByRole("table", { name: "Chelsea and Arsenal in the Premier League table" });
+    await expect(compare.getByRole("row", { name: /Position 3rd 1st/ })).toBeVisible();
+
+    // Still there, once, beside the opened prediction, with no second request.
+    await page.route("**/predict", (route) => route.request().method() === "POST" ? route.fulfill({ json: {
+      home: "Chelsea", away: "Arsenal", league: "E0", model_kind: "domestic_model", calibrated: true,
+      p_home: 0.25, p_draw: 0.27, p_away: 0.48, odds_home: 4, odds_draw: 3.7, odds_away: 2.08,
+      top_scores: [], markets_locked: true, used_today: 1, daily_limit: 3, anonymous: true,
+      already_counted: false, allowance_scope: "daily",
+    } }) : route.continue());
+    await page.getByRole("button", { name: "Show the prediction" }).click();
+    await expect(page.getByRole("heading", { name: "Model prediction" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "League table" })).toHaveCount(1);
+    await expect(page.getByText("Arsenal are 2 places and 6 points above Chelsea.")).toBeVisible();
+    expect(calls).toBe(2);
+
+    await page.getByText("See the full Premier League table").click();
+    await expect(page.locator("tr[data-marked]")).toHaveCount(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+    await page.getByRole("link", { name: "Open in League tables" }).click();
+    await expect(page).toHaveURL(/\/standings\?league=E0&home=Chelsea&away=Arsenal/);
+    await expect(page.locator("tr[data-marked]")).toHaveCount(2);
+    await page.getByRole("link", { name: "Back to Chelsea v Arsenal" }).click();
+    await expect(page).toHaveURL(/\/predict\?ctx=1/);
+    await expect(page.getByRole("button", { name: "Show the prediction" })).toBeVisible();
+  });
+
+  test("a cup has no single table, so none is asked for", async ({ page }) => {
+    await mock(page, true);
+    let asked = false;
+    await page.route("**/standings/**", (route) => { asked = true; return route.fulfill({ status: 404, json: {} }); });
+    await page.goto(url);
+    await expect(page.getByRole("button", { name: "Show the prediction" })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: "League table" })).toHaveCount(0);
+    expect(asked).toBe(false);
+  });
+});
