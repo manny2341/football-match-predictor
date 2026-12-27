@@ -71,7 +71,7 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
   const [scoredPicks, setScoredPicks] = useState<Pick[]>(seed?.picks ?? []);
   const [commitment, setCommitment] = useState<PublicCommitment | null>(null);
   const [commitmentError, setCommitmentError] = useState(false);
-  const [filter, setFilter] = useState<"all" | "wins" | "losses">("all");
+  const [filter, setFilter] = useState<"won" | "lost">("won");
   // The table rendered up to 100 rows, which is a long scroll before anything
   // else on the page is reachable. Show a readable slice and let the reader
   // ask for the rest — the full record is still one tap away, so nothing is
@@ -265,10 +265,13 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
   // figure that still included the 118.
   const notCountedCount = excludedCount + unresolvableCount;
 
-  const displayed = filteredScoped
-    .filter((p) => filter === "all"
-      ? true
-      : filter === "wins" ? p.correct : !p.correct)
+  // Compared with true and false, not truthiness: a pick without a result is
+  // neither, and must not be listed as lost.
+  const byResult = {
+    won: filteredScoped.filter((p) => p.correct === true),
+    lost: filteredScoped.filter((p) => p.correct === false),
+  };
+  const displayed = [...byResult[filter]]
     .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
 
   const commitmentTimeStr = commitment?.computed_at
@@ -623,18 +626,20 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
       {grading && <section>
         <div className="flex flex-wrap items-center justify-between mb-3 gap-3">
           <h2 className="text-xl font-semibold">Every pick in the current filter</h2>
-          <div role="group" aria-label="Filter results" className="flex bg-surface-raised border border-outline-subtle rounded-lg overflow-hidden text-caption">
-            {(["all", "wins", "losses"] as const).map((f) => (
+          {/* Both totals stay in view, so opening on the wins never hides
+              how many losses there are. */}
+          <div role="group" aria-label="Filter results" className="flex w-full bg-surface-raised border border-outline-subtle rounded-lg overflow-hidden text-body-sm sm:w-auto">
+            {(["won", "lost"] as const).map((f) => (
               <button key={f}
                 type="button"
                 onClick={() => setFilter(f)}
                 aria-pressed={filter === f}
-                className={`min-h-11 min-w-11 px-3 capitalize ${
+                className={`min-h-11 flex-1 px-5 tabular-nums sm:flex-none ${
                   filter === f
                     ? "bg-ds-accent text-ds-accent-fg font-semibold"
                     : "text-ink-secondary hover:text-ink-primary"
                 }`}>
-                {f}
+                {f === "won" ? "Won" : "Lost"} ({byResult[f].length.toLocaleString("en-GB")})
               </button>
             ))}
           </div>
@@ -718,7 +723,7 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
                   </>
                 : leagueFilter !== "all" && !leagueOptions.find((l) => l.code === leagueFilter)?.hasScored
                   ? <>No graded picks yet for this league — its results haven&apos;t been published yet. Nothing has been removed.</>
-                  : <>No picks match this filter. Try widening the range above.</>}
+                  : <>No {filter} picks for the competition and dates chosen above.</>}
             </li>
           )}
         </ul>
@@ -837,7 +842,7 @@ print(hashlib.sha256(('\\n'.join(rows)).encode()).hexdigest())
                       </>
                     : leagueFilter !== "all" && !leagueOptions.find((l) => l.code === leagueFilter)?.hasScored
                       ? <>No graded picks yet for this league — its results haven&apos;t been published yet. Nothing has been removed.</>
-                      : <>No picks match this filter. Try widening the range above.</>}
+                      : <>No {filter} picks for the competition and dates chosen above.</>}
                 </td></tr>
               )}
             </tbody>

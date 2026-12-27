@@ -988,6 +988,23 @@ test.describe("Track Record", () => {
     expect(s).toEqual({ picture: "none", atmosphere: "none", cardsWithBlur: 0 });
   });
 
+  test("the pick list has Won and Lost tabs, and both totals stay in view", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/track-record");
+    const tabs = page.getByRole("group", { name: "Filter results" }).getByRole("button");
+    await expect(tabs).toHaveText([/^Won \([\d,]+\)$/, /^Lost \([\d,]+\)$/]);
+    const list = page.getByRole("list", { name: "Every pick in the current filter" });
+    const rows = list.getByRole("listitem");
+    await expect(rows.filter({ hasText: /Won$/ }).first()).toBeVisible();
+    await expect(rows.filter({ hasText: /Lost$/ })).toHaveCount(0);
+    await tabs.nth(1).focus();
+    await page.keyboard.press("Enter");
+    await expect(tabs.nth(1)).toHaveAttribute("aria-pressed", "true");
+    await expect(rows.filter({ hasText: /Lost$/ }).first()).toBeVisible();
+    await expect(rows.filter({ hasText: /Won$/ })).toHaveCount(0);
+    await expect(tabs.nth(0)).toHaveText(/^Won \([\d,]+\)$/);
+  });
+
   test("phones scroll the page, not a sideways table", async ({ page }) => {
     // The picks table sat in a sideways-scrolling box over 2,000px tall on a
     // phone, so diagonal swipes moved the table instead of the page.
