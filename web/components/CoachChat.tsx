@@ -483,13 +483,13 @@ export function CoachChat({
 
       {/* Quick follow-ups — only show once the conversation started */}
       {hasMessages && !isBusy && (
-        <div className="px-4 pb-2 flex flex-wrap gap-1.5 border-t border-outline-subtle pt-3">
+        <div className="px-4 pb-2 flex gap-1.5 overflow-x-auto border-t border-outline-subtle pt-3">
           {QUICK_FOLLOWUPS.map((p) => (
             <button
               key={p}
               type="button"
               onClick={() => tapPrompt(p)}
-              className="min-h-11 text-caption bg-surface-base border border-outline-subtle hover:border-ng-green text-ink-secondary hover:text-ink-primary rounded-full px-3 transition-colors"
+              className="min-h-11 shrink-0 whitespace-nowrap text-caption bg-surface-base border border-outline-subtle hover:border-ng-green text-ink-secondary hover:text-ink-primary rounded-full px-3 transition-colors"
             >
               {p}
             </button>

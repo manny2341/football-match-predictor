@@ -460,26 +460,17 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
         )}
       </section>
 
-      {/* Headline metric — scoped to filter selection */}
-      <section className="grid md:grid-cols-4 gap-4" aria-label="Filtered settled record">
+      {/* Headline metric — scoped to filter selection. "Wins / losses" repeated
+          the hit rate's own count, and a current streak picks out a run rather
+          than the record. */}
+      <section className="grid grid-cols-2 gap-3 md:gap-4" aria-label="Filtered settled record">
         <BigMetric
-          label={dateRange === "all" ? "Hit rate (filtered)" : `Hit rate (${DATE_RANGE_OPTIONS.find((o) => o.key === dateRange)?.label.toLowerCase()})`}
+          label={dateRange !== "all"
+            ? `Hit rate (${DATE_RANGE_OPTIONS.find((o) => o.key === dateRange)?.label.toLowerCase()})`
+            : leagueFilter !== "all" ? "Hit rate (this competition)" : "Hit rate (all settled)"}
           value={`${(scoped.hit_rate * 100).toFixed(1)}%`}
-          sub={`${scoped.hits} of ${scoped.total} correct`}
+          sub={`${scoped.hits} won · ${Math.max(0, scoped.total - scoped.hits)} lost`}
           highlight
-        />
-        <BigMetric
-          label="Wins / losses"
-          value={`${scoped.hits} / ${Math.max(0, scoped.total - scoped.hits)}`}
-          sub={`${scoped.total} settled picks in this filter`}
-        />
-        <BigMetric
-          label="Current streak"
-          value={scoped.current_streak
-            ? `${scoped.current_streak.length}${scoped.current_streak.type}`
-            : "—"}
-          sub={scoped.current_streak?.type === "W" ? "consecutive wins" : "consecutive losses"}
-          highlight={scoped.current_streak?.type === "W"}
         />
         <BigMetric
           label="Average fair odds"
@@ -569,13 +560,9 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
           the same pick that gets graded afterwards — win or lose, it stays on the record.
         </p>
         <p className="text-ds-muted text-sm mb-4 max-w-3xl">
-          The fingerprint below is a SHA-256 of the three-pick anonymous slate exactly as
-          BankerAI is serving it now. It never includes subscriber-only selections. You can
-          recompute it through BankerAI&apos;s public domain and confirm this page is not showing
-          something different from the public model output.{" "}
-          <b className="text-ds-fg">What it is not:</b> we do not yet store past
-          fingerprints, so it cannot prove the slate is unchanged since yesterday.
-          Retaining a daily hash is the next step, and until it ships we will not claim it.
+          The fingerprint below lets anyone check that this page shows the same free picks the
+          site is serving now. It cannot prove they are unchanged since yesterday, because we do
+          not store past fingerprints yet.
         </p>
         <div className="card p-6 space-y-4">
           <div>
@@ -601,9 +588,16 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
             </div>
           </div>
           <details className="text-ds-muted text-xs">
-            <summary className="cursor-pointer hover:text-ds-fg">
-              How to verify (click)
+            <summary className="flex min-h-11 cursor-pointer items-center hover:text-ds-fg">
+              How to verify
             </summary>
+            <p className="max-w-3xl leading-relaxed">
+              It is a SHA-256 of the three-pick anonymous slate exactly as BankerAI is serving it
+              now, and never includes subscriber-only selections. Recompute it through
+              BankerAI&apos;s public domain to confirm this page is not showing something different
+              from the public model output. Retaining a daily hash is the next step, and until it
+              ships we will not claim it.
+            </p>
             <pre className="mt-3 p-3 bg-bg-dark rounded overflow-auto text-[11px] leading-relaxed max-md:whitespace-pre-wrap max-md:break-all">
 {`# 1. Grab the same slate this page hashed, straight from the model
 curl "https://bankerai.ng/api/commitment" \\

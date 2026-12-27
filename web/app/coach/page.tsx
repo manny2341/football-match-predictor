@@ -1,6 +1,5 @@
 "use client";
 
-import { Bot } from "lucide-react";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CoachChat } from "@/components/CoachChat";
@@ -44,6 +43,7 @@ function CoachInner() {
   const [newConversationKey, setNewConversationKey] = useState(0);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   const refreshHistory = useCallback(() => {
     if (!user?.email) { setHistory([]); return; }
@@ -110,62 +110,52 @@ function CoachInner() {
   const matchContext = savedMatchContext || routeMatchContext;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      {/* Hero — glass surface, matches account/settings language */}
-      <header className="relative overflow-hidden rounded-3xl border border-info/25 bg-gradient-to-br from-info/12 via-surface-raised to-surface-hover p-5 shadow-xl">
-        <div className="absolute -top-16 -right-14 w-52 h-52 rounded-full bg-info opacity-15 blur-3xl pointer-events-none" aria-hidden="true" />
-        <div className="absolute -bottom-20 -left-10 w-52 h-52 rounded-full bg-ng-green opacity-10 blur-3xl pointer-events-none" aria-hidden="true" />
-        <div className="relative flex items-start gap-4">
-          <div className="shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-info via-info to-cyan-500 grid place-items-center text-white text-2xl shadow-lg"><Bot size={16} strokeWidth={2} aria-hidden="true" /></div>
-          <div className="flex-1 min-w-0">
-            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-ds-info/40 bg-ds-info/10 text-ds-info text-[10px] font-bold uppercase tracking-widest mb-1.5">
-              AI Pundit · Silver+
-            </div>
-            <h1 className="font-display text-h1 font-extrabold text-ink-primary leading-tight">
-              Ask the Coach
-            </h1>
-            <p className="text-body-sm text-ink-secondary mt-1.5 leading-relaxed max-w-lg">
-              Ask for a slip at the odds you want, plan a rollover, check a match on your ticket, or
-              talk form and head-to-head. Every answer comes from your BankerAI picks and the model,
-              with the real chance stated, and says so plainly when the data is missing.
-            </p>
-          </div>
-        </div>
-        {/* Highlight strip */}
-        <div className="relative mt-4 pt-4 border-t border-outline-subtle/60 grid grid-cols-3 gap-3">
-          <MiniStat label="Grounded" value="Your picks + form" />
-          <MiniStat label="Language" value="🇳🇬 Pidgin + EN" />
-          <MiniStat label="Coverage" value={`${SUPPORTED_LEAGUES} leagues`} />
-        </div>
+    <div className="mx-auto max-w-3xl space-y-4 md:space-y-6">
+      {/* A chat page opens on the chat: the hero card and the open history
+          list put the question box about 1,585px down a phone. */}
+      <header>
+        <h1 className="font-display text-h2 font-extrabold text-ink-primary leading-tight">Ask the Coach</h1>
+        <p className="text-body-sm text-ink-secondary mt-1 leading-relaxed">
+          Build a slip, plan a rollover or check a match, in English or Pidgin. Answers come from
+          your BankerAI picks and the model.
+        </p>
       </header>
 
       {user?.email && (
-        <section className="card p-4" aria-labelledby="coach-history-title">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 id="coach-history-title" className="font-semibold text-ink-primary">Saved conversations</h2>
-              <p className="text-caption text-ink-tertiary mt-1">Continue on any signed-in device.</p>
-            </div>
+        <section aria-label="Saved conversations">
+          <div className="flex items-center justify-between gap-3">
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              aria-expanded={historyOpen}
+              aria-controls="coach-history"
+              onClick={() => setHistoryOpen((open) => !open)}
+            >
+              {historyOpen ? "Hide saved" : `Saved (${history.length})`}
+            </Button>
             <Button
               type="button"
               size="sm"
               variant="secondary"
-              onClick={() => { setActiveConversation(null); setActiveMessages(undefined); setNewConversationKey((value) => value + 1); }}
+              onClick={() => { setHistoryOpen(false); setActiveConversation(null); setActiveMessages(undefined); setNewConversationKey((value) => value + 1); }}
             >
               New conversation
             </Button>
           </div>
           {historyError && <p role="alert" className="mt-3 text-body-sm text-danger">{historyError}</p>}
+          {historyOpen && (
+          <div id="coach-history" className="card mt-2 p-3">
           {history.length > 0 ? (
-            <ul className="mt-3 divide-y divide-outline-subtle">
+            <ul className="divide-y divide-outline-subtle">
               {history.map((row) => (
                 <li key={row.id} className="flex items-center gap-2 py-2">
                   <button
                     type="button"
-                    onClick={() => { void openConversation(row.id); }}
+                    onClick={() => { setHistoryOpen(false); void openConversation(row.id); }}
                     className="min-h-11 flex-1 min-w-0 text-left rounded-ds-sm px-2 hover:bg-ds-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent"
                   >
-                    <span className="block truncate text-body-sm font-semibold text-ink-primary">{row.title}</span>
+                    <span className="block text-body-sm leading-snug [overflow-wrap:anywhere] font-semibold text-ink-primary">{row.title}</span>
                     <span className="block text-caption text-ink-tertiary">Updated {new Date(row.updated_at).toLocaleDateString("en-NG")}</span>
                   </button>
                   <Button
@@ -181,7 +171,9 @@ function CoachInner() {
               ))}
             </ul>
           ) : (
-            <p className="mt-3 text-body-sm text-ink-tertiary">Your first completed Coach exchange will appear here.</p>
+            <p className="text-body-sm text-ink-tertiary">Your first completed Coach exchange will appear here.</p>
+          )}
+          </div>
           )}
         </section>
       )}
@@ -193,7 +185,7 @@ function CoachInner() {
         initialMessages={activeMessages}
         matchContext={matchContext}
         initialMessage={activeConversation ? undefined : q}
-        heightClass="h-[60vh]"
+        heightClass="h-[calc(100dvh-34rem)] min-h-[15rem] md:h-[60vh]"
         onConversationSaved={refreshHistory}
       />
 
@@ -210,18 +202,9 @@ function CoachInner() {
         <div className="pt-2 border-t border-outline-subtle/60 flex items-center gap-3 text-caption text-ink-tertiary flex-wrap">
           <span>Not financial advice · 18+</span>
           <span className="opacity-40" aria-hidden="true">·</span>
-          <Link href="/settings" className="text-ds-accent hover:underline">Change preferences</Link>
+          <Link href="/settings" className="inline-flex min-h-11 items-center text-ds-accent hover:underline">Change preferences</Link>
         </div>
       </div>
-    </div>
-  );
-}
-
-function MiniStat({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <div className="text-[10px] text-ink-tertiary uppercase tracking-widest font-semibold">{label}</div>
-      <div className="text-body-sm text-ink-primary font-semibold mt-0.5 truncate">{value}</div>
     </div>
   );
 }

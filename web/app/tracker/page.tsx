@@ -2,7 +2,7 @@
 
 import { Bot, Calculator, Check, ClipboardList, Download, Upload, X } from "lucide-react";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { api, type Pick } from "@/lib/api";
 import { useSession } from "@/lib/useSession";
@@ -19,7 +19,6 @@ import { decisionFromSearch, pickFromDecision } from "@/lib/decision";
 import { readSlip, slipAsTrackerEntry } from "@/lib/predictorSlip";
 import { Button } from "@/components/ui/Button";
 import { Pagination } from "@/components/ui/Pagination";
-import { Input } from "@/components/ui";
 import { DecisionPanel } from "@/components/DecisionPanel";
 import { displayPickTerms } from "@/lib/pickLabel";
 import { CinematicPageShell } from "@/components/CinematicPageShell";
@@ -34,6 +33,7 @@ function trackerId(): string {
 
 export default function TrackerPage() {
   const pageSize = 20;
+  const csvInput = useRef<HTMLInputElement>(null);
   const [bets, setBets] = useState<Bet[]>([]);
   const [bankroll, setBankroll] = useState(10_000);
   const [showAdd, setShowAdd] = useState(false);
@@ -323,7 +323,7 @@ export default function TrackerPage() {
       )}
 
       {/* Big metrics */}
-      <section className="grid md:grid-cols-4 gap-4" aria-label="Personal betting statistics">
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4" aria-label="Personal betting statistics">
         <Metric label="Total bets"    value={String(stats.total_bets)}
                 sub={`${stats.pending} pending · ${stats.settled_bets} settled`} />
         <Metric label="Win rate"      value={`${(stats.win_rate * 100).toFixed(1)}%`}
@@ -333,43 +333,141 @@ export default function TrackerPage() {
                 value={`${stats.profit > 0 ? "+" : ""}₦${Math.round(stats.profit).toLocaleString()}`}
                 sub={`ROI ${(stats.roi * 100).toFixed(1)}%`}
                 color={stats.profit > 0 ? "text-ds-accent" : stats.profit < 0 ? "text-red-400" : "text-ds-muted"} />
-        <Metric label="Streak"
-                value={stats.current_streak
-                  ? `${stats.current_streak.length}${stats.current_streak.type}`
-                  : "—"}
-                sub={`Best: ${stats.best_win_streak}W · Worst: ${stats.worst_loss_streak}L`} />
+      </section>
+
+      {/* The reader's own bets follow the summary. Below the analysis, backup
+          and Kelly guide they started about 4,650px down a phone. */}
+      {/* Bet log */}
+      <section>
+        <div className="flex justify-between items-baseline mb-2">
+          <h2 className="text-xl font-semibold">Your bets ({bets.length})</h2>
+          <div role="group" aria-label="Filter bets" className="flex bg-bg-card border border-bg-border rounded overflow-hidden text-sm">
+            {(["all", "pending", "settled"] as const).map((f) => (
+              <button key={f} type="button" onClick={() => setFilter(f)} aria-pressed={filter === f}
+                className={`min-h-11 min-w-11 px-3 ${filter === f ? "bg-ds-accent text-ds-accent-fg" : "text-ds-muted"}`}>
+                {f}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {bets.length === 0 && (
+          <div className="card p-6 text-center text-ds-subtle">
+            No bets logged yet. Choose “Log a bet” or select an upcoming BankerAI pick to start tracking.
+          </div>
+        )}
+
+        <div className="space-y-2">
+          {bets.length > 0 && displayed.length === 0 && (
+            <div className="card p-6 text-center text-ds-subtle">
+              No {filter} bets. Choose another filter to see your log.
+            </div>
+          )}
+          {visibleBets.map((b) => (
+            <div key={b.id} className={`card p-3 flex flex-wrap gap-3 items-center border-l-4 ${
+              b.status === "win" ? "border-l-ng-green-light"
+              : b.status === "loss" ? "border-l-red-500"
+              : "border-l-gold/50"
+            }`}>
+              {/* Status shares the date line and names wrap: beside the badge
+                  and delete button they were cut to "Everton …". */}
+              <div className="basis-full flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-ds-subtle text-xs">
+                    {new Date(b.date_placed).toLocaleDateString("en-NG")}
+                    {b.source === "bankerai" && <span className="ml-2 text-ds-accent"><Bot size={16} strokeWidth={2} aria-hidden="true" /> BankerAI</span>}
+                  </div>
+                  <div className="font-semibold leading-snug [overflow-wrap:anywhere]">{b.selection}</div>
+                  {b.home && (
+                    <div className="text-ds-subtle text-xs [overflow-wrap:anywhere]">{b.home} vs {b.away}</div>
+                  )}
+                </div>
+                {b.status !== "pending" ? (
+                  <span className={`shrink-0 px-2 py-1 rounded text-xs font-bold ${
+                    b.status === "win" ? "bg-ng-green/20 text-ds-accent"
+                    : b.status === "loss" ? "bg-red-500/20 text-red-400"
+                    : "bg-neutral-500/20 text-ds-muted"
+                  }`}>
+                    {b.status === "win" ? "Won" : b.status === "loss" ? "Lost" : "Push"}
+                  </span>
+                ) : b.source !== "custom" && (
+                  <span className="shrink-0 px-2 py-1 rounded text-xs font-semibold bg-info/15 text-ds-info">
+                    Awaiting result
+                  </span>
+                )}
+              </div>
+              <div className="basis-full flex flex-wrap items-center gap-1">
+                <div className="mr-auto text-sm tabular-nums">
+                  ₦{b.stake.toLocaleString()} @ {b.odds}
+                  <span className="text-ds-subtle text-xs"> · potential ₦{Math.round(b.stake * b.odds).toLocaleString()}</span>
+                </div>
+                {b.status === "pending" && b.source === "custom" && (
+                  <div className="flex gap-1 max-sm:order-last max-sm:basis-full">
+                    <button type="button" onClick={() => handleSettle(b.id, "win")}
+                      className="min-h-11 bg-ng-green/20 hover:bg-ng-green/40 text-ds-accent px-3 rounded text-xs font-bold">
+                      <Check size={16} strokeWidth={2} aria-hidden="true" /> Won
+                    </button>
+                    <button type="button" onClick={() => handleSettle(b.id, "loss")}
+                      className="min-h-11 bg-red-500/20 hover:bg-red-500/40 text-red-400 px-3 rounded text-xs font-bold">
+                      <X size={16} strokeWidth={2} aria-hidden="true" /> Lost
+                    </button>
+                    <button type="button" onClick={() => handleSettle(b.id, "push")}
+                      className="min-h-11 text-ds-subtle hover:text-ink-primary px-3 rounded text-xs">
+                      Push
+                    </button>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleDelete(b.id)}
+                  aria-label={pendingDeleteId === b.id ? `Confirm delete ${b.selection}` : `Delete ${b.selection}`}
+                  className={
+                    pendingDeleteId === b.id
+                      ? "min-h-11 bg-danger/20 border border-danger/40 text-danger font-bold px-3 text-xs rounded"
+                      : "min-h-11 text-ink-tertiary hover:text-danger px-3 text-xs"
+                  }
+                  title={pendingDeleteId === b.id ? "Tap again to confirm delete" : "Delete this bet"}
+                >
+                  {pendingDeleteId === b.id ? "Confirm delete" : "Delete"}
+                </button>
+              </div>
+              {b.source === "bankerai" && b.league && b.home && b.away && b.pick_label && b.pick_prob != null && b.fair_odds != null && (
+                <details className="basis-full rounded-ds-md border border-ds-border bg-ds-inset">
+                  <summary className="min-h-11 cursor-pointer px-3 py-3 text-ds-xs font-semibold text-ds-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent">
+                    Review this tracked decision
+                  </summary>
+                  <div className="border-t border-ds-border p-3">
+                    <DecisionPanel context={{
+                      league: b.league,
+                      date: b.match_date,
+                      home: b.home,
+                      away: b.away,
+                      market: b.market,
+                      selection: b.selection,
+                      pickLabel: b.pick_label,
+                      probability: b.pick_prob,
+                      fairOdds: b.fair_odds,
+                      bookmakerOdds: b.odds,
+                      source: "tracker",
+                    }} />
+                  </div>
+                </details>
+              )}
+            </div>
+          ))}
+        </div>
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          onChange={setPage}
+          totalItems={displayed.length}
+          pageSize={pageSize}
+          itemNoun="bets"
+          className="mt-5"
+        />
       </section>
 
       <TrackerInsightsPanel insights={insights} bankroll={bankroll} />
-
-      <section className="card p-6" aria-labelledby="tracker-backup-title">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 id="tracker-backup-title" className="text-xl font-semibold">Backup and move your record</h2>
-            <p className="mt-1 text-ds-subtle text-sm">
-              Export a portable CSV or restore a BankerAI tracker export. Imports are idempotent by record ID.
-            </p>
-          </div>
-          <Button type="button" variant="secondary" icon={Download} onClick={exportCsv} disabled={bets.length === 0}>
-            Export CSV
-          </Button>
-        </div>
-        <div className="mt-4 max-w-lg">
-          <label htmlFor="tracker-csv" className="mb-1 block text-ds-xs font-medium text-ds-muted">
-            Import BankerAI tracker CSV
-          </label>
-          <Input
-            id="tracker-csv"
-            type="file"
-            accept=".csv,text/csv"
-            aria-describedby="tracker-csv-help"
-            onChange={(event) => { void importCsv(event.target.files?.[0]); event.target.value = ""; }}
-          />
-          <p id="tracker-csv-help" className="mt-1 flex items-center gap-1 text-ds-xs text-ds-subtle">
-            <Upload size={13} aria-hidden="true" /> Maximum 2 MB. Existing record IDs are not duplicated.
-          </p>
-        </div>
-      </section>
 
       {/* You vs Model */}
       <section className="card p-6" aria-labelledby="model-comparison-title">
@@ -460,133 +558,34 @@ export default function TrackerPage() {
         </div>
       </section>
 
-      {/* Bet log */}
-      <section>
-        <div className="flex justify-between items-baseline mb-2">
-          <h2 className="text-xl font-semibold">Your bets ({bets.length})</h2>
-          <div role="group" aria-label="Filter bets" className="flex bg-bg-card border border-bg-border rounded overflow-hidden text-sm">
-            {(["all", "pending", "settled"] as const).map((f) => (
-              <button key={f} type="button" onClick={() => setFilter(f)} aria-pressed={filter === f}
-                className={`min-h-11 min-w-11 px-3 ${filter === f ? "bg-ds-accent text-ds-accent-fg" : "text-ds-muted"}`}>
-                {f}
-              </button>
-            ))}
+      <section className="card p-6" aria-labelledby="tracker-backup-title">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 id="tracker-backup-title" className="text-xl font-semibold">Backup and move your record</h2>
+            <p className="mt-1 text-ds-subtle text-sm">
+              Export a portable CSV or restore a BankerAI tracker export. Imports are idempotent by record ID.
+            </p>
           </div>
+          <Button type="button" variant="secondary" icon={Download} onClick={exportCsv} disabled={bets.length === 0}>
+            Export CSV
+          </Button>
         </div>
-
-        {bets.length === 0 && (
-          <div className="card p-6 text-center text-ds-subtle">
-            No bets logged yet. Choose “Log a bet” or select an upcoming BankerAI pick to start tracking.
-          </div>
-        )}
-
-        <div className="space-y-2">
-          {bets.length > 0 && displayed.length === 0 && (
-            <div className="card p-6 text-center text-ds-subtle">
-              No {filter} bets. Choose another filter to see your log.
-            </div>
-          )}
-          {visibleBets.map((b) => (
-            <div key={b.id} className={`card p-3 flex flex-wrap gap-3 items-center border-l-4 ${
-              b.status === "win" ? "border-l-ng-green-light"
-              : b.status === "loss" ? "border-l-red-500"
-              : "border-l-gold/50"
-            }`}>
-              <div className="flex-1 min-w-0">
-                <div className="text-ds-subtle text-xs">
-                  {new Date(b.date_placed).toLocaleDateString("en-NG")}
-                  {b.source === "bankerai" && <span className="ml-2 text-ds-accent"><Bot size={16} strokeWidth={2} aria-hidden="true" /> BankerAI</span>}
-                </div>
-                <div className="font-semibold truncate">{b.selection}</div>
-                {b.home && (
-                  <div className="text-ds-subtle text-xs truncate">
-                    {b.home} vs {b.away}
-                  </div>
-                )}
-              </div>
-              <div className="text-right shrink-0">
-                <div className="text-sm">₦{b.stake.toLocaleString()} @ {b.odds}</div>
-                <div className="text-ds-subtle text-xs">
-                  potential: ₦{Math.round(b.stake * b.odds).toLocaleString()}
-                </div>
-              </div>
-              <div className="flex gap-1 shrink-0">
-                {b.status === "pending" && b.source === "custom" ? (
-                  <>
-                    <button type="button" onClick={() => handleSettle(b.id, "win")}
-                      className="min-h-11 bg-ng-green/20 hover:bg-ng-green/40 text-ds-accent px-3 rounded text-xs font-bold">
-                      <Check size={16} strokeWidth={2} aria-hidden="true" /> Won
-                    </button>
-                    <button type="button" onClick={() => handleSettle(b.id, "loss")}
-                      className="min-h-11 bg-red-500/20 hover:bg-red-500/40 text-red-400 px-3 rounded text-xs font-bold">
-                      <X size={16} strokeWidth={2} aria-hidden="true" /> Lost
-                    </button>
-                    <button type="button" onClick={() => handleSettle(b.id, "push")}
-                      className="min-h-11 text-ds-subtle hover:text-white px-3 rounded text-xs">
-                      Push
-                    </button>
-                  </>
-                ) : b.status === "pending" ? (
-                  <span className="px-3 py-1 rounded text-xs font-semibold bg-info/15 text-ds-info">
-                    Waiting for official result
-                  </span>
-                ) : (
-                  <span className={`px-3 py-1 rounded text-xs font-bold ${
-                    b.status === "win" ? "bg-ng-green/20 text-ds-accent"
-                    : b.status === "loss" ? "bg-red-500/20 text-red-400"
-                    : "bg-neutral-500/20 text-ds-muted"
-                  }`}>
-                    {b.status.toUpperCase()}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => handleDelete(b.id)}
-                  aria-label={pendingDeleteId === b.id ? `Confirm delete ${b.selection}` : `Delete ${b.selection}`}
-                  className={
-                    pendingDeleteId === b.id
-                      ? "min-h-11 min-w-11 bg-danger/20 border border-danger/40 text-danger font-bold px-3 text-xs rounded"
-                      : "min-h-11 min-w-11 text-ink-tertiary hover:text-danger px-3 text-xs"
-                  }
-                  title={pendingDeleteId === b.id ? "Tap again to confirm delete" : "Delete this bet"}
-                >
-                  {pendingDeleteId === b.id ? "Confirm?" : "×"}
-                </button>
-              </div>
-              {b.source === "bankerai" && b.league && b.home && b.away && b.pick_label && b.pick_prob != null && b.fair_odds != null && (
-                <details className="basis-full rounded-ds-md border border-ds-border bg-ds-inset">
-                  <summary className="min-h-11 cursor-pointer px-3 py-3 text-ds-xs font-semibold text-ds-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-accent">
-                    Review this tracked decision
-                  </summary>
-                  <div className="border-t border-ds-border p-3">
-                    <DecisionPanel context={{
-                      league: b.league,
-                      date: b.match_date,
-                      home: b.home,
-                      away: b.away,
-                      market: b.market,
-                      selection: b.selection,
-                      pickLabel: b.pick_label,
-                      probability: b.pick_prob,
-                      fairOdds: b.fair_odds,
-                      bookmakerOdds: b.odds,
-                      source: "tracker",
-                    }} />
-                  </div>
-                </details>
-              )}
-            </div>
-          ))}
+        <div className="mt-4 max-w-lg">
+          <p className="mb-1 text-ds-xs font-medium text-ds-muted">Import BankerAI tracker CSV</p>
+          <input
+            ref={csvInput}
+            type="file"
+            accept=".csv,text/csv"
+            hidden
+            onChange={(event) => { void importCsv(event.target.files?.[0]); event.target.value = ""; }}
+          />
+          <Button type="button" variant="secondary" icon={Upload} aria-describedby="tracker-csv-help" onClick={() => csvInput.current?.click()}>
+            Choose CSV file
+          </Button>
+          <p id="tracker-csv-help" className="mt-1 flex items-center gap-1 text-ds-xs text-ds-subtle">
+            Maximum 2 MB. Existing record IDs are not duplicated.
+          </p>
         </div>
-        <Pagination
-          page={page}
-          totalPages={totalPages}
-          onChange={setPage}
-          totalItems={displayed.length}
-          pageSize={pageSize}
-          itemNoun="bets"
-          className="mt-5"
-        />
       </section>
 
       <div className="text-center text-ds-subtle text-xs pt-8">
