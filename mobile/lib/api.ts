@@ -9,7 +9,7 @@
  * This lets testers explore the whole app via Expo Go even before the
  * backend is deployed.
  */
-import type { LeagueRow } from "../../shared/leagueTable";
+import type { DomesticTables, LeagueRow } from "../../shared/leagueTable";
 import Constants from "expo-constants";
 import { authHeader } from "@/lib/supabase";
 import { requestPrediction } from "@/lib/predictRequest";
@@ -213,6 +213,16 @@ export interface LeagueTable {
   table: LeagueRow[];
 }
 
+async function tableRequest<T>(path: string): Promise<T> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15_000);
+  try {
+    const r = await fetch(`${API_BASE}${path}`, { signal: ctrl.signal });
+    if (!r.ok) throw new Error(`League table unavailable (${r.status}).`);
+    return await r.json() as T;
+  } finally { clearTimeout(timer); }
+}
+
 export const api = {
   leagues:     () => apiOrFallback<League[]>("/leagues", leagues as League[]),
 
@@ -274,14 +284,11 @@ export const api = {
   /** Throws when it cannot be read. There is no bundled table to fall back
    *  to: an old league position shown as today's would be wrong, not stale. */
   standings:   async (league: string): Promise<LeagueTable> => {
-                 const ctrl = new AbortController();
-                 const timer = setTimeout(() => ctrl.abort(), 15_000);
-                 try {
-                   const r = await fetch(`${API_BASE}/standings/${encodeURIComponent(league)}`, { signal: ctrl.signal });
-                   if (!r.ok) throw new Error(`League table unavailable (${r.status}).`);
-                   return await r.json() as LeagueTable;
-                 } finally { clearTimeout(timer); }
+                 return tableRequest<LeagueTable>(`/standings/${encodeURIComponent(league)}`);
                },
+  /** Each side of a European tie in its own league's table. */
+  domesticTables: (home: string, away: string) => tableRequest<DomesticTables>(
+                 `/teams/domestic-tables?home=${encodeURIComponent(home)}&away=${encodeURIComponent(away)}`),
 
   picksPool:   async () => {
                  if (!(await isApiUp())) {

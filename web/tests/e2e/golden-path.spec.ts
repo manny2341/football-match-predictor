@@ -1279,7 +1279,36 @@ test.describe("League table beside the prediction", () => {
     await expect(page.getByRole("button", { name: "Show the prediction" })).toBeVisible();
   });
 
-  test("a cup has no single table, so none is asked for", async ({ page }) => {
+  test("a European tie shows each club in its own league", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.route("**/leagues", (route) => route.fulfill({ json: [
+      { code: "UCL", name: "UEFA Champions League", country: "UEFA", flag: "🏆", has_fixtures: true, elo_only: true },
+    ] }));
+    await page.route("**/teams?**", (route) => route.fulfill({ json: ["Galatasaray", "Feyenoord"] }));
+    await page.route("**/fixtures?**", (route) => route.fulfill({ json: {
+      league: "UCL", updated: "2027-01-10T12:00:00Z", count: 1,
+      fixtures: [{ date: "2027-01-19T17:45:00Z", home: "Galatasaray", away: "Feyenoord", predictable: true }],
+    } }));
+    const side = (league: string, name: string, position: number, team: string) => ({
+      league, name, season: "2026-2027", updated: "2026-12-26", teams: 18, row: club(position, team, 40),
+    });
+    let calls = 0;
+    await page.route("**/teams/domestic-tables?**", (route) => ++calls === 1
+      ? route.fulfill({ status: 502, json: {} })
+      : route.fulfill({ json: {
+        home: side("T1", "Turkish Süper Lig", 1, "Galatasaray"), away: side("N1", "Eredivisie", 6, "Feyenoord"),
+      } }));
+    await page.goto("/predict?ctx=1&league=UCL&leagueName=UEFA+Champions+League&date=2027-01-19T17%3A45%3A00Z&home=Galatasaray&away=Feyenoord&source=picks");
+    await page.getByRole("button", { name: "Try again" }).click({ timeout: 15_000 });
+
+    await expect(page.getByText("Galatasaray are 1st of 18 in the Turkish Süper Lig. Feyenoord are 6th of 18 in the Eredivisie.")).toBeVisible();
+    const compare = page.getByRole("table", { name: "Galatasaray and Feyenoord, each in their own league" });
+    await expect(compare.getByRole("row", { name: /League Turkish Süper Lig Eredivisie/ })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect(page.getByRole("link", { name: "Open the Eredivisie table" })).toHaveAttribute("href", "/standings?league=N1");
+  });
+
+  test("national teams have no league table, so none is asked for", async ({ page }) => {
     await mock(page, true);
     let asked = false;
     await page.route("**/standings/**", (route) => { asked = true; return route.fulfill({ status: 404, json: {} }); });

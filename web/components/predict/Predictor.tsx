@@ -10,7 +10,8 @@ import { FixturePicker, SelectedFixtureBar } from "@/components/predict/FixtureP
 import { PredictionDisplay } from "@/components/predict/PredictionDisplay";
 import { ReasoningPanel } from "@/components/predict/ReasoningPanel";
 import { SlipTray } from "@/components/predict/SlipTray";
-import { TableComparison } from "@/components/predict/TableComparison";
+import { DomesticComparison, TableComparison } from "@/components/predict/TableComparison";
+import { EUROPEAN_COMPETITIONS } from "../../../shared/leagueTable";
 import { addToSlip, slipMatchKey, useSlip, type SlipLeg } from "@/lib/predictorSlip";
 import { Button } from "@/components/ui/Button";
 import { teamInjuries, goalscorerProbs, type InjuryEntry } from "@/lib/playerProps";
@@ -307,12 +308,17 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
   // and Elo for a pairing the user never asked for.
   const pairHome = fixture ? fixture.home : isScheduleless ? home : "";
   const pairAway = fixture ? fixture.away : isScheduleless ? away : "";
-  // Cups and national teams (elo_only) have no single league table to share.
+  // National teams have no league table. European ties compare each club in its
+  // own league, since the two sides rarely share one.
   // Unknown metadata shows nothing rather than asking for a table that may not
   // exist.
   const tableComparison = pairHome && pairAway && pairHome !== pairAway
-    && selectedMeta && !selectedMeta.elo_only && !isComingSoon
-    ? <TableComparison key={league} league={league} home={pairHome} away={pairAway} /> : null;
+    && selectedMeta && !isComingSoon
+    ? EUROPEAN_COMPETITIONS.has(league)
+      ? <DomesticComparison key={`${pairHome}|${pairAway}`} home={pairHome} away={pairAway} />
+      : !selectedMeta.elo_only
+        ? <TableComparison key={league} league={league} home={pairHome} away={pairAway} /> : null
+    : null;
   useEffect(() => {
     if (!pairHome || !pairAway || pairHome === pairAway) {
       setHomeForm(null); setAwayForm(null); setH2h(null); setElo(null);

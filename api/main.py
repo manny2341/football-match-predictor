@@ -795,6 +795,32 @@ def league_standings(league: str) -> dict:
     return {**result, "name": info["name"], "country": info["country"], "flag": info["flag"]}
 
 
+@app.get("/teams/domestic-tables")
+def domestic_tables(home: str, away: str) -> dict:
+    """Where each side of a European tie stands in its own league.
+
+    A side is null when no current table holds it. The two leagues differ in
+    strength, so this is context for a reader and not a ranking.
+    """
+    from functools import partial
+    from club import cross_league, standings
+    from nigeria.h2h import recent_live_results
+
+    build = partial(standings.build_standings, live_results=recent_live_results)
+
+    def side(team: str) -> dict | None:
+        name = cross_league.resolve_team_name(team.strip()[:100])
+        rated_in = cross_league._load_league_registry().get(name) or {}
+        found = standings.domestic_position(
+            name, [lg for lg in rated_in if lg in LEAGUES], build=build)
+        if found is None:
+            return None
+        info = LEAGUES[found["league"]]
+        return {**found, "name": info["name"], "country": info["country"], "flag": info["flag"]}
+
+    return {"home": side(home), "away": side(away)}
+
+
 @app.get("/fixtures")
 @limiter.limit("120/minute")
 def fixtures(request: Request, league: str, team: str | None = None,

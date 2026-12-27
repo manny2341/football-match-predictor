@@ -8,6 +8,7 @@
  *
  * This means the site works standalone on Vercel with zero backend.
  */
+import type { DomesticTables } from "../../shared/leagueTable";
 import { authHeader } from "@/lib/supabase";
 import type { Bet } from "@/lib/tracker";
 import type { UserPreferences } from "@/lib/preferences";
@@ -809,6 +810,15 @@ export const api = {
   // 10s, then the bundled list: with no limit a slow /leagues left every
   // competition picker on its loading skeleton for as long as it took.
   leagues:     () => tryApiThenStatic<League[]>("/leagues", "/data/leagues.json", undefined, 10_000),
+
+  /** Each side of a European tie in its own league's table. */
+  domesticTables: async (home: string, away: string): Promise<DomesticTables> => {
+                 const r = await fetch(`${API_BASE}/teams/domestic-tables?${new URLSearchParams({ home, away })}`, {
+                   signal: AbortSignal.timeout(15_000),
+                 });
+                 if (!r.ok) throw new Error(`League positions unavailable (${r.status}).`);
+                 return r.json() as Promise<DomesticTables>;
+               },
 
   standings:   async (league: string): Promise<StandingsEnvelope> => {
                  const r = await fetch(`${API_BASE}/standings/${encodeURIComponent(league)}`, {

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Iterable
 
 import pandas as pd
 
@@ -188,3 +188,27 @@ def build_standings(
         ),
         "table": table,
     }
+
+
+def domestic_position(
+    team: str, leagues: Iterable[str], *, build: Callable[..., dict] | None = None,
+) -> dict | None:
+    """``team``'s row in whichever of ``leagues`` it is playing in now.
+
+    The ratings registry lists every division a club has been rated in, so a
+    promoted club has two. The current table says which one it is in. None
+    when no current table holds the club: absent, never a near match.
+    """
+    build = build or build_standings
+    found = []
+    for league in leagues:
+        try:
+            result = build(league)
+        except (FileNotFoundError, ValueError):
+            continue
+        row = next((r for r in result["table"] if r["team"] == team), None)
+        if row:
+            found.append({"league": league, "season": result["season"],
+                          "updated": result["updated"],
+                          "teams": len(result["table"]), "row": row})
+    return max(found, key=lambda f: f["updated"], default=None)

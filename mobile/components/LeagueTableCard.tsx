@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { api, type LeagueTable } from "@/lib/api";
-import { COMPARISON_ROWS, FORM_LABEL, compareInTable, type LeagueRow } from "../../shared/leagueTable";
+import {
+  COMPARISON_ROWS, DOMESTIC_NOTE, FORM_LABEL, compareInTable, describeDomestic,
+  type DomesticPosition, type DomesticTables, type LeagueRow,
+} from "../../shared/leagueTable";
 
 /** One request per league while the reader tries different teams in it. Only
  *  successes are kept, so a failure is always asked again. */
@@ -19,6 +22,92 @@ function Form({ form }: { form: LeagueRow["form"] }) {
     <Text style={s.value} accessibilityLabel={form.map((r) => RESULT[r]).join(", ")}>
       {form.map((r, i) => <Text key={i} style={s[r]}>{i ? " " : ""}{r}</Text>)}
     </Text>
+  );
+}
+
+type Pair<T> = [T | null, T | null];
+interface Row<T> { label: string; text?: (side: T) => string; form?: (side: T) => LeagueRow["form"] }
+
+const ROWS: Row<LeagueRow>[] = [
+  ...COMPARISON_ROWS.map(({ label, value }) => ({ label, text: value })),
+  { label: FORM_LABEL, form: (r) => r.form },
+];
+const DOMESTIC_ROWS: Row<DomesticPosition>[] = [
+  { label: "League", text: (d) => d.name },
+  { label: "Season", text: (d) => d.season.replace("/", "-") },
+  ...COMPARISON_ROWS.map(({ label, value }) => ({ label, text: (d: DomesticPosition) => value(d.row) })),
+  { label: FORM_LABEL, form: (d) => d.row.form },
+  { label: "Results up to", text: (d) => day(d.updated) },
+];
+
+function SideBySide<T>({ teams, rows, sides }: { teams: [string, string]; rows: Row<T>[]; sides: Pair<T> }) {
+  return (
+    <View>
+      <View style={s.row}>
+        <Text style={s.label} />
+        {teams.map((team) => <Text key={team} style={s.team}>{team}</Text>)}
+      </View>
+      {rows.map(({ label, text, form }) => (
+        <View key={label} style={s.row}>
+          <Text style={s.label}>{label}</Text>
+          {sides.map((side, i) => side && form
+            ? <Form key={i} form={form(side)} />
+            : <Text key={i} style={s.value}>{side && text ? text(side) : "–"}</Text>)}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function LoadFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <View style={s.card}>
+      <Text style={s.title}>League table</Text>
+      <Text style={s.note}>The league table didn&apos;t load.</Text>
+      <Pressable style={s.button} accessibilityRole="button" onPress={onRetry}>
+        <Text style={s.buttonText}>Try again</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function LoadingCard() {
+  return (
+    <View style={s.card}>
+      <Text style={s.title}>League table</Text>
+      <ActivityIndicator color="#00b871" accessibilityLabel="Loading the league table" />
+    </View>
+  );
+}
+
+/** A European tie: each club in its own league. Mount with a key per match. */
+export function DomesticTableCard({ home, away }: { home: string; away: string }) {
+  const [data, setData] = useState<DomesticTables | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setFailed(false);
+    api.domesticTables(home, away)
+      .then((next) => { if (!cancelled) setData(next); })
+      .catch(() => { if (!cancelled) setFailed(true); });
+    return () => { cancelled = true; };
+  }, [home, away, attempt]);
+
+  if (failed) return <LoadFailed onRetry={() => setAttempt((n) => n + 1)} />;
+  if (!data) return <LoadingCard />;
+  return (
+    <View style={s.card}>
+      <Text style={s.title}>Domestic league form</Text>
+      <Text style={s.summary}>{describeDomestic(home, away, data)}</Text>
+      {(data.home || data.away) && (
+        <>
+          <SideBySide teams={[home, away]} rows={DOMESTIC_ROWS} sides={[data.home, data.away]} />
+          <Text style={s.note}>{DOMESTIC_NOTE}</Text>
+        </>
+      )}
+    </View>
   );
 }
 
@@ -45,48 +134,18 @@ export function LeagueTableCard({ league, home, away }: { league: string; home: 
     return () => { cancelled = true; };
   }, [league, attempt]);
 
-  if (failed) return (
-    <View style={s.card}>
-      <Text style={s.title}>League table</Text>
-      <Text style={s.note}>The league table didn&apos;t load.</Text>
-      <Pressable style={s.button} accessibilityRole="button" onPress={() => setAttempt((n) => n + 1)}>
-        <Text style={s.buttonText}>Try again</Text>
-      </Pressable>
-    </View>
-  );
-  if (!data) return (
-    <View style={s.card}>
-      <Text style={s.title}>League table</Text>
-      <ActivityIndicator color="#00b871" accessibilityLabel="Loading the league table" />
-    </View>
-  );
+  if (failed) return <LoadFailed onRetry={() => setAttempt((n) => n + 1)} />;
+  if (!data) return <LoadingCard />;
 
   const compared = compareInTable(data.table, home, away);
-  const sides = [compared.home, compared.away];
+  const sides: Pair<LeagueRow> = [compared.home, compared.away];
   return (
     <View style={s.card}>
       <Text style={s.title}>League table · {data.season}</Text>
       <Text style={s.summary}>{compared.summary}</Text>
 
       {(compared.home || compared.away) && (
-        <View>
-          <View style={s.row}>
-            <Text style={s.label} />
-            <Text style={s.team}>{home}</Text>
-            <Text style={s.team}>{away}</Text>
-          </View>
-          {COMPARISON_ROWS.map(({ label, value }) => (
-            <View key={label} style={s.row}>
-              <Text style={s.label}>{label}</Text>
-              {sides.map((row, i) => <Text key={i} style={s.value}>{row ? value(row) : "–"}</Text>)}
-            </View>
-          ))}
-          <View style={s.row}>
-            <Text style={s.label}>{FORM_LABEL}</Text>
-            {sides.map((row, i) => row
-              ? <Form key={i} form={row.form} /> : <Text key={i} style={s.value}>–</Text>)}
-          </View>
-        </View>
+        <SideBySide teams={[home, away]} rows={ROWS} sides={sides} />
       )}
 
       <Pressable style={s.button} accessibilityRole="button" accessibilityState={{ expanded: open }}

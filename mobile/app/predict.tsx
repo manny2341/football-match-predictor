@@ -8,7 +8,8 @@ import { api, type League, type OpenMatch } from "@/lib/api";
 import { HIDDEN_CHANCE, lockedMarketPreview } from "../../shared/marketPreview";
 import { useSession } from "@/lib/session";
 import { PredictRefusedError, type RefusalAction } from "@/lib/predictRequest";
-import { LeagueTableCard } from "@/components/LeagueTableCard";
+import { DomesticTableCard, LeagueTableCard } from "@/components/LeagueTableCard";
+import { EUROPEAN_COMPETITIONS } from "../../shared/leagueTable";
 
 export default function Predict() {
   const [leagues, setLeagues] = useState<League[]>([]);
@@ -93,10 +94,15 @@ export default function Predict() {
     setLeague(om.league);
   }
 
-  // Cups and national teams have no single league table to compare in.
-  const leagueTable = selectedMeta && !selectedMeta.elo_only && !isComingSoon
+  // National teams have no league table. European ties compare each club in
+  // its own league, since the two sides rarely share one.
+  const leagueTable = selectedMeta && !isComingSoon
     && teams.includes(home) && teams.includes(away) && home !== away
-    ? <LeagueTableCard key={league} league={league} home={home} away={away} /> : null;
+    ? EUROPEAN_COMPETITIONS.has(league)
+      ? <DomesticTableCard key={`${home}|${away}`} home={home} away={away} />
+      : !selectedMeta.elo_only
+        ? <LeagueTableCard key={league} league={league} home={home} away={away} /> : null
+    : null;
 
   return (
     <ScrollView contentContainerStyle={s.container}>
