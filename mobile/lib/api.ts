@@ -9,6 +9,7 @@
  * This lets testers explore the whole app via Expo Go even before the
  * backend is deployed.
  */
+import type { LeagueRecord } from "../../shared/leagueRecord";
 import type { DomesticTables, LeagueRow } from "../../shared/leagueTable";
 import Constants from "expo-constants";
 import { authHeader } from "@/lib/supabase";
@@ -35,7 +36,6 @@ import teamsSC0 from "@/data/teams-SC0.json";
 import teamsB1 from "@/data/teams-B1.json";
 import teamsT1 from "@/data/teams-T1.json";
 import teamsMLS from "@/data/teams-MLS.json";
-import leaderboard from "@/data/leaderboard.json";
 import samplePredict from "@/data/sample-predict.json";
 import predictMCArs from "@/data/predict-E0_Man_City_Arsenal.json";
 import predictArsMC from "@/data/predict-E0_Arsenal_Man_City.json";
@@ -186,7 +186,7 @@ export interface Leaderboard {
   total: number; correct: number; rate: number;
   per_league: {
     league: string; flag: string; name: string;
-    correct: number; n: number; rate: number; avg_conf: number;
+    correct: number; n: number; rate: number; avg_conf: number; rated: boolean;
   }[];
   per_bucket: { label: string; n: number; correct: number; rate: number }[];
 }
@@ -213,12 +213,13 @@ export interface LeagueTable {
   table: LeagueRow[];
 }
 
-async function tableRequest<T>(path: string): Promise<T> {
+/** For facts with no honest offline copy: throws when the server has none. */
+async function serverOnly<T>(path: string): Promise<T> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 15_000);
   try {
     const r = await fetch(`${API_BASE}${path}`, { signal: ctrl.signal });
-    if (!r.ok) throw new Error(`League table unavailable (${r.status}).`);
+    if (!r.ok) throw new Error(`Not available (${r.status}).`);
     return await r.json() as T;
   } finally { clearTimeout(timer); }
 }
@@ -284,10 +285,10 @@ export const api = {
   /** Throws when it cannot be read. There is no bundled table to fall back
    *  to: an old league position shown as today's would be wrong, not stale. */
   standings:   async (league: string): Promise<LeagueTable> => {
-                 return tableRequest<LeagueTable>(`/standings/${encodeURIComponent(league)}`);
+                 return serverOnly<LeagueTable>(`/standings/${encodeURIComponent(league)}`);
                },
   /** Each side of a European tie in its own league's table. */
-  domesticTables: (home: string, away: string) => tableRequest<DomesticTables>(
+  domesticTables: (home: string, away: string) => serverOnly<DomesticTables>(
                  `/teams/domestic-tables?home=${encodeURIComponent(home)}&away=${encodeURIComponent(away)}`),
 
   picksPool:   async () => {
@@ -322,7 +323,10 @@ export const api = {
                   );
                 },
 
-  leaderboard: () => apiOrFallback<Leaderboard>("/leaderboard", leaderboard as Leaderboard),
+  /** Our record is only ever the live one. This used to fall back to a bundled
+   *  24-pick sample, shown as if it were the current record. */
+  leaderboard: () => serverOnly<Leaderboard>("/leaderboard"),
+  leagueRecord: (league: string) => serverOnly<LeagueRecord>(`/leaderboard/${encodeURIComponent(league)}`),
 
   /** Delete the signed-in account. Identity comes from the token only; the
    *  server cancels any recurring charge first (DELETE /account). Google Play

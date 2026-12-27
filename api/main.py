@@ -3432,6 +3432,37 @@ def h2h_endpoint(home: str, away: str, league: str | None = None,
 # ---------------------------------------------------------------------------
 # Leaderboard
 # ---------------------------------------------------------------------------
+#: Fewer settled picks than this and a percentage is noise.
+MIN_LEAGUE_SAMPLE = 5
+
+
+def _competition_info(code: str) -> dict | None:
+    """Name and flag for a league, a European cup or a national-team event."""
+    from club.cross_league import UEFA_COMPS
+    from club.international import INTL_COMPS
+    return LEAGUES.get(code) or UEFA_COMPS.get(code) or INTL_COMPS.get(code)
+
+
+def _league_record_row(code: str, *, n: int, correct: int, avg_conf: float) -> dict:
+    info = _competition_info(code) or {}
+    return {
+        "league": code, "flag": info.get("flag", ""), "name": info.get("name", code),
+        "correct": correct, "n": n, "rate": correct / n if n else 0,
+        "rated": n >= MIN_LEAGUE_SAMPLE, "min_sample": MIN_LEAGUE_SAMPLE,
+        "avg_conf": avg_conf,
+    }
+
+
+@app.get("/leaderboard/{league}")
+def league_leaderboard(league: str) -> dict:
+    """One competition's row of the leaderboard, for showing beside a match."""
+    from nigeria.db import league_record
+    code = league.strip().upper()
+    if _competition_info(code) is None:
+        raise HTTPException(status_code=404, detail="Unknown competition.")
+    return _league_record_row(code, **league_record(code))
+
+
 @app.get("/leaderboard")
 def leaderboard() -> dict:
     """Per-league hit-rate leaderboard.
@@ -3471,16 +3502,9 @@ def leaderboard() -> dict:
     # would be a worse claim than the backtest it replaced. `rated` marks the
     # ones with enough picks to state a rate; the rest still appear, with
     # their record, ranked below.
-    MIN_LEAGUE_SAMPLE = 5
     per_league = sorted(
-        [{"league": lg,
-          "flag": LEAGUES[lg]["flag"] if lg in LEAGUES else "",
-          "name": LEAGUES[lg]["name"] if lg in LEAGUES else lg,
-          "correct": v["correct"], "n": v["n"],
-          "rate": v["correct"] / v["n"] if v["n"] else 0,
-          "rated": v["n"] >= MIN_LEAGUE_SAMPLE,
-          "min_sample": MIN_LEAGUE_SAMPLE,
-          "avg_conf": v["conf_sum"] / v["n"] if v["n"] else 0}
+        [_league_record_row(lg, n=v["n"], correct=v["correct"],
+                            avg_conf=v["conf_sum"] / v["n"] if v["n"] else 0)
          for lg, v in per_league_agg.items()],
         key=lambda x: (not x["rated"], -x["rate"], -x["n"]),
     )

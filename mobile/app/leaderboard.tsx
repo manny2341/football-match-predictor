@@ -1,11 +1,25 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
-import { api } from "@/lib/api";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { api, type Leaderboard as Board } from "@/lib/api";
 
 export default function Leaderboard() {
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<Board | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => { api.leaderboard().then(setData).catch(() => setData({ total: 0 })); }, []);
+  useEffect(() => {
+    setFailed(false);
+    api.leaderboard().then(setData).catch(() => setFailed(true));
+  }, [attempt]);
+
+  if (failed) return (
+    <View style={s.center}>
+      <Text style={s.empty}>Our settled record didn&apos;t load. Check your connection and try again.</Text>
+      <Pressable style={s.retry} accessibilityRole="button" onPress={() => setAttempt((n) => n + 1)}>
+        <Text style={s.retryText}>Try again</Text>
+      </Pressable>
+    </View>
+  );
 
   if (!data) return (
     <View style={s.center}><ActivityIndicator color="#00b871" /></View>
@@ -24,17 +38,17 @@ export default function Leaderboard() {
       </View>
 
       <Text style={s.section}>Per-league hit rate</Text>
-      {data.per_league.map((l: any) => (
+      {data.per_league.map((l) => (
         <View key={l.league} style={s.row}>
           <Text style={s.rowLeague}>{l.flag} {l.name}</Text>
-          <Text style={s.rowRate}>{(l.rate * 100).toFixed(1)}%</Text>
+          <Text style={s.rowRate}>{l.rated ? `${(l.rate * 100).toFixed(1)}%` : "too few"}</Text>
           <Text style={s.rowN}>{l.correct}/{l.n}</Text>
         </View>
       ))}
 
       <Text style={s.section}>By estimated chance</Text>
       <View style={{ gap: 6 }}>
-        {data.per_bucket.map((b: any) => (
+        {data.per_bucket.map((b) => (
           <View key={b.label} style={s.row}>
             <Text style={s.rowLeague}>{b.label}</Text>
             <Text style={s.rowRate}>{Math.round(b.rate * 100)}%</Text>
@@ -57,6 +71,8 @@ function StatCell({ label, value, color = "#fff" }: { label: string; value: any;
 
 const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 20 },
+  retry: { minHeight: 44, justifyContent: "center", paddingHorizontal: 16, marginTop: 8 },
+  retryText: { color: "#00b871", fontWeight: "600" },
   empty: { color: "#8b949e", textAlign: "center" },
   container: { padding: 16, paddingBottom: 40 },
   stats: { flexDirection: "row", gap: 10 },

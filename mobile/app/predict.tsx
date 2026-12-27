@@ -8,6 +8,7 @@ import { api, type League, type OpenMatch } from "@/lib/api";
 import { HIDDEN_CHANCE, lockedMarketPreview } from "../../shared/marketPreview";
 import { useSession } from "@/lib/session";
 import { PredictRefusedError, type RefusalAction } from "@/lib/predictRequest";
+import { LeagueRecordCard } from "@/components/LeagueRecordCard";
 import { DomesticTableCard, LeagueTableCard } from "@/components/LeagueTableCard";
 import { EUROPEAN_COMPETITIONS } from "../../shared/leagueTable";
 
@@ -96,6 +97,8 @@ export default function Predict() {
 
   // National teams have no league table. European ties compare each club in
   // its own league, since the two sides rarely share one.
+  const leagueRecord = selectedMeta && !isComingSoon && home && away
+    ? <LeagueRecordCard key={`record-${league}`} league={league} /> : null;
   const leagueTable = selectedMeta && !isComingSoon
     && teams.includes(home) && teams.includes(away) && home !== away
     ? EUROPEAN_COMPETITIONS.has(league)
@@ -153,7 +156,7 @@ export default function Predict() {
         </View>
       )}
 
-      {!pred && !loading && leagueTable}
+      {!pred && !loading && <>{leagueRecord}{leagueTable}</>}
 
       {pred && (
         <View style={{ marginTop: 20, gap: 10 }}>
@@ -193,6 +196,7 @@ export default function Predict() {
             </Text>
           </View>
 
+          {leagueRecord}
           {leagueTable}
 
           {pred.open_match && (

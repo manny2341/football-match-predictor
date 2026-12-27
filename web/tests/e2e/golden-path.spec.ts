@@ -1279,6 +1279,40 @@ test.describe("League table beside the prediction", () => {
     await expect(page.getByRole("button", { name: "Show the prediction" })).toBeVisible();
   });
 
+  test("our record in the league sits beside the match and stays once it is opened", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await mock(page);
+    await page.route("**/standings/E0", (route) => route.fulfill({ json: envelope }));
+    let calls = 0;
+    await page.route("**/leaderboard/E0", (route) => ++calls === 1
+      ? route.fulfill({ status: 502, json: {} })
+      : route.fulfill({ json: {
+        league: "E0", name: "Premier League", flag: "", correct: 231, n: 333, rate: 231 / 333,
+        rated: true, min_sample: 5, avg_conf: 0.7,
+      } }));
+    // Two cards keyed alike could be duplicated or dropped on a league change.
+    const keyWarnings: string[] = [];
+    page.on("console", (m) => { if (m.text().includes("same key")) keyWarnings.push(m.text()); });
+    await page.goto(url);
+    await page.getByRole("button", { name: "Reload the record" }).click({ timeout: 15_000 });
+    const record = page.getByText("231 of our 333 published Premier League picks were correct (69.4%).");
+    await expect(record).toBeVisible();
+    await expect(page.getByText(/not every Match Predictor result/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Compare every league" })).toHaveAttribute("href", "/leaderboard");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+    await page.route("**/predict", (route) => route.request().method() === "POST" ? route.fulfill({ json: {
+      home: "Chelsea", away: "Arsenal", league: "E0", model_kind: "domestic_model", calibrated: true,
+      p_home: 0.25, p_draw: 0.27, p_away: 0.48, odds_home: 4, odds_draw: 3.7, odds_away: 2.08,
+      top_scores: [], markets_locked: true, used_today: 1, daily_limit: 3, anonymous: true,
+      already_counted: false, allowance_scope: "daily",
+    } }) : route.continue());
+    await page.getByRole("button", { name: "Show the prediction" }).click();
+    await expect(page.getByRole("heading", { name: "Model prediction" })).toBeVisible();
+    await expect(record).toHaveCount(1);
+    expect(keyWarnings).toEqual([]);
+  });
+
   test("a European tie shows each club in its own league", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.route("**/leagues", (route) => route.fulfill({ json: [

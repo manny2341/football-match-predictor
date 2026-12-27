@@ -10,6 +10,7 @@ import { FixturePicker, SelectedFixtureBar } from "@/components/predict/FixtureP
 import { PredictionDisplay } from "@/components/predict/PredictionDisplay";
 import { ReasoningPanel } from "@/components/predict/ReasoningPanel";
 import { SlipTray } from "@/components/predict/SlipTray";
+import { LeagueRecordCard } from "@/components/predict/LeagueRecordCard";
 import { DomesticComparison, TableComparison } from "@/components/predict/TableComparison";
 import { EUROPEAN_COMPETITIONS } from "../../../shared/leagueTable";
 import { addToSlip, slipMatchKey, useSlip, type SlipLeg } from "@/lib/predictorSlip";
@@ -312,6 +313,8 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
   // own league, since the two sides rarely share one.
   // Unknown metadata shows nothing rather than asking for a table that may not
   // exist.
+  const leagueRecord = pairHome && pairAway && selectedMeta && !isComingSoon
+    ? <LeagueRecordCard key={`record-${league}`} league={league} /> : null;
   const tableComparison = pairHome && pairAway && pairHome !== pairAway
     && selectedMeta && !isComingSoon
     ? EUROPEAN_COMPETITIONS.has(league)
@@ -712,7 +715,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
 
       {/* Before the prediction is opened, and when today's allowance is spent,
           the table is still there to compare. */}
-      {!pred && !loading && (fixture || pairReady) && tableComparison}
+      {!pred && !loading && (fixture || pairReady) && <>{leagueRecord}{tableComparison}</>}
 
       {isComingSoon && (
         <div className="rounded-ds-md border border-ds-warn/40 bg-ds-warn/10 px-4 py-3 text-ds-sm text-ds-fg">
@@ -835,6 +838,7 @@ export function Predictor({ compact = false }: { compact?: boolean }) {
             pred={pred}
           />
 
+          {leagueRecord}
           {tableComparison}
 
           <FollowResult

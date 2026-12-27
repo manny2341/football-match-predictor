@@ -3413,6 +3413,24 @@ def all_picks(graded_only: bool = False) -> list[dict]:
         return [(r._d if IS_POSTGRES else dict(r)) for r in rows]
 
 
+def league_record(league: str) -> dict:
+    """Settled published picks in one league, counted in SQL.
+
+    The Match Predictor asks for this on every match, so it must not load the
+    whole ledger the way the leaderboard does.
+    """
+    ensure_schema()
+    with get_conn() as c:
+        row = c.execute(
+            "SELECT COUNT(*) AS n, "
+            "       COALESCE(SUM(CASE WHEN correct = 1 THEN 1 ELSE 0 END), 0) AS correct, "
+            "       COALESCE(AVG(COALESCE(pick_prob, 0)), 0) AS avg_conf "
+            "FROM picks_history WHERE league = ? AND correct IS NOT NULL",
+            (league,),
+        ).fetchone()
+    return {"n": int(row["n"]), "correct": int(row["correct"]), "avg_conf": float(row["avg_conf"])}
+
+
 def recent_picks(limit: int = 100, graded_only: bool = True) -> list[dict]:
     """The most recent `limit` picks, filtered and capped in SQL.
 

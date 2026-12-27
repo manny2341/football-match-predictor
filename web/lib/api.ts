@@ -8,6 +8,7 @@
  *
  * This means the site works standalone on Vercel with zero backend.
  */
+import type { LeagueRecord } from "../../shared/leagueRecord";
 import type { DomesticTables } from "../../shared/leagueTable";
 import { authHeader } from "@/lib/supabase";
 import type { Bet } from "@/lib/tracker";
@@ -1437,6 +1438,15 @@ export const api = {
 
   /** Public performance must come from the current settled ledger. An old
    * bundled snapshot cannot be presented as live when the API is unavailable. */
+  /** One competition's row of the leaderboard. Throws when it cannot be read. */
+  leagueRecord: async (league: string): Promise<LeagueRecord> => {
+                 const r = await fetch(`${API_BASE}/leaderboard/${encodeURIComponent(league)}`, {
+                   signal: AbortSignal.timeout(12_000),
+                 });
+                 if (!r.ok) throw new Error(`Record unavailable (${r.status}).`);
+                 return r.json() as Promise<LeagueRecord>;
+               },
+
   leaderboard: async (): Promise<Leaderboard | null> => {
                  try {
                    const r = await fetch(`${API_BASE}/leaderboard`, {
