@@ -75,7 +75,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const BADGE: Record<BankerPick["result"], string> = {
-  won: "bg-ds-accent/15 text-ds-accent",
+  won: "bg-ds-accent/10 text-ds-accent",
   lost: "bg-danger/15 text-danger",
   void: "bg-outline-strong text-ink-secondary",
   pending: "bg-outline-strong text-ink-secondary",

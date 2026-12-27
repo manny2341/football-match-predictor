@@ -547,7 +547,7 @@ export default function AccountPage() {
             </p>
             <a
               href="/handbook"
-              className="inline-flex min-h-11 items-center gap-1 mt-3 text-ds-warn font-semibold text-body-sm hover:text-ds-warn/80 transition-colors"
+              className="inline-flex min-h-11 items-center gap-1 mt-3 text-ds-warn font-semibold text-body-sm hover:text-ds-warn/90 transition-colors"
             >
               Read the handbook <span aria-hidden="true">→</span>
             </a>

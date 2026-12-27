@@ -87,6 +87,9 @@
    Colour — one neutral ramp, one accent, three semantics.
    Ramps run 50 (lightest) → 950 (darkest) in BOTH themes; the semantic
    aliases below re-point so components never branch on theme.
+   Each colour has a `-rgb` twin holding the same value as channels, which is
+   what `ds-accent/10` style tints are built from. Change both together:
+   tests/unit/colourTokens.test.ts fails when they differ.
    ========================================================================= */
 :root {
   --n-50:  #F8F5F0;
@@ -113,28 +116,44 @@
   /* Semantics. Win/loss must never be the ONLY signal — every consumer
      pairs them with a glyph or a label for colour-blind users. */
   --sem-win:     #2FBE77;   /* 6.90:1 on dark raised */
+  --sem-win-rgb: 47 190 119;
   --sem-loss:    #F0555D;   /* 4.86:1 — #D8434B measured 3.80 and failed */
+  --sem-loss-rgb: 240 85 93;
   --sem-neutral: #8A8F98;   /* push / void / no result */
+  --sem-neutral-rgb: 138 143 152;
   --sem-warn:    #F0C34A;   /* 10.03:1 worst case on dark */
+  --sem-warn-rgb: 240 195 74;
   /* #2C6FD1 measured 2.69:1 on dark surfaces and 4.24:1 on light — both
      failing. It was defined in Phase 2 but not exercised by any component
      until the news page used it, so it escaped the first audit. */
   --sem-info:    #69A6FF;   /* 5.31:1 worst case on dark */
+  --sem-info-rgb: 105 166 255;
 }
 
 /* ---- Dark (default) ------------------------------------------------- */
 :root {
   --bg:            #090C0C;
+  --bg-rgb: 9 12 12;
   --bg-raised:     #111716;
+  --bg-raised-rgb: 17 23 22;
   --bg-inset:      #070A0A;
+  --bg-inset-rgb: 7 10 10;
   --bg-hover:      #1A2422;
+  --bg-hover-rgb: 26 36 34;
   --border:        #273B38;
+  --border-rgb: 39 59 56;
   --border-strong: #35524E;
+  --border-strong-rgb: 53 82 78;
   --fg:            #E4DDD3;
+  --fg-rgb: 228 221 211;
   --fg-muted:      #AFA8A0;
+  --fg-muted-rgb: 175 168 160;
   --fg-subtle:     #9AADA8;
+  --fg-subtle-rgb: 154 173 168;
   --accent:        var(--a-400);
+  --accent-rgb: 0 161 155;
   --accent-fg:     #050A09;
+  --accent-fg-rgb: 5 10 9;
   --focus:         var(--a-400);
 }
 
@@ -146,28 +165,43 @@
    the accent brighten while every text pairing gains contrast. */
 :root.light {
   --bg:            #F7F4EF;
+  --bg-rgb: 247 244 239;
   --bg-raised:     #FFFFFF;
+  --bg-raised-rgb: 255 255 255;
   --bg-inset:      #EFEAE3;
+  --bg-inset-rgb: 239 234 227;
   --bg-hover:      #EFEAE2;
+  --bg-hover-rgb: 239 234 226;
   --border:        #D6CEC3;
+  --border-rgb: 214 206 195;
   --border-strong: #A99E91;
+  --border-strong-rgb: 169 158 145;
   --fg:            #171A19;
+  --fg-rgb: 23 26 25;
   --fg-muted:      #4F5956;          /* 6.6:1 on the canvas */
+  --fg-muted-rgb: 79 89 86;
   --fg-subtle:     #56615E;
+  --fg-subtle-rgb: 86 97 94;
   /* #00736E: white label on the fill 5.71:1, as text 5.21:1 on the canvas
      and 4.77:1 on the hover surface. A brighter #00807A failed the canvas
      at 4.43:1. The logo keeps #006B67, per marketing/brand/README.md. */
   --accent:        #00736E;
+  --accent-rgb: 0 115 110;
   --accent-fg:     #FFFFFF;
+  --accent-fg-rgb: 255 255 255;
   --focus:         #00736E;
 
   --sem-info: #1F5FBF;             /* 5.29:1 on white */
+  --sem-info-rgb: 31 95 191;
   --sem-win:  #0B7A46;             /* 5.40:1 on white */
+  --sem-win-rgb: 11 122 70;
   --sem-loss: #C0303A;             /* 5.64:1 on white */
+  --sem-loss-rgb: 192 48 58;
   /* The gold had no light-mode value, so odds badges kept the dark-theme
      #F0C34A and measured 1.63:1 on a white card — invisible. Same failure
      mode as the fixed brand green: a colour that doesn't flip with theme. */
   --sem-warn: #8A5A00;             /* 5.45:1 on white */
+  --sem-warn-rgb: 138 90 0;
 
   /* No coloured halo on white — it reads as a smudge. Depth only. */
   --glow-accent: 0 8px 20px -10px rgba(0, 107, 103, 0.40), 0 1px 3px rgba(23, 26, 25, 0.10);

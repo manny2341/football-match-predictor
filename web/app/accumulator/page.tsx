@@ -1353,7 +1353,7 @@ function DiamondLabSection({
                 className="h-auto min-h-[64px] flex-col items-start text-left"
               >
                 <span className="font-semibold">{option.label}</span>
-                <span className={`text-caption font-normal ${approach === option.value ? "text-ds-accent-fg/80" : "text-ds-muted"}`}>{option.detail}</span>
+                <span className={`text-caption font-normal ${approach === option.value ? "text-ds-accent-fg/90" : "text-ds-muted"}`}>{option.detail}</span>
               </Button>
             ))}
           </div>

@@ -745,7 +745,7 @@ export default function PicksClient({ seed, intlBreak = null }: { seed?: PicksSe
               New to BankerAI?{" "}
               <a
                 href="/handbook"
-                                className="text-ds-warn underline underline-offset-2 hover:text-ds-warn/80"
+                                className="text-ds-warn underline underline-offset-2 hover:text-ds-warn/90"
               >
                 Read the handbook
               </a>{" "}

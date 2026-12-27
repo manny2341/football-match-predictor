@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import { dsColours } from "./lib/dsColours";
 
 const config: Config = {
   darkMode: "class",  // opt-in for future :dark rules; theme uses CSS vars
@@ -15,24 +16,8 @@ const config: Config = {
         // The `ds-` prefix keeps them unambiguous while the legacy palette
         // below is still in use. Legacy names stay so existing pages keep
         // rendering; they get migrated per-screen, not in one risky sweep.
-        ds: {
-          bg:       "var(--bg)",
-          raised:   "var(--bg-raised)",
-          inset:    "var(--bg-inset)",
-          hover:    "var(--bg-hover)",
-          border:   "var(--border)",
-          "border-strong": "var(--border-strong)",
-          fg:       "var(--fg)",
-          muted:    "var(--fg-muted)",
-          subtle:   "var(--fg-subtle)",
-          accent:   "var(--accent)",
-          "accent-fg": "var(--accent-fg)",
-          win:      "var(--sem-win)",
-          loss:     "var(--sem-loss)",
-          push:     "var(--sem-neutral)",
-          warn:     "var(--sem-warn)",
-          info:     "var(--sem-info)",
-        },
+        // Tailwind accepts colour functions; its types only list strings.
+        ds: dsColours() as unknown as Record<string, string>,
         // BankerAI mint. Brand colours stay stable across themes.
         ng: {
           green: "#00A19B",

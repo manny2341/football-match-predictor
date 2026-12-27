@@ -217,7 +217,7 @@ function SlipTrayContent(): ReactNode {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 id={titleId} className="text-ds-lg font-semibold tracking-[-0.02em] text-ds-fg">Your slip</h2>
-                  <span className="rounded-full bg-ds-accent/15 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-ds-accent">
+                  <span className="rounded-full bg-ds-accent/10 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-ds-accent">
                     {legs.length} {legs.length === 1 ? "selection" : "selections"}
                   </span>
                 </div>

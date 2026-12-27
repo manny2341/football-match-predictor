@@ -280,7 +280,7 @@ function PlayedFixtureView({ m, slug, next }: { m: PlayedFixture; slug: string; 
     },
   ];
   const badge: Record<string, string> = {
-    won: "bg-ds-accent/15 text-ds-accent", lost: "bg-danger/15 text-danger",
+    won: "bg-ds-accent/10 text-ds-accent", lost: "bg-danger/15 text-danger",
     void: "bg-outline-strong text-ink-secondary", pending: "bg-outline-strong text-ink-secondary",
   };
   return (
@@ -499,7 +499,7 @@ function FormCard({ label, form }: { label: string; form: TeamForm | null }) {
           <span
             key={i}
             className={`inline-flex items-center justify-center w-7 h-7 rounded text-caption font-bold ${
-              r === "W" ? "bg-ds-accent/20 text-ds-accent"
+              r === "W" ? "bg-ds-accent/10 text-ds-accent"
                 : r === "D" ? "bg-outline-strong text-ink-secondary"
                 : "bg-danger/15 text-danger"}`}
           >

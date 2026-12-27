@@ -91,7 +91,7 @@ function RecentResults({ name, slug, matches }: { name: string; slug: string; ma
             <li key={`${m.date}-${m.slug}`} className="flex items-start gap-3 border-t border-outline-subtle pt-2 first:border-t-0 first:pt-0">
               <span aria-label={r === "W" ? "Won" : r === "L" ? "Lost" : "Drew"}
                 className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-caption font-bold ${
-                  r === "W" ? "bg-ds-accent/20 text-ds-accent" : r === "D" ? "bg-outline-strong text-ink-secondary" : "bg-danger/15 text-danger"}`}>
+                  r === "W" ? "bg-ds-accent/10 text-ds-accent" : r === "D" ? "bg-outline-strong text-ink-secondary" : "bg-danger/15 text-danger"}`}>
                 {r}
               </span>
               <span className="min-w-0 flex-1">
@@ -198,7 +198,7 @@ function FormSummary({ name, competition, form }: { name: string; competition: s
         {badges.map((r, i) => (
           <span key={i} aria-hidden="true"
             className={`inline-flex items-center justify-center w-7 h-7 rounded text-caption font-bold ${
-              r === "W" ? "bg-ds-accent/20 text-ds-accent" : r === "D" ? "bg-outline-strong text-ink-secondary" : "bg-danger/15 text-danger"}`}>
+              r === "W" ? "bg-ds-accent/10 text-ds-accent" : r === "D" ? "bg-outline-strong text-ink-secondary" : "bg-danger/15 text-danger"}`}>
             {r}
           </span>
         ))}

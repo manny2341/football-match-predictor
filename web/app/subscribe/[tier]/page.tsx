@@ -559,7 +559,7 @@ export default function SubscribeTierPage() {
                 >
                   <span className={[
                     "mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg border",
-                    selected ? "border-ds-accent/50 bg-ds-accent/15 text-ds-accent" : "border-outline-subtle text-ink-tertiary",
+                    selected ? "border-ds-accent/50 bg-ds-accent/10 text-ds-accent" : "border-outline-subtle text-ink-tertiary",
                   ].join(" ")}>
                     <option.Icon size={18} strokeWidth={2} aria-hidden="true" />
                   </span>

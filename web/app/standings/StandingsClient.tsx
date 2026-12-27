@@ -155,7 +155,7 @@ export default function StandingsClient() {
                       <span className="flex gap-1" aria-label={`Last five: ${row.form.join(", ")}`}>
                         {row.form.map((result, resultIndex) => (
                           <span key={`${result}-${resultIndex}`} className={`grid h-7 w-7 place-items-center rounded-full text-[10px] font-bold ${
-                            result === "W" ? "bg-ds-accent/15 text-ds-accent" : result === "D" ? "bg-ds-warn/15 text-ds-warn" : "bg-danger/15 text-danger"
+                            result === "W" ? "bg-ds-accent/10 text-ds-accent" : result === "D" ? "bg-ds-warn/10 text-ds-warn" : "bg-danger/15 text-danger"
                           }`}>{result}</span>
                         ))}
                       </span>

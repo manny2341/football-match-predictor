@@ -1231,14 +1231,18 @@ main:has(.cinematic-page-scene) + footer {
    Light-mode pumpkin is darkened to hold 4.5:1 on ice latte. */
 .cinematic-page-scene--halloween {
   --accent:       #F28C28;
+  --accent-rgb: 242 140 40;
   --accent-fg:    #170A02;
+  --accent-fg-rgb: 23 10 2;
   --focus:        #F28C28;
   --glow-accent:  0 0 24px -6px rgba(242, 140, 40, 0.45), 0 1px 3px rgba(0, 0, 0, 0.40);
 }
 
 :root.light .cinematic-page-scene--halloween {
   --accent:       #8F3E08;
+  --accent-rgb: 143 62 8;
   --accent-fg:    #FFFFFF;
+  --accent-fg-rgb: 255 255 255;
   --focus:        #8F3E08;
   --glow-accent:  0 8px 20px -10px rgba(143, 62, 8, 0.40), 0 1px 3px rgba(23, 26, 25, 0.10);
 }

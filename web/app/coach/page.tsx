@@ -118,7 +118,7 @@ function CoachInner() {
         <div className="relative flex items-start gap-4">
           <div className="shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-info via-info to-cyan-500 grid place-items-center text-white text-2xl shadow-lg"><Bot size={16} strokeWidth={2} aria-hidden="true" /></div>
           <div className="flex-1 min-w-0">
-            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-ds-info/40 bg-ds-info/15 text-ds-info text-[10px] font-bold uppercase tracking-widest mb-1.5">
+            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-ds-info/40 bg-ds-info/10 text-ds-info text-[10px] font-bold uppercase tracking-widest mb-1.5">
               AI Pundit · Silver+
             </div>
             <h1 className="font-display text-h1 font-extrabold text-ink-primary leading-tight">
