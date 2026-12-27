@@ -9,6 +9,7 @@
  * This lets testers explore the whole app via Expo Go even before the
  * backend is deployed.
  */
+import type { LeagueRow } from "../../shared/leagueTable";
 import Constants from "expo-constants";
 import { authHeader } from "@/lib/supabase";
 import {
@@ -159,6 +160,8 @@ export interface League {
   flag: string;
   /** Placeholder league listed in the UI but not yet predictable. */
   coming_soon?: boolean;
+  /** Cups and national teams: priced from team ratings, no league table. */
+  elo_only?: boolean;
 }
 export interface Pick {
   fixture_id: string;
@@ -198,6 +201,15 @@ export interface OpenMatch {
   home_display: string;
   away_display: string;
   date: string | null;
+}
+
+export interface LeagueTable {
+  league: string;
+  name: string;
+  season: string;
+  /** Date of the newest result counted, YYYY-MM-DD. */
+  updated: string;
+  table: LeagueRow[];
 }
 
 export const api = {
@@ -260,6 +272,18 @@ export const api = {
                  } catch {
                    return null;
                  }
+               },
+
+  /** Throws when it cannot be read. There is no bundled table to fall back
+   *  to: an old league position shown as today's would be wrong, not stale. */
+  standings:   async (league: string): Promise<LeagueTable> => {
+                 const ctrl = new AbortController();
+                 const timer = setTimeout(() => ctrl.abort(), 15_000);
+                 try {
+                   const r = await fetch(`${API_BASE}/standings/${encodeURIComponent(league)}`, { signal: ctrl.signal });
+                   if (!r.ok) throw new Error(`League table unavailable (${r.status}).`);
+                   return await r.json() as LeagueTable;
+                 } finally { clearTimeout(timer); }
                },
 
   picksPool:   async () => {

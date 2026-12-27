@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { compareInTable, ordinal, standingsHref, standingsFromSearch } from "../../lib/standingsCompare.ts";
+import { compareInTable, ordinal } from "../../../shared/leagueTable.ts";
+import { standingsHref, standingsFromSearch } from "../../lib/standingsCompare.ts";
 
 const row = (position: number, team: string, points: number) => ({
   position, team, points, played: 18, won: 0, drawn: 0, lost: 0,
@@ -25,8 +26,8 @@ test("a team missing from the table is named, not given an invented place", () =
   const one = compareInTable(TABLE, "Arsenal", "Coventry");
   assert.equal(one.home?.position, 1);
   assert.equal(one.away, null);
-  assert.equal(one.summary, "Coventry are not in this table yet.");
-  assert.equal(compareInTable(TABLE, "Hull", "Coventry").summary, "Hull and Coventry are not in this table yet.");
+  assert.equal(one.summary, "Coventry are not in this table.");
+  assert.equal(compareInTable(TABLE, "Hull", "Coventry").summary, "Hull and Coventry are not in this table.");
 });
 
 test("ordinals", () => {

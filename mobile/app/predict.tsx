@@ -7,6 +7,7 @@ import { router } from "expo-router";
 import { api, type League, type OpenMatch } from "@/lib/api";
 import { HIDDEN_CHANCE, lockedMarketPreview } from "../../shared/marketPreview";
 import { useSession } from "@/lib/session";
+import { LeagueTableCard } from "@/components/LeagueTableCard";
 
 export default function Predict() {
   const [leagues, setLeagues] = useState<League[]>([]);
@@ -22,6 +23,9 @@ export default function Predict() {
   // Set while switching league to open that match; the team list for the new
   // league has to arrive before its two teams can be selected.
   const pendingOpen = useRef<OpenMatch | null>(null);
+  // Counts requests, so an answer for a match the reader has since changed is
+  // dropped instead of being shown under the new teams' names.
+  const run = useRef(0);
 
   useEffect(() => { api.leagues().then(setLeagues).catch(() => {}); }, []);
   useEffect(() => { api.openMatch().then(setOpenMatch); }, []);
@@ -51,15 +55,23 @@ export default function Predict() {
 
   async function predict(h = home, a = away, lg = league) {
     if (h === a || (lg === league && isComingSoon)) return;
+    const mine = ++run.current;
     setLoading(true); setPred(null); setPredError(null);
     try {
       const r = await api.predict({ league: lg, home: h, away: a });
-      setPred(r);
+      if (mine === run.current) setPred(r);
     } catch (e) {
       // There was no catch at all: a rejected request left the screen on its
       // previous state with the spinner gone and nothing explaining why.
-      setPredError(e instanceof Error ? e.message : "Prediction failed.");
-    } finally { setLoading(false); }
+      if (mine === run.current) setPredError(e instanceof Error ? e.message : "Prediction failed.");
+    } finally { if (mine === run.current) setLoading(false); }
+  }
+
+  /** The result names its teams from the pickers, so changing a picker used to
+   *  put the last match's percentages under the new team's name. */
+  function clearResult() {
+    run.current += 1;
+    setPred(null); setPredError(null); setLoading(false);
   }
 
   function openTheMatch(om: OpenMatch) {
@@ -73,13 +85,18 @@ export default function Predict() {
     setLeague(om.league);
   }
 
+  // Cups and national teams have no single league table to compare in.
+  const leagueTable = selectedMeta && !selectedMeta.elo_only && !isComingSoon
+    && teams.includes(home) && teams.includes(away) && home !== away
+    ? <LeagueTableCard key={league} league={league} home={home} away={away} /> : null;
+
   return (
     <ScrollView contentContainerStyle={s.container}>
       <Text style={s.label}>League</Text>
       <PillScroll selected={league}>
         {(register) => leagues.map((l) => (
           <Pressable key={l.code} onLayout={register(l.code)}
-            onPress={() => setLeague(l.code)}
+            onPress={() => { if (l.code !== league) { clearResult(); setLeague(l.code); } }}
             style={[s.pill, league === l.code && s.pillActive, l.coming_soon && s.pillMuted]}>
             <Text style={[
               league === l.code ? s.pillTextActive : s.pillText,
@@ -98,9 +115,9 @@ export default function Predict() {
       ) : (
         <>
           <Text style={s.label}>Home team</Text>
-          <TeamPicker teams={teams} value={home} onChange={setHome} />
+          <TeamPicker teams={teams} value={home} onChange={(t) => { if (t !== home) { clearResult(); setHome(t); } }} />
           <Text style={s.label}>Away team</Text>
-          <TeamPicker teams={teams} value={away} onChange={setAway} />
+          <TeamPicker teams={teams} value={away} onChange={(t) => { if (t !== away) { clearResult(); setAway(t); } }} />
 
           <Pressable style={s.cta} onPress={() => { void predict(); }}>
             <Text style={s.ctaText}>{loading ? "…" : "Predict"}</Text>
@@ -115,6 +132,8 @@ export default function Predict() {
           <Text style={s.sampleText}>{predError}</Text>
         </View>
       )}
+
+      {!pred && !loading && leagueTable}
 
       {pred && (
         <View style={{ marginTop: 20, gap: 10 }}>
@@ -153,6 +172,8 @@ export default function Predict() {
               {home} {pred.most_likely_score.home}–{pred.most_likely_score.away} {away}
             </Text>
           </View>
+
+          {leagueTable}
 
           {pred.open_match && (
             <View style={s.openNote}>

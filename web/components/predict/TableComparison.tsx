@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 import { FormLegend, StandingsCompactTable } from "@/components/StandingsCompactTable";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { api, type StandingRow, type StandingsEnvelope } from "@/lib/api";
-import { compareInTable, ordinal, standingsHref } from "@/lib/standingsCompare";
+import { standingsHref } from "@/lib/standingsCompare";
+import { COMPARISON_ROWS, FORM_LABEL, compareInTable } from "../../../shared/leagueTable";
 
 /** One request per league while the reader moves between its matches. Only
  *  successes are kept, so a failure is always asked again. */
@@ -23,15 +24,9 @@ function FormLetters({ form }: { form: StandingRow["form"] }) {
   );
 }
 
-const signed = (n: number) => `${n > 0 ? "+" : ""}${n}`;
 const ROWS: { label: string; value: (row: StandingRow) => React.ReactNode }[] = [
-  { label: "Position", value: (r) => ordinal(r.position) },
-  { label: "Points", value: (r) => r.points },
-  { label: "Played", value: (r) => r.played },
-  { label: "Won–drawn–lost", value: (r) => `${r.won}–${r.drawn}–${r.lost}` },
-  { label: "Goals for–against", value: (r) => `${r.goals_for}–${r.goals_against}` },
-  { label: "Goal difference", value: (r) => signed(r.goal_difference) },
-  { label: "Last five, newest last", value: (r) => <FormLetters form={r.form} /> },
+  ...COMPARISON_ROWS,
+  { label: FORM_LABEL, value: (r) => <FormLetters form={r.form} /> },
 ];
 
 /**
