@@ -3463,8 +3463,27 @@ def league_leaderboard(league: str) -> dict:
     return _league_record_row(code, **league_record(code))
 
 
+_LEADERBOARD_CACHE: tuple[float, dict] | None = None
+_LEADERBOARD_TTL_SEC = 60
+
+
 @app.get("/leaderboard")
 def leaderboard() -> dict:
+    """The leaderboard, computed at most once a minute.
+
+    AI Picks and the Accumulator ask for it on every visit, and building it
+    reads every settled pick.
+    """
+    global _LEADERBOARD_CACHE
+    now = time.time()
+    if _LEADERBOARD_CACHE and now - _LEADERBOARD_CACHE[0] < _LEADERBOARD_TTL_SEC:
+        return _LEADERBOARD_CACHE[1]
+    body = _compute_leaderboard()
+    _LEADERBOARD_CACHE = (now, body)
+    return body
+
+
+def _compute_leaderboard() -> dict:
     """Per-league hit-rate leaderboard.
 
     Only settled picks from the immutable published ledger are eligible.

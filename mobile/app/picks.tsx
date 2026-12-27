@@ -8,6 +8,7 @@ import { displayPickTerms } from "@/lib/marketTerms";
 import { authoritativeErrorMessage } from "@/lib/authoritativeRequest";
 import { AccountableDataNotice } from "@/components/AccountableDataNotice";
 import { ChanceBadge } from "@/components/ChanceBadge";
+import { LeagueRecordLine, LeagueRecordNote } from "@/components/LeagueRecordLine";
 
 /** The pick's chance, big and coloured by band, as on the website's pick
  *  cards. It was a small "@ 1.47 · 68%" line (owner, 14 Dec 2026). */
@@ -93,6 +94,7 @@ export default function Picks() {
               <Text style={s.match}>{p.home} vs {p.away}</Text>
               <Text style={s.pickTeam}>{displayPickTerms(p).selection}</Text>
               <Text style={s.odds}>fair {p.fair_odds.toFixed(2)}</Text>
+              <LeagueRecordLine league={p.league} name={p.league_name} />
             </View>
             <ChanceBadge probability={p.pick_prob} />
           </View>
@@ -124,6 +126,7 @@ export default function Picks() {
           ))}
         </View>
       ))}
+      {!error && picks.length > 0 && <LeagueRecordNote />}
       {!error && picks.length === 0 && (
         <Text style={s.empty}>
           No upcoming picks right now. Check back later for the next match day.

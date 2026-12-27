@@ -13,6 +13,7 @@ import { AIInsightPanel } from "./AIInsightPanel";
 import { ActionRow, SlipToggle } from "./ActionRow";
 import { DecisionPanel } from "@/components/DecisionPanel";
 import { PickReading } from "@/components/picks/PickReading";
+import { LeagueRecordLine } from "@/components/picks/LeagueRecordLine";
 import { decisionFromPick, decisionHref } from "@/lib/decision";
 import { displayPickTerms } from "@/lib/pickLabel";
 import { auditGroupedPredictions } from "@/lib/groupPicks";
@@ -128,6 +129,7 @@ export function PremiumMatchCard({ fixtureId, picks, rank, compact = false }: Pr
                 </>
               )}
             </div>
+            <LeagueRecordLine league={fixture.league} name={fixture.league_name} className="mt-1" />
             {/* One Analyse for the match: each prediction row had its own,
                 three identical links on a three-prediction card. */}
             {picks.length > 1 && (
@@ -200,6 +202,7 @@ function CompactMatchCard({ fixtureId, picks, rank }: Omit<Props, "compact">) {
           <h3 id={headingId} className="font-display text-body font-bold leading-snug text-ink-primary [overflow-wrap:anywhere]">
             {fixture.home} v {fixture.away}
           </h3>
+          <LeagueRecordLine league={fixture.league} name={fixture.league_name} className="mt-0.5" />
         </div>
         <AnalyseLink pick={fixture} className="-mt-1 shrink-0" />
       </header>

@@ -1187,6 +1187,27 @@ test.describe("Reading the numbers", () => {
   });
 });
 
+test.describe("Our league record on picks", () => {
+  test("one request serves every pick, and a failure says so and can be retried", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    let calls = 0;
+    await page.route("**/leaderboard", (route) => ++calls === 1
+      ? route.fulfill({ status: 502, json: {} })
+      : route.fulfill({ json: { total: 0, correct: 0, rate: 0, per_league: [], per_bucket: [], source: "live" } }));
+    await page.goto("/picks");
+    await expect(page.locator(".picks-match-card").first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText("Our league records didn't load.")).toBeVisible();
+    await expect(page.locator("[data-league-record]")).toHaveCount(0);
+    await page.getByRole("button", { name: "Reload records" }).click();
+    await expect(page.locator("[data-league-record]")).toHaveCount(await page.locator(".picks-match-card").count());
+    await expect(page.locator("[data-league-record]").first()).toHaveText(/^No settled .+ picks yet$/);
+    await expect(page.getByText(/It is not this pick's chance/)).toHaveCount(1);
+    await expect(page.getByRole("link", { name: "Compare every league" })).toHaveAttribute("href", "/leaderboard");
+    expect(calls).toBe(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  });
+});
+
 test.describe("League tables on a phone", () => {
   test("points in view, no sideways table, labels pinned while scrolling", async ({ page }) => {
     // The full table is 760px wide; on a 375px phone it hid Pts behind an

@@ -33,6 +33,7 @@ import { ScrollChips } from "@/components/ui";
 import { displayPickTerms } from "@/lib/pickLabel";
 import { CinematicPageShell } from "@/components/CinematicPageShell";
 import { PickReading } from "@/components/picks/PickReading";
+import { LeagueRecordLine, LeagueRecordNote } from "@/components/picks/LeagueRecordLine";
 import { ChanceBadge } from "@/components/picks/ChanceBadge";
 import { SlipChance } from "@/components/accumulator/SlipChance";
 
@@ -405,6 +406,7 @@ export default function AccumulatorPage() {
                     </span>
                   )}
                 </div>
+                <LeagueRecordLine league={b.league} name={b.league_name} className="mt-1" />
                 <div className="mt-2 space-y-1">
                   <div className="flex min-w-0 items-center gap-2">
                     <TeamLogo team={b.home} size={24} />
@@ -434,6 +436,7 @@ export default function AccumulatorPage() {
               </div>
             ))}
           </div>
+          <LeagueRecordNote className="mt-3" />
           {/* The way in sat ~2,750px down a phone, under the explainer. A
               short one here, where the reader has just seen what the builder
               works from; the full gate below stays. */}
@@ -974,6 +977,8 @@ export default function AccumulatorPage() {
                         <div className="text-ink-tertiary text-caption tabular-nums">Fair {leg.fair_odds.toFixed(2)}</div>
                       </div>
                     </div>
+                    {/* Full width: beside the badge it wrapped to four lines on a phone. */}
+                    <LeagueRecordLine league={leg.league} name={leg.league_name} className="pl-9" />
                     {/* Lock and Replace shape the slip, so they stay. The
                         reasons, the Coach and tracking sit behind one tap:
                         four buttons and three bullets on every leg made five
@@ -1088,6 +1093,8 @@ export default function AccumulatorPage() {
           </div>
         ))}
       </div>
+
+      {pool.length > 0 && <LeagueRecordNote />}
 
       {totalSlips > 0 && (
         <div className="text-center text-ink-tertiary text-caption pt-8">
@@ -1462,6 +1469,7 @@ function DiamondLabSection({
                   <div className="text-caption text-ink-tertiary mt-0.5 tabular-nums">
                     Model fair odds {leg.fair_odds.toFixed(2)}
                   </div>
+                  <LeagueRecordLine league={leg.league} name={leg.league_name} />
                 </div>
                 <div className="flex items-center gap-2">
                   <ChanceBadge probability={leg.pick_prob} size="small" />

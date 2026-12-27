@@ -20,6 +20,7 @@ import { authHeader } from "@/lib/supabase";
 import { StatsBar } from "@/components/picks/StatsBar";
 import { PreferencesCard } from "@/components/picks/PreferencesCard";
 import { PremiumMatchCard } from "@/components/picks/PremiumMatchCard";
+import { LeagueRecordNote } from "@/components/picks/LeagueRecordLine";
 import { DiamondToolsPanel } from "@/components/picks/DiamondToolsPanel";
 import { LockedPicksCard } from "@/components/picks/LockedPicksCard";
 import { trackUpgradeClick } from "@/lib/upgradeCta";
@@ -765,6 +766,8 @@ export default function PicksClient({ seed, intlBreak = null }: { seed?: PicksSe
               />
             </Fragment>
           ))}
+
+          <LeagueRecordNote className="px-1" />
 
           {/* After the list, not between pick #1 and #2, where it split the
               feed a reader came for. */}

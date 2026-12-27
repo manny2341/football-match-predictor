@@ -184,10 +184,7 @@ export interface Pick {
 }
 export interface Leaderboard {
   total: number; correct: number; rate: number;
-  per_league: {
-    league: string; flag: string; name: string;
-    correct: number; n: number; rate: number; avg_conf: number; rated: boolean;
-  }[];
+  per_league: LeagueRecord[];
   per_bucket: { label: string; n: number; correct: number; rate: number }[];
 }
 export type PublishedPickHistory = PublishedHistoryEnvelope<Pick>;

@@ -1,6 +1,7 @@
 "use client";
 
 import { ChanceBadge } from "@/components/picks/ChanceBadge";
+import { LeagueRecordLine } from "@/components/picks/LeagueRecordLine";
 import { SlipChance } from "@/components/accumulator/SlipChance";
 import { Check, Copy, MessageCircle, Search, Trash2 } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
@@ -245,6 +246,7 @@ export function ManualAccumulatorBuilder({
                     <h3 id={headingId} className="text-body-lg font-bold text-ink-primary mt-1">
                       {fixture.home} v {fixture.away}
                     </h3>
+                    <LeagueRecordLine league={fixture.league} name={fixture.league_name} className="mt-0.5" />
                   </div>
                   <span className="text-caption text-ink-tertiary">{group.picks.length} prediction{group.picks.length === 1 ? "" : "s"}</span>
                 </div>
@@ -336,6 +338,7 @@ export function ManualAccumulatorBuilder({
                       <div className="text-caption text-ink-tertiary break-words">{pick.home} v {pick.away}</div>
                       <div className="text-body-sm font-semibold text-ink-primary break-words">{displayPickTerms(pick).selection}</div>
                       <div className="text-caption text-ink-tertiary tabular-nums">Fair odds {pick.fair_odds.toFixed(2)}</div>
+                      <LeagueRecordLine league={pick.league} name={pick.league_name} />
                     </div>
                     <ChanceBadge probability={pick.pick_prob} size="small" />
                     <Button type="button" size="sm" variant="ghost" aria-label={`Remove ${displayPickTerms(pick).selection} from ${pick.home} v ${pick.away}`} onClick={() => removePick(pick)}>

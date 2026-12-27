@@ -86,3 +86,20 @@ def test_cups_and_national_teams_are_named_not_coded(api, monkeypatch):
     names = {r["league"]: r["name"] for r in client.get("/leaderboard").json()["per_league"]}
     assert names == {"UCL": "UEFA Champions League", "NATIONS": "UEFA Nations League",
                      "AFCONQ": "AFCON Qualifying"}
+
+
+def test_the_whole_ledger_is_read_once_a_minute_not_once_a_visitor(api, monkeypatch):
+    client, module, _ = api
+    reads = []
+
+    def rows(graded_only=False):
+        reads.append(1)
+        return [{"league": "E0", "pick_prob": 0.7, "correct": 1}] * len(reads)
+
+    monkeypatch.setattr(module, "all_picks", rows)
+    assert client.get("/leaderboard").json()["total"] == 1
+    assert client.get("/leaderboard").json()["total"] == 1
+    assert len(reads) == 1
+    stamp, body = module._LEADERBOARD_CACHE
+    monkeypatch.setattr(module, "_LEADERBOARD_CACHE", (stamp - 61, body))
+    assert client.get("/leaderboard").json()["total"] == 2

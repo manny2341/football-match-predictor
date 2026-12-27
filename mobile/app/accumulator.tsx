@@ -12,6 +12,7 @@ import { displayPickTerms } from "@/lib/marketTerms";
 import { authoritativeErrorMessage } from "@/lib/authoritativeRequest";
 import { AccountableDataNotice } from "@/components/AccountableDataNotice";
 import { ChanceBadge } from "@/components/ChanceBadge";
+import { LeagueRecordLine, LeagueRecordNote } from "@/components/LeagueRecordLine";
 import { chanceBand } from "@/lib/confidence";
 import { slipAdjustmentNote } from "../../shared/accumulatorChance";
 import {
@@ -296,6 +297,7 @@ export default function Accumulator() {
                 <Text style={s.legSelection}>
                   {displayPickTerms(leg).selection}
                 </Text>
+                <LeagueRecordLine league={leg.league} name={leg.league_name} />
                 {displayPickTerms(leg).market && (
                   <View style={s.legMarketChip}>
                     <Text style={s.legMarketText}>{displayPickTerms(leg).market}</Text>
@@ -314,6 +316,8 @@ export default function Accumulator() {
           </Pressable>
         </View>
       ))}
+
+      {slips.length > 0 && <LeagueRecordNote />}
 
       <Text style={s.disclaimer}>
         Each slip's chance uses how often picks at its legs' chances have actually landed, and discounts legs that share a league or market. Estimates, not promises · 18+.
