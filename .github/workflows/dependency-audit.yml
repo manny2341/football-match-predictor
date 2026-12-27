@@ -39,19 +39,36 @@ jobs:
           python-version: "3.11"
 
       # api/requirements.txt is exactly what Railway installs.
+      #
+      # One exception, approved by the owner 27 Dec 2026, ending 31 Jan 2027:
+      # GHSA-fhjh-xqqj-cjf5 (CVE-2026-92786), LightGBM through 4.7.0, with no
+      # fixed release. It needs a crafted model file and a SHAP prediction
+      # (pred_contrib). We load only the models committed here and never ask
+      # for SHAP values. If either changes, remove the exception. After the
+      # end date the audit fails on it again: update LightGBM if a fix is out
+      # (https://github.com/lightgbm-org/LightGBM/issues/7357), else review.
       - name: Audit API (Python) dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install pip-audit==2.9.0
-          pip-audit -r api/requirements.txt --progress-spinner off
+          ignore=()
+          if [[ "$(date -u +%F)" < "2027-02-01" ]]; then
+            ignore=(--ignore-vuln GHSA-fhjh-xqqj-cjf5)
+            echo "::notice::LightGBM GHSA-fhjh-xqqj-cjf5 is ignored until 31 Jan 2027"
+          fi
+          pip-audit -r api/requirements.txt --progress-spinner off "${ignore[@]}"
 
+      # The Node audits run even when the Python one fails: one unfixed
+      # Python advisory hid both of them for most of a week in Dec 2026.
       - name: Set up Node.js
+        if: ${{ !cancelled() }}
         uses: actions/setup-node@v7
         with:
           node-version: "22"
 
       # npm audit reads the lockfile; no install is needed.
       - name: Audit web dependencies (production, high and above)
+        if: ${{ !cancelled() }}
         working-directory: web
         run: npm audit --omit=dev --audit-level=high
 
@@ -60,5 +77,6 @@ jobs:
       # remain, all one minimatch issue inside @expo/fingerprint with no fix
       # published, below this step's high threshold.
       - name: Audit mobile dependencies (production, high and above)
+        if: ${{ !cancelled() }}
         working-directory: mobile
         run: npm audit --omit=dev --audit-level=high
