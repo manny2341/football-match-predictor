@@ -397,12 +397,12 @@ export default function TrackerPage() {
                 )}
               </div>
               <div className="basis-full flex flex-wrap items-center gap-1">
-                <div className="mr-auto text-sm tabular-nums">
+                <div className={`text-sm tabular-nums ${b.status === "pending" && b.source === "custom" ? "basis-full" : ""}`}>
                   ₦{b.stake.toLocaleString()} @ {b.odds}
                   <span className="text-ds-subtle text-xs"> · potential ₦{Math.round(b.stake * b.odds).toLocaleString()}</span>
                 </div>
                 {b.status === "pending" && b.source === "custom" && (
-                  <div className="flex gap-1 max-sm:order-last max-sm:basis-full">
+                  <div className="flex gap-1">
                     <button type="button" onClick={() => handleSettle(b.id, "win")}
                       className="min-h-11 bg-ng-green/20 hover:bg-ng-green/40 text-ds-accent px-3 rounded text-xs font-bold">
                       <Check size={16} strokeWidth={2} aria-hidden="true" /> Won
@@ -423,8 +423,8 @@ export default function TrackerPage() {
                   aria-label={pendingDeleteId === b.id ? `Confirm delete ${b.selection}` : `Delete ${b.selection}`}
                   className={
                     pendingDeleteId === b.id
-                      ? "min-h-11 bg-danger/20 border border-danger/40 text-danger font-bold px-3 text-xs rounded"
-                      : "min-h-11 text-ink-tertiary hover:text-danger px-3 text-xs"
+                      ? "ml-auto min-h-11 bg-danger/20 border border-danger/40 text-danger font-bold px-3 text-xs rounded"
+                      : "ml-auto min-h-11 text-ink-tertiary hover:text-danger px-3 text-xs"
                   }
                   title={pendingDeleteId === b.id ? "Tap again to confirm delete" : "Delete this bet"}
                 >

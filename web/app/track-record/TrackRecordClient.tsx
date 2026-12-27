@@ -560,7 +560,7 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
           the same pick that gets graded afterwards — win or lose, it stays on the record.
         </p>
         <p className="text-ds-muted text-sm mb-4 max-w-3xl">
-          The fingerprint below lets anyone check that this page shows the same free picks the
+          The SHA-256 fingerprint below lets anyone check that this page shows the same free picks the
           site is serving now. It cannot prove they are unchanged since yesterday, because we do
           not store past fingerprints yet.
         </p>
@@ -592,7 +592,7 @@ export default function TrackRecordClient({ seed }: { seed?: TrackRecordSeed | n
               How to verify
             </summary>
             <p className="max-w-3xl leading-relaxed">
-              It is a SHA-256 of the three-pick anonymous slate exactly as BankerAI is serving it
+              It covers the three-pick anonymous slate exactly as BankerAI is serving it
               now, and never includes subscriber-only selections. Recompute it through
               BankerAI&apos;s public domain to confirm this page is not showing something different
               from the public model output. Retaining a daily hash is the next step, and until it

@@ -116,8 +116,8 @@ function CoachInner() {
       <header>
         <h1 className="font-display text-h2 font-extrabold text-ink-primary leading-tight">Ask the Coach</h1>
         <p className="text-body-sm text-ink-secondary mt-1 leading-relaxed">
-          Build a slip, plan a rollover or check a match, in English or Pidgin. Answers come from
-          your BankerAI picks and the model.
+          Ask for a slip at the odds you want, plan a rollover or check a match, in English or
+          Pidgin. Answers come from your BankerAI picks and the model.
         </p>
       </header>
 
