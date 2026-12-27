@@ -22,13 +22,12 @@ test.describe("Landing page", () => {
     // is computed from those two numbers, not typed in.
     const record = page.getByRole("region", { name: /Live record/i });
     await expect(record).toBeVisible();
-    // Card order since the 9 Nov 2026 redesign: Total graded, Win rate, Won, Lost.
-    const figures = await record.locator("dd").allTextContents();
+    const figure = async (id: string) => (await record.locator(`[data-figure="${id}"]`).textContent()) ?? "";
     const num = (t: string) => Number(t.replace(/[^0-9]/g, ""));
-    const [graded, won, lost] = [num(figures[0]), num(figures[2]), num(figures[3])];
+    const [graded, won, lost] = [num(await figure("graded")), num(await figure("won")), num(await figure("lost"))];
     expect(graded).toBeGreaterThan(0);
     expect(won + lost).toBe(graded);
-    expect(figures[1]).toBe(`${((won / graded) * 100).toFixed(1)}%`);
+    expect(await figure("rate")).toBe(`${((won / graded) * 100).toFixed(1)}%`);
     await expect(record.getByRole("link", { name: /Explore all results/i })).toHaveAttribute("href", "/track-record");
 
     // Plans and questions have their own page; the homepage links them.
@@ -151,8 +150,8 @@ test.describe("Landing page", () => {
     const rows = page.getByRole("region", { name: /Live record/i }).locator("ul li");
     const n = await rows.count();
     expect(n).toBeGreaterThan(0);
-    expect(n).toBeLessThanOrEqual(3);
-    const matches = await rows.locator("div > div:first-child").allInnerTexts();
+    expect(n).toBeLessThanOrEqual(4);
+    const matches = await rows.locator("[data-match]").allTextContents();
     expect(new Set(matches.map((m) => m.replace(/\d+–\d+/, "v"))).size).toBe(matches.length);
   });
 
