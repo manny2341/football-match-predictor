@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from datetime import datetime, timedelta, timezone
 from html import escape
@@ -173,6 +174,11 @@ def build_match(out: Path, now: datetime) -> dict:
 
 # --- 3. Results ---------------------------------------------------------------
 
+def plain_selection(selection: str) -> str:
+    """The pick in words the posts may use: "stake" and "DNB" are betting terms."""
+    return re.sub(r"^(.+) DNB(?: \(stake back on draw\))?$", r"\1 to win (void if draw)", selection or "")
+
+
 def build_results(out: Path, now: datetime) -> dict:
     data = get("/social/free-results") or {}
     # Every pick of the drop is shown, a pending one as PENDING: the post says
@@ -184,6 +190,7 @@ def build_results(out: Path, now: datetime) -> dict:
     names = {l["code"]: l["name"] for l in (get("/leagues") or [])}
     for x in results:
         x["league"] = names.get(x.get("league"), x.get("league"))
+        x["selection"] = plain_selection(x.get("selection"))
     out.mkdir(parents=True, exist_ok=True)
     day = datetime.fromisoformat(data["day"]).date()
     today = now.astimezone(WAT).date()
