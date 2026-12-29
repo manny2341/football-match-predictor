@@ -12,6 +12,7 @@ import { Bot, Gem, Lightbulb, Siren } from "lucide-react";
  * mutate its state in place when the user accepts the drop suggestion.
  */
 import { useEffect, useState, useMemo, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import Link from "next/link";
@@ -114,7 +115,10 @@ export function SlipAuditModal({ open, onClose, legs, totalOdds, stake, onDropLe
   const tierBlocked = error && String(error.message).toLowerCase().includes("tier_required");
   const verdictColor = dangerColor(audit.verdict);
 
-  return (
+  // Into <body>: the accumulator's glass panel has a backdrop-filter, which
+  // makes `position: fixed` resolve against the panel, so on a phone this
+  // window opened thousands of pixels off the screen.
+  return createPortal(
     <div
       className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}
@@ -291,7 +295,8 @@ export function SlipAuditModal({ open, onClose, legs, totalOdds, stake, onDropLe
           </section>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

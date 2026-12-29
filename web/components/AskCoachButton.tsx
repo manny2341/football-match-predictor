@@ -7,6 +7,7 @@ import { Bot } from "lucide-react";
  * context so the first question is naturally about that pairing.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import type { MatchContext } from "./CoachChat";
 
@@ -135,7 +136,9 @@ export function AskCoachButton({ matchContext, variant = "compact" }: AskCoachBu
         <Bot size={16} strokeWidth={2} aria-hidden="true" /> Ask the Coach
       </button>
 
-      {open && (
+      {/* Into <body>: inside a glass panel, `position: fixed` resolves against
+          the panel rather than the screen. See SlipAuditModal. */}
+      {open && createPortal(
         <div
           className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={close}
@@ -186,7 +189,8 @@ export function AskCoachButton({ matchContext, variant = "compact" }: AskCoachBu
               />
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
