@@ -1,3 +1,5 @@
+import type { WidenedFeed } from "../../shared/widenedFeed";
+
 export class AuthoritativeApiError extends Error {
   readonly path: string;
   readonly status: number | null;
@@ -51,6 +53,17 @@ export async function fetchAccountablePicks<T>(
   init?: RequestInit,
   fetchImpl: typeof fetch = fetch,
 ): Promise<T[]> {
+  return (await fetchPicksFeed<T>(baseUrl, params, init, fetchImpl)).picks;
+}
+
+/** The picks, and whether they had to come from outside the reader's saved
+ *  leagues and markets because nothing there matched. */
+export async function fetchPicksFeed<T>(
+  baseUrl: string,
+  params: { n?: number } = {},
+  init?: RequestInit,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ picks: T[]; widened: WidenedFeed }> {
   const query = new URLSearchParams();
   query.set("mode", "upcoming");
   if (params.n !== undefined) query.set("n", String(params.n));
@@ -64,7 +77,8 @@ export async function fetchAccountablePicks<T>(
   if (!envelope || typeof envelope !== "object" || !Array.isArray((envelope as { picks?: unknown }).picks)) {
     throw new AuthoritativeApiError(path, 200);
   }
-  return (envelope as { picks: T[] }).picks;
+  const { picks, preferences_widened } = envelope as { picks: T[]; preferences_widened?: WidenedFeed };
+  return { picks, widened: preferences_widened ?? null };
 }
 
 /** The accumulator's source: the same pool the website builds from. Unlike
@@ -74,13 +88,14 @@ export async function fetchAccumulatorPool<T>(
   baseUrl: string,
   init?: RequestInit,
   fetchImpl: typeof fetch = fetch,
-): Promise<T[]> {
+): Promise<{ picks: T[]; widened: WidenedFeed }> {
   const path = "/picks/pool?mode=upcoming";
   const envelope = await fetchAuthoritativeJson<unknown>(baseUrl, path, init, fetchImpl);
   if (!envelope || typeof envelope !== "object" || !Array.isArray((envelope as { picks?: unknown }).picks)) {
     throw new AuthoritativeApiError(path, 200);
   }
-  return (envelope as { picks: T[] }).picks;
+  const { picks, preferences_widened } = envelope as { picks: T[]; preferences_widened?: WidenedFeed };
+  return { picks, widened: preferences_widened ?? null };
 }
 
 export interface PublishedHistoryEnvelope<T> {

@@ -97,7 +97,8 @@ from nigeria.email import (
 from nigeria.h2h import team_form, head_to_head
 from nigeria.calibration import calibrated as _calibrated_prob, current_table as _calibration_table
 from nigeria.preferences import (
-    filter_pick_preferences, normalize_preferences, preferences_from_user,
+    normalize_preferences, preferences_from_user,
+    widen_pick_preferences,
 )
 from nigeria.pick_identity import (
     kickoff_precision,
@@ -2805,20 +2806,23 @@ def picks(
     # set a member would actually get, not a guess.
     preview_pool = rows if mode == "upcoming" and tier not in PAID_TIERS else None
 
-    # The free allowance is spent on distinct matches (see _one_per_fixture),
-    # before personalisation trims to the cap, so three picks mean three games.
-    if mode == "upcoming" and limit <= TIER_PICK_LIMIT["waitlist"]:
-        rows = _one_per_fixture(rows)
-
     # Signed-in personalisation also happens before the cap. Filtering the
     # already-trimmed browser response meant a Silver user with ten picks
     # could select a favourite league and see one match while qualifying rows
     # sat just outside the ten-row response. Predictions remain shared; this
     # only chooses and orders rows from the committed ledger.
+    preferences_widened = None
     if account_preferences:
-        rows = filter_pick_preferences(
+        rows, preferences_widened = widen_pick_preferences(
             rows, account_preferences, limit=actual_n,
         )
+
+    # The free allowance is spent on distinct matches (see _one_per_fixture),
+    # so three picks mean three games. After the preferences, not before: this
+    # keeps a match's strongest pick, and when that was in a market the reader
+    # had turned off, the match was lost with it.
+    if mode == "upcoming" and limit <= TIER_PICK_LIMIT["waitlist"]:
+        rows = _one_per_fixture(rows)
 
     # Enforce the tier cap, last. Paid plans on the upcoming slate are capped
     # per match day (weekday or weekend allowance; see _cap_per_match_day).
@@ -2855,6 +2859,8 @@ def picks(
         "limit_scope": "per_day" if per_day else "total",
         "asked":      n,
         "returned":   len(rows),
+        # "leagues" or "all" when the reader's saved choices matched nothing.
+        "preferences_widened": preferences_widened,
         "upgrade_preview": (
             _upgrade_preview(preview_pool, rows) if preview_pool is not None else None
         ),
@@ -3239,8 +3245,9 @@ def picks_pool(
         rows = filter_automated_picks(rows)
     rows = [r for r in rows if _is_eligible_pick(r)]
     limit = _pool_allowance(tier)
+    preferences_widened = None
     if account_preferences:
-        rows = filter_pick_preferences(
+        rows, preferences_widened = widen_pick_preferences(
             rows, account_preferences, limit=limit,
         )
     # Counted after filtering, not before: pool_total is what the UI uses to
@@ -3289,6 +3296,7 @@ def picks_pool(
         "limit_scope": "per_day" if per_day else "total",
         "pool_total": pool_total,
         "returned":   len(rows),
+        "preferences_widened": preferences_widened,
         "picks": [
             {
                 **_pool_identity(p),

@@ -168,3 +168,92 @@ def test_favourite_team_promotion_is_bounded_and_deterministic():
     assert [row["home"] for row in ordered[:3]] == [
         "Arsenal", "Arsenal", "Neutral 1",
     ]
+
+
+def _seed_two_leagues() -> None:
+    from nigeria.db import record_pick
+    day = (datetime.now(timezone.utc) + timedelta(days=1)).date().isoformat()
+    for league, home, label, market, prob in [
+        ("E0", "Everton", "X2", "Double Chance", 0.86),
+        ("E0", "Everton", "A", "1X2", 0.62),
+        ("E2", "Bromley", "X2", "Double Chance", 0.83),
+        ("E2", "Bromley", "O1.5", "Over/Under 1.5", 0.70),
+    ]:
+        record_pick(
+            match_date=day, league=league, home=home, away=f"{home} Opponent",
+            pick_label=label, pick_team=home, pick_prob=prob, confidence=prob,
+            fair_odds=round(1 / prob, 2), market=market, selection=label,
+        )
+
+
+def _feed(api, **preferences):
+    client, _module, sign_in = api
+    sign_in("owner@example.com")
+    headers = {"Authorization": "Bearer owner-token"}
+    body = _preferences(favourite_teams=[], **preferences)
+    assert client.put("/preferences", headers=headers, json=body).status_code == 200
+    _seed_two_leagues()
+    return client.get("/picks?mode=upcoming&n=20", headers=headers).json()
+
+
+def test_favourite_leagues_with_no_picks_widen_the_feed_and_say_so(api):
+    """29 Dec 2026: a free account following 11 leagues on their winter break
+    got 0 picks while a signed-out visitor got 3."""
+    feed = _feed(api, favourite_leagues=["DNK", "AUT"], preferred_markets=["double_chance"])
+    assert [(p["league"], p["market"]) for p in feed["picks"]] == [
+        ("E0", "Double Chance"), ("E2", "Double Chance"),
+    ]
+    assert feed["preferences_widened"] == "leagues"
+
+
+def test_a_market_we_never_publish_widens_to_everything(api):
+    feed = _feed(api, favourite_leagues=[], preferred_markets=["correct_score"])
+    assert feed["returned"] == 2
+    assert feed["preferences_widened"] == "all"
+
+
+def test_preferences_that_match_are_never_widened(api):
+    feed = _feed(api, favourite_leagues=["E2"], preferred_markets=["double_chance"])
+    assert [p["league"] for p in feed["picks"]] == ["E2"]
+    assert feed["preferences_widened"] is None
+
+
+def test_preferred_market_is_chosen_before_one_pick_per_match(api):
+    """The match's strongest pick was kept first, so a reader who follows
+    another market on it lost the match altogether."""
+    feed = _feed(api, favourite_leagues=[], preferred_markets=["1x2", "over_under"])
+    assert [(p["league"], p["market"]) for p in feed["picks"]] == [
+        ("E2", "Over/Under 1.5"), ("E0", "1X2"),
+    ]
+    assert feed["preferences_widened"] is None
+
+
+def test_the_accumulator_pool_widens_instead_of_emptying(api, monkeypatch):
+    client, module, sign_in = api
+    sign_in("owner@example.com")
+    headers = {"Authorization": "Bearer owner-token"}
+    rows = [_pool_pick("Spain One", "SP1"), _pool_pick("England One", "E0")]
+    monkeypatch.setattr(module, "rank_diverse_pool", lambda **_kwargs: list(rows))
+
+    def pool(leagues):
+        body = _preferences(favourite_leagues=leagues, favourite_teams=[], preferred_markets=["1x2"])
+        assert client.put("/preferences", headers=headers, json=body).status_code == 200
+        return client.get("/picks/pool?mode=upcoming", headers=headers).json()
+
+    widened = pool(["DNK"])
+    assert [p["league"] for p in widened["picks"]] == ["SP1", "E0"]
+    assert widened["preferences_widened"] == "leagues"
+    own = pool(["E0"])
+    assert [p["league"] for p in own["picks"]] == ["E0"]
+    assert own["preferences_widened"] is None
+
+
+def test_the_picks_email_is_never_widened():
+    """An email from a league the reader did not choose is worse than none."""
+    import inspect
+    from nigeria import picks_alert
+    from nigeria.preferences import filter_pick_preferences
+
+    assert "widen_pick_preferences" not in inspect.getsource(picks_alert)
+    rows = [{"home": "A", "away": "B", "league": "E0", "market": "1X2"}]
+    assert filter_pick_preferences(rows, _preferences(favourite_leagues=["DNK"]), limit=3) == []

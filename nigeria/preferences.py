@@ -168,3 +168,31 @@ def filter_pick_preferences(
     chosen = promoted[:favourite_cap]
     chosen_ids = {id(row) for row in chosen}
     return chosen + [row for row in filtered if id(row) not in chosen_ids]
+
+
+def widen_pick_preferences(
+    rows: list[dict[str, Any]], preferences: dict[str, Any], *, limit: int,
+) -> tuple[list[dict[str, Any]], str | None]:
+    """The reader's own picks or, when there are none, the nearest we have.
+
+    Favourites are a preference, not an entitlement, so they must not empty a
+    feed. An account following 11 leagues that were all on a winter break got
+    no picks while a signed-out visitor got three. Leagues are dropped first,
+    then markets, the order web/lib/personalize.ts already used; it never got
+    the chance, because this list reached it empty.
+
+    The second value says what was dropped ("leagues" or "all") so the page
+    can tell the reader. Emails keep the strict filter: sending someone a
+    league they did not choose is worse than sending nothing.
+    """
+    own = filter_pick_preferences(rows, preferences, limit=limit)
+    if own or not rows:
+        return own, None
+    any_league = filter_pick_preferences(
+        rows, {**preferences, "favourite_leagues": []}, limit=limit,
+    )
+    if any_league:
+        return any_league, "leagues"
+    return filter_pick_preferences(
+        rows, {**preferences, "favourite_leagues": [], "preferred_markets": []}, limit=limit,
+    ), "all"

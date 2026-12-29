@@ -8,6 +8,7 @@
  *
  * This means the site works standalone on Vercel with zero backend.
  */
+import type { WidenedFeed } from "../../shared/widenedFeed";
 import type { LeagueRecord } from "../../shared/leagueRecord";
 import type { DomesticTables } from "../../shared/leagueTable";
 import { authHeader } from "@/lib/supabase";
@@ -590,6 +591,8 @@ export interface PicksEnvelope {
   /** Free and signed-out readers only: what a Silver member is served from
    *  the same slate. Matches only, never the selection. */
   upgrade_preview?: UpgradePreview | null;
+  /** Set when the reader's saved leagues and markets matched nothing. */
+  preferences_widened?: WidenedFeed;
   picks:       Pick[];
   /** True when the model could not be reached. An empty list then means
    *  "we don't know", not "no games" — the UI must say so rather than

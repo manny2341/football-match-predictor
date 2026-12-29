@@ -130,7 +130,7 @@ test("the accumulator pool is read from /picks/pool and fails loudly", async () 
     requestedUrl = String(input);
     return new Response(JSON.stringify({ tier: "diamond", picks: [pick] }), { status: 200 });
   };
-  assert.deepEqual(await fetchAccumulatorPool("https://bankerai.example", undefined, live), [pick]);
+  assert.deepEqual(await fetchAccumulatorPool("https://bankerai.example", undefined, live), { picks: [pick], widened: null });
   assert.equal(requestedUrl, "https://bankerai.example/picks/pool?mode=upcoming");
 
   const down = async () => new Response("{}", { status: 503 });

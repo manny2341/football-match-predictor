@@ -8,12 +8,14 @@ import { displayPickTerms } from "@/lib/marketTerms";
 import { authoritativeErrorMessage } from "@/lib/authoritativeRequest";
 import { AccountableDataNotice } from "@/components/AccountableDataNotice";
 import { ChanceBadge } from "@/components/ChanceBadge";
+import { widenedFeedNote, type WidenedFeed } from "../../shared/widenedFeed";
 import { LeagueRecordLine, LeagueRecordNote } from "@/components/LeagueRecordLine";
 
 /** The pick's chance, big and coloured by band, as on the website's pick
  *  cards. It was a small "@ 1.47 · 68%" line (owner, 14 Dec 2026). */
 export default function Picks() {
   const [rawPicks, setRawPicks] = useState<Pick[]>([]);
+  const [widened, setWidened] = useState<WidenedFeed>(null);
   const [loading, setLoading] = useState(true);
   const [prefs, setPrefs] = useState<UserPreferences>(DEFAULT_PREFS);
   const [hasPrefs, setHasPrefs] = useState(false);
@@ -23,7 +25,9 @@ export default function Picks() {
     setLoading(true);
     setError(null);
     try {
-      setRawPicks(await api.picks({ n: 30 }));
+      const feed = await api.picksFeed({ n: 30 });
+      setRawPicks(feed.picks);
+      setWidened(feed.widened);
     } catch (loadError) {
       setRawPicks([]);
       setError(authoritativeErrorMessage(loadError));
@@ -85,6 +89,10 @@ export default function Picks() {
       </View>
 
       {error && <AccountableDataNotice message={error} onRetry={loadPicks} />}
+
+      {!error && picks.length > 0 && widenedFeedNote(widened) && (
+        <Text style={s.widened}>{widenedFeedNote(widened)}</Text>
+      )}
 
       {!error && picks.map((p, i) => (
         <View key={`${p.home}-${p.away}-${i}`} style={s.card}>
@@ -183,6 +191,10 @@ const s = StyleSheet.create({
   whyHeader: { color: "#8b949e", fontSize: 11, marginTop: 8 },
   reason: { color: "#c9d1d9", fontSize: 13, marginTop: 2, lineHeight: 18 },
   empty: { color: "#8b949e", textAlign: "center" },
+  widened: {
+    color: "#c9d1d9", fontSize: 13, lineHeight: 19, backgroundColor: "#161b22",
+    borderColor: "#30363d", borderWidth: 1, borderRadius: 10, padding: 12,
+  },
   marketChip: {
     marginTop: 8,
     alignSelf: "flex-start",

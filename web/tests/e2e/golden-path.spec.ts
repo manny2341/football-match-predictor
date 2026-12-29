@@ -1203,6 +1203,22 @@ test.describe("Reading the numbers", () => {
   });
 });
 
+test.describe("Favourites with nothing on", () => {
+  test("the feed is widened, says so, and links to the settings", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.route(/\/picks\?.*mode=upcoming/, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), preferences_widened: "leagues" } });
+    });
+    await page.goto("/picks");
+    await expect(page.locator(".picks-match-card").first()).toBeVisible({ timeout: 20_000 });
+    const note = page.locator("[data-widened-feed]");
+    await expect(note).toContainText("None of your favourite leagues has a pick right now");
+    await expect(note.getByRole("link", { name: "Change your favourites" })).toHaveAttribute("href", "/settings");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  });
+});
+
 test.describe("Our league record on picks", () => {
   test("one request serves every pick, and a failure says so and can be retried", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });

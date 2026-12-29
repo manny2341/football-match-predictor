@@ -21,6 +21,7 @@ import { StatsBar } from "@/components/picks/StatsBar";
 import { PreferencesCard } from "@/components/picks/PreferencesCard";
 import { PremiumMatchCard } from "@/components/picks/PremiumMatchCard";
 import { LeagueRecordNote } from "@/components/picks/LeagueRecordLine";
+import { widenedFeedNote } from "../../../shared/widenedFeed";
 import { DiamondToolsPanel } from "@/components/picks/DiamondToolsPanel";
 import { LockedPicksCard } from "@/components/picks/LockedPicksCard";
 import { trackUpgradeClick } from "@/lib/upgradeCta";
@@ -347,6 +348,7 @@ export default function PicksClient({ seed, intlBreak = null }: { seed?: PicksSe
     0,
     (filteredRaw?.length ?? 0) - picks.length - Math.max(0, (filteredRaw?.length ?? 0) - n),
   );
+  const widenedNote = mode === "upcoming" ? widenedFeedNote(envelope?.preferences_widened) : null;
   function clearFilters() {
     setSearchQuery("");
     setMinConfidence(0);
@@ -637,6 +639,12 @@ export default function PicksClient({ seed, intlBreak = null }: { seed?: PicksSe
               </span>
             )}
           </div>
+          {widenedNote && (
+            <p data-widened-feed className="mb-3 rounded-ds-md border border-ds-border bg-ds-raised px-3 py-2 text-caption text-ink-secondary">
+              {widenedNote}{" "}
+              <Link href="/settings" className="text-ds-accent underline underline-offset-2">Change your favourites</Link>
+            </p>
+          )}
           {hiddenByPrefs > 0 && (
             <div className="mb-3 rounded-ds-md border border-ds-border bg-ds-raised px-3 py-2 text-caption text-ink-secondary">
               {hiddenByPrefs} more pick{hiddenByPrefs === 1 ? "" : "s"} today {hiddenByPrefs === 1 ? "was" : "were"} hidden by your

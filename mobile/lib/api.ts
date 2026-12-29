@@ -17,6 +17,7 @@ import { requestPrediction } from "@/lib/predictRequest";
 import {
   AuthoritativeApiError,
   fetchAccountablePicks,
+  fetchPicksFeed,
   fetchAccumulatorPool,
   fetchPublishedHistory,
   type PublishedHistoryEnvelope,
@@ -303,6 +304,17 @@ export const api = {
                    throw new AuthoritativeApiError("/picks", null);
                  }
                  return fetchAccountablePicks<Pick>(
+                   API_BASE,
+                   params,
+                   { headers: { "Content-Type": "application/json", ...(await authHeader()) } },
+                 );
+               },
+
+  picksFeed:   async (params: { n?: number } = {}) => {
+                 if (!(await isApiUp())) {
+                   throw new AuthoritativeApiError("/picks", null);
+                 }
+                 return fetchPicksFeed<Pick>(
                    API_BASE,
                    params,
                    { headers: { "Content-Type": "application/json", ...(await authHeader()) } },

@@ -33,6 +33,7 @@ import { ScrollChips } from "@/components/ui";
 import { displayPickTerms } from "@/lib/pickLabel";
 import { CinematicPageShell } from "@/components/CinematicPageShell";
 import { PickReading } from "@/components/picks/PickReading";
+import { builderPreferences, widenedFeedNote, type WidenedFeed } from "../../../shared/widenedFeed";
 import { LeagueRecordLine, LeagueRecordNote } from "@/components/picks/LeagueRecordLine";
 import { ChanceBadge } from "@/components/picks/ChanceBadge";
 import { SlipChance } from "@/components/accumulator/SlipChance";
@@ -63,6 +64,7 @@ export default function AccumulatorPage() {
   const clearTarget = () => { setCustomOdds(null); setOddsDraft(""); };
   const [loading, setLoading] = useState(true);
   const [poolError, setPoolError] = useState(false);
+  const [widened, setWidened] = useState<WidenedFeed>(null);
   const [poolAttempt, setPoolAttempt] = useState(0);
   const [copied, setCopied] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabKey>("balanced");
@@ -98,7 +100,7 @@ export default function AccumulatorPage() {
     if (sessionLoading || !preferenceState.ready) return;
     refreshSlips();
     api.picksPool({ mode: "upcoming", email: user?.email })
-      .then((r) => { setPool(r.picks); setPoolError(false); })
+      .then((r) => { setPool(r.picks); setWidened(r.preferences_widened ?? null); setPoolError(false); })
       // A failed request is not an empty day. It set an empty pool, and the
       // page said "Model may not be running" either way, so a quiet morning
       // and a dead API looked the same (CLAUDE.md: never swallow upstream).
@@ -179,7 +181,10 @@ export default function AccumulatorPage() {
     all:      pool.length,
   }), [pool]);
 
-  const prefs = preferenceState.preferences;
+  const prefs = useMemo(
+    () => builderPreferences(preferenceState.preferences, widened),
+    [preferenceState.preferences, widened],
+  );
   useEffect(() => {
     if (preferenceState.ready) setActiveTab(prefs.risk_tolerance);
   }, [preferenceState.ready, prefs.risk_tolerance]);
@@ -349,6 +354,13 @@ export default function AccumulatorPage() {
             Restore replaced legs
           </Button>
         </section>
+      )}
+
+      {pool.length > 0 && widenedFeedNote(widened) && (
+        <p data-widened-feed className="rounded-ds-md border border-ds-border bg-ds-raised px-3 py-2 text-caption text-ink-secondary">
+          {widenedFeedNote(widened)}{" "}
+          <Link href="/settings" className="text-ds-accent underline underline-offset-2">Change your favourites</Link>
+        </p>
       )}
 
       {pool.length > 0 && (

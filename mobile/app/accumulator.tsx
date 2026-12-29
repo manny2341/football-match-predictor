@@ -12,6 +12,7 @@ import { displayPickTerms } from "@/lib/marketTerms";
 import { authoritativeErrorMessage } from "@/lib/authoritativeRequest";
 import { AccountableDataNotice } from "@/components/AccountableDataNotice";
 import { ChanceBadge } from "@/components/ChanceBadge";
+import { builderPreferences, widenedFeedNote, type WidenedFeed } from "../../shared/widenedFeed";
 import { LeagueRecordLine, LeagueRecordNote } from "@/components/LeagueRecordLine";
 import { chanceBand } from "@/lib/confidence";
 import { slipAdjustmentNote } from "../../shared/accumulatorChance";
@@ -62,7 +63,9 @@ export default function Accumulator() {
   const [stake, setStake] = useState(1000);
   const [customOdds, setCustomOdds] = useState("");
   const [loading, setLoading] = useState(true);
-  const [prefs, setPrefs] = useState<UserPreferences>(DEFAULT_PREFS);
+  const [savedPrefs, setPrefs] = useState<UserPreferences>(DEFAULT_PREFS);
+  const [widened, setWidened] = useState<WidenedFeed>(null);
+  const prefs = useMemo(() => builderPreferences(savedPrefs, widened), [savedPrefs, widened]);
   const [error, setError] = useState<string | null>(null);
   // The builder used to draw from every upcoming pick, so one slip could mix
   // tonight's games with fixtures weeks away. A slip is placed now; it is
@@ -73,7 +76,9 @@ export default function Accumulator() {
     setLoading(true);
     setError(null);
     try {
-      setPool(await api.picksPool());
+      const feed = await api.picksPool();
+      setPool(feed.picks);
+      setWidened(feed.widened);
     } catch (loadError) {
       setPool([]);
       setError(authoritativeErrorMessage(loadError));
@@ -207,6 +212,10 @@ export default function Accumulator() {
 
       {error && <AccountableDataNotice message={error} onRetry={loadPool} />}
 
+      {!error && livePool.length > 0 && widenedFeedNote(widened) && (
+        <Text style={s.widened}>{widenedFeedNote(widened)}</Text>
+      )}
+
       {!error && livePool.length === 0 && (
         <Text style={s.empty}>No picks available yet.</Text>
       )}
@@ -327,6 +336,10 @@ export default function Accumulator() {
 }
 
 const s = StyleSheet.create({
+  widened: {
+    color: "#c9d1d9", fontSize: 13, lineHeight: 19, backgroundColor: "#161b22",
+    borderColor: "#30363d", borderWidth: 1, borderRadius: 10, padding: 12, marginBottom: 12,
+  },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   container: { padding: 16, paddingBottom: 40 },
   h1: { color: "#fff", fontSize: 22, fontWeight: "700" },
