@@ -2,51 +2,51 @@
   "league_code": "E3",
   "league_name": "EFL League Two",
   "bookmaker_baseline": {
-    "accuracy": 0.48906048906048905,
-    "log_loss": 1.033025616138775,
-    "f1_macro": 0.35799210422165745,
-    "n": 777
+    "accuracy": 0.48314606741573035,
+    "log_loss": 1.0347563724373083,
+    "f1_macro": 0.3536363152252684,
+    "n": 801
   },
   "xgb": {
-    "accuracy": 0.4800514800514801,
-    "log_loss": 1.0510848203911345,
-    "f1_macro": 0.34290851184055066
+    "accuracy": 0.4781523096129838,
+    "log_loss": 1.049733151407014,
+    "f1_macro": 0.3505099941089557
   },
   "lgb": {
-    "accuracy": 0.46846846846846846,
-    "log_loss": 1.0524845593796326,
-    "f1_macro": 0.3469776650197243
+    "accuracy": 0.4519350811485643,
+    "log_loss": 1.0577405367549093,
+    "f1_macro": 0.2948986497373594
   },
   "blend": {
-    "accuracy": 0.4749034749034749,
-    "log_loss": 1.05048875378252,
-    "f1_macro": 0.34318443092701445
+    "accuracy": 0.48314606741573035,
+    "log_loss": 1.0506744650626374,
+    "f1_macro": 0.35047732224202816
   },
   "poisson": {
-    "mae_home_goals": 0.9468156283426469,
-    "mae_away_goals": 0.8410948769619719
+    "mae_home_goals": 0.9413775710130898,
+    "mae_away_goals": 0.8315883545244529
   },
   "aux_poisson": {
     "poisson_ht_home": {
-      "mae": 0.6777913619499256
+      "mae": 0.6803233756703533
     },
     "poisson_ht_away": {
-      "mae": 0.6084688455441744
+      "mae": 0.6083334273241283
     },
     "poisson_corners_h": {
-      "mae": 2.2838322886168725
+      "mae": 2.2830837258090093
     },
     "poisson_corners_a": {
-      "mae": 1.992794946660713
+      "mae": 1.9904669378878324
     },
     "poisson_cards_h": {
-      "mae": 0.9869544742343662
+      "mae": 0.9839459081714073
     },
     "poisson_cards_a": {
-      "mae": 1.0580358466893396
+      "mae": 1.058619790755854
     }
   },
-  "blend_weight_xgb": 0.5,
+  "blend_weight_xgb": 0.8,
   "optimal_draw_boost": 1.75,
   "dixon_coles_rho": -0.020000000000000018,
   "calibrated": false,
@@ -54,7 +54,7 @@
     "2025-2026",
     "2026-2027"
   ],
-  "test_n": 777,
-  "training_data_cutoff": "2026-12-15T00:00:00",
-  "training_rows": 6693
+  "test_n": 801,
+  "training_data_cutoff": "2026-12-26T00:00:00",
+  "training_rows": 6717
 }

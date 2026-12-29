@@ -2,59 +2,59 @@
   "league_code": "SP2",
   "league_name": "Segunda Divisi\u00f3n",
   "bookmaker_baseline": {
-    "accuracy": 0.5,
-    "log_loss": 1.0201382773723122,
-    "f1_macro": 0.34979907120791404,
-    "n": 656
+    "accuracy": 0.4992503748125937,
+    "log_loss": 1.0191838840328786,
+    "f1_macro": 0.3492229660225672,
+    "n": 667
   },
   "xgb": {
-    "accuracy": 0.4733637747336377,
-    "log_loss": 1.0440904998541871,
-    "f1_macro": 0.3581492698710394
+    "accuracy": 0.468562874251497,
+    "log_loss": 1.0445860788507357,
+    "f1_macro": 0.35280796873324416
   },
   "lgb": {
-    "accuracy": 0.4535768645357686,
-    "log_loss": 1.0563762230191707,
-    "f1_macro": 0.35209688804040534
+    "accuracy": 0.4535928143712575,
+    "log_loss": 1.0484484785067567,
+    "f1_macro": 0.3396399299862103
   },
   "blend": {
-    "accuracy": 0.4627092846270928,
-    "log_loss": 1.0503482940883075,
-    "f1_macro": 0.36084001188330656
+    "accuracy": 0.47604790419161674,
+    "log_loss": 1.0443584778260546,
+    "f1_macro": 0.3630130986661532
   },
   "poisson": {
-    "mae_home_goals": 0.9391472935676575,
-    "mae_away_goals": 0.8179873824119568
+    "mae_home_goals": 0.936273455619812,
+    "mae_away_goals": 0.82346510887146
   },
   "aux_poisson": {
     "poisson_ht_home": {
-      "mae": 0.6893748728561256
+      "mae": 0.6912551328182934
     },
     "poisson_ht_away": {
-      "mae": 0.5887639669522847
+      "mae": 0.5910473762827362
     },
     "poisson_corners_h": {
-      "mae": 2.2204580132819745
+      "mae": 2.2293360540252958
     },
     "poisson_corners_a": {
-      "mae": 1.9285583129575081
+      "mae": 1.9232366495503637
     },
     "poisson_cards_h": {
-      "mae": 1.2524083803777826
+      "mae": 1.2502417532269827
     },
     "poisson_cards_a": {
-      "mae": 1.2107796150073975
+      "mae": 1.2148637312971904
     }
   },
-  "blend_weight_xgb": 0.35000000000000003,
-  "optimal_draw_boost": 1.7000000000000002,
+  "blend_weight_xgb": 0.75,
+  "optimal_draw_boost": 1.35,
   "dixon_coles_rho": -0.07,
   "calibrated": false,
   "test_seasons": [
     "2025-2026",
     "2026-2027"
   ],
-  "test_n": 657,
-  "training_data_cutoff": "2026-12-14T00:00:00",
-  "training_rows": 5694
+  "test_n": 668,
+  "training_data_cutoff": "2026-12-21T00:00:00",
+  "training_rows": 5705
 }

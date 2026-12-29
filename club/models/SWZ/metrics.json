@@ -2,40 +2,40 @@
   "league_code": "SWZ",
   "league_name": "Swiss Super League",
   "bookmaker_baseline": {
-    "accuracy": 0.49393939393939396,
-    "log_loss": 1.0140361320113305,
-    "f1_macro": 0.365371111579243,
-    "n": 330
+    "accuracy": 0.4925373134328358,
+    "log_loss": 1.015866863594629,
+    "f1_macro": 0.3656923838412041,
+    "n": 335
   },
   "xgb": {
-    "accuracy": 0.45454545454545453,
-    "log_loss": 1.038569600373211,
-    "f1_macro": 0.318033537457792
+    "accuracy": 0.4507462686567164,
+    "log_loss": 1.0470071152344438,
+    "f1_macro": 0.30525913176515584
   },
   "lgb": {
-    "accuracy": 0.43333333333333335,
-    "log_loss": 1.056436374638894,
-    "f1_macro": 0.28054219591400503
+    "accuracy": 0.417910447761194,
+    "log_loss": 1.0634208130437992,
+    "f1_macro": 0.22594893029675636
   },
   "blend": {
-    "accuracy": 0.45454545454545453,
-    "log_loss": 1.038569600373211,
-    "f1_macro": 0.318033537457792
+    "accuracy": 0.42388059701492536,
+    "log_loss": 1.0559059086721923,
+    "f1_macro": 0.25787665493547846
   },
   "poisson": {
-    "mae_home_goals": 1.0586168766021729,
-    "mae_away_goals": 0.9776344895362854
+    "mae_home_goals": 1.0601165294647217,
+    "mae_away_goals": 0.9771271347999573
   },
   "aux_poisson": {},
-  "blend_weight_xgb": 1.0,
-  "optimal_draw_boost": 1.4,
+  "blend_weight_xgb": 0.4,
+  "optimal_draw_boost": 1.7000000000000002,
   "dixon_coles_rho": -0.05000000000000002,
   "calibrated": true,
   "test_seasons": [
     "2025/2026",
     "2026/2027"
   ],
-  "test_n": 330,
-  "training_data_cutoff": "2026-12-13T00:00:00",
-  "training_rows": 2764
+  "test_n": 335,
+  "training_data_cutoff": "2026-12-20T00:00:00",
+  "training_rows": 2769
 }

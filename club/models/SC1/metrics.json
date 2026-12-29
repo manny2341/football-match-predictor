@@ -2,59 +2,59 @@
   "league_code": "SC1",
   "league_name": "Scottish Championship",
   "bookmaker_baseline": {
-    "accuracy": 0.4868913857677903,
-    "log_loss": 1.030998913455037,
-    "f1_macro": 0.3686147186147186,
-    "n": 267
+    "accuracy": 0.49097472924187724,
+    "log_loss": 1.0236318689061867,
+    "f1_macro": 0.3691132530722974,
+    "n": 277
   },
   "xgb": {
-    "accuracy": 0.44569288389513106,
-    "log_loss": 1.0543175994674734,
-    "f1_macro": 0.39248652727177596
+    "accuracy": 0.4657039711191336,
+    "log_loss": 1.0420446218373023,
+    "f1_macro": 0.4122165181644735
   },
   "lgb": {
-    "accuracy": 0.4307116104868914,
-    "log_loss": 1.0567591217098558,
-    "f1_macro": 0.3827419793138856
+    "accuracy": 0.45126353790613716,
+    "log_loss": 1.0515652252998247,
+    "f1_macro": 0.38091746441261004
   },
   "blend": {
-    "accuracy": 0.44569288389513106,
-    "log_loss": 1.0543175994674734,
-    "f1_macro": 0.39248652727177596
+    "accuracy": 0.4657039711191336,
+    "log_loss": 1.0420446218373023,
+    "f1_macro": 0.4122165181644735
   },
   "poisson": {
-    "mae_home_goals": 0.9695243181360795,
-    "mae_away_goals": 0.8850932797689116
+    "mae_home_goals": 0.9611960412793211,
+    "mae_away_goals": 0.8764261792713124
   },
   "aux_poisson": {
     "poisson_ht_home": {
-      "mae": 0.7084751432754574
+      "mae": 0.7128998289684957
     },
     "poisson_ht_away": {
-      "mae": 0.6027900934889076
+      "mae": 0.6113866486919486
     },
     "poisson_corners_h": {
-      "mae": 2.35551608457101
+      "mae": 2.3592805948498445
     },
     "poisson_corners_a": {
-      "mae": 1.9650137469116669
+      "mae": 1.983502709908606
     },
     "poisson_cards_h": {
-      "mae": 1.0727239699845903
+      "mae": 1.0747422922389172
     },
     "poisson_cards_a": {
-      "mae": 1.0676524853438474
+      "mae": 1.0665178832594668
     }
   },
   "blend_weight_xgb": 1.0,
-  "optimal_draw_boost": 1.1,
+  "optimal_draw_boost": 1.05,
   "dixon_coles_rho": -0.03,
   "calibrated": true,
   "test_seasons": [
     "2025-2026",
     "2026-2027"
   ],
-  "test_n": 267,
-  "training_data_cutoff": "2026-12-15T00:00:00",
-  "training_rows": 2138
+  "test_n": 277,
+  "training_data_cutoff": "2026-12-26T00:00:00",
+  "training_rows": 2148
 }

@@ -2,53 +2,53 @@
   "league_code": "EC",
   "league_name": "National League",
   "bookmaker_baseline": {
-    "accuracy": 0.5437262357414449,
-    "log_loss": 0.9859061745552307,
-    "f1_macro": 0.393077070185504,
-    "n": 789
+    "accuracy": 0.5420219244823387,
+    "log_loss": 0.985697093037764,
+    "f1_macro": 0.39134034677576474,
+    "n": 821
   },
   "xgb": {
-    "accuracy": 0.5268414481897628,
-    "log_loss": 1.000761890898143,
-    "f1_macro": 0.38255871435872946
+    "accuracy": 0.5282112845138055,
+    "log_loss": 1.001114822866991,
+    "f1_macro": 0.384488673691914
   },
   "lgb": {
-    "accuracy": 0.5168539325842697,
-    "log_loss": 1.0017116486739912,
-    "f1_macro": 0.38284394861921706
+    "accuracy": 0.5198079231692677,
+    "log_loss": 1.0065939628451166,
+    "f1_macro": 0.3802722560797118
   },
   "blend": {
-    "accuracy": 0.5268414481897628,
-    "log_loss": 1.000761890898143,
-    "f1_macro": 0.38255871435872946
+    "accuracy": 0.5282112845138055,
+    "log_loss": 1.001114822866991,
+    "f1_macro": 0.384488673691914
   },
   "poisson": {
-    "mae_home_goals": 0.9969486952869782,
-    "mae_away_goals": 0.8729606624250853
+    "mae_home_goals": 0.990770001872247,
+    "mae_away_goals": 0.8744571846501739
   },
   "aux_poisson": {
     "poisson_ht_home": {
-      "mae": 0.6695020599162832
+      "mae": 0.6720081578497411
     },
     "poisson_ht_away": {
-      "mae": 0.6335029120227966
+      "mae": 0.6344041885519658
     },
     "poisson_cards_h": {
-      "mae": 1.0568681288598927
+      "mae": 1.0692185277984638
     },
     "poisson_cards_a": {
-      "mae": 1.071812191408374
+      "mae": 1.0908163884679238
     }
   },
   "blend_weight_xgb": 1.0,
-  "optimal_draw_boost": 1.8,
+  "optimal_draw_boost": 1.85,
   "dixon_coles_rho": 0.0,
   "calibrated": false,
   "test_seasons": [
     "2025-2026",
     "2026-2027"
   ],
-  "test_n": 801,
-  "training_data_cutoff": "2026-12-09T00:00:00",
-  "training_rows": 6605
+  "test_n": 833,
+  "training_data_cutoff": "2026-12-28T00:00:00",
+  "training_rows": 6637
 }
